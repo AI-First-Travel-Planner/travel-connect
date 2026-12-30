@@ -11,6 +11,7 @@ import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/shared/assistant_proposal/domain/change_proposal.dart';
+import '../../../core/shared/assistant_proposal/domain/planned_trip.dart';
 import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_mascot.dart';
@@ -43,6 +44,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   /// Câu người dùng vừa gửi: cuộn lên đầu vùng tin để thấy trọn câu trả lời (FR-T121-3).
   final _latestQuestion = GlobalKey();
 
+  /// Có màn hoặc tấm khác nằm trên.
+  bool _covered = false;
+
+  /// Thông tin chuyến vừa đủ, chưa tự mở RD-31 vì đang bị che (TASK-210 §6 luật 4).
+  PlannedTrip? _pendingPlan;
+
   bool get _forTrip => widget.tripId != null;
 
   AssistantChatController get _controller => ref.read(assistantChatControllerProvider(widget.tripId).notifier);
@@ -52,6 +59,24 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     super.initState();
     _input.addListener(() => setState(() {}));
   }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _covered = ModalRoute.isCurrentOf(context) == false;
+    // Đang dựng thì chưa được mở màn khác.
+    if (!_covered && _pendingPlan != null) WidgetsBinding.instance.addPostFrameCallback((_) => _openPendingPlan());
+  }
+
+  void _openPendingPlan() {
+    final plan = _pendingPlan;
+    if (plan == null || _covered || !mounted) return;
+    _pendingPlan = null;
+    FocusManager.instance.primaryFocus?.unfocus();
+    _openPlan(plan);
+  }
+
+  void _openPlan(PlannedTrip plan) => ref.read(communityNavigatorProvider).openPlannedTrip(context, plan);
 
   @override
   void dispose() {
@@ -182,6 +207,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           ),
         );
     }
+    // Câu vừa về đã đủ thông tin chuyến: mở RD-31, một lần cho câu đó (TASK-210 FR-T210-2).
+    if ((previous?.isWaiting ?? false) && !next.isWaiting) {
+      if (next.entries.last case AssistantAnswerEntry(plannedTrip: final plan?)) {
+        _pendingPlan = plan;
+        _openPendingPlan();
+      }
+    }
     final asked = next.entries.whereType<AssistantUserEntry>().length;
     if (asked > (previous?.entries.whereType<AssistantUserEntry>().length ?? 0)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -228,6 +260,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                       onApply: widget.applier == null ? null : _apply,
                       onKeep: widget.applier == null ? null : _keep,
                       onViewItinerary: widget.applier == null ? null : _viewItinerary,
+                      onReviewTrip: _openPlan,
                     ),
             ),
             if (state.lockedUntil != null)
@@ -337,6 +370,7 @@ class _Messages extends StatelessWidget {
     required this.onApply,
     required this.onKeep,
     required this.onViewItinerary,
+    required this.onReviewTrip,
   });
 
   final ScrollController scroll;
@@ -350,11 +384,15 @@ class _Messages extends StatelessWidget {
   final void Function(ChangeProposal proposal)? onApply;
   final void Function(ChangeProposal proposal)? onKeep;
   final void Function(DateTime? firstChangedDate)? onViewItinerary;
+  final void Function(PlannedTrip plan) onReviewTrip;
 
   @override
   Widget build(BuildContext context) {
     final entries = state.entries;
     final lastQuestion = entries.lastIndexWhere((e) => e is AssistantUserEntry);
+    // Nút mở lại chỉ ở câu lên lịch mới nhất: La Cà đang gom lại thì thông tin cũ không còn đúng (TASK-210 §4).
+    final lastPlanning = entries.lastIndexWhere((e) => e is AssistantAnswerEntry && e.isPlanningTrip);
+    final plan = lastPlanning < 0 ? null : (entries[lastPlanning] as AssistantAnswerEntry).plannedTrip;
     return SingleChildScrollView(
       controller: scroll,
       padding: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s3, AppSize.layoutGutter, AppSpace.s5),
@@ -377,6 +415,7 @@ class _Messages extends StatelessWidget {
                 onApply: onApply,
                 onKeep: onKeep,
                 onViewItinerary: onViewItinerary,
+                onReviewTrip: i == lastPlanning && plan != null ? () => onReviewTrip(plan) : null,
               ),
             ),
         ],
