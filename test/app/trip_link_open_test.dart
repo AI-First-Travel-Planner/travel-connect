@@ -389,6 +389,42 @@ void main() {
     expect(_server.calls, ['tok-1']);
   });
 
+  testWidgets('§6 mục 4: link cũ ở Lỗi, link mới đã ra chuyến rồi hết phiên: đăng nhập lại không mở link cũ',
+      (tester) async {
+    await _open(tester);
+    _server.fails(const ServerFailure());
+    await _tapLink(tester, 'tok-1');
+    _server.works();
+    await _tapLink(tester, 'tok-2');
+    expect(_openTrips(tester), ['c0002']);
+
+    _onRefresh(() async => const Err(_expired));
+    await _resume(tester);
+    _expectLogin();
+    await _login(tester);
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(_linkScreens, findsNothing);
+    expect(_server.calls, ['tok-1', 'tok-2']);
+  });
+
+  testWidgets('§6 mục 4: đã quay lại từ link mới, link cũ còn ở Lỗi rồi hết phiên: đăng nhập lại mở link cũ',
+      (tester) async {
+    await _open(tester);
+    _server.fails(const ServerFailure());
+    await _tapLink(tester, 'tok-1');
+    _server.works();
+    await _tapLink(tester, 'tok-2');
+    await _back(tester);
+    expect(find.text(_l.stateErrorMessage), findsOneWidget);
+
+    _onRefresh(() async => const Err(_expired));
+    await _resume(tester);
+    _expectLogin();
+    await _login(tester);
+    expect(_openTrips(tester), ['c0001']);
+    expect(_server.calls, ['tok-1', 'tok-2', 'tok-1']);
+  });
+
   testWidgets('TC-T195-22: máy chủ trả tài khoản có mã khác thì bỏ link', (tester) async {
     await _open(tester);
     _server.hangs();
