@@ -24,7 +24,7 @@ final _vi = lookupAppLocalizations(const Locale('vi'));
 const _row = TripSummary(id: 't1', membership: TripMembership(status: MembershipStatus.active));
 
 /// Máy chủ chuyến đi: luôn trả tối đa một dòng, tổng là [total].
-class _Trips extends Fake implements TripManageRepository {
+class _Trips {
   _Trips(this.total);
 
   int total;
@@ -32,8 +32,7 @@ class _Trips extends Fake implements TripManageRepository {
   Completer<void>? gate;
   final calls = <({TripPhase? phase, int limit, int offset})>[];
 
-  @override
-  Future<Result<TripListResult>> fetchTrips({TripPhase? phase, int limit = 20, int offset = 0}) async {
+  Future<Result<TripListResult>> fetchTrips({TripPhase? phase, required int limit, required int offset}) async {
     calls.add((phase: phase, limit: limit, offset: offset));
     await gate?.future;
     if (failure case final f?) return Err(f);
@@ -43,6 +42,17 @@ class _Trips extends Fake implements TripManageRepository {
       counts: (ongoing: 0, upcoming: 0, past: 0),
     ));
   }
+}
+
+/// Repository tạo mới mỗi lần provider dựng lại, như app thật; dùng lại một đối tượng thì `invalidate` không lộ ra.
+class _Repository extends Fake implements TripManageRepository {
+  _Repository(this._trips);
+
+  final _Trips _trips;
+
+  @override
+  Future<Result<TripListResult>> fetchTrips({TripPhase? phase, int limit = 20, int offset = 0}) =>
+      _trips.fetchTrips(phase: phase, limit: limit, offset: offset);
 }
 
 /// Màn đứng trước RD-74, để kiểm lần đầu mở và mở lại.
@@ -74,7 +84,7 @@ class _Page {
     }
     await tester.pumpWidget(ProviderScope(
       overrides: [
-        tripManageRepositoryProvider.overrideWith((ref, _) => trips),
+        tripManageRepositoryProvider.overrideWith((ref, _) => _Repository(trips)),
         accountDeletionProvider.overrideWithValue(() async => deletions[deletes++]),
       ],
       child: AppScope(
