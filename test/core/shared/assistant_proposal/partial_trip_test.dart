@@ -13,6 +13,14 @@ void main() {
     (['2 người', 'đoàn 45 người'], [], 2),
     (['0 người', '120 người'], [], null),
     (['20 người đi Lý Sơn'], ['Lý Sơn'], 20),
+    (['Đà Lạt, 2 người', 'Giá vé đã gồm thuế chưa'], ['Đà Lạt'], 2),
+    (['Đi TP. Hồ Chí Minh,3 người'], ['TP.HCM'], 3),
+    (['đoàn 1.005 người'], [], null),
+    (
+      ['Huế, Đà Nẵng, Hội An, Quy Nhơn, Nha Trang, Phan Thiết nên đi đâu'],
+      ['Huế', 'Đà Nẵng', 'Hội An', 'Quy Nhơn', 'Nha Trang'],
+      null,
+    ),
     ([], [], null),
   ]) {
     test('TC-T211-4: $messages', () {

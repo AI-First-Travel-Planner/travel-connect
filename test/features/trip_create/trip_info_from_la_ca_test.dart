@@ -247,6 +247,15 @@ void main() {
     expect([...draft.likes, ...draft.near, ...draft.far], isEmpty);
   });
 
+  test('TC-T211-5: một nơi đến thì không có phương tiện giữa các thành phố', () {
+    final draft = draftFromPartialTrip(
+      const PartialTrip(destinations: [_daNang], preferredTransport: 'motorbike', intercityTransport: 'train'),
+    );
+
+    expect(draft.far, isEmpty);
+    expect(draft.near, {1});
+  });
+
   testWidgets('TC-T211-15: mở từ thanh có nơi đến, số người, không La Cà nhắc, chưa gọi mạng, quay lại không hỏi', (
     tester,
   ) async {

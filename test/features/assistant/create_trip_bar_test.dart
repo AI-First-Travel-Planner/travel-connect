@@ -310,6 +310,18 @@ void main() {
     expect(_bar, findsNothing);
   });
 
+  testWidgets('TC-T211-13: hai lệnh bấm liền nhau chỉ mở một màn', (tester) async {
+    final host = _Host(tester, navigator: _PushingNavigator());
+    await host.pump();
+    await host.ask('Đà Lạt', _reply());
+    final create = tester.widget<CreateTripBar>(_bar).onCreate!;
+    create();
+    await tester.idle();
+    create();
+    await host.settle();
+    expect(host.navigator.partials, hasLength(1));
+  });
+
   testWidgets('TC-T211-13: Enter hai lần liền chỉ mở một màn; quay lại thì cuộc trò chuyện còn', (tester) async {
     final host = _Host(tester, navigator: _PushingNavigator());
     await host.pump();

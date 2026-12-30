@@ -29,6 +29,7 @@ class PartialTrip {
   }
 
   static const maxTravelers = 20;
+  static const maxDestinations = 5;
 
   /// Theo thứ tự đi; rỗng khi chưa biết.
   final List<PartialDestination> destinations;
@@ -48,12 +49,26 @@ class PartialTrip {
   final String? preferredTransport;
   final String? intercityTransport;
 
+  /// Tối đa [maxDestinations] nơi, theo thứ tự nhắc. `TripDraft.fromPrompt` dò theo chuỗi con nên phải lọc lại: "thuế"
+  /// không phải Huế. TP.HCM có nhiều cách gọi và bộ đó đã tự khớp trọn từ.
   static List<PartialDestination> _placesIn(String message) => [
-    for (final name in {for (final d in TripDraft.fromPrompt(prompt: message).destinations) d.name})
+    for (final name in {
+      for (final d in TripDraft.fromPrompt(prompt: message).destinations)
+        if (d.name == 'TP.HCM' || _hasWord(message, d.name)) d.name,
+    }.take(maxDestinations))
       (id: null, name: name),
   ];
 
-  static final _people = RegExp(r'(?<!\d)(\d{1,3})\s*người|một mình', caseSensitive: false);
+  static bool _hasWord(String message, String name) {
+    const letter = r'[\p{L}\p{M}\p{N}]';
+    return RegExp(
+      '(?<!$letter)${RegExp.escape(name.toLowerCase())}(?!$letter)',
+      unicode: true,
+    ).hasMatch(message.toLowerCase());
+  }
+
+  /// Số đứng trọn: không lấy phần đuôi của "45", "1.005".
+  static final _people = RegExp(r'(?<!\d)(?<!\d[.,])(\d{1,3})\s*người|một mình', caseSensitive: false);
 
   static int? _peopleIn(String message) => _people
       .allMatches(message)
