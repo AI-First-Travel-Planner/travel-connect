@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>App có gì, staging đáp ứng chưa</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#f1f6fc;--card:#fff;--ink:#0f2137;--sub:#4a5c73;--line:#d3deea;--pri:#0862d2;--ok:#16703f;--okbg:#e2f4e9;--wr:#8f4700;--wrbg:#ffefd6;--no:#b3261e;--nobg:#fce9e7;--na:#52647b;--nabg:#e9f0f8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",Roboto,"Noto Sans",system-ui,sans-serif}
+.in{max-width:1480px;margin:auto;padding-inline:max(16px,3vw)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.15;margin:36px 0 6px}
+.lead{margin:0 0 22px;color:var(--sub)}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.sum button{font:inherit;text-align:left;color:inherit;background:var(--card);border:2px solid transparent;border-radius:16px;padding:14px 16px;cursor:pointer;display:flex;flex-direction:column}
+.sum b{display:block;font-size:36px;line-height:1.1}.sum strong{display:block;font-weight:600;line-height:1.3}.sum small{font-size:14px;color:var(--sub);display:block;line-height:1.4;margin-top:2px}
+.sum [data-f=ok] b{color:var(--ok)}.sum [data-f=app] b{color:var(--pri)}.sum [data-f=be] b{color:var(--wr)}.sum [data-f=none] b{color:var(--no)}
+.sum button[aria-pressed=true]{border-color:var(--pri)}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.bar{display:flex;gap:12px;align-items:center;margin:16px 0 0;flex-wrap:wrap}
+#q{flex:1 1 240px;height:46px;border:1px solid #6f8197;border-radius:12px;background:var(--card);font:inherit;color:inherit;padding-inline:14px}
+#n{color:var(--sub);font-size:15px;margin:6px 0 0}
+#v,#s{font:inherit;font-size:15px;height:46px;border-radius:12px;border:1px solid #6f8197;background:var(--card);color:inherit;padding:0 12px}
+td i{font-style:normal;font-size:13px;color:var(--sub);white-space:nowrap}.a{background:#e6f0fd;color:#064ea8}.q{background:#fff1c9;color:#572b00}
+#hide{font:inherit;font-weight:600;font-size:15px;height:46px;padding:0 16px;border-radius:12px;border:1px solid #6f8197;background:var(--card);color:inherit;cursor:pointer}#hide[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}
+.pg{height:10px;border-radius:5px;background:var(--line);margin-top:16px;overflow:hidden}.pg i{display:block;height:100%;background:var(--ok)}
+td label{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;cursor:pointer;margin:-11px -14px;padding:11px 14px}
+td input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--ok);cursor:pointer}
+tr.done label span{text-decoration:line-through;color:var(--sub);font-weight:500}
+h2 small{font-size:15px;font-weight:500;color:var(--sub);margin-left:8px}
+h2{font-size:22px;margin:32px 0 10px}
+table{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);border-radius:16px;overflow:hidden;table-layout:fixed}
+th{font-size:14px;font-weight:600;color:var(--sub);text-align:left;padding:10px 14px;border-bottom:1px solid var(--line)}
+td{padding:11px 14px;vertical-align:top;border-top:1px solid var(--line)}
+tbody tr:first-child td{border-top:0}
+th:nth-child(1){width:54px}th:nth-child(2){width:20%}th:nth-child(3){width:14%}th:nth-child(4){width:22%}th:nth-child(5){width:148px}th:nth-child(6){width:112px}th:nth-child(7){width:118px}
+.tk{font-size:14px;line-height:1.45}.tk+.tk{margin-top:4px}.tk b{color:var(--pri);font-weight:600;white-space:nowrap}.tk.ok{color:var(--sub)}.tk.ok b{color:var(--ok)}.no{color:var(--sub);font-size:14px}
+td:nth-child(2){font-weight:600}td:first-child{color:var(--sub);font-variant-numeric:tabular-nums}.d{margin:-4px 0 10px;color:var(--sub);font-size:15px}td:last-child{color:var(--sub);font-size:15px}
+.p{display:inline-block;border-radius:9px;padding:2px 10px;font-size:14px;font-weight:600;white-space:nowrap}
+.y{background:var(--okbg);color:var(--ok)}.h{background:var(--wrbg);color:var(--wr)}.x{background:var(--nobg);color:var(--no)}.o{background:var(--nabg);color:var(--na)}
+footer{padding:28px 0 48px;color:var(--sub);font-size:15px}footer p{margin:0 0 6px;max-width:80ch}
+[hidden]{display:none!important}
+@media(max-width:1100px){.sum{grid-template-columns:repeat(2,minmax(0,1fr))}thead{display:none}table,tbody{display:block}tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;padding:12px 14px 12px 48px;position:relative;border-top:1px solid var(--line)}tbody tr:first-child{border-top:0}td{border:0;padding:0}td label{margin:0;padding:0}td:first-child{position:absolute;left:14px;top:12px}td:nth-child(2),td:nth-child(3),td:nth-child(4),td:last-child{grid-column:1/-1}td:nth-child(3) div{display:inline;margin-right:10px}td:nth-child(5)::before{content:"Trạng thái"}td:nth-child(6)::before{content:"App"}td:nth-child(7)::before{content:"Staging"}td:nth-child(n+5):nth-child(-n+7)::before{display:block;color:var(--sub);font-size:13px}td:last-child:empty{display:none}}
+</style></head><body><div class="in">
+<h1>App có gì, staging đáp ứng chưa</h1>
+<p class="lead">Tình trạng 30/12/2026, theo mã trên main và API staging. Bấm vào một ô để lọc. Làm xong tính năng nào thì tick tính năng đó.</p>
+<div class="sum" id="sum"></div>
+<div class="bar"><input type="search" id="q" placeholder="Tìm tính năng, màn, task" aria-label="Tìm tính năng"><select id="v" aria-label="Cách xếp"><option value="order">Thứ tự nên làm</option><option value="group">Theo nhóm tính năng</option></select><select id="s" aria-label="Lọc theo trạng thái"><option value="">Mọi trạng thái</option><option value="c">Chờ code</option><option value="p">Cần viết phiếu</option><option value="q">Chờ quyết định</option><option value="b">Chờ backend</option><option value="d">Xong</option></select><button id="hide" aria-pressed="false">Ẩn mục đã xong</button></div>
+<div class="pg"><i id="pb"></i></div><p id="n" role="status"></p>
+<main id="m"></main>
+<footer><p><b>Dấu tick:</b> tick sẵn các mục app và staging đều có. Dấu tick lưu trên trình duyệt này, không tự đổi hai cột App và Staging.</p><p><b>Cột Task:</b> số xanh lá có dấu ✓ là mã đã vào main. Số xanh dương là phiếu chưa code xong.</p>
+<p><b>Cột Trạng thái:</b> “Chờ code” là đã có phiếu. “Cần viết phiếu” là staging sẵn, chưa ai viết phiếu. Tick xong thì tự chuyển thành “Xong”.</p>
+<p><b>Cột App:</b> “Có” là người dùng làm được. “Màn mẫu” là có giao diện nhưng dữ liệu giả, bản phát hành chưa mở.</p>
+<p><b>Cột Staging:</b> “Đủ” là máy chủ thử nghiệm đã có API cho việc đó. “Không cần” là chạy hẳn trên máy.</p></footer>
+</div><script>
+{
+// [tính năng, app, staging, ghi chú] · app: y có, h một phần, m màn mẫu, x chưa · staging: y đủ, h một phần, x chưa, o không cần
+const D=[
+['Tài khoản',[
+['Đăng ký, đăng nhập bằng email, Google','y','y',''],
+['Đăng nhập bằng số điện thoại','x','y','Thử trên máy thật còn chờ bật SMS ở Firebase.'],
+['Email liên hệ','x','y','Cần thử trên staging trước: đổi email có làm mất phiên đăng nhập không.'],
+['Xác minh email, quên mật khẩu','y','y',''],
+['Đăng xuất','y','y',''],
+['Xoá tài khoản','y','y','Xoá được. Màn chưa hiện số chuyến sẽ xoá.'],
+['Hồ sơ du lịch','y','y',''],
+['Trang cá nhân, công khai hồ sơ','y','y',''],
+['Đổi, bỏ ảnh đại diện','y','y',''],
+['Chuyến đi, bản đồ nơi đã tới ở Trang cá nhân','y','y',''],
+['Danh sách người đã chặn','y','y',''],
+['Góp ý, báo lỗi','x','x','App đang ẩn mục này.'],
+['Hướng dẫn lần đầu','y','o','']]],
+['Thông báo',[
+['Hộp thông báo, số chưa đọc','y','y',''],
+['Chọn loại thông báo','y','h','Staging mới có 2 loại: thay đổi chuyến đi, cộng đồng.'],
+['Thông báo đẩy ra điện thoại','h','y','App thiếu dải báo khi đang mở app và dòng “Đang tắt” ở Cài đặt.'],
+['Lời mời, yêu cầu tham gia','m','x','']]],
+['Lên lịch bằng AI',[
+['Tạo, sửa thông tin chuyến','y','y',''],
+['Kể một câu rồi lên lịch','x','x','App mới có nút “Kể cho AI”, chưa tạo được chuyến từ câu kể.'],
+['So thứ tự điểm đến','h','y','App chưa hiện số phút từng chặng.'],
+['Ảnh điểm đến','h','y','App đang dùng ảnh gắn sẵn, chưa lấy từ máy chủ.'],
+['AI lên lịch','y','y',''],
+['So sánh, chọn, báo 3 phương án','y','y','App chưa có nhãn cho phương án vượt ngân sách.'],
+['Lên lịch lại theo điều muốn đổi','h','x','Lên lịch lại được, chưa gửi được điều muốn đổi.']]],
+['Lịch trình',[
+['Xem lịch từng ngày','y','y',''],
+['Đổi giờ, chuyển ngày, xoá, cố định, hoàn tác','y','y',''],
+['Ảnh địa điểm trong Chi tiết hoạt động','x','y','Staging có field, chưa nạp ảnh.'],
+['Đổi quán ăn, chỗ ở','y','y',''],
+['Tìm nơi rồi thêm vào lịch','y','y',''],
+['Tự nhập nơi muốn thêm','y','y',''],
+['Ghim vị trí trên bản đồ để thêm','x','y',''],
+['Nơi chưa xếp giờ','h','y','Đưa vào ngày được, chưa cất và chưa xoá được.'],
+['Thêm, bớt ngày','h','x','Chỉ sửa được trên lịch lưu ở máy.'],
+['Ghi chú, ngân sách, dự phòng cho từng nơi','h','x','Có giao diện, chưa lưu được.'],
+['Xem chặng di chuyển, báo trễ','y','y',''],
+['Đổi phương tiện, tự nhập chuyến bay, tàu xe','x','x',''],
+['Chi phí ước tính','y','h','Staging thiếu chi tiết từng khoản.'],
+['Tối ưu: sắp lại điểm dừng','y','y',''],
+['Tối ưu: gần hơn, rẻ hơn','x','x',''],
+['Bản đồ chuyến đi','h','y','App thiếu danh sách chặng và nơi không có vị trí.'],
+['Trợ lý La Cà: hỏi đáp, sửa lịch','y','y',''],
+['Trợ lý La Cà: lưu cuộc trò chuyện, gửi ảnh','x','x',''],
+['Xuất lịch trình PDF','y','o',''],
+['Lịch trình tiếng Anh để xin visa','x','o','']]],
+['Chuyến đi',[
+['Danh sách, quản lý, xoá chuyến','y','y',''],
+['Chia sẻ chuyến, đăng lên Khám phá','h','y','App thiếu “Xem bài đăng” và menu trên bài của mình.'],
+['Mở chuyến bằng link chia sẻ','x','y','Chờ quyết định mở từ đâu trong app.'],
+['Chi tiêu, chia tiền, Ví','m','x','Chuyến trên máy chủ đang hiện “Sắp có”.'],
+['Quét hoá đơn','x','x',''],
+['Ghi chú, việc cần làm, kỷ niệm của chuyến','x','x','App đang hiện “Sắp có”.'],
+['Đổi ảnh bìa chuyến','x','x',''],
+['Đi cùng nhau, bình chọn','x','x',''],
+['Tour','x','x',''],
+['Hôm nay trên đường, thời tiết','x','x',''],
+['Nhìn lại chuyến, xuất video','x','y','Staging có dữ liệu bản đồ để dựng. App chưa làm.'],
+['Dùng khi mất mạng','x','o','Chờ chọn cách lưu dữ liệu trên máy.']]],
+['Khám phá, cộng đồng',[
+['Bảng tin, thích, lưu chuyến','y','y',''],
+['Bảng tin gần nơi đang đứng','x','x','App đang hiện theo thành phố của chuyến đang đi.'],
+['Bình luận','y','y',''],
+['Ẩn, chặn, báo cáo','y','y',''],
+['Xem, chép chuyến người khác chia sẻ','y','y',''],
+['Trang người khác, theo dõi','y','y',''],
+['Danh sách người theo dõi, đang theo dõi','x','y',''],
+['Tìm người theo tên người dùng','x','y',''],
+['Chi tiết địa điểm, lưu địa điểm','y','h','Staging chưa nạp ảnh địa điểm.'],
+['Đánh giá địa điểm','x','y',''],
+['Bản đồ khám phá','h','h','App có 3 trên 7 lớp. Staging chưa có dữ liệu cho Sự kiện, Tour & vé.'],
+['Tìm tổng hợp','m','x',''],
+['Trò chuyện, nhắn tin','m','x',''],
+['Sự kiện','x','x',''],
+['Check-in','x','x',''],
+['Đóng góp địa điểm','x','x','']]]];
+// tên tính năng → mã màn RD, rồi trạng thái khi chưa tick: c chờ code, p cần viết phiếu, q chờ quyết định, b chờ backend
+const M={"Đăng ký, đăng nhập bằng email, Google":"71",
+"Đăng nhập bằng số điện thoại":"71,72,39 c",
+"Email liên hệ":"39 p",
+"Xác minh email, quên mật khẩu":"72",
+"Đăng xuất":"39",
+"Xoá tài khoản":"74 c",
+"Hồ sơ du lịch":"73",
+"Trang cá nhân, công khai hồ sơ":"36",
+"Đổi, bỏ ảnh đại diện":"36",
+"Chuyến đi, bản đồ nơi đã tới ở Trang cá nhân":"36",
+"Danh sách người đã chặn":"47",
+"Góp ý, báo lỗi":"39 b",
+"Hướng dẫn lần đầu":"70",
+"Hộp thông báo, số chưa đọc":"05",
+"Chọn loại thông báo":"39 b",
+"Thông báo đẩy ra điện thoại":"05,39 c",
+"Lời mời, yêu cầu tham gia":"05 b",
+"Tạo, sửa thông tin chuyến":"31",
+"Kể một câu rồi lên lịch":"01 b",
+"So thứ tự điểm đến":"31 p",
+"Ảnh điểm đến":"31,62,63 p",
+"AI lên lịch":"61",
+"So sánh, chọn, báo 3 phương án":"62 p",
+"Lên lịch lại theo điều muốn đổi":"62 b",
+"Xem lịch từng ngày":"63",
+"Đổi giờ, chuyển ngày, xoá, cố định, hoàn tác":"57",
+"Ảnh địa điểm trong Chi tiết hoạt động":"57 c",
+"Đổi quán ăn, chỗ ở":"63,18",
+"Tìm nơi rồi thêm vào lịch":"18",
+"Tự nhập nơi muốn thêm":"18",
+"Ghim vị trí trên bản đồ để thêm":"18 c",
+"Nơi chưa xếp giờ":"63,18 p",
+"Thêm, bớt ngày":"63 b",
+"Ghi chú, ngân sách, dự phòng cho từng nơi":"57 b",
+"Xem chặng di chuyển, báo trễ":"58",
+"Đổi phương tiện, tự nhập chuyến bay, tàu xe":"58 b",
+"Chi phí ước tính":"64 b",
+"Tối ưu: sắp lại điểm dừng":"65",
+"Tối ưu: gần hơn, rẻ hơn":"65 b",
+"Bản đồ chuyến đi":"56 c",
+"Trợ lý La Cà: hỏi đáp, sửa lịch":"28",
+"Trợ lý La Cà: lưu cuộc trò chuyện, gửi ảnh":"28 b",
+"Xuất lịch trình PDF":"16",
+"Lịch trình tiếng Anh để xin visa":"16 c",
+"Danh sách, quản lý, xoá chuyến":"11",
+"Chia sẻ chuyến, đăng lên Khám phá":"14 p",
+"Mở chuyến bằng link chia sẻ":"10 q",
+"Chi tiêu, chia tiền, Ví":"22 b",
+"Quét hoá đơn":"54 b",
+"Ghi chú, việc cần làm, kỷ niệm của chuyến":"63,11 b",
+"Đổi ảnh bìa chuyến":"11 b",
+"Đi cùng nhau, bình chọn":"13 b",
+"Tour":"19 b",
+"Hôm nay trên đường, thời tiết":"66 b",
+"Nhìn lại chuyến, xuất video":"15 c",
+"Dùng khi mất mạng":"39 q",
+"Bảng tin, thích, lưu chuyến":"60",
+"Bảng tin gần nơi đang đứng":"60 b",
+"Bình luận":"09",
+"Ẩn, chặn, báo cáo":"60,08",
+"Xem, chép chuyến người khác chia sẻ":"10",
+"Trang người khác, theo dõi":"08",
+"Danh sách người theo dõi, đang theo dõi":"36,08 p",
+"Tìm người theo tên người dùng":"08 p",
+"Chi tiết địa điểm, lưu địa điểm":"06 b",
+"Đánh giá địa điểm":"06 p",
+"Bản đồ khám phá":"02 c",
+"Tìm tổng hợp":"04 b",
+"Trò chuyện, nhắn tin":"03 b",
+"Sự kiện":"25 b",
+"Check-in":"50 b",
+"Đóng góp địa điểm":"42 b"};
+const N={"10":"Chuyến được chia sẻ","11":"Chuyến đi của tôi","13":"Đi cùng nhau","14":"Chia sẻ chuyến đi","15":"Nhìn lại chuyến đi","16":"Xuất lịch trình","18":"Thêm vào lịch","19":"Tour","22":"Chi tiêu","25":"Sự kiện","28":"Trợ lý AI","31":"Thông tin chuyến","36":"Trang cá nhân","39":"Cài đặt","42":"Đóng góp địa điểm","47":"Quyền riêng tư","50":"Check-in","54":"Quét hoá đơn","56":"Bản đồ chuyến đi","57":"Chi tiết hoạt động","58":"Di chuyển giữa hai nơi","60":"Khám phá","61":"AI đang lên lịch trình","62":"So sánh 3 phương án","63":"Lịch từng ngày","64":"Chi phí ước tính","65":"Tối ưu lịch trình","66":"Hôm nay trên đường đi","70":"Hướng dẫn lần đầu","71":"Đăng ký, đăng nhập","72":"Xác minh email, mật khẩu","73":"Hồ sơ du lịch","74":"Xoá tài khoản","01":"Trang chủ","04":"Tìm","02":"Bản đồ khám phá","06":"Chi tiết địa điểm","09":"Bài đăng và bình luận","08":"Trang người khác","03":"Cộng đồng, trò chuyện","05":"Thông báo"};
+// phiếu của từng tính năng; KT: tên ngắn, 1 là mã đã vào main
+const TK={"Đăng ký, đăng nhập bằng email, Google":"011",
+"Xác minh email, quên mật khẩu":"012 018",
+"Đăng xuất":"015",
+"Đăng nhập bằng số điện thoại":"173 174",
+"Xoá tài khoản":"176",
+"Hồ sơ du lịch":"014",
+"Trang cá nhân, công khai hồ sơ":"016 167",
+"Đổi, bỏ ảnh đại diện":"169 170",
+"Chuyến đi, bản đồ nơi đã tới ở Trang cá nhân":"172",
+"Danh sách người đã chặn":"101",
+"Hộp thông báo, số chưa đọc":"149 150 171",
+"Chọn loại thông báo":"102",
+"Thông báo đẩy ra điện thoại":"152 155 153 154",
+"Tạo, sửa thông tin chuyến":"020 026",
+"So thứ tự điểm đến":"083",
+"AI lên lịch":"021",
+"So sánh, chọn, báo 3 phương án":"022 156",
+"Lên lịch lại theo điều muốn đổi":"085",
+"Xem lịch từng ngày":"051 052",
+"Đổi giờ, chuyển ngày, xoá, cố định, hoàn tác":"120",
+"Ảnh địa điểm trong Chi tiết hoạt động":"142",
+"Đổi quán ăn, chỗ ở":"096 166",
+"Tìm nơi rồi thêm vào lịch":"032",
+"Tự nhập nơi muốn thêm":"033",
+"Ghim vị trí trên bản đồ để thêm":"107",
+"Nơi chưa xếp giờ":"088",
+"Ghi chú, ngân sách, dự phòng cho từng nơi":"029",
+"Xem chặng di chuyển, báo trễ":"030",
+"Chi phí ước tính":"095",
+"Tối ưu: sắp lại điểm dừng":"123",
+"Bản đồ chuyến đi":"087 031 086",
+"Trợ lý La Cà: hỏi đáp, sửa lịch":"121 122 124",
+"Xuất lịch trình PDF":"041",
+"Lịch trình tiếng Anh để xin visa":"042",
+"Danh sách, quản lý, xoá chuyến":"019 163",
+"Chia sẻ chuyến, đăng lên Khám phá":"049 050",
+"Chi tiêu, chia tiền, Ví":"045 046 047 048",
+"Quét hoá đơn":"040",
+"Đi cùng nhau, bình chọn":"037 038 039",
+"Tour":"034",
+"Hôm nay trên đường, thời tiết":"035 036",
+"Nhìn lại chuyến, xuất video":"043 044",
+"Bảng tin, thích, lưu chuyến":"109",
+"Bảng tin gần nơi đang đứng":"162",
+"Bình luận":"110",
+"Ẩn, chặn, báo cáo":"112",
+"Xem, chép chuyến người khác chia sẻ":"113",
+"Trang người khác, theo dõi":"111 168",
+"Chi tiết địa điểm, lưu địa điểm":"114 138 148",
+"Bản đồ khám phá":"164 165 133 134",
+"Tìm tổng hợp":"125",
+"Trò chuyện, nhắn tin":"135"};
+const KT={"T011":["Đăng ký, đăng nhập",1],
+"T012":["Quên mật khẩu, xác minh email",1],
+"T014":["Hồ sơ du lịch",1],
+"T015":["Đăng xuất, dọn phiên",1],
+"T016":["Trang cá nhân đọc, lưu hồ sơ",1],
+"T018":["Dải nhắc xác minh email",1],
+"T019":["Danh sách, xoá chuyến",1],
+"T020":["Danh mục điểm đến",1],
+"T021":["AI lên lịch",1],
+"T022":["Phương án AI: xem, báo, chọn",1],
+"T026":["Sửa chuyến đi",1],
+"T029":["Giao diện dự phòng, ngân sách, ghi chú",1],
+"T030":["Xem chặng di chuyển",1],
+"T031":["Nền bản đồ Vietmap",1],
+"T032":["Tìm nơi để thêm vào lịch",1],
+"T033":["Nhập thủ công",1],
+"T034":["Tour",0],
+"T035":["Hôm nay trên đường đi",0],
+"T036":["Sắp trễ giờ, đổi khi mưa",0],
+"T037":["Thành viên, mời, rời chuyến",0],
+"T038":["Bình chọn",0],
+"T039":["Hai người cùng sửa",0],
+"T040":["Quét hoá đơn",0],
+"T041":["Xuất lịch trình PDF",1],
+"T042":["Lịch trình xin visa tiếng Anh",0],
+"T043":["Phim trên bản đồ",0],
+"T044":["Xuất video",0],
+"T045":["Danh sách, ghi khoản chi",0],
+"T046":["Sửa, xoá khoản chi",0],
+"T047":["Chia tiền",0],
+"T048":["Ví",0],
+"T049":["Mức chia sẻ, link chia sẻ",1],
+"T050":["Đăng, sửa, gỡ bài trên Khám phá",1],
+"T051":["Đọc lịch đã lưu",1],
+"T052":["Giao diện lịch từng ngày",1],
+"T083":["Thứ tự điểm đến",1],
+"T085":["Lên lịch lại, chỉ dùng phương án từ máy chủ",1],
+"T086":["Bản đồ chuyến đi",1],
+"T087":["Danh sách chặng, nơi không định vị được",0],
+"T088":["Mục Chưa xếp giờ",1],
+"T095":["Chi phí ước tính",1],
+"T096":["Xem chỗ ở, quán ăn gợi ý",1],
+"T101":["Người đã chặn",1],
+"T102":["Chọn loại thông báo",1],
+"T107":["Ghim vị trí trên bản đồ",0],
+"T109":["Bảng tin, thích, lưu chuyến",1],
+"T110":["Bình luận",1],
+"T111":["Hồ sơ người khác, theo dõi",1],
+"T112":["Ẩn, chặn, báo cáo",1],
+"T113":["Xem, chép chuyến được chia sẻ",1],
+"T114":["Chi tiết địa điểm, nơi gần đó",1],
+"T120":["Sửa hoạt động trên lịch thật",1],
+"T121":["La Cà: hỏi đáp",1],
+"T122":["La Cà: đề xuất sửa lịch",1],
+"T123":["Tối ưu, sắp lại điểm dừng",1],
+"T124":["La Cà: hoàn tác đề xuất",1],
+"T125":["Tìm tổng hợp (dữ liệu mẫu)",1],
+"T133":["Bản đồ khám phá: ba lớp đầu",1],
+"T134":["Bản đồ khám phá: đổi thành phố, lưu nơi",1],
+"T135":["Danh sách trò chuyện (dữ liệu mẫu)",1],
+"T138":["Ảnh địa điểm, liên kết ngoài",1],
+"T142":["Ảnh bìa ở thẻ địa điểm",0],
+"T148":["Lưu địa điểm, mục Đã lưu",1],
+"T149":["Hộp thông báo",1],
+"T150":["Số chưa đọc ở chuông",1],
+"T152":["Dải báo khi app đang mở",0],
+"T153":["Đăng ký máy nhận thông báo đẩy",1],
+"T154":["Bấm thông báo đẩy thì mở hộp thông báo",1],
+"T155":["Quyền thông báo ở Cài đặt",0],
+"T156":["Tên phương án theo nhịp đi",1],
+"T162":["Bảng tin theo vị trí",0],
+"T163":["Quản lý chuyến đi",1],
+"T164":["Bản đồ khám phá: bốn lớp còn lại",0],
+"T165":["Bản đồ khám phá: tìm khu vực này, vị trí của tôi",0],
+"T166":["Đổi chỗ ở",1],
+"T167":["Công tắc Hồ sơ công khai",1],
+"T168":["Bản đồ đã tới ở trang người khác",1],
+"T169":["Đổi, bỏ ảnh đại diện",1],
+"T170":["Ảnh đại diện ở Trang chủ, bài đăng, bình luận",1],
+"T171":["Ảnh người gửi trong Thông báo",1],
+"T172":["Chuyến đi thật ở Trang cá nhân, bản đồ đã tới",1],
+"T173":["Đăng ký, đăng nhập bằng số điện thoại",0],
+"T174":["Quên mật khẩu bằng số, số ở Cài đặt",0],
+"T176":["Số chuyến ở màn Xoá tài khoản",0]};
+const task=r=>(TK[r[0]]||'').split(' ').filter(Boolean).map(t=>{const[n,d]=KT['T'+t];return `<div class="tk${d?' ok':''}" title="${d?'Đã vào main':'Chưa code xong'}"><b>TASK-${t}${d?' ✓':''}</b> ${n}</div>`}).join('')||`<span class="no">${r[1]=='y'?'Làm từ trước, không có phiếu':'Chưa có phiếu'}</span>`;
+const ST={c:['a','Chờ code'],p:['a','Cần viết phiếu'],q:['q','Chờ quyết định'],b:['h','Chờ backend'],n:['o','Chưa xong'],d:['y','✓ Xong']};
+const A={y:['y','✓ Có'],h:['h','Một phần'],m:['h','Màn mẫu'],x:['x','✕ Chưa']},B={y:['y','✓ Đủ'],h:['h','Một phần'],x:['x','✕ Chưa'],o:['o','Không cần']};
+const V={ok:['Cả hai đều có','Người dùng làm được'],app:['Staging có, app thiếu','Việc của app. Gồm 2 mục không cần staging'],be:['App có, staging thiếu','App đã có màn hoặc một phần, chờ backend'],none:['Cả hai chưa có','Chưa bắt đầu']};
+const kind=r=>r[2]=='y'||r[2]=='o'?(r[1]=='y'?'ok':'app'):(r[1]=='x'?'none':'be');
+const all=D.flatMap(d=>d[1]),$=i=>document.getElementById(i);let f='',hide=false,ov={};
+// thứ tự nên làm, đổi thứ tự thì đổi ở đây
+const P=[["Làm được ngay",
+"Staging đã đủ hoặc không cần. Xếp theo mức Must, Should, Could, việc đã có phiếu lên trước.",["Bản đồ chuyến đi",
+"Ghim vị trí trên bản đồ để thêm",
+"Xoá tài khoản",
+"Nơi chưa xếp giờ",
+"So sánh, chọn, báo 3 phương án",
+"Ảnh điểm đến",
+"Thông báo đẩy ra điện thoại",
+"Đăng nhập bằng số điện thoại",
+"Chia sẻ chuyến, đăng lên Khám phá",
+"Danh sách người theo dõi, đang theo dõi",
+"Tìm người theo tên người dùng",
+"Email liên hệ",
+"So thứ tự điểm đến",
+"Ảnh địa điểm trong Chi tiết hoạt động",
+"Bản đồ khám phá",
+"Đánh giá địa điểm",
+"Lịch trình tiếng Anh để xin visa",
+"Nhìn lại chuyến, xuất video"]],["Chờ quyết định",
+"Chốt xong thì viết phiếu.",["Mở chuyến bằng link chia sẻ",
+"Dùng khi mất mạng"]],["Chờ backend",
+"Thứ tự nên nhờ backend làm, cũng theo mức Must, Should, Could.",["Kể một câu rồi lên lịch",
+"Lên lịch lại theo điều muốn đổi",
+"Đổi phương tiện, tự nhập chuyến bay, tàu xe",
+"Chi phí ước tính",
+"Chi tiết địa điểm, lưu địa điểm",
+"Chi tiêu, chia tiền, Ví",
+"Đi cùng nhau, bình chọn",
+"Lời mời, yêu cầu tham gia",
+"Hôm nay trên đường, thời tiết",
+"Thêm, bớt ngày",
+"Tìm tổng hợp",
+"Bảng tin gần nơi đang đứng",
+"Tối ưu: gần hơn, rẻ hơn",
+"Trợ lý La Cà: lưu cuộc trò chuyện, gửi ảnh",
+"Chọn loại thông báo",
+"Góp ý, báo lỗi",
+"Check-in",
+"Ghi chú, ngân sách, dự phòng cho từng nơi",
+"Trò chuyện, nhắn tin",
+"Ghi chú, việc cần làm, kỷ niệm của chuyến",
+"Quét hoá đơn",
+"Sự kiện",
+"Tour",
+"Đổi ảnh bìa chuyến",
+"Đóng góp địa điểm"]]];
+const by=n=>all.find(r=>r[0]==n),last=P.flatMap(p=>p[2]);
+P.push(['Đã có đủ từ đầu','Không còn việc.',all.map(r=>r[0]).filter(n=>!last.includes(n))]);
+const VIEW={order:P.map(([t,d,n])=>[t,n.map(by),d]),group:D.map(([t,r])=>[t,r,''])};
+let view='order';
+const KEY='app-staging-tick';try{ov=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+// mặc định xong: cả hai đều có, không còn ghi chú; người dùng tick, bỏ tick thì lưu đè theo tên tính năng
+const done=r=>ov[r[0]]??(kind(r)=='ok'&&!r[3]);
+$('sum').innerHTML=Object.entries(V).map(([k,v])=>`<button data-f="${k}"><b>${all.filter(r=>kind(r)==k).length}</b><strong>${v[0]}</strong><small>${v[1]}</small></button>`).join('');
+const pill=p=>`<span class="p ${p[0]}">${p[1]}</span>`;
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
+let shown=0;
+const code=r=>M[r[0]].split(' ')[1]||'n',st=r=>done(r)?'d':code(r);
+const man=r=>M[r[0]].split(' ')[0].split(',').map(c=>`<div>${N[c]} <i>RD-${c}</i></div>`).join('');
+const count=()=>{const k=all.filter(done).length;$('n').textContent=`Xong ${k}/${all.length} tính năng`+(shown<all.length?` · đang hiện ${shown}`:'');$('pb').style.width=k/all.length*100+'%';
+ VIEW[view].forEach(([t,r])=>{const e=document.querySelector(`[data-t="${t}"]`);if(e)e.textContent=`${r.filter(done).length}/${r.length} xong`})};
+const draw=()=>{let n=0;const q=norm($('q').value.trim());
+ const G=VIEW[view],pos=G.flatMap(g=>g[1]);
+ $('m').innerHTML=G.map(([t,rows,d])=>{const r=rows.filter(x=>!(hide&&done(x))&&(!$('s').value||st(x)==$('s').value)&&(!f||kind(x)==f)&&norm(x[0]+' '+x[3]+' '+man(x)+' '+task(x).replace(/<[^>]+>/g,' ')).includes(q));n+=r.length;
+  return r.length?`<h2>${t}<small data-t="${t}"></small></h2>${d?`<p class="d">${d}</p>`:''}<table><thead><tr><th>STT</th><th>Tính năng</th><th>Màn</th><th>Task</th><th>Trạng thái</th><th>App</th><th>Staging</th><th>Ghi chú</th></tr></thead><tbody>${r.map(x=>`<tr class="${done(x)?'done':''}"><td>${pos.indexOf(x)+1}</td><td><label><input type="checkbox" data-i="${all.indexOf(x)}" ${done(x)?'checked':''}><span>${x[0].replace('&','&amp;')}</span></label></td><td>${man(x)}</td><td>${task(x)}</td><td data-st>${pill(ST[st(x)])}</td><td>${pill(A[x[1]])}</td><td>${pill(B[x[2]])}</td><td>${x[3].replace('&','&amp;')}</td></tr>`).join('')}</tbody></table>`:''}).join('')||'<p>Không có tính năng nào khớp.</p>';
+ shown=n;count();$('hide').setAttribute('aria-pressed',hide);
+ document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f==f))};
+$('sum').onclick=e=>{const b=e.target.closest('[data-f]');if(b){f=f==b.dataset.f?'':b.dataset.f;draw()}};
+$('hide').onclick=()=>{hide=!hide;draw()};
+$('m').onchange=e=>{const i=e.target.dataset.i;if(i==null)return;ov[all[i][0]]=e.target.checked;
+ try{localStorage.setItem(KEY,JSON.stringify(ov))}catch{alert('Trình duyệt không cho lưu, dấu tick sẽ mất khi đóng trang.')}
+ e.target.closest('tr').classList.toggle('done',e.target.checked);e.target.closest('tr').querySelector('[data-st]').innerHTML=pill(ST[st(all[i])]);hide||$('s').value?draw():count()};
+$('v').onchange=()=>{view=$('v').value;draw()};
+$('q').oninput=$('s').onchange=draw;draw();
+}
+</script></body></html>
