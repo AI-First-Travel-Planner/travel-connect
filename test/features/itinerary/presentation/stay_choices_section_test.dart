@@ -1,4 +1,5 @@
 // TASK-096 · TC-03 → TC-09: mục "Ăn uống trong ngày", dòng "Đêm" và hai tấm lựa chọn ở RD-63.
+// TASK-166 · TC-T166-4 → 9: đổi chỗ ở trong tấm "Chỗ ở gợi ý".
 
 import 'dart:async';
 
@@ -9,17 +10,20 @@ import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
+import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/stay_choices/domain/stay_choices.dart';
 import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
+import 'package:travel_connect/core/widgets/app_button.dart';
 import 'package:travel_connect/core/widgets/state_view.dart';
 import 'package:travel_connect/features/itinerary/data/dto/itinerary_dto.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_mapper.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_repository.dart';
+import 'package:travel_connect/features/itinerary/domain/itinerary_save.dart';
 import 'package:travel_connect/features/itinerary/presentation/day_plan_view.dart';
 import 'package:travel_connect/features/itinerary/presentation/detail_screen.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_plan_days.dart';
@@ -29,6 +33,8 @@ import 'package:travel_connect/features/itinerary/presentation/timeline_row.dart
 import 'package:travel_connect/features/itinerary/state/saved_itinerary_controller.dart';
 
 import '../../../support/sample_plan.dart';
+
+final _vi = lookupAppLocalizations(const Locale('vi'));
 
 const _tripId = '01900000-0000-7000-8000-0000000b0001';
 
@@ -98,15 +104,98 @@ Map<String, dynamic> _day(int index, {String destination = 'A', List<Object> din
   'diningOptions': dining,
 };
 
-Itinerary _itinerary(List<Map<String, dynamic>> days, {Map<String, List<Object>> lodging = const {}}) =>
+Itinerary _itinerary(
+  List<Map<String, dynamic>> days, {
+  Map<String, List<Object>> lodging = const {},
+  int version = 4,
+  int? totalVnd,
+}) =>
     ItineraryDto.fromJson({
       'tripId': _tripId,
-      'version': 4,
+      'version': version,
       'days': days,
       'lodgingOptions': [
         for (final MapEntry(:key, :value) in lodging.entries) {'destinationId': key, 'choices': value},
       ],
+      if (totalVnd != null) 'costEstimate': {'totalVnd': totalVnd, 'budgetVnd': 10000000, 'travelerCountUsed': 2},
     }).toDomain();
+
+/// Máy chủ giả nhận `lodgingOptions` của `PUT` (`itinerary-api.md` §2.8): thay danh sách của điểm đến được gửi, hạng 1
+/// dùng để tính chi phí, `version` tăng 1. Tổng chi phí bằng giá chỗ ở đang dùng của điểm đến đầu tiên.
+class _LodgingServer implements ItineraryRepository, ItinerarySaveRepository {
+  _LodgingServer(this.days, Map<String, List<Map<String, dynamic>>> lodging) : _lodging = {...lodging};
+
+  final List<Map<String, dynamic>> days;
+  final Map<String, List<Map<String, dynamic>>> _lodging;
+  final puts = <ItinerarySaveDraft>[];
+  var loads = 0;
+  var version = 4;
+
+  /// Lỗi của các lần `PUT` kế tiếp; lịch không đổi.
+  final failures = <Failure>[];
+
+  /// Có thì lần `PUT` chờ tới khi xong.
+  Completer<void>? gate;
+
+  late final _rooms = {
+    for (final rooms in _lodging.values)
+      for (final room in rooms) (room['place'] as Map)['id'] as String: room,
+  };
+
+  Itinerary get _current => _itinerary(
+    days,
+    lodging: _lodging,
+    version: version,
+    totalVnd: ((_lodging.values.first.first['place'] as Map)['price'] as Map)['amountVnd'] as int?,
+  );
+
+  /// Danh sách chỗ ở máy chủ nhận cho [destination], theo thứ hạng.
+  void put(String destination, List<String> ids) {
+    version++;
+    _lodging[destination] = [
+      for (final (i, id) in ids.indexed) {..._rooms[id]!, 'rank': i + 1, 'isUsedForCost': i == 0},
+    ];
+  }
+
+  @override
+  Future<Result<Itinerary>> load(String tripId) async {
+    loads++;
+    return Ok(_current);
+  }
+
+  @override
+  Future<Result<Itinerary>> saveActivities(String tripId, ItinerarySaveDraft draft) async {
+    puts.add(draft);
+    await gate?.future;
+    if (failures.isNotEmpty) return Err(failures.removeAt(0));
+    for (final l in draft.lodgingOptions ?? const []) {
+      put(l.destinationId, l.placeIds);
+    }
+    return Ok(_current);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Bốn ngày: ba ngày đầu ở A (ba chỗ ở), ngày cuối ở B.
+_LodgingServer _fourDays() => _LodgingServer(
+  [_day(1, withStop: true), _day(2), _day(3), _day(4, destination: 'B')],
+  {
+    'A': [
+      _room(1, 'Khách sạn A1', used: true, price: 600000),
+      _room(2, 'Homestay A2', price: 400000),
+      _room(3, 'Nhà nghỉ A3', price: 250000),
+    ],
+    'B': [_room(1, 'Khách sạn B', used: true, price: 700000)],
+  },
+);
+
+/// Danh sách chỗ ở trong từng thân `PUT`: điểm đến và các `placeId` theo thứ hạng.
+List<List<(String, List<String>)>> _sentLodging(_LodgingServer server) => [
+  for (final draft in server.puts)
+    [for (final l in draft.lodgingOptions ?? const []) (l.destinationId, l.placeIds)],
+];
 
 final _threeEateries = [
   _choice(1, 'Cà phê Sông Hàn', price: 40000),
@@ -114,9 +203,15 @@ final _threeEateries = [
   _choice(3, 'Mì Quảng Chú Năm'),
 ];
 
-Widget _host(Widget home, {_Repo? repo, double textScale = 1}) => ProviderScope(
+Widget _host(Widget home, {_Repo? repo, _LodgingServer? server, double textScale = 1}) => ProviderScope(
   retry: (_, _) => null,
-  overrides: [if (repo != null) itineraryRepositoryProvider.overrideWithValue(repo)],
+  overrides: [
+    if (repo != null) itineraryRepositoryProvider.overrideWithValue(repo),
+    if (server != null) ...[
+      itineraryRepositoryProvider.overrideWithValue(server),
+      itinerarySaveRepositoryProvider.overrideWithValue(server),
+    ],
+  ],
   child: AppScope(
     state: AppState(),
     child: MaterialApp(
@@ -157,6 +252,9 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 }
 
 Finder _inSheet(Finder finder) => find.descendant(of: find.byType(BottomSheet), matching: finder);
+
+final _chooseButtons = _inSheet(find.widgetWithText(AppButton, 'Chọn'));
+Finder _choose(String name) => _inSheet(find.byTooltip('Chọn $name'));
 
 /// Tấm chỉ xem: chỉ có một nút là nút đóng, không có dấu chọn.
 void _expectReadOnlySheet() {
@@ -268,7 +366,7 @@ void main() {
     });
   });
 
-  group('TC-06 · hai tấm chỉ xem', () {
+  group('TC-06 · hai tấm lựa chọn', () {
     _test('quán ăn: đủ dòng đúng thứ tự, giá, đánh giá, một nhãn', (tester) async {
       await _open(tester, _itinerary([_day(1, dining: _threeEateries)]));
       await _tap(tester, find.text('Xem 3 quán gợi ý'));
@@ -312,7 +410,9 @@ void main() {
       expect(_inSheet(find.text('600.000 đ/phòng/đêm')), findsOneWidget);
       expect(_inSheet(find.text(_noDistance)), findsNWidgets(2));
       expect(_inSheet(find.text(_used)), findsOneWidget);
-      _expectReadOnlySheet();
+      // TASK-166 §10.1 (Sang duyệt 29/12): tấm chỗ ở chọn được, không còn chỉ xem.
+      expect(_chooseButtons, findsOneWidget);
+      expect(_choose('Homestay A2'), findsOneWidget);
     });
   });
 
@@ -895,5 +995,249 @@ void main() {
       expect(find.text('Nơi sáng'), findsOneWidget);
       expect(find.text('Quán trưa 1'), findsNothing);
     });
+  });
+
+  group('TASK-166 · đổi chỗ ở trong tấm "Chỗ ở gợi ý"', () {
+    const allNights = 'Áp dụng cho mọi đêm ở điểm đến này.';
+    const saving = 'Đang lưu lịch trình…';
+    String swapped(String name) => 'Đã đổi chỗ ở sang $name';
+
+    Future<void> openPlan(WidgetTester tester, _LodgingServer server, {double textScale = 1}) async {
+      await tester.pumpWidget(_host(_screen, server: server, textScale: textScale));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> swap(WidgetTester tester, {required String from, required String to}) async {
+      await _tap(tester, find.text(from));
+      await _tap(tester, _choose(to));
+    }
+
+    _test('TC-T166-4: chọn chỗ hạng 3 ở ngày 1: một PUT, ba đêm ở A đều đổi, B giữ nguyên', (tester) async {
+      final server = _fourDays();
+      await openPlan(tester, server);
+
+      await _tap(tester, find.text('Khách sạn A1'));
+      expect(_chooseButtons, findsNWidgets(2));
+      expect(_choose('Khách sạn A1'), findsNothing);
+      expect(_inSheet(find.text(allNights)), findsOneWidget);
+      expect(_inSheet(find.text(_used)), findsOneWidget);
+
+      await _tap(tester, _choose('Nhà nghỉ A3'));
+
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(_sentLodging(server), [
+        [('A', ['p-Nhà nghỉ A3', 'p-Khách sạn A1', 'p-Homestay A2'])],
+      ]);
+      final sent = server.puts.single;
+      expect(sent.version, 4);
+      expect([for (final d in sent.days) [for (final a in d.activities) (a.id, a.placeId, a.startTime, a.endTime)]], [
+        [('a-1', 'p-chua', 600, 660)],
+        <Object>[],
+        <Object>[],
+        <Object>[],
+      ]);
+      expect(find.text(swapped('Nhà nghỉ A3')), findsOneWidget);
+      expect(find.text(L10n.undo), findsOneWidget);
+      for (final day in ['1 thg 12', '2 thg 12', '3 thg 12']) {
+        await _tap(tester, find.text(day));
+        expect(find.text('Nhà nghỉ A3'), findsOneWidget, reason: day);
+        expect(find.text('Khách sạn A1'), findsNothing, reason: day);
+      }
+    });
+
+    _test('đang gửi thì báo "Đang lưu lịch trình…"', (tester) async {
+      final server = _fourDays()..gate = Completer();
+      await openPlan(tester, server);
+      await swap(tester, from: 'Khách sạn A1', to: 'Homestay A2');
+      expect(find.text(saving), findsOneWidget);
+      expect(find.text('Khách sạn A1'), findsOneWidget);
+
+      server.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(saving), findsNothing);
+      expect(find.text(swapped('Homestay A2')), findsOneWidget);
+    });
+
+    _test('TC-T166-5: Hoàn tác gửi lại danh sách cũ đúng thứ tự, dòng "Đêm" về chỗ cũ', (tester) async {
+      final server = _fourDays();
+      await openPlan(tester, server);
+      await swap(tester, from: 'Khách sạn A1', to: 'Nhà nghỉ A3');
+
+      await _tap(tester, find.text(L10n.undo));
+
+      expect(_sentLodging(server)[1], [
+        ('A', ['p-Khách sạn A1', 'p-Homestay A2', 'p-Nhà nghỉ A3']),
+      ]);
+      expect(server.puts[1].version, 5);
+      expect(find.text('Khách sạn A1'), findsOneWidget);
+      expect(find.text('Nhà nghỉ A3'), findsNothing);
+    });
+
+    _test('TC-T166-5: quá 5 giây: snackbar tự đóng, không gửi thêm', (tester) async {
+      final server = _fourDays();
+      await openPlan(tester, server);
+      await swap(tester, from: 'Khách sạn A1', to: 'Nhà nghỉ A3');
+
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SnackBar), findsNothing);
+      expect(server.puts, hasLength(1));
+      expect(find.text('Nhà nghỉ A3'), findsOneWidget);
+    });
+
+    _test('TC-T166-6: RD-64 theo chi phí của từng phản hồi, trước và sau Hoàn tác', (tester) async {
+      Future<void> expectCost(String total) async {
+        await _tap(tester, find.byTooltip(_vi.itineraryTripOptions));
+        await _tap(tester, find.text(_vi.itineraryMenuEstimate));
+        expect(find.text(total), findsOneWidget);
+        await _tap(tester, find.byType(BackButton));
+      }
+
+      final server = _fourDays();
+      await openPlan(tester, server);
+      await swap(tester, from: 'Khách sạn A1', to: 'Nhà nghỉ A3');
+      await expectCost('250.000 đ');
+
+      await _tap(tester, find.text(L10n.undo));
+      await expectCost('600.000 đ');
+    });
+
+    _test('TC-T166-7: 409 giữ chỗ cũ, mời "Tải lại", không gửi lại', (tester) async {
+      const message = 'Lịch trình vừa được sửa ở thiết bị khác. Vui lòng tải lại.';
+      final server = _fourDays()
+        ..failures.add(const ApiFailure(code: 'ITINERARY_VERSION_CONFLICT', messageVi: message));
+      await openPlan(tester, server);
+      await swap(tester, from: 'Khách sạn A1', to: 'Nhà nghỉ A3');
+
+      expect(find.text(message), findsOneWidget);
+      expect(find.text('Khách sạn A1'), findsOneWidget);
+      expect(server.loads, 1);
+      await _tap(tester, find.text(L10n.activityReload));
+      expect(server.loads, 2);
+      expect(server.puts, hasLength(1));
+    });
+
+    for (final (name, failure, message) in <(String, Failure, String)>[
+      ('mất mạng', const OfflineFailure(), _vi.stateOfflineMessage),
+      ('quá giờ', const NetworkFailure(), _vi.stateErrorMessage),
+      ('5xx', const ServerFailure(), _vi.stateErrorMessage),
+      (
+        '422',
+        const ApiFailure(
+          code: 'ITINERARY_VALIDATION_FAILED',
+          messageVi: 'Chỉnh sửa chưa hợp lệ.',
+          fieldErrors: [
+            FieldError(
+              field: 'lodgingOptions[0].placeIds[0]',
+              code: 'ITINERARY_PLACE_NOT_ALLOWED',
+              messageVi: 'Địa điểm không thuộc điểm đến của chuyến đi.',
+            ),
+          ],
+        ),
+        'Địa điểm không thuộc điểm đến của chuyến đi.',
+      ),
+    ]) {
+      _test('TC-T166-7: $name: báo câu lỗi, đọc lại một lần, không tự gửi lại', (tester) async {
+        final server = _fourDays()..failures.add(failure);
+        await openPlan(tester, server);
+        await swap(tester, from: 'Khách sạn A1', to: 'Nhà nghỉ A3');
+
+        expect(find.text(message), findsOneWidget);
+        expect(find.text(L10n.undo), findsNothing);
+        expect(server.loads, 2);
+        expect(server.puts, hasLength(1));
+        expect(find.text('Khách sạn A1'), findsOneWidget);
+      });
+    }
+
+    _test('TC-T166-8: chỗ đang dùng đã khác lúc mở tấm: báo chọn lại, không gửi', (tester) async {
+      final server = _fourDays();
+      await openPlan(tester, server);
+      await _tap(tester, find.text('Khách sạn A1'));
+
+      server.put('A', ['p-Homestay A2', 'p-Khách sạn A1', 'p-Nhà nghỉ A3']);
+      await ProviderScope.containerOf(
+        tester.element(find.byType(DayPlanView)),
+      ).read(savedItineraryProvider(_tripId).notifier).reload();
+      await tester.pumpAndSettle();
+      await _tap(tester, _choose('Nhà nghỉ A3'));
+
+      expect(find.text('Lịch vừa thay đổi. Bạn chọn lại nhé.'), findsOneWidget);
+      expect(server.puts, isEmpty);
+      expect(find.text('Homestay A2'), findsOneWidget);
+    });
+
+    _test('TC-T166-8: đang có lần lưu khác: báo bận, không gửi lần hai', (tester) async {
+      final server = _fourDays()..gate = Completer();
+      await openPlan(tester, server);
+      await swap(tester, from: 'Khách sạn A1', to: 'Homestay A2');
+
+      await swap(tester, from: 'Khách sạn A1', to: 'Nhà nghỉ A3');
+
+      expect(find.text(_vi.assistantProposalBusy), findsOneWidget);
+      expect(server.puts, hasLength(1));
+      server.gate!.complete();
+      await tester.pumpAndSettle();
+    });
+
+    _test('TC-T166-9: phương án chưa chọn: tấm chỉ để xem', (tester) async {
+      await tester.pumpWidget(_host(Scaffold(
+        body: DayPlanView(
+          days: itineraryPlanDays(_fourDays()._current),
+          city: 'Đà Nẵng',
+          planName: '',
+          start: DateTime(2026, 12, 1),
+          people: 1,
+          saved: false,
+          serverBacked: true,
+        ),
+      )));
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text('Khách sạn A1'));
+      expect(_inSheet(find.text('Nhà nghỉ A3')), findsOneWidget);
+      expect(find.text(allNights), findsNothing);
+      _expectReadOnlySheet();
+    });
+
+    _test('TC-T166-9: một chỗ ở duy nhất: tấm mở để xem, không có nút', (tester) async {
+      await openPlan(
+        tester,
+        _LodgingServer([_day(1), _day(2)], {'A': [_room(1, 'Khách sạn A1', used: true, price: 600000)]}),
+      );
+      await _tap(tester, find.text('Khách sạn A1'));
+      expect(_inSheet(find.text('Khách sạn A1')), findsOneWidget);
+      expect(find.text(allNights), findsNothing);
+      _expectReadOnlySheet();
+    });
+
+    _test('TC-T166-9: thiếu giá vẫn chọn được; chữ 130% ở 360dp không tràn, nút ≥ 48dp, đọc "Chọn {tên}"', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      const long = 'Khu nghỉ dưỡng Bán đảo Sơn Trà Đà Nẵng';
+      final server = _LodgingServer(
+        [_day(1), _day(2)],
+        {'A': [_room(1, 'Khách sạn A1', used: true, price: 600000), _room(2, long)]},
+      );
+      await openPlan(tester, server, textScale: 1.3);
+      await _tap(tester, find.text('Khách sạn A1'));
+
+      expect(_inSheet(find.text(_noPrice)), findsOneWidget);
+      expect(tester.getSize(_chooseButtons).height, greaterThanOrEqualTo(48));
+      expect(tester.getSize(_chooseButtons).width, greaterThanOrEqualTo(48));
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Chọn $long')),
+        isSemantics(isButton: true, hasTapAction: true),
+      );
+      expect(tester.takeException(), isNull);
+
+      await _tap(tester, _choose(long));
+      expect(_sentLodging(server), [
+        [('A', ['p-$long', 'p-Khách sạn A1'])],
+      ]);
+      expect(tester.takeException(), isNull);
+      semantics.dispose();
+    }, size: const Size(360, 640));
   });
 }
