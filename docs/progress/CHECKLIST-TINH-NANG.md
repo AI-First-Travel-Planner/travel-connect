@@ -101,7 +101,7 @@
 - [ ] **F-74** Đóng góp địa điểm · Could · RD-42 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12); staging chưa có (B-19)
 - [ ] **F-75** Đề xuất sửa thông tin nơi, báo đóng cửa · Could · Chưa có phiếu
 - [ ] **F-76** Hộp thông báo trong app · Should · Hộp RD-05 nối staging (TASK-149), số chưa đọc ở chuông Trang chủ (TASK-150) xong; thẻ Lời mời, Yêu cầu chờ contract (B-19)
-- [ ] **F-77** Thông báo đẩy (FCM) · Should · TASK-153 (đăng ký thiết bị, xong mã; chưa thử tay trên máy Android 13+), TASK-154 (chạm mở RD-05, xong mã; chưa thử tay), TASK-152 (banner; chờ CR-017); quyền ở RD-39 (AC-TK-12.2, 12.3) xong mã ở TASK-155
+- [ ] **F-77** Thông báo đẩy (FCM) · Should · TASK-153 (đăng ký thiết bị, xong mã; chưa thử tay trên máy Android 13+), TASK-154 (chạm mở RD-05, xong mã; chưa thử tay), TASK-152 (banner; đã viết phiếu, CR-017 ký 30/12); quyền ở RD-39 (AC-TK-12.2, 12.3) xong mã ở TASK-155
 - [ ] **F-78** Tự dịch bài · Could · Chưa có phiếu
 
 ## 6. Việc kỹ thuật và phát hành Google Play
