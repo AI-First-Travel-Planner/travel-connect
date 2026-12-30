@@ -138,6 +138,25 @@ void main() {
       expect(page.total, 3);
     });
 
+    test('TC-T170-3: avatar của một bài bị hỏng thì cả danh sách vẫn đọc được, bài đó không có ảnh', () async {
+      Map<String, Object?> item(String id, Object? avatar) {
+        final trip = _trip(id);
+        return {
+          'kind': 'shared_trip',
+          'sharedTrip': {...trip, 'author': {...trip['author']! as Map<String, Object?>, 'avatar': avatar}},
+        };
+      }
+
+      final (repo, _) = _repo(
+        (_) => _page([
+          item('t1', <String, Object?>{}),
+          item('t2', {'mediaId': 'm', 'url': 'https://i.test/a', 'thumbUrl': 'https://i.test/t'}),
+        ], total: 2),
+      );
+      final page = (await repo.fetchFeed(FeedTab.forYou) as Ok<CommunityPage<FeedPost>>).value;
+      expect(page.items.map((p) => p.author.avatar?.url), [null, 'https://i.test/t']);
+    });
+
     test('TC-T109-4, AC-T109-5: tab nơi đang ở báo chưa hỗ trợ, không gọi mạng', () async {
       final (repo, adapter) = _repo((_) => _page([]));
 

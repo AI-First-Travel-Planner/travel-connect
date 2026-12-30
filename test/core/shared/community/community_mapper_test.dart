@@ -162,4 +162,17 @@ void main() {
     expect(days[1].date, isNull);
     expect(SharedTripDto.fromJson(_trip()).itinerary, isNull);
   });
+
+  test('TC-T170-1, AC-T170-1: ảnh tác giả lấy thumbUrl, vắng thì url; không có hoặc hỏng thì chưa có ảnh', () {
+    CommunityPhoto? photo(Map<String, dynamic> extra) =>
+        toAuthor(ProfileSummaryDto.fromJson({'accountId': 'a1', 'displayName': 'Minh', ...extra})).avatar;
+    const url = 'https://i.test/a';
+    const thumb = 'https://i.test/t';
+
+    expect(photo({'avatar': {'mediaId': 'm', 'url': url, 'thumbUrl': thumb, 'width': 9, 'height': 9}})!.url, thumb);
+    expect(photo({'avatar': {'mediaId': 'm', 'url': url, 'thumbUrl': null}})!.url, url);
+    expect(photo({'avatar': null}), isNull);
+    expect(photo({}), isNull);
+    expect(photo({'avatar': {'mediaId': 'm'}}), isNull);
+  });
 }

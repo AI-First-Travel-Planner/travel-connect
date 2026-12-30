@@ -4,12 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
+import 'package:travel_connect/core/di/account_display_name.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
 import 'package:travel_connect/core/shared/community/presentation/comment_thread.dart';
+import 'package:travel_connect/core/shared/community/presentation/community_widgets.dart';
 import 'package:travel_connect/core/shared/community/state/community_interactions.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 
@@ -356,6 +359,61 @@ void main() {
     await tester.tap(find.text('Thử lại'));
     await tester.pumpAndSettle();
     expect(row('p2.0'), findsOneWidget);
+  });
+
+  group('TASK-170 · ảnh đại diện', () {
+    Finder netImage(String url) => find.byWidgetPredicate(
+      (w) => w is Image && w.image is NetworkImage && (w.image as NetworkImage).url == url,
+    );
+
+    testWidgets('TC-T170-4, AC-T170-5: có ảnh thì tải ảnh; ảnh lỗi thì hiện chữ tắt của tên', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: CommunityAvatar(name: 'Minh Anh', photo: CommunityPhoto.network('https://i.test/a')),
+        ),
+      );
+      expect(netImage('https://i.test/a'), findsOneWidget);
+      expect(find.text('MA'), findsNothing);
+      // Test không có mạng nên ảnh tải lỗi.
+      await tester.pumpAndSettle();
+      expect(find.text('MA'), findsOneWidget);
+      expect(find.byIcon(Icons.landscape_outlined), findsNothing);
+    });
+
+    testWidgets('TC-T170-7, AC-T170-3: ô viết hiện ảnh của mình, kể cả khi chưa đặt tên', (tester) async {
+      final p = await post('p1');
+      Future<void> composer({String? name, CommunityPhoto? photo}) async {
+        await tester.pumpWidget(ProviderScope(
+          key: UniqueKey(),
+          overrides: [
+            ...communityOverrides(repo, FakeCommunityNavigator()),
+            accountDisplayNameProvider.overrideWithValue(name),
+            accountAvatarProvider.overrideWithValue(photo),
+          ],
+          retry: (_, _) => null,
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(bottomNavigationBar: CommentComposer(post: p, focusNode: FocusNode())),
+          ),
+        ));
+        await tester.pumpAndSettle();
+      }
+
+      const photo = CommunityPhoto.network('https://i.test/t');
+      await composer(name: 'Hoài An', photo: photo);
+      expect(netImage('https://i.test/t'), findsOneWidget);
+      await composer(photo: photo);
+      expect(netImage('https://i.test/t'), findsOneWidget);
+      // Chưa có tên mà ảnh lỗi thì hiện icon người, không để vòng tròn trống.
+      expect(find.byIcon(AppIcons.navMe), findsOneWidget);
+      await composer(name: 'Hoài An');
+      expect(netImage('https://i.test/t'), findsNothing);
+      expect(find.text('HA'), findsOneWidget);
+      await composer();
+      expect(find.byIcon(AppIcons.navMe), findsOneWidget);
+    });
   });
 }
 

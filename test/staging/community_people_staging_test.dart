@@ -1,4 +1,4 @@
-// TASK-111 · TC-T111-11: gọi `travel-backend` staging thật cho community-api §2.1, không mock. Bỏ qua khi không truyền
+// TASK-111 · TC-T111-11, TASK-170 · TC-T170-8: gọi `travel-backend` staging thật cho community-api §2.1, không mock. Bỏ qua khi không truyền
 // API_BASE_URL. Chạy:
 //   flutter test test/staging --dart-define-from-file=config/staging.json
 //
@@ -37,14 +37,19 @@ void main() {
     final client = _client(_idToken);
     final me = await client.get(
       '/api/app/v1/community/me/profile',
-      parse: (data) => (data as Map<String, dynamic>)['accountId'] as String,
+      parse: (data) {
+        final json = data as Map<String, dynamic>;
+        return (accountId: json['accountId'] as String, hasAvatar: json['avatar'] != null);
+      },
     );
-    expect(me, isA<Ok<String>>(), reason: 'token hết hạn hoặc hồ sơ lỗi');
+    expect(me, isA<Ok<Object>>(), reason: 'token hết hạn hoặc hồ sơ lỗi');
+    final mine = (me as Ok<({String accountId, bool hasAvatar})>).value;
 
-    final result = await RemotePeopleRepository(PeopleApi(client)).fetchProfile((me as Ok<String>).value);
+    final result = await RemotePeopleRepository(PeopleApi(client)).fetchProfile(mine.accountId);
 
     final profile = (result as Ok<PersonProfile>).value;
     expect(profile.isMe, isTrue);
     expect(profile.displayName, isNotEmpty);
+    expect(profile.avatar != null, mine.hasAvatar);
   }, skip: _baseUrl.isEmpty || _idToken.isEmpty ? 'chưa truyền API_BASE_URL hoặc STAGING_ID_TOKEN' : null);
 }

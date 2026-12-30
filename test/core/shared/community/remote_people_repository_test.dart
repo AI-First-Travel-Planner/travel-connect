@@ -279,4 +279,17 @@ void main() {
       });
     }
   });
+
+  test('TC-T170-2, AC-T170-2: trang người khác hiện ảnh lớn, kể cả hồ sơ riêng tư; bị chặn thì không có ảnh', () async {
+    const avatar = {'mediaId': 'm', 'url': 'https://i.test/a', 'thumbUrl': 'https://i.test/t'};
+    Future<PersonProfile> read(Map<String, Object?> body) async =>
+        (await _repo((_) => _data(body)).$1.fetchProfile('a1') as Ok<PersonProfile>).value;
+
+    expect((await read({..._profile(), 'avatar': avatar})).avatar!.url, 'https://i.test/a');
+    final private = await read({..._profile(visibility: 'private', bio: null, followerCount: null), 'avatar': avatar});
+    expect((private.isPrivate, private.avatar!.url), (true, 'https://i.test/a'));
+    expect((await read({..._profile(), 'avatar': {...avatar, 'url': null}})).avatar!.url, 'https://i.test/t');
+    expect((await read({..._profile(), 'isBlocked': true, 'avatar': null})).avatar, isNull);
+    expect((await read(_profile())).avatar, isNull);
+  });
 }
