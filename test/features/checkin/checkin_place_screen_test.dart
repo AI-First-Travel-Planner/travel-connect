@@ -587,6 +587,34 @@ void main() {
   });
 
   group('app hiện lại', () {
+    testWidgets('lượt đọc dở từ trước khi khoá máy về muộn: bỏ, đợi lượt đọc mới', (tester) async {
+      final rig = _Rig();
+      final old = Completer<void>();
+      rig.repo.found['mì'] = [checkinPlace('m', name: 'Mì Quảng')];
+      await rig.open(tester, allowed: true, arrange: (l) => l.currentGate = old, settle: false);
+      await _type(tester, 'mì');
+      await tester.tap(find.text('Mì Quảng'));
+      await tester.pump();
+      rig.now = rig.now.add(const Duration(minutes: 3));
+      rig.location
+        ..currentGate = null
+        ..checkGate = Completer();
+      for (final state in [AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      final point = rig.location.point;
+      rig.location.point = null;
+      old.complete();
+      await tester.pump();
+      await tester.pump();
+      expect(rig.picked, isEmpty);
+      rig.location
+        ..point = point
+        ..checkGate!.complete();
+      await tester.pumpAndSettle();
+      expect(rig.picked.single.location, _here);
+    });
+
     testWidgets('bấm ngay lúc app hiện lại, nơi rời Gần bạn: vẫn sang bước 3, không mang khoảng cách cũ', (tester) async {
       final rig = _Rig();
       await rig.open(tester, allowed: true);

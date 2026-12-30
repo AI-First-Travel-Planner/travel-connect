@@ -122,8 +122,11 @@ class CheckinPlacesController extends Notifier<CheckinPlacesState> {
   void appResumed() {
     // Hộp quyền bị huỷ giữa chừng thì plugin không trả lời lời xin đang chờ.
     _requesting = false;
-    // Đánh dấu ngay, để nơi bấm trong lúc còn hỏi quyền cũng đợi toạ độ mới.
-    if (_level != null && _level != CheckinLocationStatus.off && _isOutdated) _startReading();
+    // Đánh dấu ngay, để nơi bấm trong lúc còn hỏi quyền cũng đợi toạ độ mới; lượt đọc dở từ trước thì bỏ.
+    if (_level != null && _level != CheckinLocationStatus.off && _isOutdated) {
+      _read++;
+      _startReading();
+    }
     unawaited(_syncLocation());
   }
 
