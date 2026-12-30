@@ -22,7 +22,14 @@ import 'assistant_message_view.dart';
 /// RD-28e, 28f). [tripId] `null` là hỏi chung; có thì cuộc gắn với chuyến đó. Không có tấm "Trợ lý La Cà", danh sách
 /// cuộc, gửi ảnh, số lượt (TASK-121 §1 Ngoài phạm vi). Đóng bằng "Xem lịch trình" thì trả ngày có thay đổi đầu tiên.
 class AssistantScreen extends ConsumerStatefulWidget {
-  const AssistantScreen({super.key, this.tripId, this.destinationName, this.applier});
+  const AssistantScreen({
+    super.key,
+    this.tripId,
+    this.destinationName,
+    this.applier,
+    this.firstMessage,
+    this.onFirstMessageSent,
+  });
 
   final String? tripId;
 
@@ -31,6 +38,12 @@ class AssistantScreen extends ConsumerStatefulWidget {
 
   /// Cổng áp đề xuất vào lịch, RD-63 truyền khi mở cuộc theo chuyến. `null` thì không hiện thẻ đề xuất.
   final ProposalApplier? applier;
+
+  /// Câu gửi ngay khi mở màn, từ ô kể ở Trang chủ. Gửi không được thì câu nằm lại trong ô nhập.
+  final String? firstMessage;
+
+  /// Gọi khi máy chủ đã nhận câu trong ô nhập.
+  final VoidCallback? onFirstMessageSent;
 
   @override
   ConsumerState<AssistantScreen> createState() => _AssistantScreenState();
@@ -50,6 +63,14 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   @override
   void initState() {
     super.initState();
+    final first = widget.firstMessage;
+    if (first != null) {
+      _input.text = first;
+      // Gửi đổi trạng thái provider nên đợi dựng xong khung hình đầu.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _sendInput();
+      });
+    }
     _input.addListener(() => setState(() {}));
   }
 
@@ -75,6 +96,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final text = _input.text.trim();
     if (await _controller.send(text) == AssistantSendOutcome.sent && mounted && _input.text.trim() == text) {
       _input.clear();
+      widget.onFirstMessageSent?.call();
     }
   }
 
@@ -84,6 +106,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final text = _controller.retryText;
     if (await _controller.retrySend() == AssistantSendOutcome.sent && mounted && _input.text.trim() == text) {
       _input.clear();
+      widget.onFirstMessageSent?.call();
     }
   }
 
