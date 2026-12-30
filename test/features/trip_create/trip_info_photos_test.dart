@@ -291,6 +291,24 @@ void main() {
       expect(photos.calls, 2);
     });
 
+    testWithPhotos('vẫn mất mạng, cuộn RD-31 xuống cuối rồi lên đầu nhiều lần: không gọi thêm', (tester) async {
+      final photos = _Photos(() => const Err(OfflineFailure()));
+      await _pump(tester, _tripInfo([_daNang, _hoiAn]), photos, size: const Size(360, 640), scale: 1.3);
+      expect(photos.calls, 1);
+
+      final position = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+      for (var i = 0; i < 3; i++) {
+        position.jumpTo(position.maxScrollExtent);
+        await tester.pumpAndSettle();
+        expect(find.text('Hội An'), findsNothing, reason: 'dải thẻ phải ra khỏi khung thì ca này mới có nghĩa');
+        position.jumpTo(0);
+        await tester.pumpAndSettle();
+        expect(find.text('Hội An'), findsOneWidget);
+      }
+
+      expect(photos.calls, 1);
+    });
+
     testWithPhotos('chuyến chưa có nơi nào, mất mạng: tìm không ra rồi xoá chữ không gọi thêm', (tester) async {
       final photos = _Photos(() => const Err(OfflineFailure()));
       await _pump(tester, _tripInfo(const []), photos);
