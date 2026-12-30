@@ -8,6 +8,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/network/api_client.dart';
 import 'package:travel_connect/core/network/api_interceptors.dart';
+import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/community/data/place_name_api.dart';
 import 'package:travel_connect/core/shared/community/data/remote_shared_trip_repository.dart';
@@ -40,5 +41,22 @@ void main() {
         expect(activity.name, isNotEmpty);
       }
     }
+  }, skip: _baseUrl.isEmpty || _idToken.isEmpty ? 'chưa truyền API_BASE_URL hoặc STAGING_ID_TOKEN' : null);
+
+  // TASK-195: link không có thật, chỉ đọc.
+  Future<Failure> openMissingLink(String? token) async {
+    final client = ApiClient(baseUrl: _baseUrl, tokens: StaticAccessTokenSource(token));
+    addTearDown(client.close);
+    final repo = RemoteSharedTripRepository(trips: SharedTripApi(client), places: PlaceNameApi(client));
+    return ((await repo.resolveLink('khong-co-that')) as Err<String>).failure;
+  }
+
+  test('TC-T195-17: mở link khi không có token đăng nhập thì lỗi chưa đăng nhập', () async {
+    expect(await openMissingLink(null), isA<UnauthenticatedFailure>());
+  }, skip: _baseUrl.isEmpty ? 'chưa truyền API_BASE_URL' : null);
+
+  test('TC-T195-17: đã đăng nhập, link không có thật thì không tìm thấy chuyến', () async {
+    final failure = await openMissingLink(_idToken);
+    expect((failure as ApiFailure).code, 'COMMUNITY_SHARED_TRIP_NOT_FOUND');
   }, skip: _baseUrl.isEmpty || _idToken.isEmpty ? 'chưa truyền API_BASE_URL hoặc STAGING_ID_TOKEN' : null);
 }

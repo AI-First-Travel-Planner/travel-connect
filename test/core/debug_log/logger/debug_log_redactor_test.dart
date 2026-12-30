@@ -220,6 +220,31 @@ void main() {
     });
   });
 
+  // TASK-195: token trong đường dẫn cũng mang quyền xem chuyến.
+  group('TC-T195-15 token của link chia sẻ trong đường dẫn', () {
+    const base = 'https://api.test/api/app/v1/community/shared-trips';
+
+    test('URL by-link: che token, giữ phần còn lại', () {
+      expect(redactor.url(Uri.parse('$base/by-link/tok-1')), '$base/by-link/***');
+      expect(redactor.url(Uri.parse('$base/by-link/tok-1?n=1')), '$base/by-link/***?n=1');
+    });
+
+    test('chữ tự do có đường dẫn app và đường dẫn by-link', () {
+      expect(redactor.text('mở travelconnect://s/tok-1 rồi'), 'mở travelconnect://s/*** rồi');
+      expect(redactor.text('GET $base/by-link/tok-1 lỗi'), 'GET $base/by-link/*** lỗi');
+      expect(redactor.text('(uri: "travelconnect://s/tok-1")'), isNot(contains('tok-1')));
+    });
+
+    test('token trông như số điện thoại vẫn che hết', () {
+      expect(redactor.text('travelconnect://s/ab-0912345678-cd'), 'travelconnect://s/***');
+    });
+
+    test('mở chuyến theo id thì không che', () {
+      expect(redactor.url(Uri.parse('$base/c0001')), '$base/c0001');
+      expect(redactor.text('GET $base/c0001'), 'GET $base/c0001');
+    });
+  });
+
   // BUG-033: giá trị có nháy mà chứa nháy thoát không được để lộ phần sau.
   group('chữ tự do có nháy thoát', () {
     test('AC-1 nháy kép chứa \\"', () {
