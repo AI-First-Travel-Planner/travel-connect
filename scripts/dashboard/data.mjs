@@ -44,7 +44,7 @@ export const SCREENS = [
   ["Tài khoản","RD-05","Thông báo","F-76, 77","part","Có","Hộp thông báo, số chưa đọc ở chuông đã nối (TASK-149, 150); thông báo đẩy: đăng ký máy, chạm mở RD-05 xong mã (TASK-153, 154, chưa thử máy thật), banner TASK-152; Lời mời, Yêu cầu chờ B-19"],
   ["Tài khoản","RD-39","Cài đặt","F-09, 11, 12, 13, 15, 91, 92","part","Một phần","Góp ý chờ B-19; số điện thoại TASK-174 (đã viết phiếu); email liên hệ chờ B-39"],
   ["Tài khoản","RD-47","Quyền riêng tư","F-10, 71","part","Một phần","Quyền vị trí thật, gỡ công tắc báo trễ nền xong (TASK-160); công tắc báo cáo lỗi chờ Crashlytics"],
-  ["Tài khoản","RD-74","Xoá tài khoản","F-08","ok","Một phần","Xoá tài khoản đã nối; số chuyến sẽ xoá chưa đọc GET trip/trips, đang ghi \"Mọi chuyến đi\" (chưa có phiếu)"]
+  ["Tài khoản","RD-74","Xoá tài khoản","F-08","ok","Một phần","Xoá tài khoản đã nối; số chuyến sẽ xoá chưa đọc GET trip/trips, đang ghi \"Mọi chuyến đi\": TASK-176 (đã viết phiếu)"]
 ];
 
 /** "METHOD đường dẫn không tiền tố" → màn, phiếu dùng route đó. */
@@ -171,7 +171,7 @@ export const JOBS = [
   {"id":"J35","lane":"write","rank":30,"t":"Số phút từng chặng khi so thứ tự điểm đến","rd":"RD-31","f":"F-18","task":"","tst":"Chưa có phiếu","size":"M?","rt":["GET routing/destination-order"],"d":"CASC-E-045 (route-api v0.3): inputLegs, suggestedLegs; chặng thiếu dữ liệu là null, không hiện 0."},
   {"id":"J39","lane":"ready","rank":20,"t":"Quên mật khẩu bằng số, số điện thoại ở Cài đặt","rd":"RD-72, 39","f":"F-91","task":"TASK-174","tst":"Đã viết phiếu","size":"L","rt":["POST account/phone-password-resets"],"d":"TASK-173 đã xong mã. Phải xong trước khi đưa đăng nhập bằng số lên production."},
   {"id":"J40","lane":"write","rank":21,"t":"Email liên hệ cho tài khoản số điện thoại","rd":"RD-39","f":"F-92","task":"","tst":"Chưa có phiếu","size":"L","rt":["PUT account/me/contact-email","DELETE account/me/contact-email","POST account/me/contact-email/verification"],"d":"Số dự kiến TASK-175. Phải thử trước trên staging xem đổi email có làm mất phiên không (B-39)."},
-  {"id":"J41","lane":"write","rank":31,"t":"Số chuyến sẽ xoá ở màn Xoá tài khoản","rd":"RD-74","f":"F-08","task":"","tst":"Chưa có phiếu","size":"L","rt":["GET trip/trips"],"d":"Màn đang đếm danh sách trong bộ nhớ, luôn rỗng, nên ghi câu dự phòng \"Mọi chuyến đi\". Đọc số chuyến từ máy chủ; không đếm được thì giữ câu đó. Cỡ L vì chạm xoá tài khoản."}
+  {"id":"J41","lane":"ready","rank":31,"t":"Số chuyến sẽ xoá ở màn Xoá tài khoản","rd":"RD-74","f":"F-08","task":"TASK-176","tst":"Đã viết phiếu","size":"L","rt":["GET trip/trips"],"d":"Màn đang đếm danh sách trong bộ nhớ, luôn rỗng, nên ghi câu dự phòng \"Mọi chuyến đi\". Đọc pagination.total từ máy chủ; không đếm được hoặc bằng 0 thì giữ câu đó. Cỡ L vì chạm xoá tài khoản."}
 ];
 
 /** k: route · field · domain. b: mã BLOCKERS, iss: issue travel-backend. */
