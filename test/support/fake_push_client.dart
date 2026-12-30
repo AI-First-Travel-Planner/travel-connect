@@ -24,6 +24,17 @@ class FakePushClient implements PushClient {
   /// Người dùng bấm một thông báo khi app đang ở nền.
   void tap([String? notificationId]) => _opened.add(PushOpen(notificationId: notificationId));
 
+  final _arrived = StreamController<PushArrival>.broadcast(sync: true);
+
+  /// Đẩy tới lúc app đang mở (TASK-152). [title] `null` là đẩy không có phần `notification`.
+  void arrive({String? title, String? type, String? notificationId}) =>
+      _arrived.add(PushArrival(title: title, type: type, notificationId: notificationId));
+
+  bool get hasArrivalListener => _arrived.hasListener;
+
+  @override
+  Stream<PushArrival> get arrived => _arrived.stream;
+
   @override
   Stream<PushOpen> get opened => _opened.stream;
 
