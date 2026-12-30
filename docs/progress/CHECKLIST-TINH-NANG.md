@@ -185,8 +185,8 @@
 | Màn | Tên | Code | API | Ghi chú |
 |---|---|---|---|---|
 | RD-70 | Hướng dẫn lần đầu | [x] | Không cần | Cờ đã xem lưu trên máy |
-| RD-71 | Đăng ký, đăng nhập | [x] | Đủ | Firebase + backend, Google, khoá 15 phút (TASK-011) |
-| RD-72 | Xác minh email, đặt lại mật khẩu | [x] | Đủ | TASK-012, 018 |
+| RD-71 | Đăng ký, đăng nhập | [x] | Một phần | Firebase + backend, Google, khoá 15 phút (TASK-011); số điện thoại TASK-173 đã viết phiếu, chưa code |
+| RD-72 | Xác minh email, đặt lại mật khẩu | [x] | Một phần | TASK-012, 018; quên mật khẩu bằng số TASK-174 đã viết phiếu, chưa code |
 | RD-36 | Trang cá nhân | [x] | Một phần | Thẻ Check-in chờ RD-50 (B-32). Chuyến đi, bản đồ đã tới, mức ai xem được TASK-172 (#249), chưa thử staging bằng tài khoản thật (TC-T172-14), chưa thử máy thật (SP-37). TASK-016; công tắc Hồ sơ công khai TASK-167; ảnh đại diện: TASK-169 đổi, bỏ, TASK-170 Trang chủ và cộng đồng, TASK-171 Thông báo (chưa thử staging, B-22) |
 | RD-73 | Hồ sơ du lịch | [x] | Đủ | TASK-014 |
 | RD-05 | Thông báo | [x] | Một phần | Danh sách, đọc một, đọc hết nối staging (TASK-149), số chưa đọc ở chuông (TASK-150); Lời mời, Yêu cầu chưa có contract (B-19) |
