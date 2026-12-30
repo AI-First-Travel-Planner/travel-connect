@@ -9,6 +9,8 @@ import 'package:travel_connect/app/shell/ask_la_ca_button.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
+import 'package:travel_connect/core/widgets/app_mascot.dart';
+import 'package:travel_connect/core/widgets/motion_clock.dart';
 import 'package:travel_connect/features/assistant/presentation/assistant_screen.dart';
 import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
 
@@ -198,7 +200,84 @@ void main() {
     testWidgets('ẩn khi bàn phím mở', (tester) async {
       await _pump(tester, keyboard: 300);
       expect(find.bySemanticsLabel(L10n.homeAskAi), findsNothing);
-      expect(find.byType(Image), findsNothing);
+      expect(find.byType(AppMascot), findsNothing);
+    });
+  });
+
+  // Journal 2026-12-30-la-ca-chuyen-dong.md, AC 1, 2, 6.
+  group('La Cà nổi chuyển động', () {
+    testWidgets('AC1: sống động và lặp mãi', (tester) async {
+      await _pump(tester);
+      expect(tester.widget<AppMascot>(find.byType(AppMascot)).motion, MascotMotion.lively);
+
+      MotionClock.debugLoops = true;
+      addTearDown(() => MotionClock.debugLoops = false);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(const MaterialApp(home: Scaffold(body: AskLaCaButton())));
+      await tester.pump(const Duration(seconds: 20));
+      expect(tester.hasRunningAnimations, isTrue);
+    });
+
+    testWidgets('AC2: chạm thì bật lên trước, rồi mới mở RD-28', (tester) async {
+      await _pump(tester);
+      await tester.tap(find.byType(AskLaCaButton));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(AssistantScreen), findsNothing);
+      expect(tester.hasRunningAnimations, isTrue);
+
+      await tester.pumpAndSettle();
+      expect(find.byType(AssistantScreen), findsOneWidget);
+    });
+
+    testWidgets('AC2: chạm liên tiếp chỉ mở một màn', (tester) async {
+      await _pump(tester);
+      final button = tester.getCenter(find.byType(AskLaCaButton));
+      await tester.tapAt(button);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tapAt(button);
+      await tester.pumpAndSettle();
+      expect(find.byType(AssistantScreen, skipOffstage: false), findsOneWidget);
+
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(AssistantScreen, skipOffstage: false), findsNothing);
+
+      await tester.tap(find.byType(AskLaCaButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(AssistantScreen), findsOneWidget);
+    });
+
+    testWidgets('AC2: rời màn trong lúc La Cà đang bật thì không mở RD-28 đè lên', (tester) async {
+      await _pump(tester);
+      await tester.tap(find.byType(AskLaCaButton));
+      await tester.pump(const Duration(milliseconds: 50));
+      final nav = tester.state<NavigatorState>(find.byType(Navigator));
+      nav.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('màn khác'))));
+      await tester.pumpAndSettle();
+      expect(find.text('màn khác'), findsOneWidget);
+      expect(find.byType(AssistantScreen, skipOffstage: false), findsNothing);
+
+      nav.pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(AskLaCaButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(AssistantScreen), findsOneWidget);
+    });
+
+    testWidgets('chạm mép phải của bong bóng chat vẫn mở RD-28', (tester) async {
+      await _pump(tester);
+      final bubble = find.ancestor(of: find.byIcon(AppIcons.chatCircle), matching: find.byType(Container)).first;
+      await tester.tapAt(tester.getRect(bubble).centerRight - const Offset(2, 0));
+      await tester.pumpAndSettle();
+      expect(find.byType(AssistantScreen), findsOneWidget);
+    });
+
+    testWidgets('AC6: giảm chuyển động thì chạm là mở ngay', (tester) async {
+      await _pump(tester, still: true);
+      await tester.tap(find.byType(AskLaCaButton));
+      await tester.pump();
+      expect(find.byType(AssistantScreen, skipOffstage: false), findsOneWidget);
     });
   });
 }

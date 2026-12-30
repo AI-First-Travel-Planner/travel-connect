@@ -212,7 +212,7 @@ class _Thinking extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const AppMascot(mood: MascotMood.think),
+          const AppMascot(mood: MascotMood.think, motion: MascotMotion.waiting),
           const SizedBox(height: AppSpace.s4),
           Text(
             L10n.optimizeThinking,

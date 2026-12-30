@@ -13,6 +13,7 @@ import '../../../core/result/failure.dart';
 import '../../../core/shared/assistant_proposal/domain/change_proposal.dart';
 import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/app_mascot.dart';
 import '../domain/assistant.dart';
 import '../state/assistant_chat_controller.dart';
 import 'assistant_message_view.dart';
@@ -299,7 +300,9 @@ class _NewConversation extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s5, AppSize.layoutGutter, AppSpace.s5),
       children: [
         ExcludeSemantics(
-          child: Image.asset(forTrip ? 'assets/mascot/la_ca_bando.png' : 'assets/mascot/la_ca_vali.png', height: 180),
+          child: MascotBob(
+            child: Image.asset(forTrip ? 'assets/mascot/la_ca_bando.png' : 'assets/mascot/la_ca_vali.png', height: 180),
+          ),
         ),
         const SizedBox(height: AppSpace.s5),
         Text(
