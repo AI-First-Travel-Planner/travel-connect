@@ -16,3 +16,6 @@ key.properties
 
 # Cấu hình Firebase theo môi trường, không commit
 **/google-services.json
+
+# Tệp phiên của trình biên dịch Kotlin, sinh lúc build.
+.kotlin/
