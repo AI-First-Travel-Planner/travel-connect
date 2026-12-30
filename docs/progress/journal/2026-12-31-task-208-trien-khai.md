@@ -8,4 +8,4 @@
 - Review lượt hai (`f554b50d`): APPROVE.
 - Chờ Sang quyết: mở bàn phím che tin mới nhất, có từ TASK-121, phiếu không nêu nên giữ nguyên.
 - Build ở ổ D hỏng vì kho gói nằm ổ C (Kotlin "Could not close incremental caches"); build ở worktree trên ổ C thì đạt.
-- Kiểm: xem mục Bằng chứng của PR. Chưa chạy: TC-T208-21, TC-T208-22 (cần token staging), SP-62 (máy thật).
+- Kiểm: xem mục Bằng chứng của PR. TC-T208-21 (staging, không token) đạt. Chưa chạy: TC-T208-22 (cần token staging), SP-62 (máy thật).
