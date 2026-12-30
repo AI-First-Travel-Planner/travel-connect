@@ -20,7 +20,7 @@
 - [x] **F-05** Khoá 15 phút sau 5 lần sai, phiên hết hạn thì về đăng nhập · Must · TASK-011
 - [x] **F-06** Hướng dẫn lần đầu 3 trang, xem lại từ Cài đặt · Should · RD-70
 - [x] **F-07** Hồ sơ du lịch, chuyến mới lấy mặc định từ hồ sơ · Must · TASK-014
-- [x] **F-08** Xoá tài khoản 2 bước, đăng xuất sau khi xoá · Must · RD-74 (`account_delete_screen.dart`) · chưa hiện số chuyến sẽ xoá, đang ghi câu dự phòng "Mọi chuyến đi" (chưa có phiếu)
+- [x] **F-08** Xoá tài khoản 2 bước, đăng xuất sau khi xoá · Must · RD-74 (`account_delete_screen.dart`) · chưa hiện số chuyến sẽ xoá, đang ghi câu dự phòng "Mọi chuyến đi": TASK-176 đã viết phiếu, chưa code
 - [x] **F-09** Đăng xuất · Must · TASK-015 · còn thử tay với tài khoản thật (BLOCKERS B-07)
 - [ ] **F-10** Quyền riêng tư · Must · Đã có: mở chính sách và điều khoản thật (TASK-103), danh sách người đã chặn (TASK-101), quyền vị trí lúc dùng app (TASK-160). Chưa có: công tắc gửi báo cáo lỗi (`firebase_crashlytics` chưa ghim trong `pubspec.yaml`)
 - [ ] **F-11** Tiền tệ hiển thị, giao diện tối · Could · Giao diện tối đã có (`ThemeMode`); đổi tiền tệ chưa xác nhận trong code
@@ -92,7 +92,7 @@
 - [ ] **F-65** Tìm tổng hợp · Should · TASK-125 đã code: UI trên dữ liệu mẫu ở dev và staging, prod mở màn chờ; staging chưa có route tìm
 - [ ] **F-66** Bản đồ khám phá 7 lớp · Could · ba lớp Đề xuất, Tham quan, Ăn uống (TASK-133), đổi thành phố, lưu nơi, thẻ Đang đi, ảnh bìa (TASK-134) đã code; còn TASK-164, 165
 - [ ] **F-67** Sự kiện · Could · RD-25 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12)
-- [x] **F-68** Trang cá nhân · Should · TASK-016, 027, 167 (công tắc Hồ sơ công khai, chưa thử staging, B-37) · ảnh đại diện: TASK-169 đổi, bỏ, TASK-170 Trang chủ và cộng đồng, TASK-171 Thông báo (chưa thử staging, B-22) · chuyến đi, bản đồ đã tới, mức ai xem được: TASK-172 đã vào `main` (#249), đọc `GET trip/trips` và `GET community/me/shares`, chưa thử staging bằng tài khoản thật (TC-T172-14), chưa thử máy thật (SP-37); thẻ Check-in chờ RD-50 (B-32)
+- [x] **F-68** Trang cá nhân · Should · TASK-016, 027, 167 (công tắc Hồ sơ công khai, chưa thử staging, B-37) · ảnh đại diện: TASK-169 đổi, bỏ, TASK-170 Trang chủ và cộng đồng, TASK-171 Thông báo (chưa thử staging, B-22) · chuyến đi, bản đồ đã tới, mức ai xem được: TASK-172 đã vào `main` (#249), đọc `GET trip/trips` và `GET community/me/shares`, chưa thử staging bằng tài khoản thật (TC-T172-14), chưa thử máy thật (SP-37); thẻ Check-in chờ RD-50 (B-32) · xin quyền máy ảnh TASK-177, xem ảnh và lưới ảnh TASK-178: đã viết phiếu, chưa code
 - [ ] **F-69** Theo dõi, bỏ theo dõi · Should · Giao diện TASK-092; theo dõi ở RD-08 đã nối staging (TASK-111); danh sách theo dõi (RD-36) chưa có phiếu
 - [ ] **F-70** Trang người khác · Should · Giao diện TASK-092; hồ sơ, chuyến đã nối staging (TASK-111), thẻ Check-in ẩn tới khi staging có; bản đồ thành phố đã tới xong (TASK-168), chưa thử trên máy thật; chuyến đi cùng, mời chờ backend
 - [ ] **F-71** Ẩn, chặn, báo cáo · Should · Đã đọc danh sách người đã chặn (TASK-101); ẩn bài, ẩn người, chặn, báo cáo đã nối staging (TASK-112), chưa thử trên máy thật
@@ -187,12 +187,12 @@
 | RD-70 | Hướng dẫn lần đầu | [x] | Không cần | Cờ đã xem lưu trên máy |
 | RD-71 | Đăng ký, đăng nhập | [x] | Một phần | Firebase + backend, Google, khoá 15 phút (TASK-011); số điện thoại TASK-173 đã viết phiếu, chưa code |
 | RD-72 | Xác minh email, đặt lại mật khẩu | [x] | Một phần | TASK-012, 018; quên mật khẩu bằng số TASK-174 đã viết phiếu, chưa code |
-| RD-36 | Trang cá nhân | [x] | Một phần | Thẻ Check-in chờ RD-50 (B-32). Chuyến đi, bản đồ đã tới, mức ai xem được TASK-172 (#249), chưa thử staging bằng tài khoản thật (TC-T172-14), chưa thử máy thật (SP-37). TASK-016; công tắc Hồ sơ công khai TASK-167; ảnh đại diện: TASK-169 đổi, bỏ, TASK-170 Trang chủ và cộng đồng, TASK-171 Thông báo (chưa thử staging, B-22) |
+| RD-36 | Trang cá nhân | [x] | Một phần | Thẻ Check-in chờ RD-50 (B-32). Chuyến đi, bản đồ đã tới, mức ai xem được TASK-172 (#249), chưa thử staging bằng tài khoản thật (TC-T172-14), chưa thử máy thật (SP-37). TASK-016; công tắc Hồ sơ công khai TASK-167; ảnh đại diện: TASK-169 đổi, bỏ, TASK-170 Trang chủ và cộng đồng, TASK-171 Thông báo (chưa thử staging, B-22); xin quyền máy ảnh, lưới ảnh trong app: TASK-177, 178 chưa code |
 | RD-73 | Hồ sơ du lịch | [x] | Đủ | TASK-014 |
 | RD-05 | Thông báo | [x] | Một phần | Danh sách, đọc một, đọc hết nối staging (TASK-149), số chưa đọc ở chuông (TASK-150); Lời mời, Yêu cầu chưa có contract (B-19) |
 | RD-39 | Cài đặt | [x] | Một phần | Đăng xuất, loại thông báo, chính sách nối; góp ý, ghi nhớ La Cà, tải chuyến offline chưa (B-19); số điện thoại TASK-174, email liên hệ chờ B-39 |
 | RD-47 | Quyền riêng tư | [x] | Một phần | Người đã chặn, loại thông báo, chính sách nối; quyền vị trí thật, gỡ công tắc báo trễ nền (TASK-160); công tắc báo cáo lỗi chưa |
-| RD-74 | Xoá tài khoản | [x] | Một phần | `DELETE /account/me` qua `AuthRepository`. Số chuyến sẽ xoá chưa đọc `GET trip/trips`, đang ghi "Mọi chuyến đi" (chưa có phiếu) |
+| RD-74 | Xoá tài khoản | [x] | Một phần | `DELETE /account/me` qua `AuthRepository`. Số chuyến sẽ xoá chưa đọc `GET trip/trips`, đang ghi "Mọi chuyến đi": TASK-176 đã viết phiếu, chưa code |
 
 ### Tổng 41 màn
 
