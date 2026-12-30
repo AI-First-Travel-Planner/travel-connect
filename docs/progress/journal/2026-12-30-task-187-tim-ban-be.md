@@ -6,9 +6,10 @@
 - Ghi nhận: Sang chốt "khi sẽ ra như facebook sau đó bấm vào thì sẽ hiện ra trang người khác đã làm rồi có thể theo dõi hoặc nhắn tin" → dừng gõ là ra dòng người, chạm thì mở RD-08.
 - Ghi nhận: Sang chốt "Cả ba bản đều thật" → hỏi máy chủ thật ở dev, staging, prod, không có tên mẫu.
 - Ghi nhận: Sang chốt "duyệt mockup, sửa bốn ca test rồi làm luôn, mở PR" → đổi đúng phần kiểm thẻ "Tin nhắn" ở TC-T135-4 (hai file), TC-T135-6, TC-T135-17 (Type B, `00-authority` §A); mở PR ở hai repo, không tự merge. Ca khác đỏ thì dừng.
-- Máy chủ (`3d649f0`) chỉ khớp đúng nguyên tên người dùng nên ra tối đa một người. Đề xuất tìm gần đúng: `docs/progress/cr-drafts/HANDOFF-backend-tim-ban-be.md`, chờ Sang duyệt.
+- Máy chủ (`3d649f0`) chỉ khớp đúng nguyên tên người dùng nên ra tối đa một người. Đề xuất tìm gần đúng: `docs/progress/cr-drafts/HANDOFF-backend-tim-ban-be.md`.
 - "Nhắn tin" ở RD-08 vẫn mở màn chờ, chờ API trò chuyện (B-27).
 - Soát phiếu độc lập: lượt một nêu 3 điểm nên sửa, 5 điểm nhỏ; lượt hai PASS. TC-T135-17 chuyển sang thẻ "Nhóm" và kiểm lượt gọi máy chủ, vì "Chưa đọc" dùng chung danh sách với "Tất cả" nên không kiểm được vế "thẻ khác tải lại khi mở".
 - PR phiếu travel-spec #268: Sang chốt "merge PR #268 cho anh", đã merge 30/12/2026; `specs` ghim `12db084`.
 - Review mã độc lập: một lỗi bắt buộc sửa. Quay lại từ RD-08 thì bàn phím tự bật, vì scope của trang còn nhớ ô tìm. Đã viết ca tái hiện thấy đỏ rồi sửa; thêm ca chặn lúc đang tìm.
 - Kiểm: `flutter test` phần đổi (chat, people, profile, core/shared/community, app), `flutter analyze`, build dev, `check-android.sh devDebug`. Staging không token đạt; TC-T187-22 và SP-50 cần tài khoản thật, chưa chạy.
+- Ghi nhận: Sang chốt "merge PR #291 cho anh và nhớ tạo issues backend" → tạo travel-backend #185 (tìm theo một phần tên, tên hiển thị), merge PR #291.

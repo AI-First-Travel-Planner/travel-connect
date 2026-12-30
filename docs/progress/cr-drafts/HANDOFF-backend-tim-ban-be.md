@@ -1,6 +1,6 @@
 # HANDOFF backend · Tìm bạn bè gần đúng (RD-03)
 
-> Trạng thái: **chờ Sang duyệt**, chưa gửi Backend. Đối chiếu travel-backend `origin/main` `3d649f0` và `/v3/api-docs` của staging ngày 30/12/2026 với `community-api.md` v0.2. App đã có màn Tìm bạn bè (TASK-187), hiện chỉ tìm được khi gõ đủ tên người dùng.
+> Trạng thái: Sang giao tạo issue 30/12/2026, đã gửi ở travel-backend #185. Hai điểm ở mục Cần chốt còn mở. Đối chiếu travel-backend `origin/main` `3d649f0` và `/v3/api-docs` của staging ngày 30/12/2026 với `community-api.md` v0.2. App đã có màn Tìm bạn bè (TASK-187), hiện chỉ tìm được khi gõ đủ tên người dùng.
 
 ## Staging chưa có
 
