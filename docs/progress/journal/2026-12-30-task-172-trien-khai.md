@@ -19,3 +19,9 @@
 - Đã thêm test: B đọc lỗi rồi Thử lại; ẩn mức cũ trong lúc đọc lại; quay về từ chuyến thì hiện mức mới; đang tải ở cả hai thẻ; B có chuyến mà mức còn chờ thì không mượn mức của A.
 - Để lại: đăng xuất khi Trang cá nhân còn mở thì gọi thừa một `GET me/shares`; bản đồ lớn giữ danh sách lúc mở, xoá chuyến từ đó thì ghim còn tới khi đóng bản đồ.
 - Chờ Sang chốt: trang rỗng khi chưa đủ `total` thì dừng và trả danh sách thiếu (phiếu §6 luật 4, TC-T172-1), nên chuyến bị sót ghi "Riêng tư" dù có thể đang công khai. Chỉ gặp khi có trên 50 chuyến đang chia sẻ. Đề xuất: coi là lỗi đọc để ẩn mức; phải sửa phiếu trước.
+
+## Review lần 2: APPROVE
+
+- Phạm vi `f2858f97..61abce0a`, đủ 10 mục đạt, không có điểm chặn. Sau `61abce0a` không đổi mã.
+- Kiểm lại trên `61abce0a`: build APK `dev` debug đạt, `check-android.sh devDebug` đạt, `node scripts/dashboard/build.mjs --check` mã 0.
+- Trang rỗng khi chưa đủ `total`: nên chốt trước khi bật `SHARE_LEVELS_ENABLED` ở bản prod.
