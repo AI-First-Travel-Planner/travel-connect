@@ -72,13 +72,17 @@ class _Page {
   /// Đóng phiên thì rời màn, như app thật.
   bool leaveOnSignOut = false;
   final _navigator = GlobalKey<NavigatorState>();
+  final _state = ValueNotifier(AppState());
+
+  /// Thay dữ liệu trong máy bằng bản trống, như `_wipe` ở `app.dart` khi đóng phiên.
+  void replaceState() => _state.value = AppState();
 
   Future<void> start(WidgetTester tester, {Size size = const Size(400, 1400), double textScale = 1}) async {
     tester.view.devicePixelRatio = 3;
     tester.view.physicalSize = size * 3;
     addTearDown(tester.view.reset);
-    final state = AppState();
-    addTearDown(state.dispose);
+    addTearDown(() => _state.value.dispose());
+    final state = _state.value;
     for (var i = 1; i <= localTrips; i++) {
       state.trips.add(Trip(id: i, destinations: const [], start: DateTime(2026), end: DateTime(2026)));
     }
@@ -87,8 +91,9 @@ class _Page {
         tripManageRepositoryProvider.overrideWith((ref, _) => _Repository(trips)),
         accountDeletionProvider.overrideWithValue(() async => deletions[deletes++]),
       ],
-      child: AppScope(
-        state: state,
+      child: ValueListenableBuilder(
+        valueListenable: _state,
+        builder: (_, state, child) => AppScope(state: state, child: child!),
         child: LaunchScope(
           store: LaunchStore(email: 'hoaian@example.com', verified: true),
           onChanged: () {},
@@ -287,6 +292,18 @@ void main() {
     ProviderScope.containerOf(tester.element(find.byType(AccountDeleteScreen)), listen: false)
         .invalidate(tripManageRepositoryProvider);
     await tester.pumpAndSettle();
+    expect(page.trips.calls, hasLength(1));
+  });
+
+  testWidgets('TC-T176-8: đóng phiên thay dữ liệu trong máy khi màn còn trong cây thì không đếm lại', (tester) async {
+    final page = _Page(_Trips(2), deletions: [Ok(DateTime.utc(2026, 12, 30))]);
+    await page.start(tester);
+    await page.confirmDelete(tester);
+    expect(page.signOuts, 1);
+
+    page.replaceState();
+    await tester.pumpAndSettle();
+    expect(find.byType(AccountDeleteScreen), findsOneWidget);
     expect(page.trips.calls, hasLength(1));
   });
 
