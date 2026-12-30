@@ -4383,6 +4383,42 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Không mở được thư viện hoặc máy ảnh.'**
   String get avatarPickerFailed;
+
+  /// RD-36h · Tên tấm giải thích trước hộp xin quyền của Android · TASK-177.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cho phép dùng máy ảnh'**
+  String get cameraPermissionTitle;
+
+  /// RD-36h · Câu giải thích quyền máy ảnh · TASK-177.
+  ///
+  /// In vi, this message translates to:
+  /// **'Travel Connect cần quyền máy ảnh để bạn chụp ảnh. App chỉ mở máy ảnh khi bạn bấm “Chụp ảnh”.'**
+  String get cameraPermissionBody;
+
+  /// RD-36h · Nút mở hộp xin quyền của Android · TASK-177.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếp tục'**
+  String get permissionContinue;
+
+  /// RD-36h · Nút chưa xin quyền · TASK-177.
+  ///
+  /// In vi, this message translates to:
+  /// **'Để sau'**
+  String get permissionLater;
+
+  /// RD-36 · Nút mở trang cài đặt của app khi bị từ chối quyền · TASK-177.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở Cài đặt'**
+  String get permissionOpenSettings;
+
+  /// RD-36 · Câu khi bị từ chối quyền máy ảnh · TASK-177.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có quyền dùng máy ảnh.'**
+  String get cameraDenied;
 }
 
 class _AppLocalizationsDelegate

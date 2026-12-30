@@ -14,10 +14,10 @@ import 'my_profile_controller.dart';
 const avatarNoticeDuration = Duration(seconds: 5);
 
 /// Lý do đổi ảnh không được; màn đổi sang câu ở §7.
-enum AvatarProblem { rejected, tooBig, unsupported, unusable, pickerFailed, offline, generic }
+enum AvatarProblem { rejected, tooBig, unsupported, unusable, pickerFailed, cameraDenied, offline, generic }
 
 /// Nút đi với câu lỗi.
-enum AvatarFix { retry, pickOther }
+enum AvatarFix { retry, pickOther, openSettings }
 
 sealed class AvatarState {
   const AvatarState();
@@ -126,6 +126,15 @@ class AvatarController extends Notifier<AvatarState> {
     state = const AvatarIdle();
   }
 
+  /// Bỏ câu "Chưa có quyền dùng máy ảnh." nếu người dùng đã cho quyền trong Cài đặt (TASK-177). Không mở máy ảnh.
+  Future<void> recheckCamera() async {
+    if (state case AvatarFailed(problem: AvatarProblem.cameraDenied)) {
+      final turn = _turn;
+      final granted = await ref.read(imageSourceClientProvider).hasCameraPermission();
+      if (granted && ref.mounted && turn == _turn) clear();
+    }
+  }
+
   Future<void> _run(Future<void> Function(int turn) body) async {
     if (!ref.mounted || _busy) return;
     _noticeTimer?.cancel();
@@ -228,6 +237,7 @@ class AvatarController extends Notifier<AvatarState> {
   }
 
   static AvatarFailed _failedIssue(MediaUploadIssue issue) => switch (issue) {
+    MediaUploadIssue.cameraDenied => const AvatarFailed(AvatarProblem.cameraDenied, AvatarFix.openSettings),
     MediaUploadIssue.pickerFailed => const AvatarFailed(AvatarProblem.pickerFailed, AvatarFix.pickOther),
     MediaUploadIssue.tooLarge => const AvatarFailed(AvatarProblem.tooBig, AvatarFix.pickOther),
     MediaUploadIssue.unsupported => const AvatarFailed(AvatarProblem.unsupported, AvatarFix.pickOther),

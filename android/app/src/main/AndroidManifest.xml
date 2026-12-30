@@ -13,6 +13,11 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" tools:node="remove" />
     <!-- Thông báo đẩy FCM (TASK-153, ADR-E12). Chỉ xin khi người dùng bấm "Bật thông báo" (AC-KP-77.1). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Máy ảnh (TASK-177, ADR-AP-03). Chỉ xin khi người dùng bấm "Chụp ảnh", sau tấm giải thích. Hai dòng uses-feature giữ
+         cho máy không có máy ảnh vẫn thấy app trên Google Play. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <application
         android:label="Travel Connect"
         android:name="${applicationName}"
