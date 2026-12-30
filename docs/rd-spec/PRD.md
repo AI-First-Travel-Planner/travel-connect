@@ -1,9 +1,9 @@
 # PRD — AI Travel Planner theo bộ prototype RD
 
-> Schema: DEV-PRD-1.1 · Version: v0.9 (v0.9 theo backend staging, Sang chốt 23/12: khoá sai mật khẩu do Firebase, một lượt AI mỗi chuyến, sửa lịch theo `version` cả lịch, chia sẻ bằng hai công tắc Ngày đi và Chi phí, chép hỏi ngày đi và ngân sách, bỏ hạn mức AI theo ngày; journal 2026-12-23-prd-theo-staging.md · v0.7 đủ 7 nhóm, Sang duyệt; v0.8 thêm tên hiển thị ở đăng ký và ngân sách nhập số tiền ở Trang chủ, chờ duyệt; còn 16 câu hỏi mở, chốt khi viết API) · Ngày: 2026-12-23
+> Schema: DEV-PRD-1.1 · Version: v0.10 (v0.10 thêm FR-TK-91 tài khoản số điện thoại, FR-TK-92 email liên hệ, Sang chốt 30/12 · v0.9 theo backend staging, Sang chốt 23/12: khoá sai mật khẩu do Firebase, một lượt AI mỗi chuyến, sửa lịch theo `version` cả lịch, chia sẻ bằng hai công tắc Ngày đi và Chi phí, chép hỏi ngày đi và ngân sách, bỏ hạn mức AI theo ngày; journal 2026-12-23-prd-theo-staging.md · v0.7 đủ 7 nhóm, Sang duyệt; v0.8 thêm tên hiển thị ở đăng ký và ngân sách nhập số tiền ở Trang chủ, chờ duyệt; còn 16 câu hỏi mở, chốt khi viết API) · Ngày: 2026-12-30
 > Nguồn, theo thứ tự ưu tiên khi vênh nhau:
 > 1. Quyết định của Sang (chủ dự án) ghi ở [journal 2026-12-15-fl-prd-api-rd.md](../progress/journal/2026-12-15-fl-prd-api-rd.md), trích bằng "journal mục N"
-> 2. [FEATURE-LIST.md](FEATURE-LIST.md) v1.6, trích bằng mã `F-NN` và `SCR-*`. Đây là **tầng ràng buộc** cho Mục 9
+> 2. [FEATURE-LIST.md](FEATURE-LIST.md) v1.8, trích bằng mã `F-NN` và `SCR-*`. Đây là **tầng ràng buộc** cho Mục 9
 > 3. [USERFLOW.md](USERFLOW.md) v1.1, trích bằng mã luồng `UF-NN` và mã quy tắc `R-NN.n`
 > 4. Prototype `spikes/design/` (`man-*.js`, `ad-*.js`), trích bằng mã khung `RD-NNx`, `AD-NNx`
 > 5. Rule dự án `.claude/rules/00`, `02`, `04` (stack, quy ước, quyền riêng tư, Google Play)
@@ -284,6 +284,38 @@ Success metrics: nguồn chưa có chỉ tiêu nghiệm thu đo được, nên k
 - **Phụ thuộc:** FR-QT-85.
 - **Priority:** Should · SOW.
 - **Nguồn:** F-15; UF-13; RD-39n; journal mục 23, 26.
+
+### FR-TK-91 — Tài khoản số điện thoại
+- **Mô tả:** Người dùng nhập số điện thoại Việt Nam vào cùng ô với email để đăng ký, đăng nhập, đặt lại mật khẩu. Mã SMS chứng minh người dùng giữ số, chỉ gửi lúc đăng ký và quên mật khẩu; đăng nhập dùng số và mật khẩu.
+- **Actor:** KH, EU.
+- **Input/Output:** Số + mật khẩu + tên + đồng ý điều khoản + mã SMS → tài khoản và phiên. Số + mật khẩu → phiên.
+- **AC:**
+  - AC-TK-91.1 — Given số Việt Nam đúng định dạng và các ô hợp lệ When bấm Tạo tài khoản Then gửi mã SMS và mở RD-71j; số nước ngoài báo "Hiện chỉ hỗ trợ số điện thoại Việt Nam."
+  - AC-TK-91.2 — Given mã đúng When tạo tài khoản xong Then vào Trang chủ, không có bước xác minh email.
+  - AC-TK-91.3 — Given số đã có tài khoản When chưa nhập đúng mã Then app không cho biết; nhập đúng mã thì báo và mở Đăng nhập điền sẵn số.
+  - AC-TK-91.4 — Given tài khoản số When đăng nhập Then không gửi SMS; sai mật khẩu 5 lần liên tiếp thì máy chủ khoá 15 phút.
+  - AC-TK-91.5 — Given vừa gửi mã When chưa đủ 60 giây Then không gửi lại được.
+  - AC-TK-91.6 — Given quên mật khẩu When nhập số và đúng mã Then đặt mật khẩu mới ngay trong app; số chưa có tài khoản thì báo sau khi đúng mã.
+  - AC-TK-91.7 — Given đặt mật khẩu mới xong When máy khác đang đăng nhập tài khoản đó Then máy khác phải đăng nhập lại.
+  - AC-TK-91.8 — Given tài khoản số When mở Cài đặt Then hiện số dạng che, ví dụ 090•••4567.
+- **Business rules áp dụng:** R-00.2, BR-03.
+- **Phụ thuộc:** E-01; FR-TK-01; dịch vụ gửi SMS của Firebase (BLOCKERS B-38).
+- **Priority:** Should · Cần CR.
+- **Nguồn:** F-91; ADR-E06 sửa 16/12/2026; `account-api.md` v1.2 §2.11–2.13; Sang chốt 30/12/2026 (journal 2026-12-30-phieu-so-dien-thoai).
+
+### FR-TK-92 — Email liên hệ
+- **Mô tả:** Tài khoản số điện thoại thêm, đổi, gỡ và xác minh một email liên hệ ở Cài đặt. Email này không dùng để đăng nhập.
+- **Actor:** EU có tài khoản số điện thoại.
+- **Input/Output:** Email → email liên hệ chưa xác minh và một thư xác minh.
+- **AC:**
+  - AC-TK-92.1 — Given tài khoản email hoặc Google When mở Cài đặt Then không có mục email liên hệ.
+  - AC-TK-92.2 — Given email đúng định dạng When lưu Then hiện email với nhãn chưa xác minh và gửi thư xác minh.
+  - AC-TK-92.3 — Given email đã dùng cho tài khoản khác When lưu Then báo "Email này đã được dùng cho tài khoản khác.", giữ email cũ.
+  - AC-TK-92.4 — Given đã có email liên hệ When gỡ Then Cài đặt trở về trạng thái chưa có email liên hệ.
+  - AC-TK-92.5 — Given thêm, đổi hoặc gỡ email liên hệ When xong Then người dùng vẫn đang đăng nhập `[chờ xác nhận — BLOCKERS B-39]`.
+- **Phụ thuộc:** FR-TK-91; E-02.
+- **Priority:** Should · Cần CR.
+- **Nguồn:** F-92; `account-api.md` v1.2 §2.14, §2.15; Sang chốt 30/12/2026 (cùng journal).
 
 ### Nhóm B · Lên lịch bằng AI (FR-AI)
 
@@ -1356,7 +1388,7 @@ Quy tắc của userflow (`R-NN.n`) là quy tắc nghiệp vụ của PRD, giữ
 | R-14.1 → R-14.10 | Quản trị: mã 6 số, gộp báo cáo, khoá, kết quả cho người báo, mở khoá, đóng góp, danh mục, hạn mức (R-14.8 bỏ 23/12), góp ý, nhật ký | FR-QT-80 → 86 | USERFLOW |
 | BR-01 | Dữ liệu thiếu hiện đúng nhãn "chưa xác định" · "chưa gồm" · "ước tính chưa đủ" · "gợi ý chưa xếp giờ" · "tạm tính 1 người"; không hiện 0 thay cho không biết | cắt ngang | FL Config digest, rule 04 |
 | BR-02 | Thông báo lỗi của máy chủ: `messageEn` trống thì dùng `messageVi`; không hiện chuỗi trống | cắt ngang | rule 04 |
-| BR-03 | Đăng ký, quên mật khẩu, xoá trên web trả cùng một kết quả cho mọi email đúng định dạng, không lộ email nào có tài khoản. Thông tin riêng gửi qua email tới chính hộp thư đó | FR-TK-01, FR-TK-04, FR-TK-08 | journal mục 8, 34; RD-72g, RD-74 |
+| BR-03 | Đăng ký, quên mật khẩu, xoá trên web trả cùng một kết quả cho mọi email đúng định dạng, không lộ email nào có tài khoản. Với số điện thoại, app chỉ cho biết số đã có hay chưa có tài khoản sau khi đúng mã SMS. Thông tin riêng gửi qua email tới chính hộp thư đó | FR-TK-01, FR-TK-04, FR-TK-08, FR-TK-91 | journal mục 8, 34; RD-72g, RD-74 |
 | BR-04 | Xoá tài khoản xoá mọi dữ liệu do người dùng tạo; tin trong nhóm giữ lại với tên "Người dùng đã xoá" | FR-TK-08 | journal mục 9 |
 
 ## Mục 8 — Scope & Phasing
@@ -1365,7 +1397,7 @@ Nguồn không phân kỳ: Sang chốt bỏ chia giai đoạn, chỉ dùng mức
 
 ## Mục 9 — Coverage nguồn ràng buộc
 
-Tầng ràng buộc: 90 mã F của FL v1.6. Đủ 7 nhóm:
+Tầng ràng buộc: 92 mã F của FL v1.8. Đủ 7 nhóm:
 
 | Mã F | Nội dung | Cover bởi | Trạng thái |
 |---|---|---|---|
@@ -1459,6 +1491,8 @@ Tầng ràng buộc: 90 mã F của FL v1.6. Đủ 7 nhóm:
 | F-88 | Dữ liệu địa điểm | FR-NN-88 | Đã cover |
 | F-89 | Đồng bộ tức thì | FR-NN-89 | Đã cover |
 | F-90 | Bộ lập lịch nhắc | FR-NN-90 | Đã cover |
+| F-91 | Tài khoản số điện thoại | FR-TK-91 | Đã cover |
+| F-92 | Email liên hệ | FR-TK-92 | Đã cover; AC-TK-92.5 chờ B-39 |
 
 ## Mục 10 — Open Questions
 
