@@ -1,4 +1,4 @@
-// TASK-113 · TC-T113-12: gọi `travel-backend` staging thật cho community-api §2.6 và place-api §2.2, không mock. Bỏ qua
+// TASK-113 · TC-T113-12: gọi `travel-backend` staging thật cho community-api §2.6, không mock. Bỏ qua
 // khi không truyền API_BASE_URL. Chạy:
 //   flutter test test/staging --dart-define-from-file=config/staging.json --dart-define=STAGING_ID_TOKEN=<token>
 //
@@ -10,7 +10,6 @@ import 'package:travel_connect/core/network/api_client.dart';
 import 'package:travel_connect/core/network/api_interceptors.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
-import 'package:travel_connect/core/shared/community/data/place_name_api.dart';
 import 'package:travel_connect/core/shared/community/data/remote_shared_trip_repository.dart';
 import 'package:travel_connect/core/shared/community/data/shared_trip_api.dart';
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
@@ -31,7 +30,7 @@ void main() {
     }
     final sharedTripId = (items.first['sharedTrip'] as Map<String, dynamic>)['id'] as String;
 
-    final repo = RemoteSharedTripRepository(trips: SharedTripApi(client), places: PlaceNameApi(client));
+    final repo = RemoteSharedTripRepository(trips: SharedTripApi(client));
     final result = await repo.fetchSharedTrip(sharedTripId);
 
     final detail = (result as Ok<SharedTripDetail>).value;
@@ -47,7 +46,7 @@ void main() {
   Future<Failure> openMissingLink(String? token) async {
     final client = ApiClient(baseUrl: _baseUrl, tokens: StaticAccessTokenSource(token));
     addTearDown(client.close);
-    final repo = RemoteSharedTripRepository(trips: SharedTripApi(client), places: PlaceNameApi(client));
+    final repo = RemoteSharedTripRepository(trips: SharedTripApi(client));
     return ((await repo.resolveLink('khong-co-that')) as Err<String>).failure;
   }
 
