@@ -18,6 +18,7 @@ import 'package:travel_connect/features/trip_create/domain/trip_create_repositor
 import 'package:travel_connect/features/trip_create/domain/trip_input.dart';
 import 'package:travel_connect/features/trip_create/domain/trip_patch_builder.dart';
 import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
+import 'package:travel_connect/features/trip_create/presentation/widgets/la_ca_prefilled_hint.dart';
 import 'package:travel_connect/features/trip_create/state/destination_order_controller.dart';
 import 'package:travel_connect/features/trip_create/state/trip_submit_controller.dart';
 
@@ -45,11 +46,13 @@ PlannedTrip _plan({
 );
 
 class _Create implements TripCreateRepository {
-  var calls = 0;
+  final inputs = <TripInput>[];
+
+  int get calls => inputs.length;
 
   @override
   Future<Result<CreatedTrip>> create(TripInput input, {required String idempotencyKey}) async {
-    calls++;
+    inputs.add(input);
     return const Ok(CreatedTrip(id: 'trip-1', version: 1));
   }
 }
@@ -141,6 +144,21 @@ void main() {
     expect(create.calls, 0);
   });
 
+  testWidgets('TC-T210-8: bấm "Lưu, lên lịch sau" thì gọi tạo đúng một lần với đúng thông tin La Cà điền', (
+    tester,
+  ) async {
+    final create = await _open(tester, _fromLaCa);
+    await tester.tap(find.text(L10n.saveForLater));
+    await tester.pumpAndSettle();
+
+    final input = create.inputs.single;
+    expect(input.destinationIds, ['d-dn', 'd-ha']);
+    expect((input.startDate, input.endDate, input.budgetVnd), ('2027-01-08', '2027-01-10', 5000000));
+    expect((input.departureTime, input.returnTime, input.travelerCount), ('07:30', '18:00', 2));
+    expect(input.interests, ['food', 'beach']);
+    expect((input.preferredTransport, input.intercityTransport), ('motorbike', 'train'));
+  });
+
   testWidgets('TC-T210-9: chạm bong bóng thì ẩn, hình La Cà còn và không nhận chạm', (tester) async {
     await _open(tester, _fromLaCa);
     await tester.tap(find.text(_hint));
@@ -168,6 +186,11 @@ void main() {
     await _open(tester, _fromLaCa);
     final node = tester.getSemantics(find.bySemanticsLabel(_hint));
     expect(node.flagsCollection.isLiveRegion, isTrue);
+    final silenced = find.ancestor(
+      of: _mascot,
+      matching: find.descendant(of: find.byType(LaCaPrefilledHint), matching: find.byType(ExcludeSemantics)),
+    );
+    expect(tester.widget<ExcludeSemantics>(silenced).excluding, isTrue);
     handle.dispose();
   });
 

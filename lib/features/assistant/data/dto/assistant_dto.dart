@@ -220,10 +220,12 @@ DateTime _date(String value) {
 ProposalMealKind _meal(String? value) =>
     ProposalMealKind.parse(value) ?? (throw FormatException('bữa lạ', value));
 
-/// Như [_date], thêm ngày phải có thật: `DateTime` tự dồn 30/02 sang tháng sau.
+/// Như [_date], thêm ngày phải có thật: `DateTime` tự dồn 30/02 hay tháng 13 sang ngày khác.
 DateTime _realDate(String value) {
   final date = _date(value);
-  if (date.day != int.parse(value.substring(8))) throw FormatException('ngày không có thật', value);
+  if (date.month != int.parse(value.substring(5, 7)) || date.day != int.parse(value.substring(8))) {
+    throw FormatException('ngày không có thật', value);
+  }
   return date;
 }
 

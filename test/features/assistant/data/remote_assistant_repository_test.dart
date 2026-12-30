@@ -285,6 +285,8 @@ void main() {
       ('nơi đến thiếu id', _tripDraft({'destinations': [{'name': 'Đà Nẵng'}]})),
       ('thiếu ngày về', _tripDraft({'endDate': null})),
       ('ngày không có thật', _tripDraft({'startDate': '2027-02-30', 'endDate': '2027-03-04'})),
+      ('tháng 13', _tripDraft({'startDate': '2027-13-08', 'endDate': '2027-13-10'})),
+      ('tháng 0', _tripDraft({'startDate': '2027-00-10', 'endDate': '2027-00-12'})),
       ('ngày về trước ngày đi', _tripDraft({'endDate': '2027-01-07'})),
       ('ngân sách 0', _tripDraft({'budgetVnd': 0})),
       ('ngân sách là chuỗi', _tripDraft({'budgetVnd': '5000000'})),

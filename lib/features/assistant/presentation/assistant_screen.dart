@@ -44,9 +44,6 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   /// Câu người dùng vừa gửi: cuộn lên đầu vùng tin để thấy trọn câu trả lời (FR-T121-3).
   final _latestQuestion = GlobalKey();
 
-  /// Có màn hoặc tấm khác nằm trên.
-  bool _covered = false;
-
   /// Thông tin chuyến vừa đủ, chưa tự mở RD-31 vì đang bị che (TASK-210 §6 luật 4).
   PlannedTrip? _pendingPlan;
 
@@ -63,14 +60,16 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _covered = ModalRoute.isCurrentOf(context) == false;
     // Đang dựng thì chưa được mở màn khác.
-    if (!_covered && _pendingPlan != null) WidgetsBinding.instance.addPostFrameCallback((_) => _openPendingPlan());
+    if (_isOnTop && _pendingPlan != null) WidgetsBinding.instance.addPostFrameCallback((_) => _openPendingPlan());
   }
+
+  /// Không có màn hoặc tấm nào nằm trên, và màn này không đang đóng. Đọc lúc cần: màn đang đóng không được dựng lại.
+  bool get _isOnTop => ModalRoute.isCurrentOf(context) ?? true;
 
   void _openPendingPlan() {
     final plan = _pendingPlan;
-    if (plan == null || _covered || !mounted) return;
+    if (plan == null || !mounted || !_isOnTop) return;
     _pendingPlan = null;
     FocusManager.instance.primaryFocus?.unfocus();
     _openPlan(plan);

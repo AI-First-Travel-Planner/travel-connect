@@ -418,9 +418,12 @@ void main() {
       await _type(tester, '5 triệu');
       await _tapSend(tester);
       expect(host.navigator.calls, isEmpty);
+      await _type(tester, 'gõ dở');
+      expect(tester.testTextInput.isVisible, isTrue);
       await host.poll(tester);
 
       expect(host.navigator.calls, ['planned-trip']);
+      expect(find.text('gõ dở'), findsOneWidget);
       expect(host.navigator.plans.single, same(ready));
       expect(tester.testTextInput.isVisible, isFalse, reason: 'bàn phím đóng trước khi mở');
       expect(find.text('Mình gom đủ rồi.'), findsOneWidget);
@@ -459,6 +462,27 @@ void main() {
       navigator.pop();
       await tester.pumpAndSettle();
       expect(host.navigator.calls, hasLength(1));
+    });
+
+    testWidgets('TC-T210-6: câu trả lời về lúc chat đang đóng thì không mở', (tester) async {
+      final host = _Host();
+      host.repo.fetchReplies.add(answer('Mình gom đủ rồi.', plan: plan(5000000)));
+      await host.pump(tester, const Scaffold(body: Text('Trang chủ')));
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      navigator.push(MaterialPageRoute<void>(builder: (_) => const AssistantScreen()));
+      await tester.pumpAndSettle();
+      await _type(tester, '5 triệu');
+      await _tapSend(tester);
+
+      navigator.pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byType(AssistantScreen), findsOneWidget, reason: 'đang trượt ra');
+      await host.poll(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AssistantScreen), findsNothing);
+      expect(host.navigator.calls, isEmpty);
     });
 
     testWidgets('TC-T210-7: chưa đủ thì không nút, không mở; hai câu đủ thì một nút ở câu sau', (tester) async {

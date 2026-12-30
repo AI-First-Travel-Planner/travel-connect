@@ -68,7 +68,8 @@ class _Bubble extends StatelessWidget {
       container: true,
       liveRegion: true,
       child: DecoratedBox(
-        decoration: BoxDecoration(color: AppColors.surface, borderRadius: radius, boxShadow: AppShadows.card),
+        // Không dùng `surface`: bong bóng nằm đè lên thẻ thông tin cũng màu đó nên sẽ chìm.
+        decoration: BoxDecoration(color: AppColors.primaryContainer, borderRadius: radius, boxShadow: AppShadows.card),
         child: Material(
           color: AppOverlay.transparent,
           child: InkWell(
