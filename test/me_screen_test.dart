@@ -71,8 +71,6 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
-/// Hồ sơ đọc qua repository (TASK-016); bản giả trả hồ sơ mẫu Hoài An, @hoaian, 2 người theo dõi, 2 đang theo dõi.
-/// Đã lưu đọc qua repository (TASK-148); bỏ trống [saved] thì danh sách rỗng.
 /// Máy chủ có một bài check-in của mình và không cho lưu bài đó (TASK-189).
 class _OwnCheckin extends MockCommunityRepository {
   _OwnCheckin() : super(latency: Duration.zero);
@@ -102,6 +100,8 @@ class _OwnCheckin extends MockCommunityRepository {
       const Err(ApiFailure(code: 'COMMUNITY_SAVE_OWN_POST', messageVi: 'Đây là bài của bạn.'));
 }
 
+/// Hồ sơ đọc qua repository (TASK-016); bản giả trả hồ sơ mẫu Hoài An, @hoaian, 2 người theo dõi, 2 đang theo dõi.
+/// Đã lưu đọc qua repository (TASK-148); bỏ trống [saved] thì danh sách rỗng.
 /// Bỏ trống [community] thì mình chưa có bài check-in nào.
 Widget _scope(Widget child, {FakeSavedRepository? saved, MockCommunityRepository? community}) => ProviderScope(
       overrides: [

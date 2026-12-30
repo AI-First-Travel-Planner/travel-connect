@@ -37,11 +37,12 @@ const _private = ApiFailure(code: 'COMMUNITY_PROFILE_PRIVATE', messageVi: 'Tài 
 
 const _minhAnh = AuthorRef(accountId: 'u-minh-anh', displayName: 'Minh Anh');
 
-CheckinPost _checkin(String id, {String city = 'Huế', int day = 10}) => CheckinPost(
+CheckinPost _checkin(String id, {String city = 'Huế', int day = 10, PostVisibility? visibility}) => CheckinPost(
       id: id,
       author: _minhAnh,
       place: PostPlace(placeId: 'p-$id', name: 'Nơi $id', destinationName: city),
       publishedAt: DateTime(2026, 12, day),
+      visibility: visibility,
       likeCount: 3,
     );
 
@@ -672,6 +673,18 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(likes(), '${before + 1} lượt thích');
+    });
+
+    // `Profile.likeCount` chỉ tính bài công khai (community-api §3.1).
+    test('§6.5: thích bài check-in mức Bạn bè không đổi tổng lượt thích của trang', () {
+      const profile = PersonProfile(accountId: 'u-minh-anh', displayName: 'Minh Anh', likeCount: 10);
+      int? after(PostVisibility visibility) => likeCountNow(
+            profile,
+            [_checkin('1', visibility: visibility)],
+            const CommunityInteractions(likes: {'1': (isLiked: true, likeCount: 4)}),
+          );
+      expect(after(PostVisibility.public), 11);
+      expect(after(PostVisibility.followers), 10);
     });
 
     testWidgets('§6.6: bỏ chặn xong thì đọc lại cả check-in', (tester) async {

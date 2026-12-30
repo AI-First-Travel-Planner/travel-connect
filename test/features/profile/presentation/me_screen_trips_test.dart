@@ -826,6 +826,25 @@ void main() {
       expect(find.text(_vi.stateOfflineMessage), findsOneWidget);
     });
 
+    testWidgets('TC-T189-4 · bài đăng xong khi màn khác đang che: quay về thì đọc lại đúng một lần', (tester) async {
+      final page = _Page(_Trips([]), _Shares(), _People([_checkin('c1')]));
+      await page.open(tester);
+      await tester.pumpAndSettle();
+      final scope = container(tester);
+      final navigator = Navigator.of(tester.element(find.byType(MeScreen)));
+      unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold())));
+      await tester.pumpAndSettle();
+
+      page.people.checkins = [_checkin('c2'), _checkin('c1')];
+      scope.read(sharedPostRevisionProvider.notifier).bump();
+      await tester.pumpAndSettle();
+      navigator.pop();
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('c2')), findsOneWidget);
+      expect(page.people.reads, hasLength(2));
+    });
+
     testWidgets('TC-T189-14 · đổi tài khoản khi lần đọc của A còn chờ: không thấy bài của A', (tester) async {
       final a = _People([_checkin('a1')]);
       final page = _Page(_Trips([]), _Shares(), a);
