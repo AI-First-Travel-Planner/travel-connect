@@ -22,6 +22,7 @@ import 'package:travel_connect/features/shared_trip/state/shared_trip_controller
 import '../../support/fake_community_navigator.dart';
 
 final _l = AppLocalizationsVi();
+final _backButton = find.byWidgetPredicate((w) => w is AppIconButton && w.label == _l.sharedTripBack);
 const _gone = Err<String>(ApiFailure(
   code: 'COMMUNITY_SHARED_TRIP_NOT_FOUND',
   messageVi: 'Không tìm thấy chuyến đi được chia sẻ.',
@@ -91,7 +92,7 @@ void main() {
     final repo = _LinkRepo([answer.future]);
     await _pump(tester, repo);
     expect(find.byType(SharedTripScreen), findsNothing);
-    expect(find.byTooltip(_l.sharedTripBack), findsOneWidget);
+    expect(_backButton, findsOneWidget);
 
     answer.complete(const Ok('c0001'));
     await tester.pumpAndSettle();
@@ -109,7 +110,7 @@ void main() {
     final repo = _LinkRepo([answer.future]);
     await _pump(tester, repo);
 
-    await tester.tap(find.byTooltip(_l.sharedTripBack));
+    await tester.tap(_backButton);
     await tester.pumpAndSettle();
     answer.complete(const Ok('c0001'));
     await tester.pumpAndSettle();
@@ -127,7 +128,7 @@ void main() {
     expect(find.text(_l.sharedTripLinkGoneDetail), findsOneWidget);
     expect(find.text('Không tìm thấy chuyến đi được chia sẻ.'), findsNothing);
     expect(find.text(_l.stateRetry), findsNothing);
-    expect(find.byTooltip(_l.sharedTripBack), findsOneWidget);
+    expect(_backButton, findsOneWidget);
 
     await tester.tap(find.widgetWithText(AppButton, _l.sharedTripClose));
     await tester.pumpAndSettle();
@@ -144,7 +145,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(message), findsOneWidget);
       expect(find.text(L10n.shareLinkGone), findsNothing);
-      expect(find.byTooltip(_l.sharedTripBack), findsOneWidget);
+      expect(_backButton, findsOneWidget);
       expect(repo.tokens, hasLength(1));
 
       await tester.tap(find.widgetWithText(AppButton, _l.stateRetry));
@@ -166,7 +167,7 @@ void main() {
         tester.getSize(find.widgetWithText(AppButton, _l.sharedTripClose)).height,
         greaterThanOrEqualTo(AppSize.touchMin),
       );
-      final back = tester.getSize(find.byTooltip(_l.sharedTripBack));
+      final back = tester.getSize(_backButton);
       expect(back.shortestSide, greaterThanOrEqualTo(AppSize.touchMin));
       expect(tester.getSemantics(find.text(L10n.shareLinkGone)), isSemantics(isLiveRegion: true));
       semantics.dispose();

@@ -27,6 +27,7 @@ import 'package:travel_connect/features/auth/domain/phone_number.dart';
 import '../core/result/failure.dart';
 import '../core/result/result.dart';
 import '../core/shared/community/state/community_providers.dart';
+import '../core/shared/community/state/trip_link_controller.dart';
 import '../core/shared/notifications/state/notification_inbox_controller.dart';
 import '../core/shared/push_device/state/push_banner_controller.dart';
 import '../core/shared/push_device/state/push_open_controller.dart';
@@ -40,6 +41,8 @@ import 'package:travel_connect/features/itinerary/state/saved_itinerary_controll
 import 'package:travel_connect/features/itinerary_options/state/plan_job_controller.dart';
 import 'package:travel_connect/features/notifications/presentation/notifications_screen.dart';
 import 'package:travel_connect/features/onboarding/presentation/intro_screen.dart';
+import 'package:travel_connect/features/shared_trip/presentation/shared_trip_link_screen.dart';
+import 'package:travel_connect/features/shared_trip/state/shared_trip_controller.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
 import 'package:travel_connect/features/trips/state/trip_deletion_controller.dart';
 
@@ -91,23 +94,49 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     if (value == _stageValue) return;
     _stageValue = value;
     widget.debugHooks?.onRootScreenChanged();
-    _syncPushOpen();
+    _syncHome();
   }
 
   /// Bấm thông báo đẩy chỉ mở hộp khi đang ở màn chính và không đóng phiên (TASK-154 FR-T154-3).
   PushOpenController get _pushOpen =>
       ProviderScope.containerOf(context, listen: false).read(pushOpenControllerProvider);
 
+  /// Link chia sẻ chuyến: cũng chỉ mở ở màn chính, chưa vào được thì giữ lại (TASK-195 FR-T195-3).
+  TripLinkController get _tripLink =>
+      ProviderScope.containerOf(context, listen: false).read(tripLinkControllerProvider);
+
   /// RD-05 do lần bấm mở, để lần bấm sau không chồng thêm.
   Route<void>? _inboxRoute;
 
-  void _syncPushOpen() {
+  /// Các màn mở từ link chia sẻ còn trong ngăn xếp, cũ trước.
+  final _linkRoutes = <Route<void>, SharedTripLink>{};
+
+  /// Báo cho thông báo đẩy và link chia sẻ biết đang ở màn chính hay không.
+  void _syncHome() {
     if (_stage == _Stage.loading) return;
-    if (_stage != _Stage.home || _ending) return _pushOpen.close();
-    // Đợi màn chính dựng xong mới có chỗ đẩy RD-05 lên.
+    if (_stage != _Stage.home || _ending) {
+      _pushOpen.close();
+      _tripLink.leaveHome();
+      return;
+    }
+    // Đợi màn chính dựng xong mới có chỗ đẩy màn khác lên.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _stage == _Stage.home && !_ending) _pushOpen.enterHome();
+      if (!mounted || _stage != _Stage.home || _ending) return;
+      _pushOpen.enterHome();
+      _tripLink.enterHome();
     });
+  }
+
+  void _openTripLink(String linkToken) {
+    final navigator = _navigatorKey.currentState;
+    if (navigator == null) return;
+    // Bấm lại đúng link đang mở ở trên cùng.
+    if (_linkRoutes.entries.any((e) => e.key.isCurrent && e.value.token == linkToken)) return;
+    late final Route<void> route;
+    final link = SharedTripLink(linkToken, recheckSession: () => _recheckAccount(route));
+    route = MaterialPageRoute<void>(builder: (_) => SharedTripLinkScreen(link: link));
+    _linkRoutes[route] = link;
+    navigator.push(route).then((_) => _linkRoutes.remove(route));
   }
 
   void _openInbox() {
@@ -130,6 +159,9 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   int _session = 0;
   bool _refreshing = false;
   bool _refreshAfterConflict = false;
+
+  /// Màn mở link đang chờ kết quả đọc tài khoản (TASK-195 §6 mục 4).
+  final _readWaiters = <Completer<Failure?>>[];
   bool _resending = false;
   String? _resendKey;
 
@@ -155,6 +187,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     WidgetsBinding.instance.addObserver(this);
     // Gắn trước `_prepare`: màn đầu tiên quyết định lần bấm lúc khởi động được mở hay bỏ.
     _pushOpen.bind(_openInbox);
+    _tripLink.bind(_openTripLink);
     // Dựng một lần để bắt đầu nghe đẩy lúc app đang mở (TASK-152).
     ProviderScope.containerOf(context, listen: false).read(pushBannerControllerProvider);
     _prepare();
@@ -255,9 +288,31 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     _phone = null;
     _refreshing = false;
     _refreshAfterConflict = false;
+    _readWaiters.clear();
     _resending = false;
     _resendKey = null;
     _deletionUnclear = false;
+  }
+
+  /// `by-link` báo hết phiên: đọc lại tài khoản, có làm mới token. Đang có lượt đọc thì chờ lượt đó; phiên đang đóng dở
+  /// mà bị huỷ thì [_cancelEnding] đọc lại. Phiên đóng thì không trả lời.
+  Future<Failure?> _recheckAccount(Route<void> route) {
+    final waiter = Completer<Failure?>();
+    // Màn đã đóng (quay lại, hết phiên) mà `by-link` mới về: bỏ. Đọc lại lúc này có thể đóng nhầm phiên vừa đăng nhập.
+    if (route.isActive) {
+      _readWaiters.add(waiter);
+      _refresh();
+    }
+    return waiter.future;
+  }
+
+  /// Lượt đọc đã xong. Phiên đang đóng vì chính lượt này thì thôi.
+  void _answerReadWaiters([Failure? failure]) {
+    if (_ending) return;
+    for (final waiter in _readWaiters) {
+      waiter.complete(failure);
+    }
+    _readWaiters.clear();
   }
 
   /// Đọc `GET /me`. Đang đọc thì lần gọi mới không chạy thêm (TASK-018 §6).
@@ -271,7 +326,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     // 409 "đã xác minh" về khi lần đọc này đang chạy: lần này có thể mang claim cũ, đọc thêm một lần.
     if (_refreshAfterConflict) {
       _refreshAfterConflict = false;
-      if (result case Err(:final failure) when _endSessionOn(failure, read)) return;
+      if (result case Err(:final failure) when _endSessionOn(failure, read)) return _answerReadWaiters(failure);
       return _refresh();
     }
     switch (result) {
@@ -285,9 +340,11 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
         _useAccount(account);
         // Lần đọc được đầu tiên của phiên: máy này nhận đẩy của tài khoản này (FR-T153-2a).
         if (previous == null) unawaited(_pushRegistration.activate());
+        _answerReadWaiters();
       case Err(:final failure):
         // Mất mạng, lỗi máy chủ: giữ account cũ, không báo gì.
         _endSessionOn(failure, read);
+        _answerReadWaiters(failure);
     }
   }
 
@@ -382,13 +439,13 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
       _resending = false;
       _refreshAfterConflict = false;
     });
-    _syncPushOpen();
+    _syncHome();
   }
 
   /// Phiên vẫn còn: chạy lại như thường. Làm mới token vì máy chủ có thể đã thu hồi token cũ.
   void _cancelEnding() {
     setState(() => _ending = false);
-    _syncPushOpen();
+    _syncHome();
     _refresh();
   }
 
@@ -474,11 +531,15 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   }
 
   /// Dọn phiên rồi về màn đăng nhập, giữ cờ đã xem hướng dẫn. [expired] thì màn đăng nhập
-  /// kèm câu "Phiên đăng nhập đã hết hạn". [keepData] giữ dữ liệu trong máy tới lần đăng nhập sau.
+  /// kèm câu "Phiên đăng nhập đã hết hạn". [keepData] giữ dữ liệu trong máy và link chia sẻ chưa mở được tới lần đăng
+  /// nhập sau.
   void _endSession({required bool expired, bool keepData = false}) {
     final login = _account?.email ?? _launch.email ?? _phone;
     final kept = keepData && login != null && login.isNotEmpty ? login : null;
     final keptId = kept == null ? null : _account?.id ?? _keptId;
+    // Xét trước khi đóng các màn. Màn người dùng đã bấm quay lại thì không còn `isActive`.
+    final waiting = _linkRoutes.entries.where((e) => e.key.isActive && !e.value.settled).lastOrNull;
+    if (keepData && waiting != null) _tripLink.giveBack(waiting.value.token);
     _navigatorKey.currentState?.popUntil((route) => route.isFirst);
     _messengerKey.currentState?.clearSnackBars();
     // Bản đang sửa hồ sơ chỉ sống trong phiên đăng nhập (TASK-016 FR-T016-3): đăng nhập lại không thấy bản cũ.

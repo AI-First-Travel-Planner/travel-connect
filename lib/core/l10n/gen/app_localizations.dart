@@ -2326,6 +2326,12 @@ abstract class AppLocalizations {
   /// **'Chuyến này không còn được chia sẻ'**
   String get sharedTripGone;
 
+  /// RD-10 mở từ link, câu phụ khi link không còn dùng được · TASK-195.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyến này đã đổi link hoặc không còn chia sẻ. Bạn xin người gửi link mới nhé.'**
+  String get sharedTripLinkGoneDetail;
+
   /// RD-10 · TASK-093.
   ///
   /// In vi, this message translates to:

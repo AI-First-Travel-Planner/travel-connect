@@ -324,6 +324,35 @@ void main() {
     expect(_linkScreens, findsNothing);
   });
 
+  // Ở màn đăng nhập mà còn đọc lại tài khoản thì lượt đọc đó đóng phiên lần nữa, có thể trúng phiên vừa đăng nhập.
+  testWidgets('§6 mục 5: phiên đã đóng, by-link mới về với lỗi hết phiên thì bị bỏ, không đọc lại tài khoản',
+      (tester) async {
+    await _open(tester);
+    final late = _server.hangs();
+    await _tapLink(tester, 'tok-1');
+    _onRefresh(() async => const Err(_expired));
+    await _resume(tester);
+    _expectLogin();
+    clearInteractions(_repo);
+
+    late.complete(const Err(_expired));
+    await _beat(tester);
+    verifyNever(() => _repo.fetchAccount(forceRefresh: any(named: 'forceRefresh')));
+    verifyNever(() => _repo.closeLocalSession());
+  });
+
+  testWidgets('§6 mục 5: bấm quay lại rồi by-link mới báo hết phiên thì không đọc lại tài khoản', (tester) async {
+    await _open(tester);
+    final late = _server.hangs();
+    await _tapLink(tester, 'tok-1');
+    await _back(tester);
+    clearInteractions(_repo);
+
+    late.complete(const Err(_expired));
+    await _beat(tester);
+    verifyNever(() => _repo.fetchAccount(forceRefresh: any(named: 'forceRefresh')));
+  });
+
   testWidgets('TC-T195-21: màn mở link đang ở Lỗi, quay lại app thì hết phiên: đăng nhập lại mở đúng một lần',
       (tester) async {
     await _open(tester);

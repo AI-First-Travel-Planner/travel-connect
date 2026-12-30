@@ -65,6 +65,8 @@ class DebugLogRedactor {
   /// Khoá có giá trị là URL: che tới khoảng trắng vì query có `&`, `;`.
   static const Set<String> _urlKeys = {'url', 'thumburl', 'linkurl'};
 
+  /// Token của link chia sẻ chuyến nằm ngay trong đường dẫn, mang quyền xem chuyến (TASK-195).
+  static final RegExp _tripLink = RegExp(r'''(/by-link/|travelconnect://s/)[^\s/?#&"'<>,;)\]}]+''');
   static final RegExp _bearer = RegExp(r'''\bBearer\s+[^\s,"']+''', caseSensitive: false);
   static final RegExp _jwt = RegExp(r'\beyJ[\w-]+\.[\w-]+(?:\.[\w-]*)?');
   static final RegExp _email = RegExp(r'[\w.+-]+(?:@|%40)[\w-]+(?:\.[\w-]+)+');
@@ -257,6 +259,7 @@ class DebugLogRedactor {
       headerKeys.contains(key.toLowerCase()) || isSensitiveKey(key);
 
   String _maskValue(String value) => value
+      .replaceAllMapped(_tripLink, (m) => '${m[1]}$mask')
       .replaceAll(_jwt, mask)
       .replaceAll(_email, mask)
       .replaceAll(_latLng, mask)
