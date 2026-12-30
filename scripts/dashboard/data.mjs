@@ -150,6 +150,7 @@ export const ROUTE_USE = {
   "GET assistant/trips": "RD-03 · TASK-209",
   "GET assistant/trips/{tripId}/messages": "RD-28 · TASK-208",
   "GET assistant/quota": "RD-28 · F-39 đã bỏ",
+  "POST realtime/tickets": "RD-03 · F-89, chưa có phiếu",
   "POST community/checkin/place-suggestions": "RD-50",
   "POST community/posts": "RD-50",
   "GET community/posts/{postId}": "RD-09, 50",
