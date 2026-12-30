@@ -1711,6 +1711,42 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get mapSheetExpand => 'Xem danh sách chặng';
+
+  @override
+  String get mapSheetCollapse => 'Thu gọn';
+
+  @override
+  String get mapLegNoRoute => 'Không có dữ liệu tuyến đường';
+
+  @override
+  String get mapLegDurationUnknown => 'thời gian chưa xác định';
+
+  @override
+  String get mapLegZeroMinutes => '0 phút';
+
+  @override
+  String mapUnlocatableCount(int count) {
+    return 'Không định vị được ($count)';
+  }
+
+  @override
+  String mapUnlocatablePlace(int i, int n) {
+    return 'Nơi thứ $i của ngày $n';
+  }
+
+  @override
+  String get mapLegsEstimate => 'Thời gian và quãng đường là ước tính.';
+
+  @override
+  String mapLegsSource(String names) {
+    return 'Nguồn: $names';
+  }
+
+  @override
+  String get mapOsmCredit => '© OpenStreetMap contributors';
+
+  @override
   String get placeDetailOpeningHours => 'Giờ mở cửa';
 
   @override
