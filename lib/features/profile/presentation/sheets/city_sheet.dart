@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import '../../../../core/design_system/tokens/app_colors.dart';
 import '../../../../core/design_system/tokens/app_dimens.dart';
 import '../../../../core/design_system/tokens/app_typography.dart';
+import '../../../../core/l10n/l10n_context.dart';
 import '../../../../core/l10n/strings.dart';
 import '../../../../core/models/me_content.dart';
-import '../../../../core/models/models.dart';
+import '../../../../core/shared/trip_list/domain/trip_manage.dart';
 import '../../../../core/shared/visited_map/domain/visited_city.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/place_image.dart';
+import '../widgets/trip_card.dart';
 
 /// Tấm thành phố đã tới (`OVER.city36`): chuyến và check-in ở thành phố đó.
 class CitySheet extends StatelessWidget {
@@ -21,9 +23,9 @@ class CitySheet extends StatelessWidget {
   });
 
   final List<VisitedCity> cities;
-  final List<Trip> trips;
+  final List<TripSummary> trips;
   final List<Checkin> checkins;
-  final ValueChanged<Trip> onOpenTrip;
+  final ValueChanged<TripSummary> onOpenTrip;
 
   @override
   Widget build(BuildContext context) {
@@ -60,9 +62,9 @@ class CitySheet extends StatelessWidget {
               children: [
                 for (final trip in trips)
                   _Row(
-                    photo: trip.destinations.isEmpty ? null : PlaceImage.keyFor(trip.destinations.first.name),
-                    title: L10n.meTripCity(trip.title),
-                    sub: dateRange(trip.start, trip.end),
+                    photo: TripCard.tripCover(trip),
+                    title: L10n.meTripCity(trip.title ?? context.l10n.notDetermined),
+                    sub: TripCard.tripDates(trip) ?? context.l10n.notDetermined,
                     onTap: () => onOpenTrip(trip),
                   ),
                 for (final checkin in checkins)

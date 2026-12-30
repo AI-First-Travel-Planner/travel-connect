@@ -17,6 +17,8 @@ import 'package:travel_connect/features/profile/presentation/me_screen.dart';
 import 'package:travel_connect/features/profile/presentation/settings_screen.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
 
+import '../../../support/profile_scope.dart' show legacyTripOverride;
+
 const _binh = MyProfile(
   accountId: '01900000-0000-7000-8000-0000000a0002',
   displayName: 'Bình',
@@ -35,7 +37,7 @@ Future<void> _pump(WidgetTester tester, FakeProfileRepository repo, {Widget home
   addTearDown(state.dispose);
   final store = LaunchStore(email: _email, verified: true);
   await tester.pumpWidget(ProviderScope(
-    overrides: [profileRepositoryProvider.overrideWithValue(repo)],
+    overrides: [profileRepositoryProvider.overrideWithValue(repo), legacyTripOverride],
     retry: (_, _) => null,
     child: AppScope(
       state: state,

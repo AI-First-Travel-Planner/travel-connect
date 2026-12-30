@@ -28,6 +28,7 @@ import 'package:travel_connect/features/profile/presentation/widgets/me_avatar.d
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
 
 import '../../../support/fake_image_source.dart';
+import '../../../support/profile_scope.dart' show legacyTripOverride;
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
 
@@ -71,6 +72,7 @@ Future<void> _openSheet(
       imageSourceClientProvider.overrideWithValue(FakeImageSource()),
       imageSanitizerProvider.overrideWithValue(FakeImageSanitizer(SanitizedImage(Uint8List(3)))),
       mediaRepositoryProvider.overrideWith((_) => _mediaRepo()),
+      legacyTripOverride,
     ],
     retry: (_, _) => null,
     child: AppScope(

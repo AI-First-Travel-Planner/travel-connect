@@ -12,6 +12,8 @@ import 'package:travel_connect/features/profile/domain/my_profile.dart';
 import 'package:travel_connect/features/profile/presentation/me_screen.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
 
+import '../../../support/profile_scope.dart' show legacyTripOverride;
+
 Future<void> _pump(WidgetTester tester, double textScale) async {
   tester.view.physicalSize = const Size(720, 1600);
   tester.view.devicePixelRatio = 2;
@@ -24,6 +26,7 @@ Future<void> _pump(WidgetTester tester, double textScale) async {
         profileRepositoryProvider.overrideWithValue(
           FakeProfileRepository(profile: const MyProfile(accountId: '01900000-0000-7000-8000-0000000a0003')),
         ),
+        legacyTripOverride,
       ],
       retry: (_, _) => null,
       child: AppScope(

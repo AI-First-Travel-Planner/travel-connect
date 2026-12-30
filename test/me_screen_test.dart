@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'support/profile_scope.dart' show legacyTripOverride;
+import 'package:travel_connect/app/app.dart' show AppTripSource;
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/app/shell/app_bottom_nav.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
@@ -89,6 +90,10 @@ Future<void> _openFollowers(WidgetTester tester, AppState state, {required bool 
   );
   await tester.pumpAndSettle();
 }
+
+List<String> _navCalls(WidgetTester tester) => (ProviderScope.containerOf(tester.element(find.byType(MeScreen)))
+        .read(communityNavigatorProvider) as FakeCommunityNavigator)
+    .calls;
 
 Finder _inSheet(Finder matching) => find.descendant(of: find.byType(BottomSheet), matching: matching);
 
@@ -228,11 +233,13 @@ void main() {
   _test('ba tab và trạng thái rỗng, tab chuyến đi có nút lên lịch', (tester, _) async {
     expect(find.text(L10n.meTabAll), findsOneWidget);
     expect(find.text(L10n.meEmptyAllTitle), findsOneWidget);
-    expect(find.text(L10n.meEmptyAllBody), findsOneWidget);
+    expect(find.text('Kể nơi bạn muốn đến, AI sẽ lên lịch.'), findsOneWidget);
+    expect(find.widgetWithText(AppButton, 'Lên lịch với AI'), findsOneWidget);
 
     await _tap(tester, find.text(L10n.meTabCheckin).first);
     expect(find.text(L10n.meEmptyCheckinTitle), findsOneWidget);
-    expect(find.widgetWithText(AppButton, L10n.meCheckin), findsOneWidget);
+    expect(find.text('Sắp có'), findsOneWidget);
+    expect(find.byType(AppButton), findsOneWidget, reason: 'chỉ còn nút Sửa hồ sơ');
 
     await _tap(tester, find.text(L10n.meTabTrips).first);
     expect(find.text(L10n.meEmptyTripsTitle), findsOneWidget);
@@ -576,12 +583,6 @@ void main() {
     await _tap(tester, find.byIcon(Icons.close));
   });
 
-  _test('danh sách trống: bấm check-in đóng màn về Trang chủ', (tester, _) async {
-    await _tap(tester, find.widgetWithText(AppButton, L10n.meCheckin));
-    // MeScreen đứng một mình nên pop không còn màn nào; không được ném lỗi.
-    expect(tester.takeException(), isNull);
-  });
-
   _test('có chuyến: tab chuyến đi liệt kê chuyến, mở xem nhanh', (tester, state) async {
     state.addTrip(TripDraft(
       destinations: const [Destination(name: 'Hội An', province: 'Đà Nẵng')],
@@ -596,7 +597,7 @@ void main() {
     await _tap(tester, find.text('${L10n.meTabTrips} 1'));
     expect(find.text('Hội An'), findsOneWidget);
     await _tap(tester, find.text('Hội An'));
-    expect(find.byType(AppBar), findsOneWidget);
+    expect(_navCalls(tester), ['trip-summary:${AppTripSource.of(state).snapshot().single.id}']);
   });
 
   _test('chạm ghim thành phố mở tấm thành phố', (tester, state) async {
@@ -624,24 +625,7 @@ void main() {
     await _tap(tester, find.byType(VisitedMap));
     await _tap(tester, find.bySemanticsLabel('Huế'));
     await _tap(tester, _inSheet(find.text(L10n.meTripCity('Huế'))));
-    expect(find.byType(AppBar), findsOneWidget);
-  });
-
-  _test('tấm riêng tư: đổi chuyến sang chỉ link rồi công khai', (tester, state) async {
-    state.addTrip(TripDraft(
-      destinations: const [Destination(name: 'Huế', province: 'Huế')],
-      start: DateTime(2026, 12, 20),
-      end: DateTime(2026, 12, 22),
-    ));
-    await tester.pumpAndSettle();
-    await _tap(tester, find.text('${L10n.meTabTrips} 1'));
-    await _tap(tester, find.byIcon(Icons.lock_outline));
-    expect(_inSheet(find.text(L10n.mePrivate)), findsOneWidget);
-    await _tap(tester, _inSheet(find.text(L10n.meLinkOnly)));
-    expect(state.trips.last.see, TripPrivacy.link);
-    await _tap(tester, find.byIcon(Icons.link));
-    await _tap(tester, _inSheet(find.text(L10n.mePublic)));
-    expect(state.trips.last.see, TripPrivacy.all);
+    expect(_navCalls(tester), ['trip-summary:${AppTripSource.of(state).snapshot().single.id}']);
   });
 
   _test('có check-in: thẻ bài hiện ở tab Check-in và Tất cả, thích và lưu được', (tester, state) async {

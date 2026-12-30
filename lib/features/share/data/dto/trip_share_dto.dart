@@ -22,3 +22,11 @@ abstract class TripShareDto with _$TripShareDto {
   }) = _TripShareDto;
   factory TripShareDto.fromJson(Map<String, dynamic> json) => _$TripShareDtoFromJson(json);
 }
+
+/// Một dòng của `GET …/me/shares` (v0.2 §2.5). `sharedTripId` không dùng nên không khai. `level` giữ chuỗi: giá trị lạ
+/// chỉ làm mất mức của chuyến đó, không hỏng cả danh sách.
+@freezed
+abstract class MyTripShareDto with _$MyTripShareDto {
+  const factory MyTripShareDto({required String tripId, required String level}) = _MyTripShareDto;
+  factory MyTripShareDto.fromJson(Map<String, dynamic> json) => _$MyTripShareDtoFromJson(json);
+}
