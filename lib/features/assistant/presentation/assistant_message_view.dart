@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show PathMetric;
 
 import 'package:flutter/material.dart';
@@ -12,6 +13,8 @@ import '../../../core/l10n/l10n_context.dart';
 import '../../../core/shared/assistant_proposal/domain/change_proposal.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format.dart' show clock;
+import '../../../core/widgets/app_mascot.dart';
+import '../../../core/widgets/motion_clock.dart';
 import '../domain/assistant.dart';
 import '../state/assistant_chat_controller.dart';
 
@@ -24,6 +27,35 @@ const double _bubbleWidthFactor = 0.8;
 
 /// Một gợi ý bấm được của cuộc mới (MASTER `ChatMessage`, RD-28 "Cuộc mới").
 typedef AssistantSuggestion = ({IconData icon, String label});
+
+/// Ba chấm nhấp nhô lần lượt trong lúc chờ La Cà trả lời.
+class _ThinkingDots extends StatelessWidget {
+  const _ThinkingDots();
+
+  static const _period = 1.1;
+  static const _stagger = 0.14;
+  static const _hop = 5.0;
+
+  /// Mỗi chấm nhảy trong 60% đầu của nhịp rồi nghỉ.
+  static double _rise(double seconds, int index) {
+    final p = (seconds - index * _stagger) / _period % 1;
+    return p < 0.6 ? _hop * math.sin(p / 0.6 * math.pi) : 0;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dot = Text('•', style: AppTypography.label.copyWith(color: AppColors.textMuted));
+    return MotionClock(
+      builder: (_, seconds, _) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < 3; i++)
+            Transform.translate(offset: Offset(0, seconds == null ? 0 : -_rise(seconds, i)), child: dot),
+        ],
+      ),
+    );
+  }
+}
 
 /// Một dòng trong vùng tin (MASTER `ChatMessage`): người dùng bên phải, La Cà bên trái.
 class AssistantMessageView extends StatelessWidget {
@@ -72,11 +104,11 @@ class AssistantMessageView extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Image.asset('assets/mascot/la_ca_think.png', width: 32, height: 32),
+              const AppMascot(size: 44, mood: MascotMood.think, motion: MascotMotion.waiting),
               const SizedBox(width: AppSpace.s2),
               Flexible(child: Text(forTrip ? l10n.assistantThinkingTrip : l10n.assistantThinking, style: _theirStyle)),
               const SizedBox(width: AppSpace.s2),
-              Text('•••', style: AppTypography.label.copyWith(color: AppColors.textMuted)),
+              const _ThinkingDots(),
             ],
           ),
         ),
