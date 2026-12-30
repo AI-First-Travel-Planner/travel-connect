@@ -193,4 +193,37 @@ void main() {
       _expectNoReadAfterClose(tester, L10n.authSessionExpired);
     });
   }
+
+  for (final expired in [false, true]) {
+    testWidgets('BUG-041 · ${expired ? 'hết hạn' : 'đăng xuất'} rồi đăng nhập lại: Trang chủ đọc danh sách một lần',
+        (tester) async {
+      when(() => _repo.signInWithEmail(email: any(named: 'email'), password: any(named: 'password')))
+          .thenAnswer((_) async => Ok(SignedInAccount(_account)));
+      await _openSettings(tester, planning: false);
+      if (expired) {
+        when(() => _repo.fetchAccount(forceRefresh: true))
+            .thenAnswer((_) async => const Err(UnauthenticatedFailure(code: 'AUTH_SESSION_REVOKED')));
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await _beat(tester);
+      } else {
+        await _tapRow(tester, L10n.settingsSignOut);
+        await tester.tap(find.widgetWithText(AppButton, L10n.settingsSignOut).last);
+        await _beat(tester);
+        await tester.ensureVisible(find.text(L10n.authLogin));
+        await tester.tap(find.text(L10n.authLogin));
+        await _beat(tester);
+      }
+      _log.clear();
+      await tester.enterText(find.byType(TextField).at(0), _email);
+      await tester.enterText(find.byType(TextField).at(1), 'dulich2026');
+      await _beat(tester);
+      await tester.ensureVisible(find.text(L10n.authLogin).last);
+      await tester.tap(find.text(L10n.authLogin).last);
+      await _beat(tester);
+
+      expect(find.text(L10n.homeQuestion), findsOneWidget);
+      expect(_log, ['fetchTrips limit=50']);
+    });
+  }
 }

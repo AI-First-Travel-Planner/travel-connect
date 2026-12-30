@@ -30,7 +30,6 @@ import '../core/shared/community/state/community_providers.dart';
 import '../core/shared/notifications/state/notification_inbox_controller.dart';
 import '../core/shared/push_device/state/push_open_controller.dart';
 import '../core/shared/push_device/state/push_registration_controller.dart';
-import '../core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/features/auth/presentation/auth_legal_documents.dart';
 import 'package:travel_connect/features/auth/presentation/auth_screen.dart';
 import 'package:travel_connect/features/auth/presentation/forgot_password_screen.dart';
@@ -430,6 +429,8 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   }
 
   /// Thay dữ liệu trong máy bằng bản trống. Bản cũ không `dispose`: màn đang đóng còn có thể ghi vào sau khung hình.
+  /// Không làm mới `tripManageRepositoryProvider`: khoá của nó theo [AppState] nên phiên sau có bản riêng, còn trang
+  /// Tôi đang đóng thì đọc lại máy chủ khi phiên đã hết (BUG-041).
   void _wipe() {
     _appState = AppState();
     final container = ProviderScope.containerOf(context, listen: false);
@@ -438,10 +439,9 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
       ..invalidate(unclearSavesProvider)
       ..invalidate(itineraryNoticeProvider)
       ..invalidate(recentPlaceSearchesProvider)
-      ..invalidate(tripDeletionControllerProvider)
-      ..invalidate(tripManageRepositoryProvider);
+      ..invalidate(tripDeletionControllerProvider);
     if (_stage == _Stage.auth) return clear();
-    // Chờ Trang chủ gỡ khỏi cây, không thì nó đọc lại máy chủ.
+    // Chờ Trang chủ gỡ khỏi cây rồi mới dọn.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) clear();
     });
@@ -465,7 +465,8 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
       if (mounted) container.invalidate(unreadCountControllerProvider);
     });
     container.read(planJobControllerProvider.notifier).endSession();
-    if (_appState.running case final running?) _appState.endPlanning(running);
+    // Gán thẳng, không báo người nghe: báo thì danh sách chuyến của màn đang đóng đọc lại máy chủ (BUG-041).
+    _appState.running = null;
     setState(() {
       _ending = false;
       _keptLogin = kept;
