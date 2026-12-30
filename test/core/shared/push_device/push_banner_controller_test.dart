@@ -173,6 +173,12 @@ void main() {
     expect(rig.banner.shown, [(title: _title, notificationId: 'n2')]);
   });
 
+  test('TC-T152-10: đọc lần mở app lỗi thì vẫn tạo kênh', () async {
+    final rig = await _started(banner: FakeLocalBanner()..launchFails = true);
+
+    expect(rig.banner.prepareCalls, 1);
+  });
+
   test('TC-T152-12: mọi đẩy ở màn chính đều hỏi lại số chưa đọc đúng một lần', () async {
     final rig = await _started();
     // Lượt đầu là lúc bộ đếm được dựng; đẩy tới trong lúc đó không gọi chồng (TASK-150).

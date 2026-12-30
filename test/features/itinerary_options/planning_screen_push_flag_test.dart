@@ -27,14 +27,13 @@ class _RunningPlanner implements PlannerRepository {
 }
 
 void main() {
-  testWidgets('đang hiện, bị che, hiện lại rồi đóng', (tester) async {
+  testWidgets('đang hiện, bị che, hiện lại, quá giờ chờ rồi đóng', (tester) async {
     tester.view.physicalSize = const Size(1200, 2700);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     final container = ProviderContainer(
       overrides: [plannerRepositoryProvider.overrideWithValue(_RunningPlanner())],
     );
-    addTearDown(container.dispose);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
@@ -75,9 +74,18 @@ void main() {
     await pop();
     expect(planning.showing, isTrue);
 
+    // Quá giờ chờ thì màn dừng hỏi máy chủ, không tự báo nữa (TC-T152-18).
+    for (var i = 0; i < 50; i++) {
+      await tester.pump(const Duration(seconds: 2));
+    }
+    expect(find.byType(PlanningScreen), findsOneWidget);
+    expect(planning.showing, isFalse);
+
     await pop();
     expect(find.byType(PlanningScreen), findsNothing);
     expect(tester.takeException(), isNull);
     expect(planning.showing, isFalse);
+    // Lượt tạo còn hỏi máy chủ theo giờ: đóng trước khi test kiểm timer.
+    container.dispose();
   });
 }

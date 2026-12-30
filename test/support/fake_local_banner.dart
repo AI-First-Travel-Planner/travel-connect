@@ -13,6 +13,7 @@ class FakeLocalBanner implements LocalBannerClient {
   var prepareCalls = 0;
   var prepareFails = false;
   var showFails = false;
+  var launchFails = false;
 
   final _opened = StreamController<PushOpen>.broadcast(sync: true);
 
@@ -23,7 +24,10 @@ class FakeLocalBanner implements LocalBannerClient {
   Stream<PushOpen> get opened => _opened.stream;
 
   @override
-  Future<PushOpen?> initialOpen() async => launchOpen;
+  Future<PushOpen?> initialOpen() async {
+    if (launchFails) throw StateError('không đọc được lần mở app');
+    return launchOpen;
+  }
 
   @override
   Future<void> prepare() async {
