@@ -679,6 +679,97 @@ void main() {
     });
   });
 
+  group('khoảng cách đo từ toạ độ cũ', () {
+    const there = GeoPoint(16.08, 108.23);
+
+    /// Mở màn, đi chỗ khác, 3 phút sau quay lại app.
+    Future<void> move(WidgetTester tester, _Rig rig) async {
+      rig.now = rig.now.add(const Duration(minutes: 3));
+      rig.location.point = there;
+      await _resume(tester);
+    }
+
+    testWidgets('tải lại gợi ý lỗi: giữ nơi, bỏ khoảng cách', (tester) async {
+      final rig = _Rig();
+      await rig.open(tester, allowed: true);
+      rig.repo.suggestReplies.add(const Err(OfflineFailure()));
+      await move(tester, rig);
+      expect(find.text('180 m'), findsNothing);
+      await _tap(tester, 'Mì Quảng Bà Mua');
+      final picked = rig.picked.single;
+      expect((picked.place.distanceMeters, picked.location), (null, there));
+      expect(picked.place.isDistanceKnown, isFalse);
+    });
+
+    testWidgets('tìm lại lỗi: giữ kết quả, bỏ khoảng cách', (tester) async {
+      final rig = _Rig();
+      rig.repo.found['mì'] = [checkinPlace('m', name: 'Mì Quảng', distanceMeters: 420)];
+      await rig.open(tester, allowed: true);
+      await _type(tester, 'mì');
+      expect(find.text('420 m'), findsOneWidget);
+      rig.repo.searchReplies.add(const Err(ServerFailure()));
+      await move(tester, rig);
+      expect(find.text('420 m'), findsNothing);
+      await _tap(tester, 'Mì Quảng');
+      final picked = rig.picked.single;
+      expect((picked.place.distanceMeters, picked.location), (null, there));
+      expect(picked.place.isDistanceKnown, isFalse);
+    });
+
+    testWidgets('xoá chữ lúc gợi ý còn tải lại: nơi vừa bấm đợi khoảng cách mới', (tester) async {
+      final rig = _Rig();
+      rig.repo.found['mì'] = [checkinPlace('m', name: 'Mì Quảng', distanceMeters: 420)];
+      await rig.open(tester, allowed: true);
+      await _type(tester, 'mì');
+      rig.repo.suggestions = (_) => CheckinSuggestions(
+        today: const [],
+        nearby: [checkinPlace('n1', name: 'Mì Quảng Bà Mua', distanceMeters: 1500)],
+      );
+      rig.repo.suggestGate = Completer();
+      rig.repo.searchGates['mì'] = Completer();
+      await move(tester, rig);
+      await tester.tap(find.byTooltip('Xoá chữ đang tìm'));
+      await tester.pump();
+      await tester.tap(find.text('Mì Quảng Bà Mua'));
+      await tester.pump();
+      rig.repo.searchGates['mì']!.complete();
+      await tester.pump();
+      expect(rig.picked, isEmpty);
+      rig.repo.suggestGate!.complete();
+      await tester.pumpAndSettle();
+      final picked = rig.picked.single;
+      expect((picked.place.distanceMeters, picked.location), (1500, there));
+      expect(picked.place.isDistanceKnown, isTrue);
+    });
+
+    testWidgets('có toạ độ mà danh sách tải quá 5 giây: sang bước 3, chưa biết khoảng cách', (tester) async {
+      final rig = _Rig();
+      await rig.open(tester, allowed: true);
+      rig.repo.suggestGate = Completer();
+      await move(tester, rig);
+      await tester.tap(find.text('Mì Quảng Bà Mua'));
+      await tester.pump(const Duration(seconds: 4));
+      expect(rig.picked, isEmpty);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      final picked = rig.picked.single;
+      expect((picked.place.distanceMeters, picked.location), (null, there));
+      expect(picked.place.isDistanceKnown, isFalse);
+      rig.repo.suggestGate!.complete();
+      await tester.pumpAndSettle();
+      expect(rig.picked, hasLength(1));
+    });
+
+    testWidgets('nơi thiếu toạ độ: đã đo mà không có khoảng cách', (tester) async {
+      final rig = _Rig();
+      await rig.open(tester, allowed: true);
+      await _tap(tester, 'Bảo tàng Chăm');
+      final picked = rig.picked.single;
+      expect((picked.place.distanceMeters, picked.location), (null, _here));
+      expect(picked.place.isDistanceKnown, isTrue);
+    });
+  });
+
   group('hết phiên', () {
     testWidgets('đang chờ dừng gõ: ô chữ trống, không gửi chữ đã gõ', (tester) async {
       final rig = _Rig();
