@@ -6,9 +6,40 @@ import '../map/map_types.dart';
 import '../shared/stay_choices/domain/stay_choices.dart';
 import '../shared/trip_cost/domain/cost_estimate.dart';
 
+/// Ảnh điểm đến từ máy chủ (`Photo`, trip-api v0.5 §3.1), đã qua luật kiểm ở mapper nên luôn ghi công được.
+/// [url] là URL ký: chỉ giữ trong bộ nhớ, không ghi nhật ký.
+class DestinationPhoto {
+  const DestinationPhoto({
+    required this.url,
+    required this.width,
+    required this.height,
+    required this.author,
+    this.license,
+    this.licenseUrl,
+    this.sourceUrl,
+  });
+
+  final Uri url;
+  final int width;
+  final int height;
+  final String author;
+  final String? license;
+  final Uri? licenseUrl;
+  final Uri? sourceUrl;
+}
+
 /// Một nơi chọn được: tên, tỉnh thành, toạ độ (có thể thiếu).
 class Destination {
-  const Destination({this.id, this.code, required this.name, required this.province, this.lat, this.lng});
+  const Destination({
+    this.id,
+    this.code,
+    required this.name,
+    required this.province,
+    this.lat,
+    this.lng,
+    this.photos = const [],
+    this.coverPhoto,
+  });
 
   /// `id` của danh mục máy chủ (`GET /trip/destinations`, TASK-020). Null với nơi lấy từ danh sách trong app
   /// hoặc từ câu kể ở RD-01.
@@ -22,6 +53,12 @@ class Destination {
   final String province;
   final double? lat;
   final double? lng;
+
+  /// Ảnh ngang, ảnh đại diện đứng đầu; rỗng khi máy chủ chưa có hoặc nơi không đọc từ danh mục.
+  final List<DestinationPhoto> photos;
+
+  /// Ảnh vuông nhỏ của `photos[0]`, dùng ở danh sách.
+  final DestinationPhoto? coverPhoto;
 
   bool get hasCoords => lat != null && lng != null;
 

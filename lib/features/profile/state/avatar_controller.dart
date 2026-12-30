@@ -93,6 +93,13 @@ class AvatarController extends Notifier<AvatarState> {
     await _attachUploaded(turn);
   });
 
+  /// Tải ảnh đã chọn ở lưới ảnh rồi đặt làm ảnh đại diện. `false` khi đang bận hoặc trang đã đóng: chưa đụng tới [path],
+  /// nơi gọi tự dọn (TASK-178).
+  Future<bool> upload(String path) => _run((turn) async {
+    await _upload.uploadFile(kind: MediaKind.avatar, path: path);
+    await _attachUploaded(turn);
+  });
+
   /// Về hình mặc định.
   Future<void> remove() => _run((turn) => _apply(turn, null));
 
@@ -135,8 +142,9 @@ class AvatarController extends Notifier<AvatarState> {
     }
   }
 
-  Future<void> _run(Future<void> Function(int turn) body) async {
-    if (!ref.mounted || _busy) return;
+  /// `false` khi không nhận việc.
+  Future<bool> _run(Future<void> Function(int turn) body) async {
+    if (!ref.mounted || _busy) return false;
     _noticeTimer?.cancel();
     _busy = true;
     _preview = null;
@@ -144,6 +152,7 @@ class AvatarController extends Notifier<AvatarState> {
     _accountId = ref.read(myProfileControllerProvider).value?.accountId;
     state = const AvatarIdle();
     await body(++_turn);
+    return true;
   }
 
   Future<void> _attachUploaded(int turn) async {

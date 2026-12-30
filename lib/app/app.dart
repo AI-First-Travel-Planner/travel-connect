@@ -135,6 +135,10 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   /// Đang đăng xuất, xoá tài khoản hoặc đóng phiên hết hạn (TASK-015 §6).
   bool _ending = false;
 
+  /// Màn Xoá tài khoản còn mở sau lần xoá gặp lỗi khác `401`. Khi đó đọc tài khoản nhận `401` có thể vì dữ liệu đã
+  /// xoá: giữ phiên để gọi lại `DELETE` (account-api §2.9, BUG-044).
+  bool _deletionUnclear = false;
+
   /// Số `+84…` của tài khoản đang dùng, khi đăng nhập bằng số. Chỉ nằm trong bộ nhớ, không vào [LaunchStore] (TASK-173).
   String? _phone;
 
@@ -250,6 +254,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     _refreshAfterConflict = false;
     _resending = false;
     _resendKey = null;
+    _deletionUnclear = false;
   }
 
   /// Đọc `GET /me`. Đang đọc thì lần gọi mới không chạy thêm (TASK-018 §6).
@@ -268,6 +273,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     }
     switch (result) {
       case Ok(value: final account):
+        _deletionUnclear = false;
         final previous = _account;
         if (previous != null && previous.id != account.id) {
           _closeSession(expired: true, keepData: false);
@@ -301,9 +307,12 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   /// 401 (phiên IdP không còn) thì hết phiên. 403 ACCOUNT_NOT_REGISTERED (tài khoản app chưa hoàn tất,
   /// mọi API khác cũng 403) thì về đăng nhập; đăng nhập lại tới trang Hoàn tất đăng ký (BUG-011).
   /// Giữa phiên, 403 không kèm câu hết phiên (TASK-018 Q7 b).
+  /// `true` là lỗi phiên đã xử lý xong ở đây, nơi gọi không làm gì thêm.
   bool _endSessionOn(Failure failure, _Read read) {
     if (read == _Read.afterSignIn) return false;
     switch (failure) {
+      case UnauthenticatedFailure() when _deletionUnclear:
+        return true;
       case UnauthenticatedFailure():
         _closeSession(expired: true);
         return true;
@@ -417,8 +426,19 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
       result = const Err(ServerFailure());
     }
     // Xong thì màn Xoá tài khoản gọi `onSignOut`, cờ gỡ ở đó.
-    if (mounted && result is Err) _cancelEnding();
+    if (result case Err(:final failure) when mounted) {
+      // `401` ở chính lần xoá thì gọi lại cũng vậy (BUG-043); lỗi khác thì còn gọi lại được.
+      _deletionUnclear = failure is! UnauthenticatedFailure;
+      _cancelEnding();
+    }
     return result;
+  }
+
+  /// Rời màn Xoá tài khoản khi chưa xoá xong: hỏi lại máy chủ, phiên mất thật thì về đăng nhập (BUG-044).
+  void _leaveDeletion() {
+    if (!_deletionUnclear) return;
+    _deletionUnclear = false;
+    _refresh();
   }
 
   /// Máy chủ không nhận phiên này nữa. Đóng Firebase xong mới mở màn đăng nhập, để không đóng nhầm phiên mới.
@@ -577,6 +597,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
         onSignOut: _endClosedSession,
         signOut: _signOut,
         guardSessionEnd: _guardSessionEnd,
+        onDeletionLeft: _leaveDeletion,
         child: LocationConsentSync(
           child: AccountScope(
             account: _account,

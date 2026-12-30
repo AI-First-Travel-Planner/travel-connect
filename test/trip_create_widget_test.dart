@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/data/destination_catalog.dart';
 import 'package:travel_connect/core/shared/destinations/state/destination_catalog_provider.dart';
+import 'package:travel_connect/core/shared/destinations/state/destination_photos_provider.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
@@ -92,11 +93,13 @@ class _RunningPlanner implements PlannerRepository {
 /// TASK-109: bảng tin Khám phá đọc dữ liệu mẫu, dựng lại controller ở scope con vì cùng lý do.
 /// TASK-150: chuông Trang chủ đọc số chưa đọc; hộp máy chủ rỗng ở scope con, dựng lại controller vì cùng lý do.
 /// TASK-161: tab đầu của Khám phá không có chuyến đang đi, quyền vị trí giả.
+/// TASK-180: RD-31 đọc ảnh điểm đến; danh sách rỗng ở scope con để không gọi mạng, ảnh vẫn là bản đóng gói.
 Widget _host(Widget child, {AppState? state, TripCreateRepository? create, FakeDestinationOrderRepository? order}) => appRoot(
   remoteOverrides,
   child: ProviderScope(
     overrides: [
       destinationCatalogProvider.overrideWith((ref) => SynchronousFuture(_catalog)),
+      destinationPhotosProvider.overrideWith((ref) async => const []),
       tripCreateRepositoryProvider.overrideWithValue(create ?? _CreateRepo()),
       tripSubmitControllerProvider.overrideWith(TripSubmitController.new),
       tripManageRepositoryProvider.overrideWith((ref, source) => FakeTripManageRepository(source: source)),

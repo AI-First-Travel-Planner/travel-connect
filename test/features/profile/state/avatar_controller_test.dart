@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:travel_connect/core/media/image_sanitizer.dart';
 import 'package:travel_connect/core/media/image_source_client.dart';
+import 'package:travel_connect/core/media/photo_library.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/media/domain/media_object.dart';
@@ -19,6 +20,7 @@ import 'package:travel_connect/features/profile/state/avatar_controller.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
 
 import '../../../support/fake_image_source.dart';
+import '../../../support/fake_photo_library.dart';
 
 class _MockMedia extends Mock implements MediaRepository {}
 
@@ -83,6 +85,7 @@ class _Rig {
       overrides: [
         profileRepositoryProvider.overrideWithValue(this.profiles),
         imageSourceClientProvider.overrideWithValue(source),
+        photoLibraryProvider.overrideWithValue(photos),
         imageSanitizerProvider.overrideWithValue(sanitizer),
         mediaRepositoryProvider.overrideWithValue(media),
       ],
@@ -98,6 +101,7 @@ class _Rig {
   final media = _MockMedia();
   final FakeProfileRepository profiles;
   final source = FakeImageSource();
+  final photos = FakePhotoLibrary();
   final sanitizer = FakeImageSanitizer(SanitizedImage(_bytes));
   final ids = ['B', 'C', 'D'];
   final kinds = <MediaKind>[];
@@ -120,6 +124,9 @@ class _Rig {
   AvatarState get state => container.read(avatarControllerProvider);
   ProfileAvatar? get shown => container.read(myProfileControllerProvider).value?.avatar;
   AvatarFailed get failed => state as AvatarFailed;
+
+  /// Lưới ảnh giữ cache từ lúc lấy đường dẫn tới khi giao ảnh.
+  void hold() => container.read(photoCacheProvider).hold();
 
   Future<void> ready() => container.read(myProfileControllerProvider.future);
 
@@ -350,6 +357,119 @@ void main() {
       await rig.avatar.recheckCamera();
       expect(rig.source.permissionReads, 0);
       expect(rig.failed.problem, AvatarProblem.pickerFailed);
+    });
+  });
+
+  group('TC-T178-12 · ảnh chọn từ lưới', () {
+    const path = '/dcim/p1.jpg';
+
+    Future<_Rig> start([void Function(_Rig rig)? arrange]) async {
+      final rig = _Rig(avatar: _avatarA);
+      await rig.ready();
+      arrange?.call(rig);
+      rig.hold();
+      unawaited(rig.avatar.upload(path));
+      await pumpEventQueue();
+      return rig;
+    }
+
+    test('thành công: làm sạch đúng tệp, tải, gắn; không mở trình chọn ảnh', () async {
+      final rig = await start((r) => r.sanitizer.gate = Completer());
+      final working = rig.state as AvatarWorking;
+      expect((working.isUploading, working.preview, working.canStop), (true, null, true));
+      expect(rig.photos.clears, 0, reason: 'chưa làm sạch xong thì chưa dọn');
+
+      rig.sanitizer.gate!.complete();
+      await pumpEventQueue();
+      expect(rig.sanitizer.paths, [path]);
+      expect(rig.kinds, [MediaKind.avatar]);
+      expect(rig.profiles.avatarCalls, ['B']);
+      expect((rig.state as AvatarChanged).removed, isFalse);
+      expect(rig.source.origins, isEmpty);
+      expect(rig.photos.clears, 1);
+    });
+
+    test('dừng khi đang tải: không gọi PUT', () async {
+      final rig = await start((r) => r.sendGate = Completer());
+      rig.avatar.stop();
+      rig.sendGate!.complete();
+      await pumpEventQueue();
+      expect(rig.profiles.avatarCalls, isEmpty);
+      expect(rig.shown!.mediaId, 'A');
+      expect(rig.photos.clears, 1);
+    });
+
+    test('dừng khi đang làm sạch: không tải lên, làm sạch xong mới dọn', () async {
+      final rig = await start((r) => r.sanitizer.gate = Completer());
+      rig.avatar.stop();
+      await pumpEventQueue();
+      expect(rig.photos.clears, 0);
+      rig.sanitizer.gate!.complete();
+      await pumpEventQueue();
+      expect(rig.kinds, isEmpty);
+      expect(rig.photos.clears, 1);
+    });
+
+    test('mất mạng rồi thử lại: tải lại ảnh đó, không đọc lại thư viện', () async {
+      final rig = await start((r) => r.signFailures.add(const OfflineFailure()));
+      expect((rig.failed.problem, rig.failed.fix), (AvatarProblem.offline, AvatarFix.retry));
+      await rig.avatar.retry();
+      expect(rig.sanitizer.paths, [path]);
+      expect(rig.shown!.mediaId, 'C');
+      expect(rig.photos.reads, isEmpty);
+      expect(rig.source.origins, isEmpty);
+      expect(rig.photos.clears, 1);
+    });
+
+    test('làm sạch lỗi: báo như TASK-169, vẫn dọn', () async {
+      final rig = await start((r) => r.sanitizer.outcome = const ImageNotSanitized(ImageSanitizeError.unsupported));
+      expect((rig.failed.problem, rig.failed.fix), (AvatarProblem.unsupported, AvatarFix.pickOther));
+      expect(rig.kinds, isEmpty);
+      expect(rig.photos.clears, 1);
+    });
+
+    test('đóng Trang cá nhân khi đang làm sạch: không tải lên, không lỗi, vẫn dọn', () async {
+      final rig = await start((r) => r.sanitizer.gate = Completer());
+      rig.closePage();
+      await pumpEventQueue();
+      rig.sanitizer.gate!.complete();
+      await pumpEventQueue();
+      expect(rig.kinds, isEmpty);
+      expect(rig.profiles.avatarCalls, isEmpty);
+      expect(rig.photos.clears, 1);
+    });
+
+    test('đang bận hoặc trang đã đóng: không nhận ảnh, báo lại để nơi gọi dọn', () async {
+      final rig = await start((r) => r.sendGate = Completer());
+      final avatar = rig.avatar;
+      expect(await avatar.upload('/dcim/p2.jpg'), isFalse);
+      rig.closePage();
+      await pumpEventQueue();
+      expect(await avatar.upload('/dcim/p2.jpg'), isFalse);
+      expect(rig.sanitizer.paths, [path]);
+    });
+
+    test('ảnh đang xếp hàng ở lõi thì bị huỷ: không làm sạch, vẫn dọn', () async {
+      final rig = _Rig()..source.gate = Completer();
+      await rig.ready();
+      final lane = rig.container.read(mediaUploadControllerProvider.notifier);
+      unawaited(lane.pickAndUpload(kind: MediaKind.avatar, origin: ImageOrigin.gallery));
+      rig.hold();
+      final queued = lane.uploadFile(kind: MediaKind.avatar, path: path);
+      await pumpEventQueue();
+      lane.cancel();
+      rig.source.gate!.complete();
+      await queued;
+      expect(rig.sanitizer.paths, isEmpty);
+      expect(rig.photos.clears, 1);
+    });
+
+    test('ảnh từ máy ảnh, trình chọn ảnh: không dọn cache của thư viện ảnh', () async {
+      final rig = _Rig();
+      await rig.ready();
+      await rig.pick();
+      expect(rig.profiles.avatarCalls, ['B']);
+      expect(rig.photos.clears, 0);
     });
   });
 

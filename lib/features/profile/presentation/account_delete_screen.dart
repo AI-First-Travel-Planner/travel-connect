@@ -189,7 +189,13 @@ class _AccountDeleteScreenState extends ConsumerState<AccountDeleteScreen> {
       ),
     );
     // Đang gửi lại thì ở yên đây: rời màn là mất kết quả xoá.
-    return PopScope(canPop: !_retrying, child: screen);
+    return PopScope(
+      canPop: !_retrying,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) LaunchScope.maybeOf(context)?.onDeletionLeft?.call();
+      },
+      child: screen,
+    );
   }
 }
 

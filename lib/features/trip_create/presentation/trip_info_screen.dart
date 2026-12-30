@@ -19,7 +19,10 @@ import '../../../core/design_system/tokens/app_icons.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/shared/destinations/presentation/destination_photo_loader.dart';
 import '../../../core/shared/destinations/state/destination_catalog_provider.dart';
+import '../../../core/shared/destinations/state/destination_photos_provider.dart';
+import '../../../core/shared/photos/photo_info_sheet.dart';
 import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/async_state_view.dart';
@@ -188,7 +191,9 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
   static bool _sameSet(Set<int> a, Set<int> b) => a.length == b.length && a.containsAll(b);
 
   Future<void> _openWhere() async {
-    dropFailedCatalog(ProviderScope.containerOf(context, listen: false));
+    final container = ProviderScope.containerOf(context, listen: false);
+    dropFailedCatalog(container);
+    dropFailedDestinationPhotos(container);
     final picked = await Navigator.of(context).push<List<Destination>>(
       MaterialPageRoute(builder: (_) => WhereScreen(initial: _draft.destinations)),
     );
@@ -205,6 +210,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
   }
 
   Future<void> _openOrder() async {
+    dropFailedDestinationPhotos(ProviderScope.containerOf(context, listen: false));
     final ordered = await Navigator.of(context).push<List<Destination>>(
       MaterialPageRoute(
         builder: (_) => DestinationOrderScreen(
@@ -527,6 +533,13 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
   @override
   void initState() {
     super.initState();
+    // Màn nằm dưới (RD-63) có thể đang giữ lượt đọc ảnh lỗi: mở màn này thì đọc lại một lần (TASK-180 FR-T180-2).
+    // Chuyến mới chưa có nơi nào thì chưa hiện ảnh; `_openWhere` lo phần đó.
+    if (_isServer || _draft.destinations.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) dropFailedDestinationPhotos(ProviderScope.containerOf(context, listen: false));
+      });
+    }
     final tripId = widget.tripId;
     if (tripId == null) return;
     _container = ProviderScope.containerOf(context, listen: false);
@@ -744,7 +757,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: _InfoGroup(
                 children: [
-                  // Chỉ đọc provider khi từ 2 nơi: dưới đó màn dựng được cả khi không có ProviderScope (§6 luật 11).
+                  // Một nơi thì không có thứ tự để tính, không gọi máy chủ.
                   if (d.destinations.length > 1)
                     _OrderRow(
                       request: DestinationOrderRequest(d.destinations, orderTransport(d.far)),
@@ -948,11 +961,14 @@ class _Footer extends StatelessWidget {
   );
 }
 
-/// Ảnh vuông của một nơi trong danh sách; chưa có ảnh thì icon ghim.
+/// Ảnh vuông của một nơi trong danh sách: ảnh máy chủ [loaded], chưa có thì ảnh đóng gói, không có nữa thì icon ghim.
 class _PlaceThumb extends StatelessWidget {
-  const _PlaceThumb(this.name);
+  const _PlaceThumb(this.name, this.loaded);
+
+  static const double size = 56;
 
   final String name;
+  final LoadedDestinationPhoto? loaded;
 
   @override
   Widget build(BuildContext context) {
@@ -961,17 +977,39 @@ class _PlaceThumb extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(AppRadius.md),
         child: SizedBox.square(
-          dimension: 56,
-          child: photo != null
-              ? PlacePhoto(name: photo)
-              : ColoredBox(
-                  color: AppColors.primaryContainer,
-                  child: Icon(AppIcons.mapPin, color: AppColors.primary),
-                ),
+          dimension: size,
+          child: loaded?.image ??
+              (photo != null
+                  ? PlacePhoto(name: photo)
+                  : ColoredBox(
+                      color: AppColors.primaryContainer,
+                      child: Icon(AppIcons.mapPin, color: AppColors.primary),
+                    )),
         ),
       ),
     );
   }
+}
+
+/// Ảnh nhỏ ở Thứ tự điểm đến. Cuối dòng đã có hai nút lên, xuống nên chính ảnh máy chủ là nút "Thông tin ảnh".
+class _OrderThumb extends StatelessWidget {
+  const _OrderThumb(this.destination);
+
+  final Destination destination;
+
+  @override
+  Widget build(BuildContext context) => DestinationPhotoLoader(
+    destinationId: destination.id,
+    name: destination.name,
+    kind: DestinationPhotoKind.cover,
+    frame: const Size.square(_PlaceThumb.size),
+    builder: (_, loaded) {
+      final thumb = _PlaceThumb(destination.name, loaded);
+      return loaded == null
+          ? thumb
+          : PhotoInfoButton.thumb(photo: loaded.photo, placeName: destination.name, child: thumb);
+    },
+  );
 }
 
 /// Số thứ tự của điểm đến.
@@ -999,16 +1037,28 @@ class _OrderBadge extends StatelessWidget {
   );
 }
 
-class _DestinationRail extends StatelessWidget {
+class _DestinationRail extends StatefulWidget {
   const _DestinationRail({required this.destinations, required this.onTap});
-
-  static const double _height = 184;
 
   final List<Destination> destinations;
   final VoidCallback onTap;
 
   @override
+  State<_DestinationRail> createState() => _DestinationRailState();
+}
+
+class _DestinationRailState extends State<_DestinationRail> with AutomaticKeepAliveClientMixin {
+  static const double _height = _DestinationCard.height;
+
+  // Chỉ các thẻ nghe ảnh điểm đến: để dải thẻ bị huỷ khi cuộn khỏi khung thì lượt đọc lỗi bị gọi lại mỗi lần cuộn về.
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
   Widget build(BuildContext context) {
+    super.build(context);
+    final destinations = widget.destinations;
+    final onTap = widget.onTap;
     if (destinations.isEmpty) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -1037,6 +1087,8 @@ class _DestinationRail extends StatelessWidget {
 class _DestinationCard extends StatelessWidget {
   const _DestinationCard({required this.destination, required this.index, required this.showIndex, required this.onTap});
 
+  static const double height = 184;
+
   final Destination destination;
   final int index;
   final bool showIndex;
@@ -1044,59 +1096,78 @@ class _DestinationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final photo = DestinationCatalog.coverFor(destination.name);
-    return Semantics(
-      button: true,
-      label: 'Điểm đến ${index + 1}: ${destination.name}',
-      child: SizedBox(
-        width: showIndex ? 148 : 236,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          child: InkWell(
-            onTap: onTap,
-            child: Stack(
+    final bundled = DestinationCatalog.coverFor(destination.name);
+    final width = showIndex ? 148.0 : 236.0;
+    return SizedBox(
+      width: width,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        child: DestinationPhotoLoader(
+          destinationId: destination.id,
+          name: destination.name,
+          kind: DestinationPhotoKind.large,
+          frame: Size(width, height),
+          builder: (_, loaded) {
+            final photo = loaded?.image ?? (bundled == null ? null : PlacePhoto(name: bundled));
+            return Stack(
               fit: StackFit.expand,
               children: [
-                if (photo != null)
-                  PlacePhoto(name: photo)
-                else
-                  ColoredBox(
-                    color: AppColors.primaryContainer,
-                    child: Align(
-                      alignment: const Alignment(0, -0.2),
-                      child: Icon(AppIcons.mapPin, size: 40, color: AppColors.primary),
-                    ),
-                  ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(14, 40, 14, 14),
-                    decoration: photo == null
-                        ? null
-                        : const BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: AppOverlay.scrimShort,
+                Semantics(
+                  button: true,
+                  label: 'Điểm đến ${index + 1}: ${destination.name}',
+                  child: InkWell(
+                    onTap: onTap,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        photo ??
+                            ColoredBox(
+                              color: AppColors.primaryContainer,
+                              child: Align(
+                                alignment: const Alignment(0, -0.2),
+                                child: Icon(AppIcons.mapPin, size: 40, color: AppColors.primary),
+                              ),
+                            ),
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: Container(
+                            padding: const EdgeInsets.fromLTRB(14, 40, 14, 14),
+                            decoration: photo == null
+                                ? null
+                                : const BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: AppOverlay.scrimShort,
+                                    ),
+                                  ),
+                            child: Text(
+                              destination.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.subtitle.copyWith(
+                                color: photo == null ? AppColors.onPrimaryContainer : AppOverlay.photoWhite,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
-                    child: Text(
-                      destination.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.subtitle.copyWith(
-                        color: photo == null ? AppColors.onPrimaryContainer : AppOverlay.photoWhite,
-                        fontWeight: FontWeight.w700,
-                      ),
+                        ),
+                        if (showIndex) Positioned(left: 12, top: 12, child: _OrderBadge(index + 1)),
+                      ],
                     ),
                   ),
                 ),
-                if (showIndex) Positioned(left: 12, top: 12, child: _OrderBadge(index + 1)),
+                if (loaded != null)
+                  Positioned(
+                    top: AppSpace.s1,
+                    right: AppSpace.s1,
+                    child: PhotoInfoButton(photo: loaded.photo, placeName: destination.name),
+                  ),
               ],
-            ),
-          ),
+            );
+          },
         ),
       ),
     );
@@ -1354,6 +1425,8 @@ class _WhereScreenState extends ConsumerState<WhereScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Giữ lượt đọc ảnh suốt lúc mở màn: tìm không ra nơi nào thì không còn dòng nào nghe, lượt lỗi sẽ bị gọi lại.
+    ref.listen(destinationPhotosProvider, (_, _) {});
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: _appBar(L10n.whereTitle),
@@ -1457,29 +1530,43 @@ class _WhereScreenState extends ConsumerState<WhereScreen> {
           itemBuilder: (_, i) {
             final d = results[i];
             final at = _picked.indexOf(d);
-            return ListTile(
-              onTap: () {
-                setState(() {
-                  if (at >= 0) {
-                    _picked.remove(d);
-                  } else if (_picked.length < 5) {
-                    _picked.add(d);
-                  } else {
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.maxDestinations)));
-                  }
-                });
-              },
-              minTileHeight: 76,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-              leading: _PlaceThumb(d.name),
-              title: Text(d.name, style: AppTypography.titleMd),
-              // Danh mục máy chủ không có tỉnh thành (contract §3.1): ẩn dòng phụ, không bịa chữ (A1).
-              subtitle: d.province.isEmpty
-                  ? null
-                  : Text(d.province == d.name ? 'Việt Nam' : d.province, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-              trailing: at < 0 ? null : _OrderBadge(at + 1),
-              selected: at >= 0,
-              selectedColor: AppColors.textPrimary,
+            return DestinationPhotoLoader(
+              destinationId: d.id,
+              name: d.name,
+              kind: DestinationPhotoKind.cover,
+              frame: const Size.square(_PlaceThumb.size),
+              builder: (_, loaded) => ListTile(
+                onTap: () {
+                  setState(() {
+                    if (at >= 0) {
+                      _picked.remove(d);
+                    } else if (_picked.length < 5) {
+                      _picked.add(d);
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.maxDestinations)));
+                    }
+                  });
+                },
+                minTileHeight: 76,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                leading: _PlaceThumb(d.name, loaded),
+                title: Text(d.name, style: AppTypography.titleMd),
+                // Danh mục máy chủ không có tỉnh thành (contract §3.1): ẩn dòng phụ, không bịa chữ (A1).
+                subtitle: d.province.isEmpty
+                    ? null
+                    : Text(d.province == d.name ? 'Việt Nam' : d.province, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+                trailing: at < 0 && loaded == null
+                    ? null
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (loaded != null) PhotoInfoButton.plain(photo: loaded.photo, placeName: d.name),
+                          if (at >= 0) _OrderBadge(at + 1),
+                        ],
+                      ),
+                selected: at >= 0,
+                selectedColor: AppColors.textPrimary,
+              ),
             );
           },
         );
@@ -1606,7 +1693,7 @@ class _DestinationOrderScreenState extends ConsumerState<DestinationOrderScreen>
                             children: [
                               _OrderBadge(i + 1),
                               const SizedBox(width: 12),
-                              _PlaceThumb(show[i].name),
+                              _OrderThumb(show[i]),
                               const SizedBox(width: 12),
                               Expanded(child: Text(show[i].name, style: AppTypography.body.copyWith(fontWeight: FontWeight.w600))),
                               if (!_ai) ...[

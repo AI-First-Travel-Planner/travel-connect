@@ -515,7 +515,7 @@ void main() {
         final adapter = _RecordingAdapter((options, call) => switch (call) {
               0 => _dropped(options, DioExceptionType.connectionError),
               1 => _json({'success': true, 'data': _accountJson()}),
-              _ => _unauthenticated('AUTH_SESSION_REVOKED'),
+              _ => _unauthenticated(),
             });
         final repository = repo(adapter);
         await repository.deleteAccount();
@@ -528,13 +528,28 @@ void main() {
       test('BUG-043 · lần xoá chưa rõ kết quả của phiên trước không tính cho phiên sau', () async {
         final adapter = _RecordingAdapter(
           (options, call) =>
-              call == 0 ? _dropped(options, DioExceptionType.connectionError) : _unauthenticated('AUTH_SESSION_REVOKED'),
+              call == 0 ? _dropped(options, DioExceptionType.connectionError) : _unauthenticated(),
         );
         final repository = repo(adapter);
         await repository.deleteAccount();
         await repository.closeLocalSession();
 
         expect(await repository.deleteAccount(), isA<Err<DateTime?>>());
+      });
+
+      // Danh tính đã xoá thì Backend vẫn cho gọi lại DELETE; mã này ở DELETE là token bị thu hồi, tài khoản còn.
+      test('BUG-044 · mất kết nối rồi gọi lại nhận 401 AUTH_SESSION_REVOKED: tài khoản chưa xoá, trả lỗi', () async {
+        final adapter = _RecordingAdapter(
+          (options, call) =>
+              call == 0 ? _dropped(options, DioExceptionType.connectionError) : _unauthenticated('AUTH_SESSION_REVOKED'),
+        );
+        final repository = repo(adapter);
+        await repository.deleteAccount();
+
+        final result = await repository.deleteAccount();
+        expect(result, isA<Err<DateTime?>>());
+        expect((result as Err<DateTime?>).failure, isA<UnauthenticatedFailure>());
+        verifyNever(() => identity.signOut());
       });
 
       test('200 mà deletedAt không phải ngày: vẫn là đã xoá, không ném lỗi', () async {

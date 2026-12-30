@@ -11,11 +11,40 @@ import '../../../widgets/app_widgets.dart';
 enum PermissionAnswer { proceed, later }
 
 /// Giải thích vì sao cần máy ảnh, trước hộp xin quyền của Android (NFR-06, TASK-177). Chỉ mở khi chưa có quyền.
-Future<PermissionAnswer?> showCameraPermissionSheet(BuildContext context) =>
-    showAppSheet<PermissionAnswer>(context: context, child: const _CameraPermissionSheet());
+Future<PermissionAnswer?> showCameraPermissionSheet(BuildContext context) {
+  final l10n = context.l10n;
+  return showAppSheet<PermissionAnswer>(
+    context: context,
+    child: _PermissionSheet(
+      title: l10n.cameraPermissionTitle,
+      body: l10n.cameraPermissionBody,
+      later: l10n.permissionLater,
+    ),
+  );
+}
 
-class _CameraPermissionSheet extends StatelessWidget {
-  const _CameraPermissionSheet();
+/// Giải thích vì sao cần xem ảnh (TASK-178). [PermissionAnswer.later]: chọn bằng trình chọn ảnh của Android, không cần
+/// quyền.
+Future<PermissionAnswer?> showPhotosPermissionSheet(BuildContext context) {
+  final l10n = context.l10n;
+  return showAppSheet<PermissionAnswer>(
+    context: context,
+    child: _PermissionSheet(
+      title: l10n.photosPermissionTitle,
+      body: l10n.photosPermissionBody,
+      later: l10n.photosPermissionSkip,
+    ),
+  );
+}
+
+class _PermissionSheet extends StatelessWidget {
+  const _PermissionSheet({required this.title, required this.body, required this.later});
+
+  final String title;
+  final String body;
+
+  /// Nhãn nút không cấp quyền.
+  final String later;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +57,7 @@ class _CameraPermissionSheet extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text(l10n.cameraPermissionTitle, style: AppTypography.titleMd)),
+              Expanded(child: Text(title, style: AppTypography.titleMd)),
               IconButton(
                 onPressed: () => Navigator.pop(context),
                 tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
@@ -37,7 +66,7 @@ class _CameraPermissionSheet extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpace.s2),
-          Text(l10n.cameraPermissionBody, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+          Text(body, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
           const SizedBox(height: AppSpace.s4),
           AppButton(
             label: l10n.permissionContinue,
@@ -46,7 +75,7 @@ class _CameraPermissionSheet extends StatelessWidget {
           ),
           const SizedBox(height: AppSpace.s2),
           AppButton(
-            label: l10n.permissionLater,
+            label: later,
             variant: AppButtonVariant.text,
             block: true,
             onPressed: () => Navigator.pop(context, PermissionAnswer.later),

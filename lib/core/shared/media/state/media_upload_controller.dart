@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../jobs/job_poller.dart';
 import '../../../media/image_sanitizer.dart';
 import '../../../media/image_source_client.dart';
+import '../../../media/photo_library.dart';
 import '../../../network/uuid_v7.dart';
 import '../../../result/failure.dart';
 import '../../../result/result.dart';
@@ -139,18 +140,39 @@ class MediaUploadController extends Notifier<MediaUploadState> {
         state = const MediaUploadStopped(MediaIssue(MediaUploadIssue.pickerFailed));
         return;
       case ImagePicked(:final path):
-        state = const MediaPreparing();
-        final cleaned = await ref.read(imageSanitizerProvider).sanitize(path);
-        if (run != _generation) return;
-        switch (cleaned) {
-          case ImageNotSanitized(:final error):
-            state = MediaUploadStopped(MediaIssue(_issueOf(error)));
-          case SanitizedImage():
-            _pending = (kind: kind, image: cleaned);
-            await _upload(run);
-        }
+        await _cleanAndUpload(run, kind, () => ref.read(imageSanitizerProvider).sanitize(path));
     }
   });
+
+  /// Làm sạch và tải ảnh đã chọn ở lưới ảnh, [path] từ `PhotoLibrary.originPath` (TASK-178). Nhận luôn phần giữ
+  /// [PhotoCache] của nơi gọi: làm sạch xong, hoặc lượt này bị huỷ, thì thả và dọn.
+  Future<void> uploadFile({required MediaKind kind, required String path}) async {
+    final cache = ref.read(photoCacheProvider);
+    void done() => cache
+      ..clear()
+      ..release();
+    var started = false;
+    await _enqueue((run) {
+      started = true;
+      _forget();
+      final sanitizer = ref.read(imageSanitizerProvider);
+      return _cleanAndUpload(run, kind, () => sanitizer.sanitize(path).whenComplete(done));
+    });
+    if (!started) done();
+  }
+
+  Future<void> _cleanAndUpload(int run, MediaKind kind, Future<ImageSanitizeOutcome> Function() clean) async {
+    state = const MediaPreparing();
+    final cleaned = await clean();
+    if (run != _generation) return;
+    switch (cleaned) {
+      case ImageNotSanitized(:final error):
+        state = MediaUploadStopped(MediaIssue(_issueOf(error)));
+      case SanitizedImage():
+        _pending = (kind: kind, image: cleaned);
+        await _upload(run);
+    }
+  }
 
   /// Tải lại ảnh vừa chọn từ bước xin chữ ký. Không còn ảnh (chưa chọn, đã xong, bị từ chối) thì không làm gì.
   Future<void> retry() => _enqueue((run) async {
