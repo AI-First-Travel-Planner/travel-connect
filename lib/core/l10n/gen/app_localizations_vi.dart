@@ -3071,4 +3071,23 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get recapMapCredit => '© Vietmap · © OpenStreetMap contributors';
+
+  @override
+  String placeSharedTripsCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Có trong $countString lịch trình';
+  }
+
+  @override
+  String get placeSharedTripsTitle => 'Lịch trình công khai';
+
+  @override
+  String get placeSharedTripsHint =>
+      'Chỉ hiện các lịch trình được chia sẻ công khai.';
+
+  @override
+  String get placeSharedTripsMine => 'Chuyến của bạn';
 }
