@@ -36,6 +36,9 @@ class RemoteAuthRepository implements AuthRepository {
   /// Chờ máy chủ thu hồi phiên tối đa chừng này rồi đi tiếp (TASK-015 §11 A1).
   static const _signOutWait = Duration(seconds: 5);
 
+  /// Phiên này đã có lần xoá tài khoản chưa rõ kết quả: máy chủ có thể đã xoá (BUG-043).
+  bool _deletionUnclear = false;
+
   @override
   Future<Result<LegalInfo>> fetchLegal() async {
     return switch (await _api.getLegal()) {
@@ -235,6 +238,7 @@ class RemoteAuthRepository implements AuthRepository {
 
   @override
   Future<Result<void>> closeLocalSession() async {
+    _deletionUnclear = false;
     try {
       await _identity.signOut();
       return const Ok(null);
@@ -252,10 +256,12 @@ class RemoteAuthRepository implements AuthRepository {
         await closeLocalSession();
         return Ok(DateTime.tryParse(dto.deletedAt)?.toUtc());
       // contract §2.9: mất kết nối rồi gọi lại nhận 401 vì danh tính đã xoá ⇒ coi là đã xoá, đăng xuất trên máy.
-      case Err(failure: UnauthenticatedFailure()):
+      // Lần gọi đầu nhận 401 chỉ là phiên không còn hiệu lực, tài khoản vẫn còn.
+      case Err(failure: UnauthenticatedFailure()) when _deletionUnclear:
         await closeLocalSession();
         return const Ok(null);
       case Err(failure: final failure):
+        if (failure is OfflineFailure || failure is NetworkFailure || failure is ServerFailure) _deletionUnclear = true;
         return Err(failure);
     }
   }

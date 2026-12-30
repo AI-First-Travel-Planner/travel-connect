@@ -81,7 +81,7 @@ abstract interface class AuthRepository {
   Future<Result<void>> closeLocalSession();
 
   /// Xoá tài khoản (`DELETE /api/app/v1/account/me`, §2.9) rồi đăng xuất danh tính trên máy.
-  /// Trả `Ok(deletedAt)` khi máy chủ trả `200`; `Ok(null)` khi nhận `401` (danh tính đã xoá ở lần gọi trước,
-  /// coi như đã xoá). Lỗi khác trả `Err` và giữ phiên để thử lại.
+  /// Trả `Ok(deletedAt)` khi máy chủ trả `200`; `Ok(null)` khi gọi lại sau một lần chưa rõ kết quả mà nhận `401`
+  /// (danh tính đã xoá ở lần gọi trước, coi như đã xoá). Lỗi khác, kể cả `401` ở lần đầu, trả `Err`: chưa xoá.
   Future<Result<DateTime?>> deleteAccount();
 }
