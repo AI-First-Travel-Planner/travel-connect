@@ -29,7 +29,7 @@ calls_ai: no
 - **Thiếu ≠ 0** (BR-01): giờ mở cửa, giá, thời lượng, điểm đánh giá không biết thì `null` kèm `status = unknown`; app hiện "chưa xác định" **từng phần** (AC-KP-58.1), không hiện 0.
 - **Nơi chưa hỗ trợ** (R-11.1, AC-KP-58.4): nơi ở thành phố chưa có dữ liệu không có `Place`; Backend trả `PLACE_NOT_FOUND` và app, khi người dùng đến từ một nơi tìm bằng bản đồ, hiện "chưa hỗ trợ" và mời **đóng góp** (§2.9). Mọi nơi ở Việt Nam chọn được ở bước chọn điểm đến (AC-NN-88.1), dữ liệu nạp dần.
 - **Nơi gần** chỉ trong **15 km** quanh nơi này, gần trước (AC-KP-58.2). Đây là khoảng cách giữa hai nơi trong danh mục, **không dùng vị trí thiết bị**.
-- **Điểm chung** (`ReviewSummary.averageStars`, §2.6) tính từ lần chấm sao của người dùng (§2.5). Gộp thêm bốn tiêu chí chấm trong bài check-in ([feed.md](feed.md) `FourRatings`, `[Sang chốt 17/12/2026 — CQ-E10]`) là `[chưa có trên staging]`. Chưa ai chấm: `null`, app hiện "Đánh giá: chưa xác định" (AC-KP-60.1). Điểm của nguồn ngoài ở GĐ1 (`Place.rating`) **giữ riêng**, không trộn.
+- **Điểm chung** (`ReviewSummary.averageStars`, §2.6) tính từ lần chấm sao của người dùng (§2.5). Gộp thêm bốn tiêu chí chấm trong bài check-in ([feed.md](feed.md) `FourRatings`, `[Sang chốt 17/12/2026 — CQ-E10]`) là `[chưa có trên staging]`. Chưa ai chấm: `null`, app hiện "Đánh giá: Không có" (AC-KP-60.1). Điểm của nguồn ngoài ở GĐ1 (`Place.rating`) **giữ riêng**, không trộn.
 - **Đóng góp vào hàng AD-05** (R-11.2): người dùng chỉ **gửi**; quản trị duyệt ở web quản trị. Người dùng thấy trạng thái và, khi chưa nhận, **đúng lý do quản trị chọn** (AC-KP-74.4).
 - **Không gửi trùng** (R-11.5, AC-KP-74.2): nơi đã có thì Backend trả nơi có sẵn, không nhận đóng góp.
 - **Chặn nhau:** đánh giá và chuyến của người đã chặn nhau không hiện.
@@ -196,7 +196,7 @@ calls_ai: no
 { "success": true, "data": { "placeId": "01900000-0000-7000-8000-0000000e0101", "count": 3, "averageStars": 4.3, "myReview": null } }
 ```
 
-- **Quy tắc nghiệp vụ:** `count = 0` ⇒ `averageStars = null`, app ghi "Đánh giá: chưa xác định" (AC-KP-60.1). "Đánh giá của mình đứng đầu danh sách" `[chưa có trên staging]`: app lấy đánh giá của mình từ `myReview`.
+- **Quy tắc nghiệp vụ:** `count = 0` ⇒ `averageStars = null`, app ghi "Đánh giá: Không có" (AC-KP-60.1). "Đánh giá của mình đứng đầu danh sách" `[chưa có trên staging]`: app lấy đánh giá của mình từ `myReview`.
 - **Lỗi:** `COMMUNITY_PLACE_NOT_FOUND` 404.
 - **Khác GĐ1:** **endpoint mới**. Theo `community-api.md` §2.11, §3.10, §3.11.
 

@@ -41,3 +41,4 @@
 
 - Chạy lại `test/staging/community_share_staging_test.dart` với staging: 2 ca không token đạt, 2 ca cần token bỏ qua.
 - Ghi checklist, dashboard: RD-36 còn thiếu bước thử nào; màn Xoá tài khoản (RD-74) không hiện sai số, chỉ ghi câu dự phòng "Mọi chuyến đi" vì danh sách trong bộ nhớ luôn rỗng, thêm việc J41.
+- Ghi nhận: Sang báo 30/12/2026 "SP-37 đạt rồi" (các bước ở `TEST_PLAN.md`). Máy, phiên bản Android và bản app đã dùng chưa ghi lại. Phần cần token của TC-T172-14 vẫn chưa chạy.

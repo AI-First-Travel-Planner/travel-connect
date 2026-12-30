@@ -10,3 +10,5 @@
 - "Nhắn tin" ở RD-08 vẫn mở màn chờ, chờ API trò chuyện (B-27).
 - Soát phiếu độc lập: lượt một nêu 3 điểm nên sửa, 5 điểm nhỏ; lượt hai PASS. TC-T135-17 chuyển sang thẻ "Nhóm" và kiểm lượt gọi máy chủ, vì "Chưa đọc" dùng chung danh sách với "Tất cả" nên không kiểm được vế "thẻ khác tải lại khi mở".
 - PR phiếu travel-spec #268: Sang chốt "merge PR #268 cho anh", đã merge 30/12/2026; `specs` ghim `12db084`.
+- Review mã độc lập: một lỗi bắt buộc sửa. Quay lại từ RD-08 thì bàn phím tự bật, vì scope của trang còn nhớ ô tìm. Đã viết ca tái hiện thấy đỏ rồi sửa; thêm ca chặn lúc đang tìm.
+- Kiểm: `flutter test` phần đổi (chat, people, profile, core/shared/community, app), `flutter analyze`, build dev, `check-android.sh devDebug`. Staging không token đạt; TC-T187-22 và SP-50 cần tài khoản thật, chưa chạy.
