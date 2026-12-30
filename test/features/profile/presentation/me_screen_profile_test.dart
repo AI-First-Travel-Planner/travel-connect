@@ -19,6 +19,8 @@ import 'package:travel_connect/features/profile/presentation/me_screen.dart';
 import 'package:travel_connect/features/profile/presentation/widgets/checkin_card.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
 
+import '../../../support/profile_scope.dart' show legacyTripOverride;
+
 final _vi = lookupAppLocalizations(const Locale('vi'));
 
 const _binh = MyProfile(
@@ -45,7 +47,7 @@ Future<void> _pump(
   final show = visible ?? ValueNotifier(true);
   await tester.pumpWidget(ProviderScope(
     key: ObjectKey(repo),
-    overrides: [profileRepositoryProvider.overrideWithValue(repo), avatarOverride],
+    overrides: [profileRepositoryProvider.overrideWithValue(repo), avatarOverride, legacyTripOverride],
     retry: (_, _) => null,
     child: AppScope(
       state: state,

@@ -41,6 +41,7 @@ import 'support/auth_mocks.dart';
 import 'support/fake_blocked_people_repository.dart';
 import 'support/fake_location_service.dart';
 import 'support/fake_notification_settings_repository.dart';
+import 'support/profile_scope.dart' show legacyTripOverride;
 
 class _Host extends StatefulWidget {
   const _Host({required this.store, required this.state, required this.home});
@@ -117,6 +118,7 @@ Widget _withProfile(Widget app, {FakeNotificationSettingsRepository? push}) => P
         notificationSettingsRepositoryProvider.overrideWithValue(push ?? FakeNotificationSettingsRepository()),
         travelProfileRepositoryProvider.overrideWithValue(FakeTravelProfileRepository()),
         locationServiceProvider.overrideWith(FakeLocationService.new),
+        legacyTripOverride,
       ],
       retry: (_, _) => null,
       child: app,
