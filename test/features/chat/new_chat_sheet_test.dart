@@ -168,6 +168,39 @@ void main() {
     expect(repo.peopleOffsets, [0, 50, 50]);
   });
 
+  testWidgets('Đang tải trang tiếp mà mở cuộc hỏng, đọc lại cũng hỏng thì có Thử lại, không kẹt vòng quay',
+      (tester) async {
+    final repo = ChatRepo(people: [
+      for (var i = 0; i < 60; i++) AuthorRef(accountId: 'p$i', displayName: 'Bạn Số $i', username: 'ban$i'),
+    ])
+      ..holdMorePeople = Completer<void>()
+      ..failOpen = const ServerFailure();
+    await pumpChat(tester, repo: repo);
+    await _open(tester);
+    final list = _inSheet(find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(_inSheet(find.byType(CircularProgressIndicator)), 400, scrollable: list);
+    expect(repo.peopleOffsets, [0, 50]);
+
+    repo.fail = const OfflineFailure();
+    await tester.tap(_inSheet(find.text('Bạn Số 49')));
+    final late = repo.holdMorePeople!;
+    repo.holdMorePeople = null;
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    // Trang hai về sau lượt đọc lại nên bị bỏ.
+    late.complete();
+    await tester.pump(const Duration(seconds: 1));
+    expect(_inSheet(find.byType(CircularProgressIndicator)), findsNothing);
+    expect(_inSheet(find.text('Thử lại')), findsOneWidget);
+
+    repo.fail = null;
+    ScaffoldMessenger.of(tester.element(_inSheet(find.text('Thử lại')))).clearSnackBars();
+    await tester.pumpAndSettle();
+    await tester.tap(_inSheet(find.text('Thử lại')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Bạn Số 59'), 400, scrollable: list);
+  });
+
   testWidgets('Tải lỗi thì nút Thử lại nằm trên thanh điều hướng của máy', (tester) async {
     tester.view.padding = const FakeViewPadding(bottom: 48 * 3);
     final repo = ChatRepo();

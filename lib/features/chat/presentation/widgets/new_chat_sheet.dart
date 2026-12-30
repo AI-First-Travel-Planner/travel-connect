@@ -39,7 +39,7 @@ class NewChatSheet extends ConsumerWidget {
         Navigator.of(context).pop(value);
       case Err(:final failure):
         showCommunitySnack(context, communityFailureText(context, failure));
-        ref.invalidate(chatContactsProvider);
+        ref.read(chatContactsProvider.notifier).reload();
     }
   }
 

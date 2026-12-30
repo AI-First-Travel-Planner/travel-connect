@@ -48,6 +48,7 @@ class ChatRepo extends SampleChatRepository {
   Failure? failMorePeople;
   Completer<void>? holdList;
   Completer<void>? holdOpen;
+  Completer<void>? holdMorePeople;
   final holdSearch = <String, Completer<void>>{};
 
   @override
@@ -83,6 +84,7 @@ class ChatRepo extends SampleChatRepository {
   @override
   Future<Result<CommunityPage<AuthorRef>>> contacts({int offset = 0}) async {
     peopleOffsets.add(offset);
+    if (offset > 0) await holdMorePeople?.future;
     if (fail case final f?) return Err(f);
     if (failMorePeople case final f? when offset > 0) return Err(f);
     if (people case final p?) return Ok(CommunityPage(items: p.skip(offset).take(50).toList(), total: p.length));

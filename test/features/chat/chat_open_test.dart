@@ -111,6 +111,31 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
   });
 
+  testWidgets('AC-T196-3: trở về và lấy lại thì giữ chỗ đang cuộn', (tester) async {
+    final repo = ChatRepo(conversations: [for (var i = 0; i < 30; i++) conversation(i)]);
+    await pumpChat(tester, repo: repo);
+    double offset() => tester
+        .state<ScrollableState>(
+            find.descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable)).first)
+        .position
+        .pixels;
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -900));
+    await tester.pumpAndSettle();
+    final before = offset();
+    expect(before, greaterThan(500));
+    await tester.tapAt(tester.getCenter(find.byType(CustomScrollView)));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatThreadScreen), findsOneWidget);
+
+    final hold = repo.holdList = Completer<void>();
+    await _back(tester);
+    expect(repo.lists, hasLength(2));
+    expect(offset(), before);
+    hold.complete();
+    await tester.pumpAndSettle();
+    expect(offset(), before);
+  });
+
   testWidgets('TC-T196-13: app từ nền trở lại thì lấy lại một lần; kéo thanh thông báo thì không', (tester) async {
     final repo = ChatRepo();
     await pumpChat(tester, repo: repo);

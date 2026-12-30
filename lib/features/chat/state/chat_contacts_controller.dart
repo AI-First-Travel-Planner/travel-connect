@@ -26,6 +26,14 @@ class ChatContactsController extends AsyncNotifier<ChatList<AuthorRef>> {
     };
   }
 
+  /// Đọc lại từ đầu, giữ danh sách đang hiện. Trang tiếp đang tải dở bị bỏ, nên thôi cả vòng quay của nó: đọc lại mà
+  /// hỏng thì cuối danh sách vẫn tải tiếp được.
+  void reload() {
+    _epoch = Object();
+    if (state.value case final list?) state = AsyncData(list.more(failure: list.moreFailure));
+    ref.invalidateSelf();
+  }
+
   Future<void> loadMore() async {
     final list = state.value;
     if (state.isLoading || list == null || list.loadingMore || !list.hasMore) return;

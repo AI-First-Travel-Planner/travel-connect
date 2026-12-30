@@ -7,4 +7,5 @@
 - Danh sách, tìm, "Nhắn cho ai?" nối staging ở dev, staging; prod giữ màn chờ. Bản mẫu chuyển sang `test/`. Bảng log che thêm `q`, nên cũng che từ khoá tìm địa điểm.
 - Trở về màn thì lấy lại đúng số dòng đã tải rồi thay toàn bộ, không ghép với bản cũ, để cuộc vừa mất không sót lại.
 - Sau commit đỏ có sửa cách so sánh ở năm ca mới, giữ nguyên giá trị kỳ vọng.
+- Review mã độc lập lượt một (`84d08cf3`): REQUEST CHANGES, hai điểm. Tấm chọn người kẹt vòng quay khi đang tải trang tiếp mà mở cuộc và đọc lại đều hỏng: viết ca tái hiện thấy đỏ rồi sửa. Thêm ca giữ chỗ đang cuộn (AC-T196-3), mã vốn đã đúng.
 - Kiểm: xem mục Bằng chứng của PR. TC-T196-23 cần token, SP-59 cần hai máy: chưa chạy.
