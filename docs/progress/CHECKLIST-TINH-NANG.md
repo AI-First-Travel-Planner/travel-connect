@@ -157,8 +157,8 @@
 | RD-19 | Tour | [ ] | — | TASK-034 chưa code |
 | RD-56 | Bản đồ chuyến đi | [x] | Một phần | Bản đồ Vietmap, ghim, tuyến theo ngày (TASK-031, 086); giao diện mới, địa chỉ thật, dải ảnh, chuyển động (TASK-143, 145, 147; #184); danh sách chặng, nơi không định vị được (TASK-087); kiểm trên máy thật chờ B-26 |
 | RD-66 | Hôm nay trên đường đi | [ ] | — | TASK-035, 036 chưa code |
-| RD-13 | Đi cùng nhau | [ ] | — | TASK-037 chưa code |
-| RD-22 | Chi tiêu | [x] | Mẫu | Chỉ có bản rút gọn trong tab chuyến cục bộ; chuyến trên máy chủ hiện "Sắp có" (B-35), chưa nối API chi tiêu; ghi, sửa, chia tiền, Ví chưa làm |
+| RD-13 | Đi cùng nhau | [ ] | — | TASK-037 chưa code; mục ở menu nút giữa ghi "Sắp có" (B-32) |
+| RD-22 | Chi tiêu | [x] | Mẫu | Chỉ có bản rút gọn trong tab chuyến cục bộ; chuyến trên máy chủ hiện "Sắp có" (B-35), chưa nối API chi tiêu; ghi, sửa, chia tiền, Ví chưa làm; mục "Thêm chi tiêu" ở menu nút giữa ghi "Sắp có" (B-32) |
 | RD-54 | Quét hoá đơn | [ ] | — | TASK-040 chưa code |
 | RD-14 | Chia sẻ chuyến đi | [x] | Một phần | Ba mức, link, đăng, sửa, gỡ bài (TASK-049, 050); Xem bài đăng, menu trên bài của mình (TASK-179), chưa thử máy thật (SP-43); prod ẩn Chỉ link, Công khai |
 | RD-16 | Xuất lịch trình | [x] | Không cần | PDF dựng trên máy từ lịch đã đọc (TASK-041); xin visa (TASK-042) chưa |
@@ -196,8 +196,8 @@
 
 ### Tổng 41 màn
 
-- **Đã code: 33 màn** · **Chưa code: 8 màn** (RD-19, 66, 13, 54, 15, 25, 50, 42).
-- Trong 33 màn đã code: **Đủ 6** (RD-31, 61, 62, 64, 06, 73) · **Một phần 22** (RD-01, 63, 65, 28, 11, 57, 58, 18, 56, 60, 02, 09, 10, 08, 39, 47, 14, 05, 36, 71, 72, 74) · **Mẫu hoặc chưa có API 3** (RD-22, 04, 03) · **Không cần API 2** (RD-16, 70).
+- **Đã code: 34 màn** · **Chưa code: 7 màn** (RD-19, 66, 13, 54, 15, 25, 42).
+- Trong 34 màn đã code: **Đủ 6** (RD-31, 61, 62, 64, 06, 73) · **Một phần 23** (RD-01, 63, 65, 28, 11, 57, 58, 18, 56, 60, 02, 09, 10, 08, 39, 47, 14, 05, 36, 50, 71, 72, 74) · **Mẫu hoặc chưa có API 3** (RD-22, 04, 03) · **Không cần API 2** (RD-16, 70).
 - Chưa nối được vì backend thiếu: xem BLOCKERS B-08, B-13, B-14, B-18, B-19, B-24, B-25, B-27, B-29, B-31, B-35, B-39, B-41.
 
 ## Đang làm

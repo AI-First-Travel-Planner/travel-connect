@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/location/location_consent.dart';
 import '../../../core/location/location_service.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
@@ -103,6 +104,16 @@ class CheckinFormState {
     visibility: visibility ?? this.visibility,
     phase: phase ?? this.phase,
   );
+
+  CheckinFormState _withoutLocation() => CheckinFormState(
+    visitedOn: visitedOn,
+    place: place,
+    story: story,
+    ratings: ratings,
+    costVnd: costVnd,
+    visibility: visibility,
+    phase: phase,
+  );
 }
 
 /// Theo từng lần mở luồng, cùng khoá với ảnh; đóng luồng thì bỏ hết.
@@ -138,6 +149,10 @@ class CheckinFormController extends Notifier<CheckinFormState> {
     ref
       ..listen(checkinPhotosControllerProvider(_session), (_, photos) {
         if (state.phase == CheckinPostPhase.waitingPhotos && !_isBusy(photos)) _wake();
+      })
+      // "Ngừng dùng vị trí" ở Quyền riêng tư có hiệu lực ngay: bỏ hẳn toạ độ đang giữ.
+      ..listen(locationConsentProvider, (_, isOn) {
+        if (!isOn) state = state._withoutLocation();
       })
       ..onDispose(() {
         _resend?.cancel();

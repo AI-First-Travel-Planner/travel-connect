@@ -85,6 +85,7 @@ class CheckinDraft {
   /// Chỗ đang đứng, để máy chủ xác thực.
   final GeoPoint? location;
 
+  /// Toạ độ so theo 4 chữ số gửi đi: đứng yên mà GPS lệch vài mét thì vẫn là một bài.
   Object get _content => (
     placeId,
     mediaIds.join(','),
@@ -93,8 +94,8 @@ class CheckinDraft {
     costVnd,
     visibility,
     visitedOn,
-    location?.lat,
-    location?.lng,
+    location?.lat.toStringAsFixed(4),
+    location?.lng.toStringAsFixed(4),
   );
 
   @override

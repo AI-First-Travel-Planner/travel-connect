@@ -738,14 +738,17 @@ class _CostSheetState extends State<_CostSheet> {
       title: l10n.checkinCostTitle,
       children: [
         const SizedBox(height: AppSpace.s2),
-        TextField(
-          controller: _text,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          inputFormatters: const [_CostFormatter()],
-          style: AppTypography.titleMd.copyWith(color: AppColors.textPrimary),
-          decoration: InputDecoration(suffixText: money(0).split(' ').last),
-          onChanged: (_) => setState(() {}),
+        Semantics(
+          label: l10n.checkinCostTitle,
+          child: TextField(
+            controller: _text,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            inputFormatters: const [_CostFormatter()],
+            style: AppTypography.titleMd.copyWith(color: AppColors.textPrimary),
+            decoration: InputDecoration(suffixText: money(0).split(' ').last),
+            onChanged: (_) => setState(() {}),
+          ),
         ),
         const SizedBox(height: AppSpace.s2),
         Text(l10n.checkinCostNote, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
@@ -777,7 +780,7 @@ int? _digits(String text) {
   return cost == 0 ? null : cost;
 }
 
-/// Chấm nghìn khi gõ; quá mức tối đa thì giữ số cũ.
+/// Chấm nghìn khi gõ, con trỏ giữ nguyên số chữ số ở bên phải; quá mức tối đa thì giữ số cũ.
 class _CostFormatter extends TextInputFormatter {
   const _CostFormatter();
 
@@ -787,9 +790,17 @@ class _CostFormatter extends TextInputFormatter {
     if (cost == null) return TextEditingValue.empty;
     if (cost > _costMax) return oldValue;
     final text = _grouped(cost);
+    final cursor = newValue.selection.isValid ? newValue.selection.end : newValue.text.length;
+    var digitsAfter = newValue.text.substring(cursor).replaceAll(RegExp('[^0-9]'), '').length;
+    var offset = text.length;
+    while (digitsAfter > 0 && offset > 0) {
+      if (text[--offset] != '.') digitsAfter--;
+    }
+    // Đứng sau dấu chấm thì phím xoá lùi chỉ xoá dấu chấm rồi hiện lại.
+    if (offset > 0 && text[offset - 1] == '.') offset--;
     return TextEditingValue(
       text: text,
-      selection: TextSelection.collapsed(offset: text.length),
+      selection: TextSelection.collapsed(offset: offset),
     );
   }
 }
@@ -857,7 +868,8 @@ class StoryEditingController extends TextEditingController {
   set value(TextEditingValue next) {
     final old = value;
     if (next.text == old.text) {
-      if (next.selection != old.selection) _nextStyle = null;
+      // Bấm nút khi chưa chạm ô: ô nhận focus mới đặt con trỏ, kiểu vừa bật phải còn.
+      if (next.selection != old.selection && old.selection.isValid) _nextStyle = null;
       super.value = next;
       return;
     }
