@@ -22,7 +22,7 @@ export const SCREENS = [
   ["Chuyến đi","RD-13","Đi cùng nhau","F-45, 46, 47","no","Chưa","Chờ backend domain collab"],
   ["Chuyến đi","RD-22","Chi tiêu","F-54, 55, 56","mock","Chưa","Mới có bản rút gọn; chờ domain expense"],
   ["Chuyến đi","RD-54","Quét hoá đơn","F-57","no","Chưa","Chờ backend domain receipt (TASK-040)"],
-  ["Chuyến đi","RD-14","Chia sẻ chuyến đi","F-48","ok","Có","Ba mức, link, đăng, sửa, gỡ bài (TASK-049, 050), Xem bài đăng, menu trên bài của mình (TASK-179) xong mã, chưa thử máy thật (SP-43); prod ẩn hai mức tới khi đủ community-api §1.3"],
+  ["Chuyến đi","RD-14","Chia sẻ chuyến đi","F-48","ok","Có","Ba mức, link, đăng, sửa, gỡ bài (TASK-049, 050), Xem bài đăng, menu trên bài của mình (TASK-179), SP-43 đạt trên máy thật 30/12; prod ẩn hai mức tới khi đủ community-api §1.3"],
   ["Chuyến đi","RD-16","Xuất lịch trình","F-49, 50","na","—","PDF dựng trên máy; visa TASK-042"],
   ["Chuyến đi","RD-15","Nhìn lại chuyến đi","F-51","no","Có","Chờ bản đồ, package video"],
   ["Khám phá, cộng đồng","RD-60","Khám phá","F-61, 59, 78","part","Có","Bảng tin, thích, lưu (TASK-109), bình luận (TASK-110), ẩn, báo cáo (TASK-112), menu trên bài của mình (TASK-179) đã nối; tab đầu theo chuyến đang đi, nút Bật vị trí xong (TASK-161); bảng tin theo vị trí TASK-162 chờ B-29"],
