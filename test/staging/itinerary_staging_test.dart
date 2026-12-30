@@ -12,6 +12,7 @@
 //   hoạt động. Hoàn tác xoá cấp id mới cho nơi được khôi phục.
 // TASK-166 · TC-T166-13: đổi chỗ ở rồi hoàn tác; cùng STAGING_EDIT_TRIP_ID, cần một điểm đến có từ hai chỗ ở gợi ý.
 // TASK-030 · TC-30: chặng trong ngày của STAGING_TRIP_ID; chuyến cần một ngày có từ hai hoạt động.
+// TASK-142 · TC-T142-12: ảnh bìa nơi trong lịch của STAGING_TRIP_ID; chỉ in số nơi có ảnh, không in URL ký.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/network/api_client.dart';
@@ -333,6 +334,17 @@ void main() {
             expect(value ?? 0, isNonNegative);
           }
         }
+      });
+
+      test('TC-T142-12: ảnh bìa đọc được là https có tên máy chủ', () async {
+        final itinerary = ((await _repo(_idToken).load(_tripId)) as Ok<Itinerary>).value;
+
+        final places = [for (final a in _activities(itinerary).values) a.place];
+        final photos = [for (final p in places) ?p.coverPhotoUrl];
+        // Không để `expect` in URL ký khi trượt.
+        expect(photos.every((u) => u.scheme == 'https' && u.host.isNotEmpty), isTrue);
+        // ignore: avoid_print
+        print('Nơi có ảnh bìa: ${photos.length}/${places.length}');
       });
     },
   );
