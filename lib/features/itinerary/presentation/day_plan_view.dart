@@ -312,20 +312,14 @@ class DayPlanViewState extends State<DayPlanView> {
 
   /// Lưu lần thay rồi báo kèm Hoàn tác. Dựng thân trên lịch đang giữ lúc lưu, không phải lúc mở tấm.
   Future<void> _replace(SwapTarget target, {required ({String id, String name}) to}) async {
-    final messenger = ScaffoldMessenger.of(context);
     final l10n = context.l10n;
-    // Bỏ cả câu đang xếp hàng: "Đang lưu" còn chờ mà hiện sau kết quả thì sai.
-    void say(String message, {Duration duration = const Duration(seconds: 4)}) => messenger
-      ..clearSnackBars()
-      ..showSnackBar(SnackBar(content: Text(message), duration: duration));
-
     final (itinerary, day) = _savedDay() ?? (null, null);
     final activity = target.activityId == null ? null : itinerary?.find(target.activityId!)?.activity;
     // Lịch có thể đã đọc lại trong lúc tấm còn mở.
     final now = target.activityId != null
         ? activity?.place.id
         : [for (final c in day?.diningOptions ?? const <StayChoice>[]) if (c.meal == target.meal) c].shown.firstOrNull?.id;
-    if (itinerary == null || day == null || now != target.placeId) return say(l10n.suggestStale);
+    if (itinerary == null || day == null || now != target.placeId) return _say(l10n.suggestStale);
 
     var draft = ItinerarySaveDraft.from(itinerary);
     ItinerarySaveDraft? before = draft;
@@ -339,6 +333,46 @@ class DayPlanViewState extends State<DayPlanView> {
       final origin = activity!.place.origin;
       if (origin == PlaceOrigin.userManual || origin == PlaceOrigin.userPinned) before = null;
     }
+    await _saveSwap(
+      draft,
+      before: before,
+      activityId: target.activityId,
+      message: l10n.suggestReplaced(target.name, to.name),
+    );
+  }
+
+  /// Đổi chỗ ở của cả điểm đến (TASK-166 FR-T166-5): một danh sách dùng chung cho mọi đêm ở đó. [from] là chỗ đang
+  /// dùng lúc mở tấm "Chỗ ở gợi ý"; `null` khi chọn từ RD-18, vì tấm đó vẽ theo lịch đang giữ.
+  Future<void> _swapLodging(String destinationId, {String? from, required ({String id, String name}) to}) async {
+    if (!mounted) return;
+    final container = ProviderScope.containerOf(context, listen: false);
+    final itinerary = container.read(savedItineraryProvider(widget.tripId!)).value;
+    final current = itinerary?.lodgingOptions[destinationId];
+    if (itinerary == null || current == null || (from != null && current.shown.firstOrNull?.id != from)) {
+      return _say(context.l10n.suggestStale);
+    }
+    final draft = ItinerarySaveDraft.from(itinerary);
+    await _saveSwap(
+      draft.withLodging(destinationId, swapLodging(current, to.id)),
+      before: draft.withLodging(destinationId, [for (final c in current) c.id]),
+      message: context.l10n.stayLodgingSwapped(to.name),
+    );
+  }
+
+  /// Bỏ cả câu đang xếp hàng: "Đang lưu" còn chờ mà hiện sau kết quả thì sai.
+  void _say(String message, {Duration duration = const Duration(seconds: 4)}) => ScaffoldMessenger.of(context)
+    ..clearSnackBars()
+    ..showSnackBar(SnackBar(content: Text(message), duration: duration));
+
+  /// Gửi [draft], xong thì báo [message]; có [before] thì kèm Hoàn tác về bản đó.
+  Future<void> _saveSwap(
+    ItinerarySaveDraft draft, {
+    required ItinerarySaveDraft? before,
+    String? activityId,
+    required String message,
+  }) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     final tripId = widget.tripId!;
     final container = ProviderScope.containerOf(context, listen: false);
     final editor = container.read(itineraryEditorProvider(tripId).notifier);
@@ -349,17 +383,17 @@ class DayPlanViewState extends State<DayPlanView> {
       reload: () => container.read(savedItineraryProvider(tripId).notifier).reload(),
     );
     // Giữ tới khi có kết quả; hạn chờ của lần gửi ngắn hơn một phút.
-    say(l10n.suggestSaving, duration: const Duration(minutes: 1));
-    final result = await editor.replace(draft, before: before, activityId: target.activityId);
+    _say(l10n.suggestSaving, duration: const Duration(minutes: 1));
+    final result = await editor.replace(draft, before: before, activityId: activityId);
     if (messenger.mounted) messenger.clearSnackBars();
     switch (result) {
       case null when messenger.mounted:
-        say(l10n.assistantProposalBusy);
+        messenger.showSnackBar(SnackBar(content: Text(l10n.assistantProposalBusy)));
       case Ok(value: final token) when messenger.mounted:
         showUndoSnack(
           messenger,
           editor,
-          message: l10n.suggestReplaced(target.name, to.name),
+          message: message,
           token: token,
           serverBacked: true,
           onUndone: (undone) {
@@ -373,9 +407,14 @@ class DayPlanViewState extends State<DayPlanView> {
     }
   }
 
-  /// Đã thêm được một nơi: sang ngày của nơi đó và báo.
+  /// Đã thêm được một nơi: sang ngày của nơi đó và báo. Chọn chỗ ở thì lưu ở đây.
   void _afterAdd(AddOutcome? outcome) {
-    if (!mounted || outcome is! AddDone) return;
+    if (!mounted) return;
+    if (outcome case AddLodging(:final destinationId, :final id, :final name)) {
+      unawaited(_swapLodging(destinationId, to: (id: id, name: name)));
+      return;
+    }
+    if (outcome is! AddDone) return;
     final record = outcome.record;
     ProviderScope.containerOf(context, listen: false).read(itineraryNoticeProvider(widget.tripId!).notifier).clear();
     final index = _days.indexWhere((d) => isSameDate(d.date, record.date));
@@ -961,6 +1000,14 @@ class DayPlanViewState extends State<DayPlanView> {
                           lodging: day.lodging,
                           addressOf: _addressOf(day),
                           nightLeg: nightLeg,
+                          onLodgingChanged: switch (day.destinationId) {
+                            final destinationId? when _canAdd => (from, to) => _swapLodging(
+                              destinationId,
+                              from: from.id,
+                              to: (id: to.id, name: to.name),
+                            ),
+                            _ => null,
+                          },
                         ),
                       ),
                     // Chỉ lịch đã lưu trên máy chủ (TASK-088 §1); mục đọc thẳng lịch đã lưu, rỗng thì ẩn.

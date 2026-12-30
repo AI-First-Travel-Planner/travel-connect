@@ -18,9 +18,16 @@ import 'swap_place_sheets.dart';
 import 'timeline_row.dart';
 
 /// Dòng "Đêm" nối tiếp dòng thời gian của RD-63, rồi mục "Ăn uống trong ngày" cho quán không gắn bữa trưa, tối
-/// (TASK-096, journal 2026-12-29-rd-63-gop-quan-cho-o). Chỉ xem.
+/// (TASK-096, journal 2026-12-29-rd-63-gop-quan-cho-o). Quán chỉ xem; chỗ ở đổi được khi có [onLodgingChanged].
 class StayChoicesSection extends StatelessWidget {
-  const StayChoicesSection({super.key, required this.dining, required this.lodging, required this.addressOf, this.nightLeg});
+  const StayChoicesSection({
+    super.key,
+    required this.dining,
+    required this.lodging,
+    required this.addressOf,
+    this.nightLeg,
+    this.onLodgingChanged,
+  });
 
   /// Rỗng thì ẩn mục quán ăn.
   final List<StayChoice> dining;
@@ -34,11 +41,15 @@ class StayChoicesSection extends StatelessWidget {
   /// Chặng từ nơi cuối ngày về chỗ ở; `null` khi ngày chưa có dòng nào.
   final TimelineLeg? nightLeg;
 
+  /// Người dùng chọn [to] thay chỗ đang dùng lúc mở tấm ([from]); `null` (phương án chưa chọn) thì tấm chỉ xem.
+  final void Function(StayChoice from, StayChoice to)? onLodgingChanged;
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      if (lodging case final choices?) _NightRow(choices, addressOf: addressOf, leg: nightLeg),
+      if (lodging case final choices?)
+        _NightRow(choices, addressOf: addressOf, leg: nightLeg, onChanged: onLodgingChanged),
       if (dining.isNotEmpty) _DiningCard(dining),
     ],
   );
@@ -189,11 +200,24 @@ class _DiningCard extends StatelessWidget {
 }
 
 class _NightRow extends StatelessWidget {
-  const _NightRow(this.choices, {required this.addressOf, required this.leg});
+  const _NightRow(this.choices, {required this.addressOf, required this.leg, required this.onChanged});
 
   final List<StayChoice> choices;
   final String Function(String? address) addressOf;
   final TimelineLeg? leg;
+  final void Function(StayChoice from, StayChoice to)? onChanged;
+
+  Future<void> _open(BuildContext context, StayChoice current) async {
+    final picked = await _showChoices(
+      context,
+      title: context.l10n.stayLodgingSheet,
+      icon: AppIcons.bed,
+      choices: choices,
+      withDistance: true,
+      replacing: onChanged == null ? null : current,
+    );
+    if (picked != null) onChanged?.call(current, picked);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -220,13 +244,7 @@ class _NightRow extends StatelessWidget {
                   name: choice.name,
                   address: addressOf(choice.address),
                   price: _price(l10n, choice),
-                  onTap: () => _showChoices(
-                    context,
-                    title: l10n.stayLodgingSheet,
-                    icon: AppIcons.bed,
-                    choices: choices,
-                    withDistance: true,
-                  ),
+                  onTap: () => _open(context, choice),
                 ),
               ),
             ),
@@ -280,12 +298,21 @@ const double _iconBox = 40;
 
 /// `PlaceRow` của MASTER §4: biểu tượng theo loại nơi, tên, giá. Trong tấm có thêm đánh giá, khoảng cách.
 class _ChoiceRow extends StatelessWidget {
-  const _ChoiceRow({required this.icon, required this.choice, this.detailed = false, this.withDistance = false});
+  const _ChoiceRow({
+    required this.icon,
+    required this.choice,
+    this.detailed = false,
+    this.withDistance = false,
+    this.selectable = false,
+  });
 
   final IconData icon;
   final StayChoice choice;
   final bool detailed;
   final bool withDistance;
+
+  /// Có nút "Chọn": đóng tấm, trả [choice].
+  final bool selectable;
 
   @override
   Widget build(BuildContext context) {
@@ -339,7 +366,26 @@ class _ChoiceRow extends StatelessWidget {
       ),
     );
     // Trong tấm mỗi dòng là một mục; ngoài màn thì thẻ chứa nó đã gộp, gộp thêm sẽ đọc sai thứ tự.
-    return detailed ? MergeSemantics(child: row) : row;
+    final item = detailed ? MergeSemantics(child: row) : row;
+    if (!selectable) return item;
+    void choose() => Navigator.of(context).pop(choice);
+    final label = l10n.placeChooseThis(choice.name);
+    return Row(
+      children: [
+        Expanded(child: item),
+        const SizedBox(width: AppSpace.s2),
+        Semantics(
+          button: true,
+          label: label,
+          onTap: choose,
+          excludeSemantics: true,
+          child: Tooltip(
+            message: label,
+            child: AppButton(label: l10n.placeChoose, variant: AppButtonVariant.tonal, onPressed: choose),
+          ),
+        ),
+      ],
+    );
   }
 
   /// Cùng cách viết với tấm RD-18: "4.6 (1.284)".
@@ -368,14 +414,16 @@ String _price(AppLocalizations l10n, StayChoice choice) => switch (choice.priceV
   },
 };
 
-/// Tấm RD-63p, RD-63q: mọi lựa chọn máy chủ trả, chỉ xem.
-Future<void> _showChoices(
+/// Tấm RD-63p, RD-63q: mọi lựa chọn máy chủ trả. Có [replacing] thì mọi lựa chọn khác nó có nút "Chọn" và tấm trả
+/// lựa chọn đó; không có thì tấm chỉ xem.
+Future<StayChoice?> _showChoices(
   BuildContext context, {
   required String title,
   required IconData icon,
   required List<StayChoice> choices,
   bool withDistance = false,
-}) => showAppSheet<void>(
+  StayChoice? replacing,
+}) => showAppSheet<StayChoice>(
   context: context,
   child: Column(
     mainAxisSize: MainAxisSize.min,
@@ -400,10 +448,24 @@ Future<void> _showChoices(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (replacing != null && choices.any((c) => c.id != replacing.id))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpace.s2),
+                  child: Text(
+                    context.l10n.stayLodgingAllNights,
+                    style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+                  ),
+                ),
               for (final choice in choices)
                 Padding(
                   padding: const EdgeInsets.only(bottom: AppSpace.s2),
-                  child: _ChoiceRow(icon: icon, choice: choice, detailed: true, withDistance: withDistance),
+                  child: _ChoiceRow(
+                    icon: icon,
+                    choice: choice,
+                    detailed: true,
+                    withDistance: withDistance,
+                    selectable: replacing != null && choice.id != replacing.id,
+                  ),
                 ),
             ],
           ),

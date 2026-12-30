@@ -115,7 +115,7 @@ class ItinerarySaveDraft {
   /// Chỉ có khi áp đề xuất: máy chủ kiểm hạn lúc lưu (`409 ITINERARY_PROPOSAL_EXPIRED`).
   final DateTime? validUntil;
 
-  /// Chỉ có khi áp đề xuất; `null` thì không gửi.
+  /// Có khi áp đề xuất hoặc đổi chỗ ở ([withLodging]); `null` thì không gửi (máy chủ giữ chỗ ở).
   final List<ProposalLodging>? lodgingOptions;
 
   /// Thêm một hoạt động mới vào [date]. Ngày không có trong lịch là lỗi lập trình: lặng lẽ bỏ qua thì lần lưu
@@ -187,6 +187,14 @@ class ItinerarySaveDraft {
     ],
   );
 
+  /// Gửi kèm danh sách chỗ ở của [destinationId]; điểm đến khác thì máy chủ giữ nguyên (TASK-166).
+  ItinerarySaveDraft withLodging(String destinationId, List<String> placeIds) => ItinerarySaveDraft(
+    version: version,
+    validUntil: validUntil,
+    lodgingOptions: [ProposalLodging(destinationId: destinationId, placeIds: placeIds)],
+    days: days,
+  );
+
   /// Bỏ hoạt động khỏi thân: `PUT` thay toàn bộ danh sách nên vắng là bị xoá (§2.8).
   ItinerarySaveDraft remove(String activityId) {
     final current = _of(activityId);
@@ -244,9 +252,10 @@ class ItinerarySaveDraft {
 
   /// Bản chụp này (lịch trước lần sửa) thành thân hoàn tác của lần lưu trả về [after] (`PRD.md` FR-LT-25): `version`
   /// của lần lưu đó, nơi đã bị xoá gửi lại như nơi mới (giữ `isPinned`, bỏ `isManuallyEdited`: §2.8 bỏ qua field này
-  /// với hoạt động mới).
+  /// với hoạt động mới). Có [lodgingOptions] thì gửi lại nguyên văn để chỗ ở về như cũ (TASK-166 FR-T166-2).
   ItinerarySaveDraft undoOnto(Itinerary after) => ItinerarySaveDraft(
     version: after.version,
+    lodgingOptions: lodgingOptions,
     days: _map((day) => [
       for (final a in day.activities)
         a.id == null || after.find(a.id!) != null
@@ -305,6 +314,16 @@ class ItinerarySaveDraft {
     isManuallyEdited: a.isManuallyEdited,
   );
 }
+
+/// Mỗi điểm đến giữ tối đa ba chỗ ở (§2.8 `lodgingOptions[].placeIds`).
+const _lodgingMax = 3;
+
+/// Danh sách chỗ ở sau khi chọn [to]: [to] đứng đầu (máy chủ dùng chỗ đầu để tính chi phí), rồi các chỗ cũ.
+List<String> swapLodging(List<StayChoice> current, String to) => [
+  to,
+  for (final c in current)
+    if (c.id != to) c.id,
+].take(_lodgingMax).toList();
 
 /// Quán của một bữa như đang lưu, để gửi lại nguyên văn khi Hoàn tác.
 ProposalMeal mealLists(ItineraryDay day, ProposalMealKind kind) {
