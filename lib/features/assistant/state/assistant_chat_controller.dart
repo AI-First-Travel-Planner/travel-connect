@@ -7,6 +7,7 @@ import '../../../core/network/uuid_v7.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
 import '../../../core/shared/assistant_proposal/domain/change_proposal.dart';
+import '../../../core/shared/assistant_proposal/domain/planned_trip.dart';
 import '../domain/assistant.dart';
 
 /// Provider nền: mặc định ném lỗi để quên override là biết ngay. Gắn ở `data_overrides.dart`.
@@ -61,15 +62,25 @@ final class AssistantPendingEntry extends AssistantChatEntry {
   const AssistantPendingEntry();
 }
 
-/// Trả lời `completed`. [text] `null` khi chỉ có thẻ nơi đi hoặc thẻ đề xuất.
+/// Trả lời `completed`. [text] `null` khi chỉ có thẻ nơi đi, thẻ đề xuất hoặc thông tin chuyến.
 final class AssistantAnswerEntry extends AssistantChatEntry {
-  const AssistantAnswerEntry({this.text, this.places = const [], this.card});
+  const AssistantAnswerEntry({
+    this.text,
+    this.places = const [],
+    this.card,
+    this.isPlanningTrip = false,
+    this.plannedTrip,
+  });
 
   final String? text;
   final List<AssistantPlaceSuggestion> places;
 
   /// Thẻ đề xuất sửa lịch (TASK-122), chỉ ở cuộc theo chuyến.
   final AssistantProposalCard? card;
+
+  /// Câu nói chuyện lên lịch, và thông tin chuyến khi đã đủ (TASK-210), chỉ ở cuộc hỏi chung.
+  final bool isPlanningTrip;
+  final PlannedTrip? plannedTrip;
 }
 
 /// Trạng thái thẻ đề xuất (TASK-122 §4). Chỉ ở bộ nhớ: rời màn là mất (§5b).
@@ -297,13 +308,18 @@ class AssistantChatController extends Notifier<AssistantChatState> {
           case AssistantReplyStatus.pending:
             return;
           case AssistantReplyStatus.completed
-              when text.isNotEmpty || value.placeSuggestions.isNotEmpty || _proposalOf(value) != null:
+              when text.isNotEmpty ||
+                  value.placeSuggestions.isNotEmpty ||
+                  _proposalOf(value) != null ||
+                  _plannedTripOf(value) != null:
             final proposal = _proposalOf(value);
             _settle(
               AssistantAnswerEntry(
                 text: text.isEmpty ? null : value.text,
                 places: value.placeSuggestions,
                 card: proposal == null ? null : AssistantProposalCard(proposal),
+                isPlanningTrip: tripId == null && value.isPlanningTrip,
+                plannedTrip: _plannedTripOf(value),
               ),
             );
           case AssistantReplyStatus.unsupported when text.isNotEmpty:
@@ -322,6 +338,9 @@ class AssistantChatController extends Notifier<AssistantChatState> {
 
   /// Đề xuất chỉ có nghĩa ở cuộc theo chuyến (contract §3.1).
   ChangeProposal? _proposalOf(AssistantReply reply) => tripId == null ? null : reply.proposal;
+
+  /// Thông tin chuyến chỉ có nghĩa ở cuộc hỏi chung (TASK-210 §6 luật 2).
+  PlannedTrip? _plannedTripOf(AssistantReply reply) => tripId == null ? reply.plannedTrip : null;
 
   /// "Đồng ý" trên thẻ của [proposal] (TASK-122 FR-T122-4). Thẻ không còn mở, hoặc đề xuất đã quá giờ, thì `null`:
   /// không gửi gì. Kết quả để màn báo; thẻ đổi theo §4.

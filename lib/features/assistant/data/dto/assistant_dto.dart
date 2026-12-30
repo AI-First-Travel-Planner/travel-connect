@@ -1,6 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../../../core/shared/assistant_proposal/domain/change_proposal.dart';
+import '../../../../core/shared/assistant_proposal/domain/planned_trip.dart';
 import '../../domain/assistant.dart';
 
 part 'assistant_dto.freezed.dart';
@@ -10,6 +11,7 @@ part 'assistant_dto.g.dart';
 // `quota`, `role`, `createdAt`, `completedAt` không khai (TASK-121 §5). `status`, `type` giữ chuỗi để giá trị lạ
 // không làm hỏng cả câu trả lời. Thẻ nơi đi đọc phòng thủ: thiếu `place.id` hoặc `place.name` thì bỏ thẻ.
 // `proposal` (§3.4, TASK-122) giữ dạng thô rồi mới đọc: đọc thiếu hay sai kiểu thì bỏ cả đề xuất, câu trả lời vẫn còn.
+// `tripDraft` (§3.8, TASK-210) cũng vậy.
 
 @freezed
 abstract class AssistantReplyRefDto with _$AssistantReplyRefDto {
@@ -50,8 +52,33 @@ abstract class AssistantMessageDto with _$AssistantMessageDto {
     String? text,
     @Default(<PlaceSuggestionDto>[]) List<PlaceSuggestionDto> placeSuggestions,
     Object? proposal,
+    Object? tripDraft,
   }) = _AssistantMessageDto;
   factory AssistantMessageDto.fromJson(Map<String, dynamic> json) => _$AssistantMessageDtoFromJson(json);
+}
+
+@freezed
+abstract class PlannedDestinationDto with _$PlannedDestinationDto {
+  const factory PlannedDestinationDto({String? id, String? name}) = _PlannedDestinationDto;
+  factory PlannedDestinationDto.fromJson(Map<String, dynamic> json) => _$PlannedDestinationDtoFromJson(json);
+}
+
+@freezed
+abstract class TripDraftDto with _$TripDraftDto {
+  const factory TripDraftDto({
+    List<PlannedDestinationDto>? destinations,
+    String? startDate,
+    String? endDate,
+    int? budgetVnd,
+    String? departureTime,
+    String? returnTime,
+    int? travelerCount,
+    List<String>? interests,
+    String? preferredTransport,
+    String? intercityTransport,
+    bool? isReady,
+  }) = _TripDraftDto;
+  factory TripDraftDto.fromJson(Map<String, dynamic> json) => _$TripDraftDtoFromJson(json);
 }
 
 @freezed
@@ -150,16 +177,21 @@ extension AssistantMessageDtoMapper on AssistantMessageDto {
           ),
     ],
     proposal: _readProposal(proposal),
+    isPlanningTrip: tripDraft != null,
+    plannedTrip: _readObject(tripDraft, (json) => TripDraftDto.fromJson(json).toDomain()),
   );
 }
 
 /// Đọc `proposal`; thiếu field bắt buộc, `kind` hay bữa lạ, giờ hay ngày sai dạng, sai kiểu ⇒ `null` (FR-T122-1):
 /// không áp một đề xuất đọc thiếu.
-ChangeProposal? _readProposal(Object? json) {
-  // Không phải object (chuỗi, mảng): chỉ bỏ đề xuất, câu trả lời vẫn đọc được.
+ChangeProposal? _readProposal(Object? json) =>
+    _readObject(json, (object) => ChangeProposalDto.fromJson(object).toDomain());
+
+/// Đọc một object kèm theo câu trả lời; sai dạng thì chỉ bỏ object đó, câu trả lời vẫn đọc được.
+T? _readObject<T>(Object? json, T? Function(Map<String, dynamic> object) read) {
   if (json is! Map<String, dynamic>) return null;
   try {
-    return ChangeProposalDto.fromJson(json).toDomain();
+    return read(json);
   } on FormatException {
     return null;
   } on TypeError {
@@ -168,7 +200,7 @@ ChangeProposal? _readProposal(Object? json) {
   }
 }
 
-T _need<T>(T? value) => value ?? (throw const FormatException('thiếu field của đề xuất'));
+T _need<T>(T? value) => value ?? (throw const FormatException('thiếu field bắt buộc'));
 
 final _clockPattern = RegExp(r'^([01]\d|2[0-3]):([0-5]\d)$');
 final _datePattern = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$');
@@ -187,6 +219,39 @@ DateTime _date(String value) {
 
 ProposalMealKind _meal(String? value) =>
     ProposalMealKind.parse(value) ?? (throw FormatException('bữa lạ', value));
+
+/// Như [_date], thêm ngày phải có thật: `DateTime` tự dồn 30/02 hay tháng 13 sang ngày khác.
+DateTime _realDate(String value) {
+  final date = _date(value);
+  if (date.month != int.parse(value.substring(5, 7)) || date.day != int.parse(value.substring(8))) {
+    throw FormatException('ngày không có thật', value);
+  }
+  return date;
+}
+
+extension on TripDraftDto {
+  /// `null` khi chưa đủ; thiếu hay sai giá trị thì ném `FormatException` (TASK-210 §6 luật 1).
+  PlannedTrip? toDomain() {
+    if (!(isReady ?? false)) return null;
+    final places = [for (final d in _need(destinations)) (id: _need(d.id), name: _need(d.name))];
+    final (start, end, budget) = (_realDate(_need(startDate)), _realDate(_need(endDate)), _need(budgetVnd));
+    if (places.isEmpty || places.any((p) => p.id.isEmpty || p.name.isEmpty) || end.isBefore(start) || budget <= 0) {
+      throw const FormatException('thông tin chuyến không dùng được');
+    }
+    return PlannedTrip(
+      destinations: places,
+      startDate: start,
+      endDate: end,
+      budgetVnd: budget,
+      departureTime: departureTime == null ? null : _clock(departureTime!),
+      returnTime: returnTime == null ? null : _clock(returnTime!),
+      travelerCount: travelerCount,
+      interests: interests ?? const [],
+      preferredTransport: preferredTransport,
+      intercityTransport: intercityTransport,
+    );
+  }
+}
 
 extension on ChangeProposalDto {
   ChangeProposal toDomain() => ChangeProposal(

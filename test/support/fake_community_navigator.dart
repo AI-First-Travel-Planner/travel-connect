@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:travel_connect/core/shared/assistant_proposal/domain/planned_trip.dart';
 import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
 import 'package:travel_connect/core/shared/community/domain/community_navigator.dart';
@@ -13,6 +14,9 @@ class FakeCommunityNavigator implements CommunityNavigator {
 
   /// `placeId` của mỗi lần [openPlace], theo thứ tự.
   final placeIds = <String>[];
+
+  /// Thông tin của mỗi lần [openPlannedTrip].
+  final plans = <PlannedTrip>[];
 
   /// Trả lời của [canEditSharedTrip], như cờ `SHARE_LEVELS_ENABLED`.
   bool canEdit = true;
@@ -48,6 +52,11 @@ class FakeCommunityNavigator implements CommunityNavigator {
   Future<void> openHomeWithPrompt(BuildContext context, String prompt) => _log('home:$prompt');
   @override
   Future<void> openCreateTrip(BuildContext context) => _log('create-trip');
+  @override
+  Future<void> openPlannedTrip(BuildContext context, PlannedTrip plan) {
+    plans.add(plan);
+    return _log('planned-trip');
+  }
   @override
   Future<void> openPlace(BuildContext context, {required String placeId, required String name}) {
     placeIds.add(placeId);
