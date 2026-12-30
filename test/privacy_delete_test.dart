@@ -13,6 +13,9 @@ import 'package:travel_connect/core/location/location_service.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/trip_list/data/fake_trip_manage_repository.dart';
+import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
+import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/profile/state/account_deletion.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
@@ -75,6 +78,7 @@ void _test(
   FakeBlockedPeopleRepository? blocked,
   FakeNotificationSettingsRepository? push,
   List<LegalDocument>? legal,
+  List<TripSummary> trips = const [],
 }) {
   testWidgets(description, (tester) async {
     tester.view.physicalSize = const Size(1200, 4200);
@@ -95,6 +99,7 @@ void _test(
         ),
         notificationSettingsRepositoryProvider.overrideWithValue(push ?? FakeNotificationSettingsRepository()),
         locationServiceProvider.overrideWith(FakeLocationService.new),
+        tripManageRepositoryProvider.overrideWith((ref, _) => FakeTripManageRepository(seed: trips)),
       ],
       retry: (_, _) => null,
       child: _Host(store: store, state: state, home: home, onSignOut: onSignOut),
@@ -423,16 +428,13 @@ void main() {
 
   _test(
     '74 a: nói rõ dữ liệu bị xoá và cảnh báo',
-    (tester, state, _) async {
-      state.trips.add(Trip(id: 1, destinations: const [], start: DateTime(2026), end: DateTime(2026)));
-      await tester.pump();
+    (tester, _, _) async {
       expect(find.text(L10n.deleteNow), findsOneWidget);
       expect(find.text(L10n.deleteTripCount(1)), findsOneWidget);
       expect(find.text(L10n.deleteWarning), findsOneWidget);
     },
     home: const AccountDeleteScreen(),
-    setup: (state, _) =>
-        state.trips.add(Trip(id: 1, destinations: const [], start: DateTime(2026), end: DateTime(2026))),
+    trips: const [TripSummary(id: 't1', membership: TripMembership(status: MembershipStatus.active))],
   );
 
   _test(
