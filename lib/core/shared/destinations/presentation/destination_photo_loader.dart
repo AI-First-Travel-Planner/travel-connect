@@ -94,7 +94,7 @@ class _WhenLoaded extends StatefulWidget {
 }
 
 class _WhenLoadedState extends State<_WhenLoaded> {
-  // `onError` bắt buộc có: thiếu thì lỗi tải, có chứa URL ký, rơi vào nhật ký gỡ lỗi. Tải lỗi thì vẫn chưa `ready`.
+  // Giữ `onError`: lỗi tải mà không ai nghe thì vào nhật ký gỡ lỗi, kèm URL ký. Tải lỗi thì vẫn chưa `ready`.
   late final _listener = ImageStreamListener(_onImage, onError: (_, _) {});
   ImageStream? _stream;
   bool _ready = false;

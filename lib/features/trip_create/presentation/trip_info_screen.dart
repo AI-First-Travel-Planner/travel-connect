@@ -1037,16 +1037,28 @@ class _OrderBadge extends StatelessWidget {
   );
 }
 
-class _DestinationRail extends StatelessWidget {
+class _DestinationRail extends StatefulWidget {
   const _DestinationRail({required this.destinations, required this.onTap});
-
-  static const double _height = _DestinationCard.height;
 
   final List<Destination> destinations;
   final VoidCallback onTap;
 
   @override
+  State<_DestinationRail> createState() => _DestinationRailState();
+}
+
+class _DestinationRailState extends State<_DestinationRail> with AutomaticKeepAliveClientMixin {
+  static const double _height = _DestinationCard.height;
+
+  // Chỉ các thẻ nghe ảnh điểm đến: để dải thẻ bị huỷ khi cuộn khỏi khung thì lượt đọc lỗi bị gọi lại mỗi lần cuộn về.
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
   Widget build(BuildContext context) {
+    super.build(context);
+    final destinations = widget.destinations;
+    final onTap = widget.onTap;
     if (destinations.isEmpty) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
