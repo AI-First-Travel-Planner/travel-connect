@@ -10,6 +10,8 @@ abstract final class PeoplePaths {
   static String profile(String accountId) => '$_base/${Uri.encodeComponent(accountId)}';
   static String sharedTrips(String accountId) => '${profile(accountId)}/shared-trips';
   static String follow(String accountId) => '${profile(accountId)}/follow';
+  static String followers(String accountId) => '${profile(accountId)}/followers';
+  static String following(String accountId) => '${profile(accountId)}/following';
 }
 
 /// Client HTTP typed cho `community-api.md` v0.1.3 §2.1 (hồ sơ theo id), §2.2 (theo dõi), §2.6 (chuyến của một người).
@@ -41,6 +43,32 @@ class PeopleApi {
           return Ok([
             for (final row in (body['data'] as List).cast<Map<String, dynamic>>()) SharedTripSummaryDto.fromJson(row),
           ]);
+        } catch (_) {
+          // Sai hình dạng contract: lỗi máy chủ, không lộ chi tiết (NFR-02).
+          return const Err(ServerFailure());
+        }
+    }
+  }
+
+  /// [path] là [PeoplePaths.followers] hoặc [PeoplePaths.following]. `pagination.total` nằm ngoài `data` nên đọc cả
+  /// envelope.
+  Future<Result<({List<ProfileSummaryDto> items, int total})>> followList(
+    String path, {
+    required int limit,
+    required int offset,
+  }) async {
+    final result = await _client.getEnvelope(path, query: {'limit': limit, 'offset': offset});
+    switch (result) {
+      case Err(:final failure):
+        return Err(failure);
+      case Ok(value: final body):
+        try {
+          return Ok((
+            items: [
+              for (final row in body['data'] as List) ProfileSummaryDto.fromJson(row as Map<String, dynamic>),
+            ],
+            total: (body['pagination'] as Map<String, dynamic>)['total'] as int,
+          ));
         } catch (_) {
           // Sai hình dạng contract: lỗi máy chủ, không lộ chi tiết (NFR-02).
           return const Err(ServerFailure());
