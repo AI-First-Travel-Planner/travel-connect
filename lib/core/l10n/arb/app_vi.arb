@@ -1566,5 +1566,17 @@
   "avatarUnusable": "Ảnh này không dùng được ở đây. Hãy chọn lại ảnh.",
   "@avatarUnusable": {"description": "RD-36 · Lỗi ảnh khác · TASK-169."},
   "avatarPickerFailed": "Không mở được thư viện hoặc máy ảnh.",
-  "@avatarPickerFailed": {"description": "RD-36 · Lỗi mở thư viện, máy ảnh · TASK-169."}
+  "@avatarPickerFailed": {"description": "RD-36 · Lỗi mở thư viện, máy ảnh · TASK-169."},
+  "cameraPermissionTitle": "Cho phép dùng máy ảnh",
+  "@cameraPermissionTitle": {"description": "RD-36h · Tên tấm giải thích trước hộp xin quyền của Android · TASK-177."},
+  "cameraPermissionBody": "Travel Connect cần quyền máy ảnh để bạn chụp ảnh. App chỉ mở máy ảnh khi bạn bấm “Chụp ảnh”.",
+  "@cameraPermissionBody": {"description": "RD-36h · Câu giải thích quyền máy ảnh · TASK-177."},
+  "permissionContinue": "Tiếp tục",
+  "@permissionContinue": {"description": "RD-36h · Nút mở hộp xin quyền của Android · TASK-177."},
+  "permissionLater": "Để sau",
+  "@permissionLater": {"description": "RD-36h · Nút chưa xin quyền · TASK-177."},
+  "permissionOpenSettings": "Mở Cài đặt",
+  "@permissionOpenSettings": {"description": "RD-36 · Nút mở trang cài đặt của app khi bị từ chối quyền · TASK-177."},
+  "cameraDenied": "Chưa có quyền dùng máy ảnh.",
+  "@cameraDenied": {"description": "RD-36 · Câu khi bị từ chối quyền máy ảnh · TASK-177."}
 }

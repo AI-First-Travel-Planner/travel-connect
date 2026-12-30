@@ -8,11 +8,12 @@ import '../../../../core/design_system/tokens/app_typography.dart';
 import '../../../../core/l10n/l10n_context.dart';
 import '../../../../core/l10n/strings.dart';
 import '../../../../core/media/image_source_client.dart';
+import '../../../../core/shared/media/presentation/media_permission_sheet.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../state/avatar_controller.dart';
 import '../../state/my_profile_controller.dart';
 
-enum _Choice { library, camera, useDefault }
+enum _Choice { library, camera, explainCamera, useDefault }
 
 /// Mở tấm "Ảnh đại diện" (RD-36h) rồi làm việc đã chọn. Đang bận với ảnh thì không mở.
 Future<void> showPhotoSheet(BuildContext context, WidgetRef ref) async {
@@ -26,6 +27,11 @@ Future<void> showPhotoSheet(BuildContext context, WidgetRef ref) async {
       await avatar.pick(ImageOrigin.gallery);
     case _Choice.camera:
       await avatar.pick(ImageOrigin.camera);
+    case _Choice.explainCamera:
+      if (!context.mounted) return;
+      final answer = await showCameraPermissionSheet(context);
+      if (answer == PermissionAnswer.proceed) await avatar.pick(ImageOrigin.camera);
+      if (answer == PermissionAnswer.later && context.mounted) await showPhotoSheet(context, ref);
     case _Choice.useDefault:
       await avatar.remove();
     case null:
@@ -34,10 +40,26 @@ Future<void> showPhotoSheet(BuildContext context, WidgetRef ref) async {
 }
 
 /// App không xin quyền đọc ảnh nên không hiện lưới ảnh trong máy; thư viện và máy ảnh là của điện thoại (ADR-AP-03).
-class _PhotoSheet extends StatelessWidget {
+class _PhotoSheet extends ConsumerStatefulWidget {
   const _PhotoSheet({required this.hasPhoto});
 
   final bool hasPhoto;
+
+  @override
+  ConsumerState<_PhotoSheet> createState() => _PhotoSheetState();
+}
+
+class _PhotoSheetState extends ConsumerState<_PhotoSheet> {
+  bool _checkingCamera = false;
+
+  /// Đọc quyền khi tấm còn mở, để chạm đúp không mở hai tấm; tấm đã đóng trước khi đọc xong thì thôi.
+  Future<void> _chooseCamera() async {
+    if (_checkingCamera) return;
+    _checkingCamera = true;
+    final granted = await ref.read(imageSourceClientProvider).hasCameraPermission();
+    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+    Navigator.pop(context, granted ? _Choice.camera : _Choice.explainCamera);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -58,9 +80,10 @@ class _PhotoSheet extends StatelessWidget {
               ),
             ],
           ),
-          _row(context, AppIcons.image, l10n.avatarPickLibrary, _Choice.library),
-          _row(context, AppIcons.camera, l10n.avatarPickCamera, _Choice.camera),
-          if (hasPhoto) _row(context, AppIcons.navMe, l10n.avatarUseDefault, _Choice.useDefault),
+          _row(AppIcons.image, l10n.avatarPickLibrary, () => Navigator.pop(context, _Choice.library)),
+          _row(AppIcons.camera, l10n.avatarPickCamera, _chooseCamera),
+          if (widget.hasPhoto)
+            _row(AppIcons.navMe, l10n.avatarUseDefault, () => Navigator.pop(context, _Choice.useDefault)),
           const SizedBox(height: AppSpace.s2),
           Text(l10n.avatarAudience, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
         ],
@@ -68,10 +91,10 @@ class _PhotoSheet extends StatelessWidget {
     );
   }
 
-  Widget _row(BuildContext context, IconData icon, String label, _Choice choice) => Semantics(
+  Widget _row(IconData icon, String label, VoidCallback onTap) => Semantics(
     button: true,
     child: InkWell(
-      onTap: () => Navigator.pop(context, choice),
+      onTap: onTap,
       borderRadius: BorderRadius.circular(AppRadius.md),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpace.s2),

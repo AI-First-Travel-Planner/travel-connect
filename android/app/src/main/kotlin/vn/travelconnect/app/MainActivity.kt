@@ -1,8 +1,10 @@
 package vn.travelconnect.app
 
+import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.DocumentsContract
@@ -30,6 +32,15 @@ class MainActivity : FlutterActivity() {
                     @Suppress("DEPRECATION")
                     val info = packageManager.getPackageInfo(packageName, 0)
                     result.success(info.versionName)
+                } else {
+                    result.notImplemented()
+                }
+            }
+        // Chỉ đọc quyền; hộp xin quyền do image_picker mở khi chụp (TASK-177).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vn.travelconnect.app/camera_permission")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "isGranted") {
+                    result.success(checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
                 } else {
                     result.notImplemented()
                 }

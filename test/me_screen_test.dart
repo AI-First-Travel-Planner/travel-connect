@@ -230,8 +230,16 @@ Future<void> _askCamera(WidgetTester tester) async {
 
 /// Sang ứng dụng khác (Cài đặt) rồi quay lại.
 Future<void> _leaveAndResume(WidgetTester tester) async {
-  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  for (final step in [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(step);
+  }
   await tester.pumpAndSettle();
 }
 

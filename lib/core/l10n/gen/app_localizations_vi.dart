@@ -2545,4 +2545,23 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get avatarPickerFailed => 'Không mở được thư viện hoặc máy ảnh.';
+
+  @override
+  String get cameraPermissionTitle => 'Cho phép dùng máy ảnh';
+
+  @override
+  String get cameraPermissionBody =>
+      'Travel Connect cần quyền máy ảnh để bạn chụp ảnh. App chỉ mở máy ảnh khi bạn bấm “Chụp ảnh”.';
+
+  @override
+  String get permissionContinue => 'Tiếp tục';
+
+  @override
+  String get permissionLater => 'Để sau';
+
+  @override
+  String get permissionOpenSettings => 'Mở Cài đặt';
+
+  @override
+  String get cameraDenied => 'Chưa có quyền dùng máy ảnh.';
 }
