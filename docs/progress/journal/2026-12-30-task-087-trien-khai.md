@@ -13,3 +13,4 @@
 - Kiểm sau khi gộp `main` (`d0687d3`) và thêm cờ: `flutter test test/features/map test/core/l10n` 162 ca đạt, 38 ca của phiếu này (mỗi lượt đều chạy thấy đỏ trước); `flutter analyze` sạch; build APK dev debug, `check-android.sh devDebug`, `build.mjs --check` đạt. Chưa đo coverage.
 - Còn lại: SP-05 với staging, TalkBack, ảnh RD-56c và 56e trên máy thật (chưa có máy cắm).
 - Đóng task: test toàn bộ kèm coverage tại máy trên `e68bc4b` 3834 ca đạt, 78 bỏ qua; coverage toàn hệ 94,3%, tạo chuyến đi 96,6%, hồ sơ và xoá tài khoản 95,7%. Sau đó `main` có thêm TASK-173, 176: đã gộp (`8029ea2`), chạy lại 162 ca bản đồ và chuỗi, `flutter analyze` sạch; test toàn bộ phải chạy lại trước khi merge (rule 05). Gỡ J41 (TASK-176 đã vào `main`) khỏi dashboard.
+- Ghi nhận: Sang chốt "giữ cố định 60% màn, test xanh thì merge PR" (PR #258). Tấm danh sách không ôm theo nội dung như export RD-56c; lần sau vẽ lại export thì theo quyết định này. Luật bị treo: không có.
