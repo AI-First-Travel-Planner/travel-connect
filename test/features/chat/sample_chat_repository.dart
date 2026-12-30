@@ -1,13 +1,13 @@
-import '../../../core/result/failure.dart';
-import '../../../core/result/result.dart';
-import '../../../core/shared/community/data/community_mock_data.dart';
-import '../../../core/shared/community/domain/community_models.dart';
-import '../../../core/utils/format.dart';
-import '../domain/chat_models.dart';
-import '../domain/chat_repository.dart';
+import 'package:travel_connect/core/result/failure.dart';
+import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/community/data/community_mock_data.dart';
+import 'package:travel_connect/core/shared/community/domain/community_models.dart';
+import 'package:travel_connect/core/utils/format.dart';
+import 'package:travel_connect/features/chat/domain/chat_models.dart';
+import 'package:travel_connect/features/chat/domain/chat_repository.dart';
 
-/// Bản mẫu của RD-03, chỉ gắn ở bản dev và staging (`sample_overrides.dart`). Cuộc và tin chép từ prototype
-/// (`man-03.js`, `STATE.ct`), người lấy từ dữ liệu mẫu cộng đồng. Xoá tệp này khi nối backend.
+/// Bản mẫu của RD-03 cho test (TASK-196 chuyển từ `lib`). Cuộc và tin chép từ prototype (`man-03.js`, `STATE.ct`),
+/// người lấy từ dữ liệu mẫu cộng đồng. Còn giữ cuộc nhóm để kiểm phần hiện của TASK-137.
 class SampleChatRepository implements ChatRepository {
   SampleChatRepository({
     this.latency = const Duration(milliseconds: 350),
@@ -97,6 +97,7 @@ class SampleChatRepository implements ChatRepository {
                     conversation: c,
                     messageId: '${c.id}.$i',
                     senderName: _name(m.who),
+                    isMine: m.who == mockMeId,
                     text: m.preview,
                     createdAt: m.at.toUtc(),
                   ),
@@ -108,12 +109,13 @@ class SampleChatRepository implements ChatRepository {
       });
 
   @override
-  Future<Result<List<AuthorRef>>> contacts() => _reply(() {
+  Future<Result<CommunityPage<AuthorRef>>> contacts({int offset = 0}) => _reply(() {
         final known = {for (final c in _all()) ...c.participants.map((p) => p.accountId)};
-        return Ok([
+        final people = [
           for (final p in mockPeople)
             if (p.id != mockMeId && _reachable(p.id) && (known.contains(p.id) || isFollowing(p.id))) _author(p.id),
-        ]..sort((a, b) => bare(a.displayName).compareTo(bare(b.displayName))));
+        ]..sort((a, b) => bare(a.displayName).compareTo(bare(b.displayName)));
+        return Ok(CommunityPage(items: people.skip(offset).toList(), total: people.length));
       });
 
   /// Hai bên không chặn nhau.
@@ -125,14 +127,15 @@ class SampleChatRepository implements ChatRepository {
   List<Conversation> _all() {
     final list = [
       for (final c in _conversations ?? _chats(_now()).map(_conversation))
-        if (c.lastMessage != null && (c.kind == ConversationKind.tripGroup || _reachable(c.other!.accountId))) c,
+        if (c.lastMessage != null && (c.kind == ConversationKind.tripGroup || c.other == null || _reachable(c.other!.accountId)))
+          c,
     ];
     return list..sort((a, b) => b.lastMessage!.createdAt.compareTo(a.lastMessage!.createdAt));
   }
 
   Conversation _conversation(_Chat chat) {
     final shown = chat.messages.indexed.where((e) => _shown(e.$2)).toList();
-    final (i, m) = shown.lastOrNull ?? (0, null);
+    final m = shown.lastOrNull?.$2;
     return Conversation(
       id: chat.id,
       kind: chat.tripId == null ? ConversationKind.direct : ConversationKind.tripGroup,
@@ -143,15 +146,13 @@ class SampleChatRepository implements ChatRepository {
       lastMessage: m == null
           ? null
           : LastMessage(
-              id: '${chat.id}.$i',
-              kind: m.kind,
               preview: m.preview,
+              isMine: m.who == mockMeId,
               senderName: _name(m.who),
               createdAt: m.at.toUtc(),
             ),
       unreadCount: shown.where((e) => e.$2.unread).length,
       muted: chat.muted,
-      latestSyncSeq: chat.messages.length,
     );
   }
 }
@@ -184,16 +185,13 @@ class _Chat {
 }
 
 class _Message {
-  const _Message(this.who, this.at, this.preview, {this.unread = false})
-      : kind = who == _laCa ? ChatMessageKind.assistant : ChatMessageKind.text,
-        searchable = preview;
+  const _Message(this.who, this.at, this.preview, {this.unread = false}) : searchable = preview;
 
-  const _Message.special(this.who, this.at, this.preview, this.kind, {this.searchable, this.unread = false});
+  const _Message.special(this.who, this.at, this.preview, {this.searchable, this.unread = false});
 
   final String who;
   final DateTime at;
   final String preview;
-  final ChatMessageKind kind;
 
   /// Phần tìm được của tin; `null` là tin hệ thống, tin ảnh, bài gửi.
   final String? searchable;
@@ -209,7 +207,6 @@ List<_Chat> _chats(DateTime now) {
         _system,
         DateTime(2026, 12, 10, 20, 15),
         'Đã tạo nhóm chat cho chuyến đi',
-        ChatMessageKind.system,
       ),
       _Message(
         _laCa,
@@ -222,7 +219,6 @@ List<_Chat> _chats(DateTime now) {
         'u-minh-anh',
         today(7, 50),
         'Bình chọn: Tối nay ăn ở đâu?',
-        ChatMessageKind.system,
         searchable: 'Tối nay ăn ở đâu?',
         unread: true,
       ),
@@ -241,7 +237,6 @@ List<_Chat> _chats(DateTime now) {
         'u-minh-anh',
         DateTime(2026, 12, 10, 12, 40),
         'Đã gửi bài ở Mì Quảng Bà Mua',
-        ChatMessageKind.post,
       ),
       _Message('u-minh-anh', DateTime(2026, 12, 10, 12, 41), 'Quán này ngon, hôm nào mình dẫn bạn đi'),
       _Message(mockMeId, DateTime(2026, 12, 10, 13, 2), 'Nhìn ngon quá, đi sớm cho khỏi chờ nhé'),
@@ -257,7 +252,6 @@ List<_Chat> _chats(DateTime now) {
           'u-quoc-huy',
           DateTime(2026, 11, 8, 19, 20),
           'Đã gửi một ảnh',
-          ChatMessageKind.image,
         ),
         _Message('u-quoc-huy', DateTime(2026, 11, 8, 19, 20), 'Gửi cả nhà ảnh trên hải đăng'),
         _Message('u-thu-ha', DateTime(2026, 11, 8, 20, 1), 'Chuyến sau rủ thêm Minh Anh nhé'),

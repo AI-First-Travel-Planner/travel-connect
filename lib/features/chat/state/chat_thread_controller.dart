@@ -141,16 +141,19 @@ class ChatThreadState {
 
 /// Lỗi hiện kèm nút Thử lại nên không để Riverpod tự thử lại.
 final chatThreadControllerProvider =
-    NotifierProvider.autoDispose.family<ChatThreadController, ChatThreadState, String>(
+    NotifierProvider.autoDispose.family<ChatThreadController, ChatThreadState, ThreadTarget>(
   ChatThreadController.new,
   retry: (_, _) => null,
 );
 
 /// Cuộc trò chuyện riêng với một người (TASK-136 §6).
 class ChatThreadController extends Notifier<ChatThreadState> {
-  ChatThreadController(this.accountId);
+  ChatThreadController(this.target) : accountId = target.accountId ?? target.thread?.other?.accountId;
 
-  final String accountId;
+  final ThreadTarget target;
+
+  /// `null` là chưa biết người kia, hoặc người đó đã xoá tài khoản: không có ai để chặn.
+  final String? accountId;
 
   /// Đổi mỗi lần mở lại cuộc, chặn, hết phiên: kết quả của lời gọi phát trước đó bị bỏ.
   Object _epoch = Object();
@@ -193,17 +196,19 @@ class ChatThreadController extends Notifier<ChatThreadState> {
     ref.watch(chatThreadRepositoryProvider);
     ref.onDispose(() => _timer?.cancel());
     ref.listen(
-      communityInteractionsProvider.select((s) => (blocked: s.isBlocked(accountId), revision: s.hideRevision)),
+      communityInteractionsProvider.select((s) => (blocked: _isBlocked(s), revision: s.hideRevision)),
       (before, now) => _onInteractions(before!, now),
     );
     _reset();
     _awaitingUnblock = false;
-    if (ref.read(communityInteractionsProvider).isBlocked(accountId)) {
-      return const ChatThreadState(phase: ThreadPhase.blocked);
+    if (_isBlocked(ref.read(communityInteractionsProvider))) {
+      return ChatThreadState(phase: ThreadPhase.blocked, thread: target.thread);
     }
     unawaited(_open());
-    return const ChatThreadState();
+    return ChatThreadState(thread: target.thread);
   }
+
+  bool _isBlocked(CommunityInteractions s) => accountId != null && s.isBlocked(accountId!);
 
   void retry() => _reopen();
 
@@ -269,7 +274,7 @@ class ChatThreadController extends Notifier<ChatThreadState> {
   Future<Failure?> unblock() async {
     _unblocking = true;
     try {
-      return await ref.read(communityInteractionsProvider.notifier).setBlocked(accountId, false);
+      return await ref.read(communityInteractionsProvider.notifier).setBlocked(accountId!, false);
     } finally {
       _unblocking = false;
     }
@@ -311,23 +316,27 @@ class ChatThreadController extends Notifier<ChatThreadState> {
 
   Future<void> _open() async {
     final epoch = _epoch;
-    final opened = await _repository.openDirect(accountId);
+    var thread = target.thread;
+    if (thread == null) {
+      final opened = await _repository.openDirect(accountId!);
+      if (!_isCurrent(epoch)) return;
+      switch (opened) {
+        case Err(:final failure):
+          return _openFailed(failure);
+        case Ok(:final value):
+          thread = value;
+          state = ChatThreadState(thread: thread);
+      }
+    }
+    final loaded = await _repository.messages(thread.id);
     if (!_isCurrent(epoch)) return;
-    switch (opened) {
+    switch (loaded) {
       case Err(:final failure):
         _openFailed(failure);
-      case Ok(value: final thread):
-        state = ChatThreadState(thread: thread);
-        final loaded = await _repository.messages(thread.id);
-        if (!_isCurrent(epoch)) return;
-        switch (loaded) {
-          case Err(:final failure):
-            _openFailed(failure);
-          case Ok(value: final page):
-            _awaitingUnblock = false;
-            _replace(page);
-            _schedule(_pollDelay);
-        }
+      case Ok(value: final page):
+        _awaitingUnblock = false;
+        _replace(page);
+        _schedule(_pollDelay);
     }
   }
 
