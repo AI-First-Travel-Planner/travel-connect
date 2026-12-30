@@ -35,3 +35,4 @@
 - Kiểm trên `4275991b`: `flutter test -j 2 test/me_screen_test.dart test/features/share test/features/profile` 401 đạt; `flutter analyze` sạch; build APK `dev` debug, `check-android.sh devDebug` và dashboard `--check` đạt.
 - Review: phiếu PASS, mã APPROVE (`da545b15..4275991b`). Còn một trường hợp không bắt được, không chặn: giữa hai trang vừa có chuyến về riêng tư vừa có chuyến khác được chia sẻ thì mức chỉ cũ đi tới lần đọc sau.
 - Phải merge PR phiếu travel-spec #240 và ghim lại `specs/` trước khi merge PR #249.
+- Đã merge travel-spec #240 (`2c9bf3b`) theo lời Sang, ghim lại `specs/` vào commit đó.
