@@ -1485,6 +1485,19 @@ void main() {
       expect(server.calls.length, before);
     });
 
+    _test('rule 04: chữ 1.3 trên 360×640, dòng "Đang chọn" không tràn, ≥ 48dp', size: const Size(1080, 1920), (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _openTrip(tester, server: withRooms());
+      await _openSheet(tester, menu: _vi.addMenuLodging);
+
+      final row = find.ancestor(of: find.text(current), matching: find.byType(InkWell)).first;
+      expect(tester.getSize(row).height, greaterThanOrEqualTo(48));
+      expect(tester.takeException(), isNull);
+    });
+
     _test('TC-T166-11: điểm đến không có mục chỗ ở: báo chưa đổi được, tấm còn mở, không gửi', (tester) async {
       final server = await _openTrip(tester);
       await _openSheet(tester, menu: _vi.addMenuLodging);

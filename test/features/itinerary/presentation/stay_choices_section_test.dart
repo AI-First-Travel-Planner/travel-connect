@@ -1045,6 +1045,40 @@ void main() {
       }
     });
 
+    _test('TC-T166-4: đổi chỗ ở và Hoàn tác thì số km về chỗ ở tính lại theo chỗ đang dùng', (tester) async {
+      Map<String, dynamic> at(Map<String, dynamic> row, double lat) => {
+        ...row,
+        'place': {
+          ...row['place'] as Map<String, dynamic>,
+          'coordinates': {'lat': lat, 'lng': 108},
+        },
+      };
+      final first = _day(1, withStop: true);
+      final server = _LodgingServer(
+        [
+          {
+            ...first,
+            'activities': [at((first['activities'] as List).single as Map<String, dynamic>, 16.05)],
+          },
+          _day(2),
+        ],
+        {
+          'A': [at(_room(1, 'Khách sạn A1', used: true), 16.04), at(_room(2, 'Homestay A2'), 16.03)],
+        },
+      );
+      await openPlan(tester, server);
+      // 0,01 độ vĩ = 1.112 m đường chim bay, × 1,3 = 1.446 m.
+      expect(find.text('~1.4 km'), findsOneWidget);
+
+      await swap(tester, from: 'Khách sạn A1', to: 'Homestay A2');
+      expect(find.text('~2.9 km'), findsOneWidget);
+      expect(find.text('~1.4 km'), findsNothing);
+
+      await _tap(tester, find.text(L10n.undo));
+      expect(find.text('~1.4 km'), findsOneWidget);
+      expect(find.text('~2.9 km'), findsNothing);
+    });
+
     _test('đang gửi thì báo "Đang lưu lịch trình…"', (tester) async {
       final server = _fourDays()..gate = Completer();
       await openPlan(tester, server);
