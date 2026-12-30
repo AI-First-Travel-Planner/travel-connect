@@ -1,7 +1,7 @@
-/// Phần hồ sơ của mình trên Trang cá nhân (RD-36) chưa có backend: ảnh đại diện,
+/// Phần hồ sơ của mình trên Trang cá nhân (RD-36) chưa có backend:
 /// liên kết mạng xã hội, danh sách người theo dõi. Nằm trong bộ nhớ của phiên chạy.
 ///
-/// Tên hiển thị, tên người dùng, giới thiệu, số theo dõi của màn đọc từ máy chủ
+/// Tên hiển thị, tên người dùng, giới thiệu, số theo dõi, ảnh đại diện của màn đọc từ máy chủ
 /// (`features/profile/domain/my_profile.dart`, TASK-016); các field cùng tên ở đây
 /// chỉ còn cho phần chưa nối. Prototype: `man-36.js` (`STATE.me36`, `STATE.f36`).
 library;
@@ -13,7 +13,6 @@ class MeProfile {
     this.bio = '',
     this.instagram = '',
     this.facebook = '',
-    this.photo,
     List<String>? followers,
     Set<String>? following,
   })  : followers = List.of(followers ?? const ['Minh Anh', 'Quốc Huy']),
@@ -25,9 +24,6 @@ class MeProfile {
   String instagram;
   String facebook;
 
-  /// Khoá ảnh trong `assets/photos`; `null` là hình mặc định.
-  String? photo;
-
   final List<String> followers;
   final Set<String> following;
 
@@ -38,7 +34,6 @@ class MeProfile {
     bio = other.bio;
     instagram = other.instagram;
     facebook = other.facebook;
-    photo = other.photo;
   }
 
   MeProfile copy() => MeProfile(
@@ -47,7 +42,6 @@ class MeProfile {
         bio: bio,
         instagram: instagram,
         facebook: facebook,
-        photo: photo,
         followers: followers,
         following: following,
       );

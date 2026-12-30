@@ -1,5 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../../../community/data/dto/community_dto.dart';
+
 part 'notification_dto.freezed.dart';
 part 'notification_dto.g.dart';
 
@@ -18,7 +20,15 @@ abstract class NotificationTargetDto with _$NotificationTargetDto {
   factory NotificationTargetDto.fromJson(Map<String, dynamic> json) => _$NotificationTargetDtoFromJson(json);
 }
 
-/// `Notification` của §3.1. Không đọc `actor`: `title` đã có tên người. Field lạ bỏ qua (rule 04).
+/// Người gây ra thông báo (§3.1 `actor`). Chỉ đọc ảnh: `title` đã có tên người, và thiếu field khác không được làm hỏng
+/// cả hộp thông báo (TASK-171 §6 mục 3).
+@freezed
+abstract class NotificationActorDto with _$NotificationActorDto {
+  const factory NotificationActorDto({MediaRefDto? avatar}) = _NotificationActorDto;
+  factory NotificationActorDto.fromJson(Map<String, dynamic> json) => _$NotificationActorDtoFromJson(json);
+}
+
+/// `Notification` của `notification-api.md` v0.1.1 §3.1. `actor` `null` là do hệ thống. Field lạ bỏ qua (rule 04).
 @freezed
 abstract class NotificationDto with _$NotificationDto {
   const factory NotificationDto({
@@ -26,6 +36,7 @@ abstract class NotificationDto with _$NotificationDto {
     required String type,
     required String title,
     required String body,
+    NotificationActorDto? actor,
     required int groupedCount,
     required NotificationTargetDto target,
     DateTime? readAt,

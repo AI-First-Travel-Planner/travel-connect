@@ -1,4 +1,5 @@
 import '../../../result/result.dart';
+import '../../community/data/community_mapper.dart';
 import '../domain/notification_models.dart';
 import '../domain/notification_repository.dart';
 import 'dto/notification_dto.dart';
@@ -38,6 +39,7 @@ class RemoteNotificationRepository implements NotificationRepository {
     title: dto.title,
     body: dto.body,
     groupedCount: dto.groupedCount,
+    actorPhotoUrl: toPhoto(dto.actor?.avatar)?.url,
     target: NotificationTarget(
       kind: dto.target.kind,
       available: dto.target.available,

@@ -15,7 +15,7 @@ class CheckinCard extends StatelessWidget {
   const CheckinCard({
     super.key,
     required this.checkin,
-    required this.avatarPhoto,
+    this.avatarUrl,
     this.avatarName = '',
     this.onPlace,
     this.onLike,
@@ -25,7 +25,8 @@ class CheckinCard extends StatelessWidget {
   });
 
   final Checkin checkin;
-  final String? avatarPhoto;
+  /// Ảnh đại diện của mình; `null` hoặc tải lỗi thì hiện chữ tắt của [avatarName] (TASK-171).
+  final String? avatarUrl;
   final String avatarName;
   final VoidCallback? onPlace;
   final VoidCallback? onLike;
@@ -42,7 +43,7 @@ class CheckinCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              _Face(photo: avatarPhoto, name: avatarName),
+              _Face(photoUrl: avatarUrl, name: avatarName),
               const SizedBox(width: AppSpace.s3),
               Expanded(
                 child: Column(
@@ -141,9 +142,9 @@ class _Act extends StatelessWidget {
 }
 
 class _Face extends StatelessWidget {
-  const _Face({required this.photo, required this.name});
+  const _Face({required this.photoUrl, required this.name});
 
-  final String? photo;
+  final String? photoUrl;
   final String name;
 
   @override
@@ -151,19 +152,26 @@ class _Face extends StatelessWidget {
     final initials = name.trim().isEmpty
         ? ''
         : name.trim().split(RegExp(r'\s+')).take(2).map((w) => w.characters.first.toUpperCase()).join();
+    final fallback = Center(
+      child: Text(
+        initials,
+        style: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w700, color: AppColors.primary),
+      ),
+    );
     return Container(
       width: 40,
       height: 40,
       decoration: BoxDecoration(color: AppColors.surfaceVariant, shape: BoxShape.circle),
       clipBehavior: Clip.antiAlias,
-      child: photo != null
-          ? PlaceImage(name: photo!)
-          : Center(
-              child: Text(
-                initials,
-                style: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w700, color: AppColors.primary),
-              ),
-            ),
+      child: switch (photoUrl) {
+        null => fallback,
+        final url => Image.network(
+          url,
+          fit: BoxFit.cover,
+          excludeFromSemantics: true,
+          errorBuilder: (_, _, _) => fallback,
+        ),
+      },
     );
   }
 }
