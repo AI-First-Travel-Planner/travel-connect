@@ -9,3 +9,5 @@
 - Chưa làm: TC-T185-13 với token staging, SP-48 trên máy thật, coverage.
 - Review lần 1 (`a561e3da`): REQUEST CHANGES, không có lỗi chặn. Đã sửa: dòng ở đầu trang màu xanh chính, mỗi dòng trong tấm có mũi tên (theo export); trang sau toàn chuyến trùng, trả lời trước khi vòng xoay kịp vẽ thì tấm tự kiểm lại và tải tiếp, trả test về bản trả lời ngay; cả trang sai hình dạng thì coi là lỗi, không mở tấm trống.
 - Để lại, không chặn: ẩn và đổi bài cùng lúc khi RD-06 bị che thì đọc lại hai lần, kết quả vẫn đúng.
+- Kiểm lại trên `c4e24f1c` (đã gộp `main` có TASK-210): cùng lệnh, 565 ca đạt; analyze sạch, build debug, `check-android.sh`, dashboard `--check` đạt.
+- Review: APPROVE (lần 2, `c4e24f1c`).
