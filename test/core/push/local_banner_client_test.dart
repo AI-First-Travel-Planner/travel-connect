@@ -14,13 +14,16 @@ void main() {
   final messenger = TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
   final calls = <MethodCall>[];
   Map<String, Object?>? launch;
+  var cancelFails = false;
 
   setUp(() {
     calls.clear();
     launch = null;
+    cancelFails = false;
     AndroidFlutterLocalNotificationsPlugin.registerWith();
     messenger.setMockMethodCallHandler(_channel, (call) async {
       calls.add(call);
+      if (cancelFails && call.method == 'cancel') throw PlatformException(code: 'error');
       return switch (call.method) {
         'initialize' => true,
         'getNotificationAppLaunchDetails' => launch,
@@ -60,6 +63,13 @@ void main() {
       {'id': 0, 'tag': _n1},
       {'id': 0, 'tag': _n1},
     ]);
+  });
+
+  test('gỡ dòng FCM lỗi thì vẫn hiện', () async {
+    cancelFails = true;
+    await AndroidLocalBannerClient().show(title: 'Một', notificationId: _n1);
+
+    expect(argsOf('show').single['title'], 'Một');
   });
 
   test('thiếu mã thông báo: không tag, không gỡ gì', () async {
