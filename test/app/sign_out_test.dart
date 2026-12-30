@@ -21,7 +21,11 @@ import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/notifications/state/notification_inbox_controller.dart';
 import 'package:travel_connect/core/shared/push_device/domain/push_device.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
+import 'package:travel_connect/features/auth/data/auth_api.dart';
+import 'package:travel_connect/features/auth/data/dto/auth_dto.dart';
+import 'package:travel_connect/features/auth/data/remote_auth_repository.dart';
 import 'package:travel_connect/features/auth/domain/auth_models.dart';
+import 'package:travel_connect/features/auth/domain/identity_client.dart';
 import 'package:travel_connect/features/auth/presentation/auth_screen.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
@@ -78,6 +82,14 @@ AuthAccount _account(String? email, {String? id}) => AuthAccount(
 
 PlanJob _job(PlanJobStatus status) =>
     PlanJob(id: _jobId, tripId: _tripId, kind: PlanJobKind.initial, status: status, optionCount: 3);
+
+/// Máy chủ từ chối phiên ngay ở lần xoá đầu tiên.
+class _RevokedAuthApi extends Mock implements AuthApi {
+  @override
+  Future<Result<AccountDeletedDto>> deleteMe() async => const Err(_revoked);
+}
+
+class _MockIdentityClient extends Mock implements IdentityClient {}
 
 class _Planner implements PlannerRepository {
   Future<Result<PlanJob>> Function() onStart = () async => Ok(_job(PlanJobStatus.running));
@@ -638,6 +650,23 @@ void main() {
       expect(_state(tester).trips, isEmpty);
       verifyNever(() => _repo.signOut());
       verifyNever(() => _repo.closeLocalSession());
+    });
+
+    testWidgets('BUG-043 · phiên đã mất, lần xoá đầu nhận 401: không báo đã xoá, về đăng nhập với câu hết hạn',
+        (tester) async {
+      final identity = _MockIdentityClient();
+      when(identity.signOut).thenAnswer((_) async {});
+      _delete = RemoteAuthRepository(api: _RevokedAuthApi(), identity: identity).deleteAccount;
+      _stubRefresh(() async => const Err(_revoked));
+      await _open(tester);
+      await _openSettings(tester);
+      await _openDelete(tester);
+      await _confirmDelete(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text(L10n.deleteDone), findsNothing);
+      expect(find.text(L10n.authSessionExpired), findsOneWidget);
+      verify(() => _repo.closeLocalSession()).called(1);
     });
 
     testWidgets('xoá ném lỗi bất ngờ: hộp thoại đóng, không kẹt', (tester) async {
