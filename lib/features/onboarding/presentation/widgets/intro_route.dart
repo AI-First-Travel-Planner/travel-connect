@@ -51,15 +51,18 @@ class _IntroRouteState extends State<IntroRoute> with SingleTickerProviderStateM
 
   @override
   Widget build(BuildContext context) {
+    final width = widget.width.isFinite && widget.width > 0 ? widget.width : 0.0;
     return SizedBox(
-      width: widget.width,
+      width: width,
       height: 100,
-      child: AnimatedBuilder(
-        animation: _c,
-        builder: (context, _) => CustomPaint(
-          painter: _RoutePainter(progress: _value, index: widget.index, labels: widget.labels),
-        ),
-      ),
+      child: width == 0
+          ? const SizedBox.shrink()
+          : AnimatedBuilder(
+              animation: _c,
+              builder: (context, _) => CustomPaint(
+                painter: _RoutePainter(progress: _value, index: widget.index, labels: widget.labels),
+              ),
+            ),
     );
   }
 }
@@ -78,6 +81,7 @@ class _RoutePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (size.width <= 0 || size.height <= 0 || labels.length < kIntroRoutePoints.length) return;
     final scale = size.width / kIntroRouteSize.width;
     canvas.save();
     canvas.scale(scale);

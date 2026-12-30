@@ -638,10 +638,17 @@ class _Welcome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Expanded(
-          child: Stack(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 1 || constraints.maxHeight < 1) {
+          return const SizedBox.shrink();
+        }
+        return Column(
+          children: [
+            Flexible(
+              flex: constraints.maxHeight >= 280 ? 1 : 0,
+              fit: constraints.maxHeight >= 280 ? FlexFit.tight : FlexFit.loose,
+              child: Stack(
             clipBehavior: Clip.none,
             children: [
               Positioned.fill(
@@ -717,6 +724,8 @@ class _Welcome extends StatelessWidget {
           ),
         ),
       ],
+        );
+      },
     );
   }
 }

@@ -55,9 +55,17 @@ class _IntroScreenState extends State<IntroScreen> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) {
-    final last = _index == _pages.length - 1;
-    final media = MediaQuery.of(context);
-    final routeWidth = math.min(media.size.width - 48, 312.0);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (!constraints.hasBoundedWidth ||
+            !constraints.hasBoundedHeight ||
+            constraints.maxWidth < 1 ||
+            constraints.maxHeight < 1) {
+          return const SizedBox.shrink();
+        }
+        final last = _index == _pages.length - 1;
+        final media = MediaQuery.of(context);
+        final routeWidth = math.max(0.0, math.min(media.size.width - 48, 312.0));
 
     return Scaffold(
       backgroundColor: AppColors.textPrimary,
@@ -169,6 +177,8 @@ class _IntroScreenState extends State<IntroScreen> with SingleTickerProviderStat
           ),
         ],
       ),
+    );
+      },
     );
   }
 }
