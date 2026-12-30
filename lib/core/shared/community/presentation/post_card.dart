@@ -7,6 +7,7 @@ import '../../../design_system/tokens/app_icons.dart';
 import '../../../design_system/tokens/app_overlay.dart';
 import '../../../design_system/tokens/app_typography.dart';
 import '../../../l10n/l10n_context.dart';
+import '../../../l10n/strings.dart';
 import '../../../result/failure.dart';
 import '../../../result/result.dart';
 import '../../../theme/app_spacing.dart';
@@ -101,18 +102,35 @@ class _PostCardState extends ConsumerState<PostCard> with AutomaticKeepAliveClie
   }
 
   Future<void> _openOptions(BuildContext anchor) async {
+    // Chạm hai lần liền thì lần sau rơi vào lúc menu đã mở.
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
     final l10n = context.l10n;
     final name = _post.author.displayName;
+    final navigator = ref.read(communityNavigatorProvider);
+    final items = _post.isMine
+        ? [
+            if (navigator.canEditSharedTrip(context)) (AppIcons.notePencil, L10n.sharePostEditTitle, _PostAction.edit),
+            (AppIcons.eye, L10n.shareAudience, _PostAction.audience),
+          ]
+        : [
+            (AppIcons.eyeSlash, l10n.communityHidePost, _PostAction.hidePost),
+            (AppIcons.userMinus, l10n.communityHideAuthor(name), _PostAction.hideAuthor),
+            (AppIcons.flag, l10n.communityReport, _PostAction.report),
+          ];
     final action = await _showAnchored<_PostAction>(
       anchor,
       barrier: AppOverlay.photoInk.withValues(alpha: 0.5),
-      builder: (context) => _OptionsMenu(authorName: name),
+      builder: (_) => _OptionsMenu(items: items),
     );
     if (action == null || !mounted) return;
     final interactions = ref.read(communityInteractionsProvider.notifier);
     final id = _post.id;
     final authorId = _post.author.accountId;
     switch (action) {
+      case _PostAction.edit:
+        await navigator.openSharedTripEditor(context, id);
+      case _PostAction.audience:
+        await navigator.openSharedTripAudience(context, id);
       case _PostAction.hidePost:
         await _hide((hidden) => interactions.setPostHidden(id, hidden), l10n.communityPostHidden);
       case _PostAction.hideAuthor:
@@ -236,8 +254,8 @@ class _PostCardState extends ConsumerState<PostCard> with AutomaticKeepAliveClie
               ),
             ),
           ),
-          // Bài của mình không có ẩn, báo cáo nên không có nút.
-          if (!_post.isMine)
+          // Bài check-in của mình chưa có thao tác nào nên không có nút.
+          if (!_post.isMine || _post is SharedTripPost)
             Builder(
               builder: (anchor) => AppIconButton(
                 icon: AppIcons.dotsThree,
@@ -624,21 +642,15 @@ class _AnchorLayout extends SingleChildLayoutDelegate {
   bool shouldRelayout(_AnchorLayout old) => old.target != target || old.safe != safe || old.above != above;
 }
 
-enum _PostAction { hidePost, hideAuthor, report }
+enum _PostAction { edit, audience, hidePost, hideAuthor, report }
 
 class _OptionsMenu extends StatelessWidget {
-  const _OptionsMenu({required this.authorName});
+  const _OptionsMenu({required this.items});
 
-  final String authorName;
+  final List<(IconData, String, _PostAction)> items;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final items = [
-      (AppIcons.eyeSlash, l10n.communityHidePost, _PostAction.hidePost),
-      (AppIcons.userMinus, l10n.communityHideAuthor(authorName), _PostAction.hideAuthor),
-      (AppIcons.flag, l10n.communityReport, _PostAction.report),
-    ];
     return SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -653,7 +665,10 @@ class _OptionsMenu extends StatelessWidget {
                 shape: const StadiumBorder(),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
-                  onTap: () => Navigator.of(context).pop(action),
+                  // Chạm hai lần liền không được đóng luôn màn bên dưới.
+                  onTap: () {
+                    if (ModalRoute.of(context)?.isCurrent ?? false) Navigator.of(context).pop(action);
+                  },
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: AppSize.touchMin),
                     child: Padding(

@@ -310,7 +310,7 @@ as String?,
 /// @nodoc
 mixin _$MyTripShareDto {
 
- String get tripId; String get level;
+ String get tripId; String get sharedTripId; String get level;
 /// Create a copy of MyTripShareDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -324,20 +324,20 @@ $MyTripShareDtoCopyWith<MyTripShareDto> get copyWith => _$MyTripShareDtoCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as MyTripShareDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MyTripShareDto&&(identical(other.tripId, _this.tripId) || other.tripId == _this.tripId)&&(identical(other.level, _this.level) || other.level == _this.level));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MyTripShareDto&&(identical(other.tripId, _this.tripId) || other.tripId == _this.tripId)&&(identical(other.sharedTripId, _this.sharedTripId) || other.sharedTripId == _this.sharedTripId)&&(identical(other.level, _this.level) || other.level == _this.level));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as MyTripShareDto;
-  return Object.hash(runtimeType,_this.tripId,_this.level);
+  return Object.hash(runtimeType,_this.tripId,_this.sharedTripId,_this.level);
 }
 
 @override
 String toString() {
   final _this = this as MyTripShareDto;
-  return 'MyTripShareDto(tripId: ${_this.tripId}, level: ${_this.level})';
+  return 'MyTripShareDto(tripId: ${_this.tripId}, sharedTripId: ${_this.sharedTripId}, level: ${_this.level})';
 }
 
 
@@ -348,7 +348,7 @@ abstract mixin class $MyTripShareDtoCopyWith<$Res>  {
   factory $MyTripShareDtoCopyWith(MyTripShareDto value, $Res Function(MyTripShareDto) _then) = _$MyTripShareDtoCopyWithImpl;
 @useResult
 $Res call({
- String tripId, String level
+ String tripId, String sharedTripId, String level
 });
 
 
@@ -365,9 +365,10 @@ class _$MyTripShareDtoCopyWithImpl<$Res>
 
 /// Create a copy of MyTripShareDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? tripId = null,Object? level = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? tripId = null,Object? sharedTripId = null,Object? level = null,}) {
   return _then(MyTripShareDto(
 tripId: null == tripId ? _self.tripId : tripId // ignore: cast_nullable_to_non_nullable
+as String,sharedTripId: null == sharedTripId ? _self.sharedTripId : sharedTripId // ignore: cast_nullable_to_non_nullable
 as String,level: null == level ? _self.level : level // ignore: cast_nullable_to_non_nullable
 as String,
   ));
@@ -454,10 +455,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String tripId,  String level)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String tripId,  String sharedTripId,  String level)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _MyTripShareDto() when $default != null:
-return $default(_that.tripId,_that.level);case _:
+return $default(_that.tripId,_that.sharedTripId,_that.level);case _:
   return orElse();
 
 }
@@ -475,10 +476,10 @@ return $default(_that.tripId,_that.level);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String tripId,  String level)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String tripId,  String sharedTripId,  String level)  $default,) {final _that = this;
 switch (_that) {
 case _MyTripShareDto():
-return $default(_that.tripId,_that.level);case _:
+return $default(_that.tripId,_that.sharedTripId,_that.level);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -495,10 +496,10 @@ return $default(_that.tripId,_that.level);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String tripId,  String level)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String tripId,  String sharedTripId,  String level)?  $default,) {final _that = this;
 switch (_that) {
 case _MyTripShareDto() when $default != null:
-return $default(_that.tripId,_that.level);case _:
+return $default(_that.tripId,_that.sharedTripId,_that.level);case _:
   return null;
 
 }
@@ -510,10 +511,11 @@ return $default(_that.tripId,_that.level);case _:
 @JsonSerializable()
 
 class _MyTripShareDto implements MyTripShareDto {
-  const _MyTripShareDto({required this.tripId, required this.level});
+  const _MyTripShareDto({required this.tripId, required this.sharedTripId, required this.level});
   factory _MyTripShareDto.fromJson(Map<String, dynamic> json) => _$MyTripShareDtoFromJson(json);
 
 @override final  String tripId;
+@override final  String sharedTripId;
 @override final  String level;
 
 /// Create a copy of MyTripShareDto
@@ -529,18 +531,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MyTripShareDto&&(identical(other.tripId, tripId) || other.tripId == tripId)&&(identical(other.level, level) || other.level == level));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MyTripShareDto&&(identical(other.tripId, tripId) || other.tripId == tripId)&&(identical(other.sharedTripId, sharedTripId) || other.sharedTripId == sharedTripId)&&(identical(other.level, level) || other.level == level));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,tripId,level);
+    return Object.hash(runtimeType,tripId,sharedTripId,level);
 }
 
 @override
 String toString() {
-    return 'MyTripShareDto(tripId: $tripId, level: $level)';
+    return 'MyTripShareDto(tripId: $tripId, sharedTripId: $sharedTripId, level: $level)';
 }
 
 
@@ -551,7 +553,7 @@ abstract mixin class _$MyTripShareDtoCopyWith<$Res> implements $MyTripShareDtoCo
   factory _$MyTripShareDtoCopyWith(_MyTripShareDto value, $Res Function(_MyTripShareDto) _then) = __$MyTripShareDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String tripId, String level
+ String tripId, String sharedTripId, String level
 });
 
 
@@ -568,9 +570,10 @@ class __$MyTripShareDtoCopyWithImpl<$Res>
 
 /// Create a copy of MyTripShareDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? tripId = null,Object? level = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? tripId = null,Object? sharedTripId = null,Object? level = null,}) {
   return _then(_MyTripShareDto(
 tripId: null == tripId ? _self.tripId : tripId // ignore: cast_nullable_to_non_nullable
+as String,sharedTripId: null == sharedTripId ? _self.sharedTripId : sharedTripId // ignore: cast_nullable_to_non_nullable
 as String,level: null == level ? _self.level : level // ignore: cast_nullable_to_non_nullable
 as String,
   ));

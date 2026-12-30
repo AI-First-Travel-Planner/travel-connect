@@ -14,6 +14,9 @@ class FakeCommunityNavigator implements CommunityNavigator {
   /// `placeId` của mỗi lần [openPlace], theo thứ tự.
   final placeIds = <String>[];
 
+  /// Trả lời của [canEditSharedTrip], như cờ `SHARE_LEVELS_ENABLED`.
+  bool canEdit = true;
+
   Future<void> _log(String call) async => calls.add(call);
 
   @override
@@ -27,6 +30,12 @@ class FakeCommunityNavigator implements CommunityNavigator {
       _log(isMe ? 'me' : 'person:$accountId');
   @override
   Future<void> openSharedTrip(BuildContext context, String sharedTripId) => _log('trip:$sharedTripId');
+  @override
+  bool canEditSharedTrip(BuildContext context) => canEdit;
+  @override
+  Future<void> openSharedTripEditor(BuildContext context, String sharedTripId) => _log('edit-post:$sharedTripId');
+  @override
+  Future<void> openSharedTripAudience(BuildContext context, String sharedTripId) => _log('audience:$sharedTripId');
   @override
   Future<void> openExplore(BuildContext context) => _log('explore');
   @override
