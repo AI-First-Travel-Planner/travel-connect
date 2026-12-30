@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/account_scope.dart';
-import '../../../app/app_state.dart';
 import '../../../app/launch_store.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
@@ -143,7 +142,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with LegalDocum
   @override
   Widget build(BuildContext context) {
     final launch = _launch;
-    final me = AppScope.of(context).me;
     // Có tài khoản từ GET /me thì thẻ và dải nhắc theo backend; chưa có thì thẻ đọc bản lưu trên máy (TASK-018).
     final account = AccountScope.maybeOf(context);
     final verified = account?.verified ?? launch?.verified ?? false;
@@ -170,7 +168,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with LegalDocum
                         final profile = ref.watch(myProfileControllerProvider);
                         return _AccountCard(
                           name: profile is AsyncData<MyProfile> ? (profile.value.displayName ?? L10n.meUnnamed) : null,
-                          photo: me.photo,
+                          photoUrl: profile.value?.avatar?.thumbUrl,
                           email: launch?.email,
                           google: account?.google ?? launch?.google ?? false,
                           verified: verified,
@@ -324,7 +322,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with LegalDocum
 class _AccountCard extends StatelessWidget {
   const _AccountCard({
     required this.name,
-    required this.photo,
+    required this.photoUrl,
     required this.email,
     required this.google,
     required this.verified,
@@ -332,7 +330,7 @@ class _AccountCard extends StatelessWidget {
 
   /// `null` khi hồ sơ đang tải hoặc lỗi: ẩn dòng tên.
   final String? name;
-  final String? photo;
+  final String? photoUrl;
   final String? email;
   final bool google;
   final bool verified;
@@ -349,7 +347,7 @@ class _AccountCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          MeAvatar(photo: photo, size: 56, showCamera: false),
+          MeAvatar(imageUrl: photoUrl, size: 56, showCamera: false),
           const SizedBox(width: AppSpace.s3),
           Expanded(
             child: Column(

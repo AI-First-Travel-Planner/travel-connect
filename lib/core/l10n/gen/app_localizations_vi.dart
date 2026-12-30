@@ -2447,7 +2447,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get meProfilePublicOff =>
-      'Người khác mở trang của bạn chỉ thấy tên và tên người dùng.';
+      'Người khác mở trang của bạn chỉ thấy ảnh, tên và tên người dùng.';
 
   @override
   String get meProfilePublicOn =>
@@ -2491,4 +2491,51 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get legEstimated => 'Ước tính theo dữ liệu bản đồ';
+
+  @override
+  String get avatarChange => 'Đổi ảnh đại diện';
+
+  @override
+  String get avatarStop => 'Dừng tải ảnh';
+
+  @override
+  String get avatarPickLibrary => 'Chọn từ thư viện';
+
+  @override
+  String get avatarPickCamera => 'Chụp ảnh';
+
+  @override
+  String get avatarUseDefault => 'Dùng hình mặc định';
+
+  @override
+  String get avatarAudience =>
+      'Mọi người đều thấy ảnh này, kể cả khi hồ sơ riêng tư.';
+
+  @override
+  String get avatarUploading => 'Đang tải ảnh lên';
+
+  @override
+  String get avatarRemoved => 'Đã về hình mặc định';
+
+  @override
+  String get avatarAppliesNow => 'Ảnh đổi ngay, không cần bấm Lưu.';
+
+  @override
+  String get avatarPickOther => 'Chọn ảnh khác';
+
+  @override
+  String get avatarRejected => 'Ảnh này không phù hợp quy tắc cộng đồng.';
+
+  @override
+  String get avatarTooBig => 'Ảnh quá 10 MB. Hãy chọn ảnh nhỏ hơn.';
+
+  @override
+  String get avatarUnsupported => 'Định dạng ảnh này chưa được hỗ trợ.';
+
+  @override
+  String get avatarUnusable =>
+      'Ảnh này không dùng được ở đây. Hãy chọn lại ảnh.';
+
+  @override
+  String get avatarPickerFailed => 'Không mở được thư viện hoặc máy ảnh.';
 }

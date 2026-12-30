@@ -30,15 +30,23 @@ class FakeProfileRepository implements ProfileRepository {
   Failure? fetchFailure;
   Failure? saveFailure;
   Failure? availabilityFailure;
+  Failure? avatarFailure;
 
   /// Giữ lời gọi chờ tới khi test `complete()` để xem trạng thái đang tải.
   Completer<void>? fetchGate;
   Completer<void>? saveGate;
   Completer<void>? availabilityGate;
+  Completer<void>? avatarGate;
 
   int fetchCount = 0;
   final saved = <ProfileEdit>[];
   final checked = <String>[];
+
+  /// Mã ảnh của từng lần đặt; `null` là lần bỏ ảnh.
+  final avatarCalls = <String?>[];
+
+  static ProfileAvatar avatarFor(String mediaId) =>
+      ProfileAvatar(mediaId: mediaId, url: 'https://i.test/$mediaId', thumbUrl: 'https://i.test/$mediaId?t');
 
   @override
   Future<Result<MyProfile>> fetchMine() async {
@@ -69,7 +77,23 @@ class FakeProfileRepository implements ProfileRepository {
       visibility: edit.visibility ?? profile.visibility,
       followerCount: profile.followerCount,
       followingCount: profile.followingCount,
+      avatar: profile.avatar,
     );
+    return Ok(profile);
+  }
+
+  @override
+  Future<Result<MyProfile>> setAvatar(String mediaId) => _changeAvatar(mediaId);
+
+  @override
+  Future<Result<MyProfile>> removeAvatar() => _changeAvatar(null);
+
+  Future<Result<MyProfile>> _changeAvatar(String? mediaId) async {
+    avatarCalls.add(mediaId);
+    await avatarGate?.future;
+    final failure = avatarFailure;
+    if (failure != null) return Err(failure);
+    profile = profile.withAvatar(mediaId == null ? null : avatarFor(mediaId));
     return Ok(profile);
   }
 

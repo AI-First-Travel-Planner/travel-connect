@@ -27,13 +27,32 @@ class MyProfileController extends AsyncNotifier<MyProfile> {
   void retry() => ref.invalidateSelf();
 
   /// Lưu hồ sơ. Thành công thì state là hồ sơ máy chủ trả về và bản đang sửa bị xoá; lỗi thì giữ nguyên cả hai.
+  /// Ảnh đang hiện được giữ: lưu hồ sơ không đổi ảnh, còn phản hồi về muộn có thể mang ảnh cũ (TASK-169 §6 mục 2).
   Future<Result<MyProfile>> save(ProfileEdit edit) async {
     final result = await ref.read(profileRepositoryProvider).saveMine(edit);
     if (result case Ok(:final value) when ref.mounted) {
-      state = AsyncData(value);
+      final shown = _sameAccount(value);
+      state = AsyncData(shown == null ? value : value.withAvatar(shown.avatar));
       ref.read(profileDraftProvider.notifier).clear();
     }
     return result;
+  }
+
+  /// Đặt ảnh đại diện, [mediaId] `null` là bỏ ảnh. Nằm ở đây chứ không ở `AvatarController`: máy chủ đã nhận thì hồ sơ
+  /// phải đổi theo dù Trang cá nhân đã đóng (TASK-169 §6 mục 6). Chỉ thay ảnh, tên và giới thiệu giữ như đang hiện.
+  Future<Result<MyProfile>> setAvatar(String? mediaId) async {
+    final repository = ref.read(profileRepositoryProvider);
+    final result = await (mediaId == null ? repository.removeAvatar() : repository.setAvatar(mediaId));
+    if (result case Ok(:final value) when ref.mounted) {
+      if (_sameAccount(value) case final shown?) state = AsyncData(shown.withAvatar(value.avatar));
+    }
+    return result;
+  }
+
+  /// Hồ sơ đang hiện nếu cùng tài khoản với [reply].
+  MyProfile? _sameAccount(MyProfile reply) {
+    final shown = state.value;
+    return shown?.accountId == reply.accountId ? shown : null;
   }
 
   Future<Result<bool>> checkUsername(String username) =>

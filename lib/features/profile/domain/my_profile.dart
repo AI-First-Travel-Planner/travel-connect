@@ -1,12 +1,25 @@
 /// Hồ sơ của mình trên Trang cá nhân (RD-36), theo `Profile` của `community-api.md` v0.1.3 §3.1.
 ///
 /// Field nullable giữ `null` tới tầng hiển thị: `null` là "chưa có" hoặc "không biết", không đổi thành chuỗi rỗng hay 0
-/// (rule 04). Ảnh đại diện, Instagram, Facebook chưa có trong contract nên không nằm ở đây.
+/// (rule 04). Instagram, Facebook chưa có trong contract nên không nằm ở đây.
 library;
 
 import 'package:flutter/foundation.dart';
 
 enum ProfileVisibility { private, public }
+
+/// Ảnh đại diện đang dùng (`MediaRef` của `media-api.md` §3.1). [url], [thumbUrl] là URL ký: không lưu, không log.
+@immutable
+class ProfileAvatar {
+  const ProfileAvatar({required this.mediaId, required this.url, required this.thumbUrl});
+
+  /// Gửi lại khi hoàn tác.
+  final String mediaId;
+  final String url;
+
+  /// Cho chỗ hiện nhỏ (≤ 56dp).
+  final String thumbUrl;
+}
 
 @immutable
 class MyProfile {
@@ -18,6 +31,7 @@ class MyProfile {
     this.visibility = ProfileVisibility.private,
     this.followerCount,
     this.followingCount,
+    this.avatar,
   });
 
   final String accountId;
@@ -31,6 +45,20 @@ class MyProfile {
   final ProfileVisibility visibility;
   final int? followerCount;
   final int? followingCount;
+
+  /// `null` = chưa có ảnh; màn hiện hình mặc định.
+  final ProfileAvatar? avatar;
+
+  MyProfile withAvatar(ProfileAvatar? avatar) => MyProfile(
+    accountId: accountId,
+    displayName: displayName,
+    username: username,
+    bio: bio,
+    visibility: visibility,
+    followerCount: followerCount,
+    followingCount: followingCount,
+    avatar: avatar,
+  );
 }
 
 /// Nội dung gửi khi lưu (`PUT /community/me/profile`). [visibility] `null` thì không gửi `profileVisibility`:

@@ -12,6 +12,7 @@ import '../../../../core/result/failure.dart';
 import '../../../../core/result/result.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../domain/my_profile.dart';
+import '../../state/avatar_controller.dart';
 import '../../state/my_profile_controller.dart';
 import '../widgets/me_avatar.dart';
 import 'photo_sheet.dart';
@@ -23,19 +24,16 @@ const usernameCheckDelay = Duration(milliseconds: 400);
 /// "Hồ sơ công khai" (TASK-167).
 ///
 /// Lưu qua `PUT /community/me/profile` (TASK-016). Instagram, Facebook chưa có trong contract nên chưa có ô (Q1).
-/// Ảnh đại diện chưa có backend: chọn ở đây, áp vào trang khi lưu xong như trước.
+/// Ảnh đại diện đổi ngay bằng lời gọi riêng, không chờ nút Lưu (TASK-169).
 /// Đóng tấm khi chưa lưu thì bản đang sửa còn giữ trong phiên, mở lại thấy tiếp (AC-10).
 class EditSheet extends ConsumerStatefulWidget {
-  const EditSheet({super.key, required this.profile, required this.photo, required this.onSaved});
+  const EditSheet({super.key, required this.profile, required this.onSaved});
 
   /// Hồ sơ đang có trên máy chủ.
   final MyProfile profile;
 
-  /// Khoá ảnh đại diện đang dùng; `null` là hình mặc định.
-  final String? photo;
-
-  /// Gọi sau khi máy chủ lưu xong và tấm đã đóng, kèm ảnh đại diện đã chọn.
-  final void Function(MyProfile saved, String? photo) onSaved;
+  /// Gọi sau khi máy chủ lưu xong và tấm đã đóng.
+  final ValueChanged<MyProfile> onSaved;
 
   @override
   ConsumerState<EditSheet> createState() => _EditSheetState();
@@ -45,7 +43,6 @@ class _EditSheetState extends ConsumerState<EditSheet> {
   late final TextEditingController _name;
   late final TextEditingController _username;
   late final TextEditingController _bio;
-  late String? _photo = widget.photo;
 
   /// Vị trí người dùng đã chọn ở công tắc; `null` là chưa chạm, lấy theo hồ sơ đang có.
   ProfileVisibility? _chosenVisibility;
@@ -145,17 +142,7 @@ class _EditSheetState extends ConsumerState<EditSheet> {
     });
   }
 
-  Future<void> _pickPhoto() async {
-    await showAppSheet<void>(
-      context: context,
-      child: PhotoSheet(
-        current: _photo,
-        onPick: (p) {
-          if (mounted) setState(() => _photo = p);
-        },
-      ),
-    );
-  }
+  Future<void> _pickPhoto() => showPhotoSheet(context, ref);
 
   Future<void> _save() async {
     if (_saving || !_valid) return;
@@ -175,9 +162,8 @@ class _EditSheetState extends ConsumerState<EditSheet> {
     if (!mounted) return;
     switch (result) {
       case Ok(:final value):
-        final photo = _photo;
         Navigator.pop(context);
-        widget.onSaved(value, photo);
+        widget.onSaved(value);
       case Err(:final failure):
         setState(() {
           _saving = false;
@@ -265,6 +251,8 @@ class _EditSheetState extends ConsumerState<EditSheet> {
   Widget build(BuildContext context) {
     final error = _usernameError;
     final saveFailure = _saveFailure;
+    final avatar = ref.watch(avatarControllerProvider);
+    final photo = ref.watch(myProfileControllerProvider).value?.avatar;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, AppSpace.s2, 20, 20),
       child: SingleChildScrollView(
@@ -276,9 +264,14 @@ class _EditSheetState extends ConsumerState<EditSheet> {
             Center(
               child: Padding(
                 padding: const EdgeInsets.only(top: AppSpace.s2),
-                child: MeAvatar(photo: _photo, onTap: _pickPhoto),
+                child: MeAvatar(
+                  imageUrl: photo?.url,
+                  working: avatar is AvatarWorking ? avatar : null,
+                  onTap: avatarTap(ref, avatar, _pickPhoto),
+                ),
               ),
             ),
+            AvatarStatusLine(onPickOther: _pickPhoto, inSheet: true),
             _field(
               label: L10n.meDisplayName,
               controller: _name,
