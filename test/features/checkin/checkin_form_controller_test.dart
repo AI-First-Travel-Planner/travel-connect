@@ -16,7 +16,6 @@ import 'package:travel_connect/core/shared/community/domain/community_models.dar
 import 'package:travel_connect/core/shared/community/presentation/story_text.dart';
 import 'package:travel_connect/core/shared/community/state/shared_post_revision.dart';
 import 'package:travel_connect/core/shared/media/domain/media_object.dart';
-import 'package:travel_connect/core/shared/media/domain/media_repository.dart';
 import 'package:travel_connect/core/shared/media/state/media_upload_controller.dart';
 import 'package:travel_connect/features/checkin/domain/checkin_photo.dart';
 import 'package:travel_connect/features/checkin/domain/checkin_repository.dart';
@@ -91,7 +90,8 @@ void main() {
     expect((result as CheckinPosted).postId, 'bai-1');
     expect(result.visibility, PostVisibility.followers);
     final draft = rig.lastDraft;
-    expect((draft.placeId, draft.story, draft.ratings, draft.costVnd), ('p1', null, <CheckinAspect, int>{}, null));
+    expect((draft.placeId, draft.story, draft.costVnd), ('p1', null, null));
+    expect(draft.ratings, isEmpty);
     expect((draft.visitedOn, draft.location?.lat), (_today, _here.lat));
     expect(rig.container.read(sharedPostRevisionProvider), 1);
   });
@@ -129,10 +129,10 @@ void main() {
     final gates = [rig.media.sendGates[1] = Completer<void>(), rig.media.sendGates[2] = Completer<void>()];
     final submitting = rig.form.submit();
     await pumpEventQueue();
-    expect((rig.state.phase, rig.repo.posts), (CheckinPostPhase.waitingPhotos, isEmpty));
+    expect((rig.state.phase, rig.repo.posts.length), (CheckinPostPhase.waitingPhotos, 0));
     gates[1].complete();
     await pumpEventQueue();
-    expect((rig.state.phase, rig.repo.posts), (CheckinPostPhase.waitingPhotos, isEmpty));
+    expect((rig.state.phase, rig.repo.posts.length), (CheckinPostPhase.waitingPhotos, 0));
     gates[0].complete();
     await submitting;
     expect(rig.lastDraft.mediaIds, [for (final photo in rig.photoList) photo.mediaId]);
@@ -148,7 +148,7 @@ void main() {
         FakeMediaRepository.media('m2', MediaStatus.rejected, rejection: RejectionReason.moderationFailed),
       );
       expect(_issue(await rig.form.submit()), CheckinPostIssue.photosUnusable);
-      expect((rig.repo.posts, rig.state.phase), (isEmpty, CheckinPostPhase.idle));
+      expect((rig.repo.posts.length, rig.state.phase), (0, CheckinPostPhase.idle));
     });
 
     test('ảnh mất mạng: báo mất mạng, bấm lại thì tải lại rồi gửi', () async {
@@ -208,9 +208,11 @@ void main() {
     rig.form.setStory('Ngon');
     rig.repo.postReplies.add(_api('MEDIA_NOT_FOUND'));
     expect(_issue(await rig.form.submit()), CheckinPostIssue.photosReloading);
+    await pumpEventQueue();
     expect(rig.media.signKeys.length, 4);
     expect(await rig.form.submit(), isA<CheckinPosted>());
-    expect((rig.repo.posts[0].draft.mediaIds, rig.lastDraft.mediaIds), (['m1', 'm2'], ['m3', 'm4']));
+    expect(rig.repo.posts[0].draft.mediaIds, ['m1', 'm2']);
+    expect(rig.lastDraft.mediaIds, ['m3', 'm4']);
     expect([for (final photo in rig.photoList) photo.bytes!.length], [1, 2]);
     expect(rig.lastDraft.story, 'Ngon');
     expect(rig.keys[1], isNot(rig.keys[0]));

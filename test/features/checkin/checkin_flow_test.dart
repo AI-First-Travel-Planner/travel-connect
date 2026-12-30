@@ -216,7 +216,10 @@ void main() {
     final rig = _Rig();
     await rig.openForm(tester);
     await tester.enterText(_story, 'Ngon');
-    await _tap(tester, find.bySemanticsLabel('Đồ ăn, chưa chấm'));
+    await _tap(
+      tester,
+      find.descendant(of: find.bySemanticsLabel('Giá cả, chưa chấm'), matching: find.byIcon(AppIcons.star)).at(3),
+    );
     await _tap(tester, find.text('Mì Quảng Bà Mua').last);
     expect(find.byType(CheckinPlaceScreen), findsOneWidget);
     await _tap(tester, find.text('Biển Mỹ Khê'));
@@ -228,6 +231,7 @@ void main() {
     expect(_form, findsOneWidget);
     expect(find.descendant(of: _form, matching: find.text('Biển Mỹ Khê')), findsOneWidget);
     expect(_editor(tester).text, 'Ngon');
+    expect(find.bySemanticsLabel('Giá cả, 4 trên 5'), findsOneWidget);
 
     // Nút quay lại của máy về bước chọn nơi.
     await tester.binding.handlePopRoute();
@@ -314,6 +318,15 @@ void main() {
     await _tap(tester, _chip('60.000 đ'));
     await _tap(tester, _button('Bỏ chi phí'));
     expect(_chip(_addCost), findsOneWidget);
+  });
+
+  testWidgets('bàn phím bật lên sau khi mở tấm chi phí: nút Lưu vẫn ở trên bàn phím', (tester) async {
+    final rig = _Rig();
+    await rig.openForm(tester, size: const Size(360, 640));
+    await _tap(tester, _chip(_addCost));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280 * 3);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(_button('Lưu')).bottom, lessThanOrEqualTo(640 - 280));
   });
 
   testWidgets('chọn ngày: hôm nay và 6 ngày trước; ngày đã qua thì đổi dòng vị trí', (tester) async {

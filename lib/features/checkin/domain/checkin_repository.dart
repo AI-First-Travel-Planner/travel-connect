@@ -1,5 +1,6 @@
 import '../../../core/location/location_service.dart';
 import '../../../core/result/result.dart';
+import '../../../core/shared/community/domain/community_models.dart' show PostVisibility;
 
 enum CheckinPlaceType { attraction, dining, lodging, other }
 
@@ -51,11 +52,66 @@ class CheckinSuggestions {
   );
 }
 
+/// Mặt được chấm 1 đến 5 (AC-KP-62.4). [food] chỉ có ở nơi bán đồ ăn.
+enum CheckinAspect { food, price, space, service }
+
+/// Nội dung bài gửi đi. Hai bài cùng nội dung thì bằng nhau, để gửi lại giữ đúng `Idempotency-Key` (TASK-192 §6.1).
+class CheckinDraft {
+  const CheckinDraft({
+    required this.placeId,
+    required this.mediaIds,
+    this.story,
+    this.ratings = const {},
+    this.costVnd,
+    required this.visibility,
+    required this.visitedOn,
+    this.location,
+  });
+
+  final String placeId;
+
+  /// Theo thứ tự dải ảnh.
+  final List<String> mediaIds;
+
+  /// Chữ kèm `**đậm**`, `*nghiêng*`, `- `.
+  final String? story;
+  final Map<CheckinAspect, int> ratings;
+  final int? costVnd;
+  final PostVisibility visibility;
+
+  /// Chỉ dùng phần ngày.
+  final DateTime visitedOn;
+
+  /// Chỗ đang đứng, để máy chủ xác thực.
+  final GeoPoint? location;
+
+  Object get _content => (
+    placeId,
+    mediaIds.join(','),
+    story,
+    [for (final aspect in CheckinAspect.values) ratings[aspect]].join(','),
+    costVnd,
+    visibility,
+    visitedOn,
+    location?.lat,
+    location?.lng,
+  );
+
+  @override
+  bool operator ==(Object other) => other is CheckinDraft && other._content == _content;
+
+  @override
+  int get hashCode => _content.hashCode;
+}
+
 abstract interface class CheckinRepository {
   Future<Result<CheckinSuggestions>> suggestPlaces({GeoPoint? near});
 
   /// Tìm theo tên, không phân biệt hoa thường và dấu. [query] từ 2 ký tự.
   Future<Result<List<CheckinPlace>>> searchPlaces(String query, {GeoPoint? near});
+
+  /// Đăng bài, trả mã bài.
+  Future<Result<String>> createPost(CheckinDraft draft, {required String idempotencyKey});
 }
 
 /// "180 m" khi dưới 1 km, còn lại "1,3 km" làm tròn nửa lên (TASK-191 §6.6).

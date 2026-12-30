@@ -7,6 +7,7 @@ class CheckinApi {
   const CheckinApi(this._client);
 
   static const _placeSuggestions = '/api/app/v1/community/checkin/place-suggestions';
+  static const _posts = '/api/app/v1/community/posts';
 
   final ApiClient _client;
 
@@ -23,5 +24,39 @@ class CheckinApi {
       'limit': limit,
     },
     parse: (data) => CheckinPlaceSuggestionsDto.fromJson(data as Map<String, dynamic>),
+  );
+
+  /// §2.12. Field `null` thì không gửi; [ratings] gửi đủ bốn mặt. Trả mã bài, không đọc phần còn lại: bài đã lên rồi thì
+  /// một field lạ trong phản hồi không được thành lỗi đăng.
+  Future<Result<String>> createPost({
+    required String placeId,
+    required List<String> mediaIds,
+    String? story,
+    ({int? food, int? price, int? space, int? service})? ratings,
+    int? costVnd,
+    required String visibility,
+    required String visitedOn,
+    ({double lat, double lng})? location,
+    required String idempotencyKey,
+  }) => _client.post(
+    _posts,
+    idempotencyKey: idempotencyKey,
+    body: {
+      'placeId': placeId,
+      'mediaIds': mediaIds,
+      'story': ?story,
+      if (ratings != null)
+        'ratings': {
+          'food': ratings.food,
+          'price': ratings.price,
+          'space': ratings.space,
+          'service': ratings.service,
+        },
+      'costVnd': ?costVnd,
+      'visibility': visibility,
+      'visitedOn': visitedOn,
+      if (location != null) 'location': {'lat': location.lat, 'lng': location.lng},
+    },
+    parse: (data) => (data as Map<String, dynamic>)['id'] as String,
   );
 }

@@ -4,7 +4,7 @@ import '../domain/checkin_repository.dart';
 import 'checkin_api.dart';
 import 'dto/checkin_place_dto.dart';
 
-/// Check-in qua `travel-backend` (community-api v0.3, TASK-191).
+/// Check-in qua `travel-backend` (community-api v0.3, TASK-191, TASK-192).
 class RemoteCheckinRepository implements CheckinRepository {
   const RemoteCheckinRepository(this._api);
 
@@ -31,6 +31,29 @@ class RemoteCheckinRepository implements CheckinRepository {
         Ok(:final value) => Ok([for (final place in value.searchResults) _toPlace(place)]),
         Err(:final failure) => Err(failure),
       };
+
+  @override
+  Future<Result<String>> createPost(CheckinDraft draft, {required String idempotencyKey}) {
+    final ratings = draft.ratings;
+    return _api.createPost(
+      placeId: draft.placeId,
+      mediaIds: draft.mediaIds,
+      story: draft.story,
+      ratings: ratings.isEmpty
+          ? null
+          : (
+              food: ratings[CheckinAspect.food],
+              price: ratings[CheckinAspect.price],
+              space: ratings[CheckinAspect.space],
+              service: ratings[CheckinAspect.service],
+            ),
+      costVnd: draft.costVnd,
+      visibility: draft.visibility.name,
+      visitedOn: draft.visitedOn.toIso8601String().substring(0, 10),
+      location: _rounded(draft.location),
+      idempotencyKey: idempotencyKey,
+    );
+  }
 
   /// Bốn chữ số thập phân lệch khoảng 11 m, đủ để xét 1 km mà không gửi chỗ đứng chính xác hơn mức cần (§6.3).
   static ({double lat, double lng})? _rounded(GeoPoint? point) => point == null
