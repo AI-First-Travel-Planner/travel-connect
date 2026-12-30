@@ -13,6 +13,7 @@ import '../../../core/l10n/strings.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/shared/destinations/state/destination_catalog_provider.dart';
 import '../../../core/shared/schedule/schedule_sheet.dart';
+import '../../../core/shared/stay_choices/domain/stay_choices.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/state_view.dart';
@@ -32,7 +33,7 @@ const _queryMax = 100;
 Future<ActivityKind?> showAddMenu(BuildContext context) =>
     showDialog<ActivityKind>(context: context, builder: (_) => const _AddMenu());
 
-/// Tấm RD-18 cho ngày [date]. Trả [AddDone] khi đã thêm được một nơi.
+/// Tấm RD-18 cho ngày [date]. Trả [AddDone] khi đã thêm được một nơi, [AddLodging] khi chọn một chỗ ở khác.
 ///
 /// Có [suggestion] (nút "Đưa vào lịch" của mục "Chưa xếp giờ" ở RD-63, TASK-088): mở thẳng tấm chọn ngày giờ RD-63m
 /// cho nơi đó, không hiện RD-18; đóng tấm chọn mà chưa thêm thì tự đóng luôn.
@@ -467,6 +468,16 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
     final count = place.ratingCount;
 
     bool has(int i) => dayPlaceIds(itinerary.days[i]).contains(place.id);
+    // Chỗ ở là lựa chọn của cả điểm đến, không phải một hoạt động trong ngày (TASK-166). Không có mục thì máy chủ
+    // không nhận.
+    final destinationId = itinerary.days[index].destinationId;
+    final rooms = itinerary.lodgingOptions[destinationId];
+    final current = lodging && rooms?.shown.firstOrNull?.id == place.id;
+    void choose() {
+      if (rooms == null) return _note(l10n.placeLodgingNotChangeable);
+      _finish(AddLodging(destinationId: destinationId, id: place.id, name: place.name));
+    }
+
     final usedOn = has(index) ? index : List.generate(itinerary.days.length, (i) => i).where(has).firstOrNull;
 
     final String detail;
@@ -483,9 +494,14 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
     }
 
     return InkWell(
-      onTap: () => lodging ? _note(l10n.placeLodgingUnsupported) : _openSchedule(place, query: _text.text.trim()),
-      child: ConstrainedBox(
+      onTap: current
+          ? null
+          : lodging
+          ? choose
+          : () => _openSchedule(place, query: _text.text.trim()),
+      child: Container(
         constraints: const BoxConstraints(minHeight: AppSize.touchMin),
+        color: current ? AppColors.primaryContainer : null,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4, vertical: AppSpace.s2),
           child: Row(
@@ -521,10 +537,26 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
                         l10n.placeAlreadyInDay(usedOn + 1),
                         style: AppTypography.caption.copyWith(color: AppColors.success),
                       ),
+                    if (current)
+                      Row(
+                        children: [
+                          Icon(Icons.check, size: 16, color: AppColors.primary),
+                          const SizedBox(width: AppSpace.s1),
+                          Flexible(
+                            child: Text(
+                              l10n.mealCurrent,
+                              style: AppTypography.caption.copyWith(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right, color: AppColors.textMuted),
+              if (!current) Icon(Icons.chevron_right, color: AppColors.textMuted),
             ],
           ),
         ),
@@ -791,7 +823,7 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
           l10n.itineraryAddUnclear(record.placeName),
           action: SnackBarAction(label: L10n.reload, onPressed: () => _afterClose(key, choice)),
         );
-      case AddStay() || null:
+      case AddStay() || AddLodging() || null:
         break;
     }
   }
