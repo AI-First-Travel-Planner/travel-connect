@@ -201,6 +201,6 @@ export const WAIT = [
 ];
 
 export const QUESTIONS = [
-  "B-21: bình luận đã mở ở cả 3 bản (TASK-110). Trước khi đưa lên Google Play: sửa community-api §1.3 bằng CR, hay ký contract quản trị?",
+  "B-21: bình luận đã mở ở cả 3 bản (TASK-110), đánh giá địa điểm của mọi người sẽ mở như vậy (TASK-186). Trước khi đưa lên Google Play: sửa community-api §1.3 bằng CR, hay ký contract quản trị?",
   "Mở chuyến bằng link chia sẻ trong app (GET community/shared-trips/by-link/{linkToken}): chưa phiếu nào nhận. Có làm không, và lối vào ở đâu khi app không dùng App Links?"
 ];
