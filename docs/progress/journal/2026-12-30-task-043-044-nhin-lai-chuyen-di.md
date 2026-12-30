@@ -19,3 +19,5 @@ Ghi nhận: Sang chốt "dùng MediaCodec cho TASK-044, làm tiếp luôn" → d
 ## TASK-044 · đo thử trước khi viết mã
 - 319 khung 720×1280 (13,3 giây phim) thành MP4 8,3 MB, mở được, đúng màu, đúng độ dài, đã vào `Movies/`. Máy ảo, bản debug: 111 giây; trong đó dựng khung 44, mã hoá 44, chụp nền 20 (13 lần).
 - Chụp nền thưa bằng một bản đồ riêng rộng gấp rưỡi khung rồi dịch, phóng ảnh theo camera, thay cho chụp từng khung.
+
+Ghi nhận: Sang chốt "duyệt cả ba điểm, code TASK-044 luôn" → duyệt chữ ghi công, chữ xin quyền (A3, A4) và bảng đổi AC, TC ở TASK-044 §11; code ngay trên nhánh xếp sau TASK-043, không chờ PR spec merge. `/task-review` TASK-044: lượt ba PASS (`5f1660b`).
