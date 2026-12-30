@@ -44,7 +44,7 @@ export const SCREENS = [
   ["Tài khoản","RD-05","Thông báo","F-76, 77","part","Có","Hộp thông báo, số chưa đọc ở chuông đã nối (TASK-149, 150); thông báo đẩy: đăng ký máy, chạm mở RD-05 xong mã (TASK-153, 154, chưa thử máy thật), banner TASK-152; Lời mời, Yêu cầu chờ B-19"],
   ["Tài khoản","RD-39","Cài đặt","F-09, 11, 12, 13, 15, 91, 92","part","Một phần","Góp ý chờ B-19; số điện thoại dạng che đã nối (TASK-174); email liên hệ chờ B-39"],
   ["Tài khoản","RD-47","Quyền riêng tư","F-10, 71","part","Một phần","Quyền vị trí thật, gỡ công tắc báo trễ nền xong (TASK-160); công tắc báo cáo lỗi chờ Crashlytics"],
-  ["Tài khoản","RD-74","Xoá tài khoản","F-08","ok","Một phần","Xoá tài khoản đã nối; số chuyến sẽ xoá chưa đọc GET trip/trips, đang ghi \"Mọi chuyến đi\": TASK-176 (đã viết phiếu)"]
+  ["Tài khoản","RD-74","Xoá tài khoản","F-08","ok","Một phần","Xoá tài khoản đã nối; số chuyến sẽ xoá đã nối (TASK-176), chưa thử tay (SP-40); chuyển chuyến cho người đi cùng chờ B-41"]
 ];
 
 /** "METHOD đường dẫn không tiền tố" → màn, phiếu dùng route đó. */
@@ -66,7 +66,7 @@ export const ROUTE_USE = {
   "POST account/sessions": "RD-71 · TASK-173",
   "POST account/phone-password-resets": "RD-72",
   "GET trip/destinations": "RD-31",
-  "GET trip/trips": "RD-11, 01, 60",
+  "GET trip/trips": "RD-11, 01, 60, 74",
   "POST trip/trips": "RD-31",
   "GET trip/trips/{tripId}": "RD-31, 11",
   "PATCH trip/trips/{tripId}": "RD-31",
@@ -164,6 +164,7 @@ export const JOBS = [
   {"id":"J11","lane":"build","t":"Bản đồ chuyến đi","rd":"RD-56, 15","f":"F-35","task":"TASK-087","tst":"Đã viết phiếu","must":1,"rt":["GET routing/trips/{tripId}/itinerary/map"],"d":"Còn danh sách chặng và nơi không định vị được (TASK-087). Đã vào main: TASK-031, 086, 143, 145, 146, 147 (#184)."},
   {"id":"J15","lane":"ready","rank":21,"t":"Thông báo đẩy: banner khi app đang mở","rd":"RD-05","f":"F-77","task":"TASK-152","tst":"Đã viết phiếu","size":"L","rt":[],"d":"Đăng ký thiết bị (TASK-153) và chạm mở RD-05 (TASK-154) đã xong. TASK-152 banner chờ CR-017 ký."},
   {"id":"J26","lane":"ready","rank":25,"t":"Tab nơi đang ở theo vị trí","rd":"RD-60","f":"F-61","task":"TASK-162","tst":"Đã viết phiếu","size":"L","rt":["GET community/feed","GET trip/trips","GET itinerary/trips/{tripId}/itinerary"],"d":"Chain 3 phiếu CH-160-noi-dang-o (Sang chốt 29/12): TASK-160 nền vị trí, TASK-161 tab đầu theo chuyến đang đi và nút Bật vị trí đã xong; TASK-162 bảng tin theo toạ độ, chờ CR-018 ghim contract (B-29)."},
+  {"id":"J42","lane":"ready","rank":19,"t":"Xin quyền máy ảnh, xem ảnh; lưới ảnh trong app","rd":"RD-36","f":"F-68, 87","task":"TASK-177, TASK-178","tst":"Đã viết phiếu","size":"L","rt":[],"d":"Sang chốt 30/12, làm lần lượt: TASK-177 quyền máy ảnh, rồi TASK-178 quyền xem ảnh và lưới ảnh (photo_manager). TASK-178 chỉ lên Play sau khi khai quyền ảnh (B-40)."},
   {"id":"J25","lane":"ready","rank":20,"t":"Quyền thông báo ở Cài đặt: dòng Đang tắt, hỏi quyền khi bật công tắc đầu","rd":"RD-39","f":"F-12","task":"TASK-155","tst":"Đã viết phiếu","size":"L","rt":["PATCH notification/settings","PUT notification/devices/{deviceId}"],"d":"AC-TK-12.2, 12.3. TASK-153 đã vào main nên không còn bị chặn. Sang chốt 28/12: giữ khối Bật thông báo, công tắc không khoá, bật công tắc đầu khi chưa từng xin thì hỏi quyền; Đang tắt khi quyền khác granted."},
   {"id":"J32","lane":"ready","rank":23,"t":"Ghim vị trí trên bản đồ khi thêm vào lịch","rd":"RD-18","f":"F-30","task":"TASK-107","tst":"Đã viết phiếu","size":"L","rt":["POST itinerary/trips/{tripId}/itinerary/activities"],"d":"itinerary-api v0.20 §2.11 đã nhận source = pinned, staging có route từ 30/12 (B-20). Phiếu viết khi contract chưa ký: ghim specs có v0.20, soát lại §5, §7 rồi chạy lại /task-review trước khi code."},
   {"id":"J33","lane":"write","rank":24,"t":"Nơi chưa xếp giờ, nơi tự thêm theo contract v0.20","rd":"RD-18, 62, 63","f":"F-27, 30","task":"","tst":"Chưa có phiếu","size":"L","rt":["POST itinerary/trips/{tripId}/itinerary/activities","DELETE itinerary/trips/{tripId}/itinerary/unscheduled-suggestions/{suggestionId}"],"d":"CASC-E-044: cất nơi chưa có giờ, xoá gợi ý, cảnh báo khi chọn phương án cũ, không mở trang chi tiết cho nơi tự thêm."},
@@ -175,6 +176,7 @@ export const JOBS = [
 
 /** k: route · field · domain. b: mã BLOCKERS, iss: issue travel-backend. */
 export const WAIT = [
+  {"t":"Chuyến đi nhóm, GET account/me/deletion-preview","k":"route","rd":"RD-74","f":"F-08","b":"B-41","iss":"","d":"AC-TK-08.1: chuyển chuyến cho người đi cùng khi xoá tài khoản. Khi có thì RD-74 đổi nguồn đếm số chuyến (TASK-176)."},
   {"t":"Bảng tin tab=nearby theo toạ độ, distanceMeters, tên nơi đang ở","k":"route","rd":"RD-60","f":"F-61","b":"B-29","iss":"","d":"Chờ CR-018 và issue travel-backend. ADR-AP-04 vị trí đã duyệt. Chặn TASK-162."},
   {"t":"POST …/itinerary/activities","k":"route","rd":"RD-18","f":"F-30","b":"B-20","iss":"#117","d":"Thêm nơi tự nhập. App đã code (TASK-033). OpenAPI staging có route từ 30/12, chờ chạy ca staging TC-26."},
   {"t":"POST trip/trips/from-narrative","k":"route","rd":"RD-01","f":"F-16","b":"B-14","iss":"#116","d":"Kể một câu rồi lên lịch (Must)."},
