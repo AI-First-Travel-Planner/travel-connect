@@ -100,6 +100,14 @@ class PhotoGridController extends Notifier<PhotoGridState> {
     return path;
   }
 
+  /// Tệp gốc của từng ảnh trong [photos], theo đúng thứ tự; `null` ở ảnh không lấy được, có câu báo (TASK-190).
+  Future<List<String?>> originPaths(List<LibraryPhoto> photos) async {
+    state = state.copyWith(photoUnusable: false);
+    final paths = [for (final photo in photos) await _library.originPath(photo)];
+    if (paths.contains(null) && ref.mounted) state = state.copyWith(photoUnusable: true);
+    return paths;
+  }
+
   /// Hết quyền mà màn chưa đóng được: để lối thử lại.
   void fail() {
     _turn++;

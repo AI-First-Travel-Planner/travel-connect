@@ -60,7 +60,14 @@ class DebugLogRedactor {
     'linkurl',
     // Lời kể của chủ chuyến trên bài Khám phá (community-api §3.3, TASK-049 AC-15).
     'caption',
+    // Bài check-in: lời kể, số tiền, khoảng cách tới từng nơi (đủ để tính ra chỗ đứng) (community-api §2.12, TASK-190).
+    'story',
+    'costvnd',
+    'distancemeters',
   };
+
+  /// Khoá có giá trị là chữ tự do: không có nháy thì có thể chứa dấu cách, dấu phẩy, nên che tới hết dòng.
+  static const Set<String> _freeTextKeys = {'address', 'location', 'caption', 'story'};
 
   /// Khoá có giá trị là URL: che tới khoảng trắng vì query có `&`, `;`.
   static const Set<String> _urlKeys = {'url', 'thumburl', 'linkurl'};
@@ -110,8 +117,7 @@ class DebugLogRedactor {
     for (final key in _key.allMatches(raw)) {
       if (key.start < last || !isSensitiveKey(key[2]!)) continue;
       final name = _normalize(key[2]!);
-      // Địa chỉ, mật khẩu không có nháy thì có thể chứa dấu cách, dấu phẩy: che tới hết dòng.
-      final wholeLine = name == 'address' || name == 'location' || name == 'caption' || name.contains('password');
+      final wholeLine = _freeTextKeys.contains(name) || name.contains('password');
       // URL ký có `&`, `;` trong phần query: che tới khoảng trắng, nếu không chữ ký còn sót lại.
       final free = wholeLine ? _restOfLine : (_urlKeys.contains(name) ? _untilSpace : null);
       // Giá trị `{…}`, `[…]` có thể lồng nhau: đếm ngoặc thay vì dừng ở ngoặc đóng đầu tiên (BUG-035).

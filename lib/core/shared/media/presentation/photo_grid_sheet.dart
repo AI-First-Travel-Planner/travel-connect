@@ -43,10 +43,50 @@ final class PhotoGridSystemPicker extends PhotoGridResult {
 Future<PhotoGridResult?> showPhotoGridSheet(BuildContext context, {required String emptyHint}) =>
     showAppSheet<PhotoGridResult>(context: context, child: _PhotoGridSheet(emptyHint: emptyHint));
 
+/// Người dùng làm gì ở lưới chọn nhiều ảnh (TASK-190).
+sealed class PhotoMultiGridResult {
+  const PhotoMultiGridResult();
+}
+
+/// Các tệp gốc còn EXIF, theo thứ tự đã bấm. [PhotoCache] đang được giữ một lần cho cả nhóm: làm sạch xong thì `clear`
+/// rồi `release`.
+final class PhotoMultiPicked extends PhotoMultiGridResult {
+  const PhotoMultiPicked(this.paths);
+
+  final List<String> paths;
+}
+
+/// Bấm "Chụp ảnh" khi máy chưa có ảnh nào.
+final class PhotoMultiCamera extends PhotoMultiGridResult {
+  const PhotoMultiCamera({required this.hasPermission});
+
+  final bool hasPermission;
+}
+
+/// Như [PhotoGridSystemPicker].
+final class PhotoMultiSystemPicker extends PhotoMultiGridResult {
+  const PhotoMultiSystemPicker();
+}
+
+/// Tấm "Chọn ảnh" cho chọn tới [limit] ảnh, có số thứ tự. Bấm thêm khi đã đủ thì báo [limitMessage]. Lưới không có ô
+/// "Chụp ảnh": chụp giữa chừng sẽ mất các ảnh đang chọn.
+Future<PhotoMultiGridResult?> showPhotoMultiGridSheet(
+  BuildContext context, {
+  required String emptyHint,
+  required int limit,
+  required String limitMessage,
+}) => showAppSheet<PhotoMultiGridResult>(
+  context: context,
+  child: _PhotoGridSheet(emptyHint: emptyHint, multi: (limit: limit, limitMessage: limitMessage)),
+);
+
 class _PhotoGridSheet extends ConsumerStatefulWidget {
-  const _PhotoGridSheet({required this.emptyHint});
+  const _PhotoGridSheet({required this.emptyHint, this.multi});
 
   final String emptyHint;
+
+  /// `null`: bấm một ảnh là chọn xong.
+  final ({int limit, String limitMessage})? multi;
 
   @override
   ConsumerState<_PhotoGridSheet> createState() => _PhotoGridSheetState();
@@ -57,6 +97,10 @@ class _PhotoGridSheetState extends ConsumerState<_PhotoGridSheet> {
   bool _picking = false;
   bool _returnsPhoto = false;
   bool _checkingCamera = false;
+
+  /// Ảnh đang chọn ở chế độ chọn nhiều, theo thứ tự bấm.
+  final _chosen = <LibraryPhoto>[];
+  bool _overLimit = false;
 
   PhotoGridController get _controller => ref.read(photoGridControllerProvider.notifier);
 
@@ -77,12 +121,15 @@ class _PhotoGridSheetState extends ConsumerState<_PhotoGridSheet> {
   }
 
   /// Đóng tấm với [result]. `false` khi tấm đã đóng hoặc đang có màn khác đè lên.
-  bool _close(PhotoGridResult result) {
+  bool _close(Object result) {
     if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return false;
-    _returnsPhoto = result is PhotoGridPicked;
+    _returnsPhoto = result is PhotoGridPicked || result is PhotoMultiPicked;
     Navigator.pop(context, result);
     return true;
   }
+
+  bool _closeForSystemPicker() =>
+      _close(widget.multi == null ? const PhotoGridSystemPicker() : const PhotoMultiSystemPicker());
 
   Future<void> _load() => _leaveWithoutAccess(_controller.load());
   Future<void> _loadMore() => _leaveWithoutAccess(_controller.loadMore());
@@ -90,7 +137,7 @@ class _PhotoGridSheetState extends ConsumerState<_PhotoGridSheet> {
 
   Future<void> _leaveWithoutAccess(Future<bool> reading) async {
     if (await reading || !mounted) return;
-    if (!_close(const PhotoGridSystemPicker()) && mounted) _controller.fail();
+    if (!_closeForSystemPicker() && mounted) _controller.fail();
   }
 
   Future<void> _pick(LibraryPhoto photo) async {
@@ -103,19 +150,62 @@ class _PhotoGridSheetState extends ConsumerState<_PhotoGridSheet> {
     if (path == null || !_close(PhotoGridPicked(path))) _cache.release();
   }
 
+  void _toggle(LibraryPhoto photo, int limit) {
+    if (_picking) return;
+    final chosen = _orderOf(photo);
+    setState(() {
+      _overLimit = chosen == null && _chosen.length >= limit;
+      if (chosen != null) {
+        _chosen.removeAt(chosen - 1);
+      } else if (!_overLimit) {
+        _chosen.add(photo);
+      }
+    });
+  }
+
+  /// Số thứ tự của [photo] trong các ảnh đang chọn, từ 1. So theo mã vì đọc lại danh sách thì ảnh là đối tượng mới.
+  int? _orderOf(LibraryPhoto photo) {
+    final index = _chosen.indexWhere((p) => p.id == photo.id);
+    return index < 0 ? null : index + 1;
+  }
+
+  /// Trả các ảnh đang chọn. Có ảnh không lấy được tệp thì ở lại, chỉ bỏ chọn các ảnh đó.
+  Future<void> _addChosen() async {
+    if (_picking) return;
+    setState(() {
+      _picking = true;
+      _overLimit = false;
+    });
+    _cache.hold();
+    final photos = [..._chosen];
+    final paths = await _controller.originPaths(photos);
+    final found = paths.nonNulls.toList();
+    // Tấm đóng cùng ảnh thì phần giữ cache đi theo ảnh.
+    if (found.length == photos.length && _close(PhotoMultiPicked(found))) return;
+    _cache.release();
+    if (!mounted) return;
+    setState(() {
+      _picking = false;
+      for (final (i, path) in paths.indexed) {
+        if (path == null) _chosen.remove(photos[i]);
+      }
+    });
+  }
+
   /// Đọc quyền khi tấm còn mở, để chạm đúp không mở hai tấm.
   Future<void> _useCamera() async {
     if (_checkingCamera) return;
     _checkingCamera = true;
     final granted = await ref.read(imageSourceClientProvider).hasCameraPermission();
     _checkingCamera = false;
-    _close(PhotoGridCamera(hasPermission: granted));
+    _close(widget.multi == null ? PhotoGridCamera(hasPermission: granted) : PhotoMultiCamera(hasPermission: granted));
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final state = ref.watch(photoGridControllerProvider);
+    final multi = widget.multi;
     return SizedBox(
       height: MediaQuery.sizeOf(context).height * 0.82,
       child: Column(
@@ -125,7 +215,20 @@ class _PhotoGridSheetState extends ConsumerState<_PhotoGridSheet> {
             padding: const EdgeInsets.fromLTRB(20, AppSpace.s2, AppSpace.s2, 0),
             child: Row(
               children: [
-                Expanded(child: Text(l10n.photoGridTitle, style: AppTypography.titleMd)),
+                Expanded(
+                  child: multi == null
+                      ? Text(l10n.photoGridTitle, style: AppTypography.titleMd)
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(l10n.photoGridTitle, style: AppTypography.titleMd),
+                            Text(
+                              l10n.photoGridRemaining(multi.limit - _chosen.length),
+                              style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+                            ),
+                          ],
+                        ),
+                ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
                   tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
@@ -135,7 +238,8 @@ class _PhotoGridSheetState extends ConsumerState<_PhotoGridSheet> {
             ),
           ),
           if (state.isLimited) _LimitedLine(total: state.total, onSelectMore: _selectMore),
-          if (state.photoUnusable) const _UnusableLine(),
+          if (state.photoUnusable) _ErrorLine(l10n.avatarUnusable),
+          if (multi != null && _overLimit) _ErrorLine(multi.limitMessage),
           Expanded(
             child: switch (state.phase) {
               PhotoGridPhase.failed => _Message(
@@ -148,7 +252,7 @@ class _PhotoGridSheetState extends ConsumerState<_PhotoGridSheet> {
                     label: l10n.photoGridOpenPicker,
                     variant: AppButtonVariant.text,
                     block: true,
-                    onPressed: () => _close(const PhotoGridSystemPicker()),
+                    onPressed: _closeForSystemPicker,
                   ),
                 ],
               ),
@@ -163,19 +267,31 @@ class _PhotoGridSheetState extends ConsumerState<_PhotoGridSheet> {
                 explicitChildNodes: true,
                 liveRegion: true,
                 label: l10n.photoGridLoading,
-                child: _grid(12, (_) => const _Placeholder()),
+                child: _grid(11, (_) => const _Placeholder()),
               ),
               PhotoGridPhase.ready => _grid(
-                1 + state.photos.length + (state.hasMore ? 1 : 0),
-                (index) => _cell(state, index - 1),
+                state.photos.length + (state.hasMore ? 1 : 0),
+                (index) => _cell(state, index),
               ),
             },
           ),
+          if (multi != null && state.phase == PhotoGridPhase.ready && !state.isEmpty)
+            SafeArea(
+              top: false,
+              minimum: const EdgeInsets.fromLTRB(20, AppSpace.s2, 20, AppSpace.s4),
+              child: AppButton(
+                label: l10n.photoGridAdd(_chosen.length),
+                block: true,
+                busy: _picking,
+                onPressed: _chosen.isEmpty ? null : _addChosen,
+              ),
+            ),
         ],
       ),
     );
   }
 
+  /// [count] ô, thêm ô "Chụp ảnh" ở đầu khi chọn một ảnh.
   Widget _grid(int count, Widget Function(int index) cell) => GridView.builder(
     padding: EdgeInsets.fromLTRB(
       AppSpace.s1,
@@ -188,14 +304,25 @@ class _PhotoGridSheetState extends ConsumerState<_PhotoGridSheet> {
       mainAxisSpacing: AppSpace.s1,
       crossAxisSpacing: AppSpace.s1,
     ),
-    itemCount: count,
-    itemBuilder: (_, index) => index == 0 ? CameraTile(onTap: _useCamera) : cell(index),
+    itemCount: count + _leading,
+    itemBuilder: (_, index) => index < _leading ? CameraTile(onTap: _useCamera) : cell(index - _leading),
   );
+
+  int get _leading => widget.multi == null ? 1 : 0;
 
   Widget _cell(PhotoGridState state, int index) {
     if (index < state.photos.length) {
       final photo = state.photos[index];
-      return PhotoTile(key: ValueKey(photo.id), photo: photo, number: index + 1, onTap: () => _pick(photo));
+      return PhotoTile(
+        key: ValueKey(photo.id),
+        photo: photo,
+        number: index + 1,
+        order: _orderOf(photo),
+        onTap: switch (widget.multi) {
+          (:final limit, limitMessage: _) => () => _toggle(photo, limit),
+          null => () => _pick(photo),
+        },
+      );
     }
     if (state.moreFailed) {
       return TextButton(
@@ -253,13 +380,16 @@ class CameraTile extends StatelessWidget {
 
 /// Một ảnh trong lưới. Chưa có hoặc không đọc được ảnh nhỏ thì là ô xám, vẫn chạm được.
 class PhotoTile extends ConsumerStatefulWidget {
-  const PhotoTile({super.key, required this.photo, required this.number, required this.onTap});
+  const PhotoTile({super.key, required this.photo, required this.number, required this.onTap, this.order});
 
   final LibraryPhoto photo;
 
   /// Thứ tự trong lưới, từ 1, cho trình đọc màn hình.
   final int number;
   final VoidCallback onTap;
+
+  /// Thứ tự đã chọn, từ 1; `null` khi chưa chọn.
+  final int? order;
 
   @override
   ConsumerState<PhotoTile> createState() => _PhotoTileState();
@@ -276,7 +406,10 @@ class _PhotoTileState extends ConsumerState<PhotoTile> {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    label: context.l10n.photoGridItem(widget.number),
+    label: switch (widget.order) {
+      final order? => context.l10n.photoGridItemChosen(widget.number, order),
+      null => context.l10n.photoGridItem(widget.number),
+    },
     onTap: widget.onTap,
     excludeSemantics: true,
     child: Material(
@@ -297,8 +430,39 @@ class _PhotoTileState extends ConsumerState<PhotoTile> {
               null => const SizedBox.shrink(),
             },
           ),
+          if (widget.order case final order?) _ChosenMark(order),
           Material(type: MaterialType.transparency, child: InkWell(onTap: widget.onTap)),
         ],
+      ),
+    ),
+  );
+}
+
+/// Viền và số thứ tự trên ảnh đang chọn.
+class _ChosenMark extends StatelessWidget {
+  const _ChosenMark(this.order);
+
+  final int order;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      border: Border.all(color: AppColors.primary, width: 3),
+      borderRadius: BorderRadius.circular(AppRadius.sm),
+    ),
+    child: Align(
+      alignment: Alignment.topRight,
+      child: Container(
+        margin: const EdgeInsets.all(AppSpace.s2),
+        width: 24,
+        height: 24,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
+        child: Text(
+          '$order',
+          textScaler: TextScaler.noScaling,
+          style: AppTypography.label.copyWith(color: AppColors.onPrimary),
+        ),
       ),
     ),
   );
@@ -369,8 +533,10 @@ class _LimitedLine extends StatelessWidget {
   );
 }
 
-class _UnusableLine extends StatelessWidget {
-  const _UnusableLine();
+class _ErrorLine extends StatelessWidget {
+  const _ErrorLine(this.text);
+
+  final String text;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -383,7 +549,7 @@ class _UnusableLine extends StatelessWidget {
           child: Semantics(
             liveRegion: true,
             child: Text(
-              context.l10n.avatarUnusable,
+              text,
               style: AppTypography.bodySm.copyWith(color: AppColors.error, fontWeight: FontWeight.w600),
             ),
           ),

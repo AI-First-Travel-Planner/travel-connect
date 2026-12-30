@@ -49,6 +49,7 @@ class _Rig {
   final sanitizer = FakeImageSanitizer(SanitizedImage(_pixel));
   final repo = FakeMediaRepository();
   var nexts = 0;
+  VoidCallback? onNext;
 
   Future<void> open(
     WidgetTester tester, {
@@ -84,7 +85,10 @@ class _Rig {
                   MaterialPageRoute<void>(
                     builder: (_) => CheckinPhotosScreen(
                       session: session,
-                      onNext: () => nexts++,
+                      onNext: () {
+                        nexts++;
+                        onNext?.call();
+                      },
                       hasOtherInput: () => otherInput,
                       discardTitle: discardTitle,
                     ),
@@ -165,6 +169,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(rig.repo.signs.map((s) => s.kind), everyElement(MediaKind.checkin));
     expect(rig.repo.signs, hasLength(3));
+  });
+
+  testWidgets('sang bước sau thì màn ảnh bị che, các ảnh đang chờ vẫn tải tới xong', (tester) async {
+    final rig = _Rig();
+    await rig.open(tester);
+    await rig.choose(tester, 5);
+    final gate = rig.repo.sendGates[_pixel.length] = Completer();
+    rig.onNext = () => Navigator.push(
+      tester.element(_screen),
+      MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('bước 2'))),
+    );
+    await _tap(tester, find.text('Tiếp (5)'));
+    expect(find.text('bước 2'), findsOneWidget);
+    expect(rig.repo.sent, hasLength(2));
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(rig.repo.sent, hasLength(5));
+
+    Navigator.pop(tester.element(find.text('bước 2')));
+    await tester.pumpAndSettle();
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    await _tap(tester, find.text('Tiếp (5)'));
+    expect(rig.repo.sent, hasLength(5), reason: 'đã tải xong thì không tải lại');
   });
 
   testWidgets('đang chuẩn bị ảnh thì chưa bấm Tiếp được', (tester) async {

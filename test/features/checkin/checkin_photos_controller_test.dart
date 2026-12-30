@@ -316,7 +316,7 @@ void main() {
     rig.subscription.close();
     await pumpEventQueue();
     expect(rig.timers.where((t) => t.isActive), isEmpty);
-    expect(rig.container.exists(checkinPhotosControllerProvider(rig.session)), isFalse);
+    expect(rig.photos, isEmpty, reason: 'mở lại là danh sách mới');
     expect(rig.repo.fetches, isEmpty);
   });
 
