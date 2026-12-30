@@ -144,18 +144,21 @@ class MediaUploadController extends Notifier<MediaUploadState> {
     }
   });
 
-  /// Làm sạch và tải ảnh đã chọn ở lưới ảnh, [path] từ `PhotoLibrary.originPath` (TASK-178). Luôn dọn cache của thư viện
-  /// ảnh, kể cả khi lượt này bị huỷ.
+  /// Làm sạch và tải ảnh đã chọn ở lưới ảnh, [path] từ `PhotoLibrary.originPath` (TASK-178). Nhận luôn phần giữ
+  /// [PhotoCache] của nơi gọi: làm sạch xong, hoặc lượt này bị huỷ, thì thả và dọn.
   Future<void> uploadFile({required MediaKind kind, required String path}) async {
     final cache = ref.read(photoCacheProvider);
+    void done() => cache
+      ..clear()
+      ..release();
     var started = false;
     await _enqueue((run) {
       started = true;
       _forget();
       final sanitizer = ref.read(imageSanitizerProvider);
-      return _cleanAndUpload(run, kind, () => cache.use(() => sanitizer.sanitize(path)));
+      return _cleanAndUpload(run, kind, () => sanitizer.sanitize(path).whenComplete(done));
     });
-    if (!started) await cache.clear();
+    if (!started) done();
   }
 
   Future<void> _cleanAndUpload(int run, MediaKind kind, Future<ImageSanitizeOutcome> Function() clean) async {

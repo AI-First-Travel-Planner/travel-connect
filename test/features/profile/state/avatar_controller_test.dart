@@ -125,6 +125,9 @@ class _Rig {
   ProfileAvatar? get shown => container.read(myProfileControllerProvider).value?.avatar;
   AvatarFailed get failed => state as AvatarFailed;
 
+  /// Lưới ảnh giữ cache từ lúc lấy đường dẫn tới khi giao ảnh.
+  void hold() => container.read(photoCacheProvider).hold();
+
   Future<void> ready() => container.read(myProfileControllerProvider.future);
 
   /// Chọn ảnh rồi để mọi việc không bị giữ lại chạy hết.
@@ -364,6 +367,7 @@ void main() {
       final rig = _Rig(avatar: _avatarA);
       await rig.ready();
       arrange?.call(rig);
+      rig.hold();
       unawaited(rig.avatar.upload(path));
       await pumpEventQueue();
       return rig;
@@ -450,6 +454,7 @@ void main() {
       await rig.ready();
       final lane = rig.container.read(mediaUploadControllerProvider.notifier);
       unawaited(lane.pickAndUpload(kind: MediaKind.avatar, origin: ImageOrigin.gallery));
+      rig.hold();
       final queued = lane.uploadFile(kind: MediaKind.avatar, path: path);
       await pumpEventQueue();
       lane.cancel();

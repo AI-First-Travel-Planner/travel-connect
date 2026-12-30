@@ -76,7 +76,11 @@ Future<void> _pickFromGrid(BuildContext context, WidgetRef ref) async {
   final result = await showPhotoGridSheet(context, emptyHint: context.l10n.avatarGridEmptyHint);
   switch (result) {
     case PhotoGridPicked(:final path):
-      if (!await avatar.upload(path)) await cache.clear();
+      if (!await avatar.upload(path)) {
+        cache
+          ..clear()
+          ..release();
+      }
     case PhotoGridCamera(hasPermission: true):
       await avatar.pick(ImageOrigin.camera);
     case PhotoGridCamera(hasPermission: false):

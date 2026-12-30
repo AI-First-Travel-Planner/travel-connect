@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -19,7 +18,8 @@ sealed class PhotoGridResult {
   const PhotoGridResult();
 }
 
-/// Tệp gốc còn EXIF và còn trong cache: phải đưa cho `MediaUploadController.uploadFile`, hoặc gọi [PhotoCache.clear].
+/// Tệp gốc còn EXIF, [PhotoCache] đang được giữ cho nó: đưa cho `MediaUploadController.uploadFile`, hoặc tự `clear` rồi
+/// `release`.
 final class PhotoGridPicked extends PhotoGridResult {
   const PhotoGridPicked(this.path);
 
@@ -54,7 +54,7 @@ class _PhotoGridSheet extends ConsumerStatefulWidget {
 
 class _PhotoGridSheetState extends ConsumerState<_PhotoGridSheet> {
   late final PhotoCache _cache;
-  Future<String?>? _resolving;
+  bool _picking = false;
   bool _returnsPhoto = false;
   bool _checkingCamera = false;
 
@@ -71,11 +71,8 @@ class _PhotoGridSheetState extends ConsumerState<_PhotoGridSheet> {
 
   @override
   void dispose() {
-    // Trả ảnh rồi thì bước làm sạch dọn; dọn ở đây sẽ xoá mất tệp đó.
-    if (!_returnsPhoto) {
-      final resolving = _resolving;
-      unawaited(resolving == null ? _cache.clear() : resolving.whenComplete(_cache.clear));
-    }
+    // Trả ảnh rồi thì nơi làm sạch dọn.
+    if (!_returnsPhoto) _cache.clear();
     super.dispose();
   }
 
@@ -97,10 +94,13 @@ class _PhotoGridSheetState extends ConsumerState<_PhotoGridSheet> {
   }
 
   Future<void> _pick(LibraryPhoto photo) async {
-    if (_resolving != null) return;
-    final path = await (_resolving = _controller.originPath(photo));
-    _resolving = null;
-    if (path != null) _close(PhotoGridPicked(path));
+    if (_picking) return;
+    _picking = true;
+    _cache.hold();
+    final path = await _controller.originPath(photo);
+    _picking = false;
+    // Tấm đóng cùng ảnh thì phần giữ cache đi theo ảnh.
+    if (path == null || !_close(PhotoGridPicked(path))) _cache.release();
   }
 
   /// Đọc quyền khi tấm còn mở, để chạm đúp không mở hai tấm.
@@ -266,7 +266,12 @@ class PhotoTile extends ConsumerStatefulWidget {
 }
 
 class _PhotoTileState extends ConsumerState<PhotoTile> {
-  late final Future<Uint8List?> _thumbnail = ref.read(photoLibraryProvider).thumbnail(widget.photo);
+  late final Future<Uint8List?> _thumbnail = _read();
+
+  Future<Uint8List?> _read() {
+    final cache = ref.read(photoCacheProvider)..hold();
+    return ref.read(photoLibraryProvider).thumbnail(widget.photo).whenComplete(cache.release);
+  }
 
   @override
   Widget build(BuildContext context) => Semantics(

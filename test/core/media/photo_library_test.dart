@@ -196,33 +196,49 @@ void main() {
   });
 
   group('§6 mục 6 · dọn cache', () {
-    test('đọc xong mới dọn, kể cả khi đọc lỗi', () async {
+    test('không ai giữ thì dọn ngay', () {
       final library = FakePhotoLibrary();
-      final cache = PhotoCache(library);
-      final gate = Completer<int>();
-      final reading = cache.use(() => gate.future);
-      await pumpEventQueue();
-      expect(library.clears, 0);
-      gate.complete(5);
-      expect(await reading, 5);
-      expect(library.clears, 1);
-
-      await expectLater(cache.use<void>(() async => throw StateError('x')), throwsStateError);
-      expect(library.clears, 2);
-    });
-
-    test('còn lượt khác đang đọc thì để lượt cuối dọn, đúng một lần', () async {
-      final library = FakePhotoLibrary();
-      final cache = PhotoCache(library);
-      final gates = [Completer<void>(), Completer<void>()];
-      final readings = [for (final gate in gates) cache.use(() => gate.future)];
-      await cache.clear();
-      gates[0].complete();
-      await readings[0];
-      expect(library.clears, 0);
-      gates[1].complete();
-      await readings[1];
+      PhotoCache(library).clear();
       expect(library.clears, 1);
     });
+
+    test('còn người giữ thì người cuối thả mới dọn, đúng một lần', () {
+      final library = FakePhotoLibrary();
+      final cache = PhotoCache(library)
+        ..hold()
+        ..hold()
+        ..clear()
+        ..release();
+      expect(library.clears, 0);
+      cache.release();
+      expect(library.clears, 1);
+    });
+
+    test('thả mà không ai xin dọn thì giữ cache cho lưới còn mở', () {
+      final library = FakePhotoLibrary();
+      PhotoCache(library)
+        ..hold()
+        ..release();
+      expect(library.clears, 0);
+    });
+  });
+
+  test('đọc lại từ đầu, lượt cũ về muộn: trang sau lấy tổng của lượt mới', () async {
+    final late = Completer<int>();
+    var count = 0;
+    replies['getAssetPathList'] = (_) => {
+      'data': [
+        {'id': 'isAll', 'name': 'Recent', 'assetCount': 1, 'isAll': true},
+      ],
+    };
+    replies['getAssetCountFromPath'] = (_) => count++ == 0 ? late.future : 90;
+    replies['getAssetListPaged'] = (_) => {'data': <Object?>[]};
+    final library = DevicePhotoLibrary();
+    final old = library.read(0);
+    await pumpEventQueue();
+    await library.read(0);
+    late.complete(5);
+    await old;
+    expect((await library.read(1))!.total, 90);
   });
 }

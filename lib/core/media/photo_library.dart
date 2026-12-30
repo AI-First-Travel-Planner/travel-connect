@@ -62,7 +62,8 @@ abstract interface class PhotoLibrary {
   /// JPEG nhỏ, `null` khi không đọc được.
   Future<Uint8List?> thumbnail(LibraryPhoto photo);
 
-  /// Tệp gốc, còn nguyên EXIF: chỉ đưa cho bước làm sạch, không log. `null` khi ảnh không còn.
+  /// Tệp gốc, còn nguyên EXIF: chỉ đưa cho bước làm sạch, không log. `null` khi ảnh không còn. Có thể là bản chép trong
+  /// cache nên phải [PhotoCache.hold] trước khi gọi.
   Future<String?> originPath(LibraryPhoto photo);
 
   /// Xoá ảnh nhỏ và bản chép ảnh gốc trong cache của app. Dùng qua [PhotoCache].
@@ -73,30 +74,36 @@ final photoLibraryProvider = Provider<PhotoLibrary>(
   (ref) => throw UnimplementedError('Gắn PhotoLibrary ở data_overrides.dart'),
 );
 
-/// Sống suốt phiên app: đếm được cả lượt đọc của màn đã đóng.
+/// Sống suốt phiên app: tính cả việc đọc còn dở của màn đã đóng.
 final photoCacheProvider = Provider<PhotoCache>((ref) => PhotoCache(ref.watch(photoLibraryProvider)));
 
-/// Dọn cache của [PhotoLibrary] mà không xoá mất tệp đang có lượt khác đọc.
+/// Dọn cache của [PhotoLibrary] khi không còn ai đọc: lệnh dọn xoá mọi tệp, kể cả tệp đang chép dở của lượt khác.
 class PhotoCache {
   PhotoCache(this._library);
 
   final PhotoLibrary _library;
-  int _readers = 0;
+  int _holds = 0;
+  bool _clearWanted = false;
 
-  /// Chạy [read] trên ảnh gốc rồi dọn, dù được hay lỗi.
-  Future<T> use<T>(Future<T> Function() read) async {
-    _readers++;
-    try {
-      return await read();
-    } finally {
-      _readers--;
-      unawaited(clear());
-    }
+  /// Giữ cache từ trước lúc đọc. Mỗi lần giữ phải [release] đúng một lần.
+  void hold() => _holds++;
+
+  void release() {
+    assert(_holds > 0, 'release() phải đi sau hold()');
+    _holds--;
+    _clearWhenFree();
   }
 
-  /// Còn lượt đang đọc thì thôi, lượt cuối sẽ dọn.
-  Future<void> clear() async {
-    if (_readers == 0) await _library.clearCache();
+  /// Dọn ngay, hoặc khi người cuối cùng [release].
+  void clear() {
+    _clearWanted = true;
+    _clearWhenFree();
+  }
+
+  void _clearWhenFree() {
+    if (_holds > 0 || !_clearWanted) return;
+    _clearWanted = false;
+    unawaited(_library.clearCache());
   }
 }
 
@@ -111,8 +118,9 @@ class DevicePhotoLibrary implements PhotoLibrary {
   final Future<FlagStore?> Function() _openFlags;
   final Future<File?> Function(String id) _originFile;
 
-  AssetPathEntity? _album;
-  int _total = 0;
+  /// Danh sách mở ở trang 0. [_opened] tăng mỗi lần mở: lượt cũ về muộn không ghi đè.
+  ({AssetPathEntity? path, int total}) _album = (path: null, total: 0);
+  int _opened = 0;
 
   @override
   Future<PhotoAccess> access() async {
@@ -166,11 +174,14 @@ class DevicePhotoLibrary implements PhotoLibrary {
           // Bỏ trống thì không có thứ tự; `FilterOptionGroup` thì mất ảnh chưa ghi kích thước.
           filterOption: PMFilter.defaultValue(),
         );
-        _album = albums.firstOrNull;
-        _total = await _album?.assetCountAsync ?? 0;
+        final album = albums.firstOrNull;
+        final turn = ++_opened;
+        final total = await album?.assetCountAsync ?? 0;
+        if (turn == _opened) _album = (path: album, total: total);
       }
-      final assets = await _album?.getAssetListPaged(page: page, size: photoPageSize) ?? const [];
-      return PhotoPage(total: _total, photos: [for (final asset in assets) LibraryPhoto(asset.id)]);
+      final (path: album, :total) = _album;
+      final assets = await album?.getAssetListPaged(page: page, size: photoPageSize) ?? const [];
+      return PhotoPage(total: total, photos: [for (final asset in assets) LibraryPhoto(asset.id)]);
     } catch (_) {
       return null;
     }

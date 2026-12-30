@@ -36,6 +36,8 @@ class FakePhotoLibrary implements PhotoLibrary {
   Completer<void>? accessGate;
   Completer<void>? requestGate;
   Completer<void>? pathGate;
+  Completer<void>? selectGate;
+  Completer<void>? thumbnailGate;
 
   var accessReads = 0;
   var requests = 0;
@@ -62,6 +64,7 @@ class FakePhotoLibrary implements PhotoLibrary {
   @override
   Future<void> selectMore() async {
     selections++;
+    await selectGate?.future;
     onSelectMore?.call();
   }
 
@@ -87,7 +90,10 @@ class FakePhotoLibrary implements PhotoLibrary {
   }
 
   @override
-  Future<Uint8List?> thumbnail(LibraryPhoto photo) async => brokenThumbnails.contains(photo.id) ? null : _pixel;
+  Future<Uint8List?> thumbnail(LibraryPhoto photo) async {
+    await thumbnailGate?.future;
+    return brokenThumbnails.contains(photo.id) ? null : _pixel;
+  }
 
   @override
   Future<String?> originPath(LibraryPhoto photo) async {

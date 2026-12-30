@@ -10,7 +10,7 @@ manifest=$(find build/app/intermediates/merged_manifests/"$variant" -name Androi
 
 # Quyền cho phép ở GĐ1. Thêm quyền = cập nhật Data safety trước, rồi thêm vào đây và rule 02.
 # Gộp dòng trước khi quét: thẻ có nhiều thuộc tính được viết trên nhiều dòng.
-permissions=$(tr '\r\n' '  ' <"$manifest" | grep -oE '<uses-permission(-sdk-23)?[[:space:]][^>]*>' || true)
+permissions=$(tr '\r\n' '  ' <"$manifest" | grep -oE '<uses-permission[^>]*>' || true)
 extra=$(echo "$permissions" | sed -nE 's/.*android:name="([^"]+)".*/\1/p' |
   grep -vxE 'android\.permission\.(INTERNET|ACCESS_NETWORK_STATE|ACCESS_COARSE_LOCATION|CAMERA|POST_NOTIFICATIONS|WAKE_LOCK|READ_MEDIA_IMAGES|READ_MEDIA_VISUAL_USER_SELECTED|READ_EXTERNAL_STORAGE)|com\.google\.android\.c2dm\.permission\.RECEIVE|.+\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' || true)
 if [ -n "$extra" ]; then echo "Quyền ngoài danh sách cho phép trong $variant:"; echo "$extra"; fail=1; fi

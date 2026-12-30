@@ -235,6 +235,23 @@ void main() {
       expect(find.byType(PhotoTile), findsNWidgets(6));
     });
 
+    testWidgets('chạm đúp Chọn thêm chỉ mở một hộp; đang đọc lại thì câu đếm và nút không biến mất', (tester) async {
+      final library = FakePhotoLibrary(level: PhotoAccess.limited, count: 4)..selectGate = Completer();
+      await _open(tester, library);
+      await tester.tap(find.text(_more));
+      await tester.tap(find.text(_more));
+      expect(library.selections, 1);
+      final reading = Completer<void>();
+      library.readGates.add(reading);
+      library.selectGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(PhotoTile), findsNothing);
+      expect(find.text(_more), findsOneWidget);
+      reading.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(PhotoTile), findsNWidgets(4));
+    });
+
     testWidgets('còn 0 ảnh: câu, nút Chọn thêm và ô Chụp ảnh, không phải trạng thái rỗng', (tester) async {
       await _open(tester, FakePhotoLibrary(level: PhotoAccess.limited));
       expect(find.text('Bạn đang cho app xem 0 ảnh.'), findsOneWidget);
@@ -351,7 +368,71 @@ void main() {
     });
   });
 
+  group('§6 mục 6 · dọn cache khi còn việc dở', () {
+    PhotoCache cacheOf(WidgetTester tester) =>
+        ProviderScope.containerOf(tester.element(find.text('mở lưới'))).read(photoCacheProvider);
+
+    testWidgets('lượt làm sạch cũ xong khi đang lấy đường dẫn ảnh mới: không xoá mất tệp đang chép', (tester) async {
+      final library = FakePhotoLibrary(level: PhotoAccess.all, count: 3)..pathGate = Completer();
+      await _open(tester, library);
+      final cache = cacheOf(tester)..hold();
+      await tester.tap(_photo(0));
+      await tester.pump();
+      cache
+        ..clear()
+        ..release();
+      expect(library.clears, 0);
+
+      library.pathGate!.complete();
+      await tester.pumpAndSettle();
+      expect((_results.single as PhotoGridPicked).path, '/dcim/p0.jpg');
+      expect(library.clears, 0, reason: 'nơi nhận ảnh thả sau khi làm sạch');
+      cache.release();
+      expect(library.clears, 1);
+    });
+
+    testWidgets('đóng tấm khi ảnh nhỏ còn đang đọc: đọc xong mới dọn, để ảnh nhỏ không nằm lại', (tester) async {
+      final library = FakePhotoLibrary(level: PhotoAccess.all, count: 3)..thumbnailGate = Completer();
+      await _open(tester, library);
+      await _closeSheet(tester);
+      expect(library.clears, 0);
+      library.thumbnailGate!.complete();
+      await tester.pumpAndSettle();
+      expect(library.clears, 1);
+    });
+
+    testWidgets('ảnh không có đường dẫn: tấm còn mở thì chưa dọn, đóng mới dọn', (tester) async {
+      final library = FakePhotoLibrary(level: PhotoAccess.all, count: 3)..withoutPath.add('p0');
+      await _open(tester, library);
+      await tester.tap(_photo(0));
+      await tester.pumpAndSettle();
+      expect(library.clears, 0);
+      await _closeSheet(tester);
+      expect(library.clears, 1);
+    });
+  });
+
   group('TC-T178-8 · lượt cũ, mất quyền', () {
+    testWidgets('mất quyền khi màn khác đang đè: không đóng nhầm màn đó, quay lại có lối ra', (tester) async {
+      final gate = Completer<void>();
+      final library = FakePhotoLibrary(level: PhotoAccess.all, count: 3)..accessGate = gate;
+      await _open(tester, library);
+      final navigator = Navigator.of(tester.element(find.byType(GridView)));
+      navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('màn đè'))));
+      await tester.pumpAndSettle();
+      library.level = PhotoAccess.denied;
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('màn đè'), findsOneWidget);
+      expect(_results, isEmpty);
+
+      navigator.pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_retry));
+      await tester.pumpAndSettle();
+      expect(_results.single, isA<PhotoGridSystemPicker>());
+    });
+
     testWidgets('trang đọc dở về sau Chọn thêm: không ghi đè danh sách mới', (tester) async {
       final library = FakePhotoLibrary(level: PhotoAccess.limited, count: 70);
       final late = Completer<void>();

@@ -57,7 +57,6 @@ class PhotoGridController extends Notifier<PhotoGridState> {
   int _turn = 0;
   bool _loadingMore = false;
   bool _selecting = false;
-  bool _picking = false;
 
   PhotoLibrary get _library => ref.read(photoLibraryProvider);
 
@@ -68,7 +67,8 @@ class PhotoGridController extends Notifier<PhotoGridState> {
   Future<bool> load() async {
     final turn = ++_turn;
     _loadingMore = false;
-    state = const PhotoGridState();
+    // Giữ câu đếm và "Chọn thêm" trong lúc đọc lại.
+    state = PhotoGridState(isLimited: state.isLimited, total: state.total);
     return _read(turn);
   }
 
@@ -92,13 +92,10 @@ class PhotoGridController extends Notifier<PhotoGridState> {
     return !ref.mounted || await load();
   }
 
-  /// Tệp gốc của [photo]. `null` khi không lấy được (có câu báo) hoặc đang lấy ảnh khác.
+  /// Tệp gốc của [photo]. `null` khi không lấy được, có câu báo.
   Future<String?> originPath(LibraryPhoto photo) async {
-    if (_picking) return null;
-    _picking = true;
     state = state.copyWith(photoUnusable: false);
     final path = await _library.originPath(photo);
-    _picking = false;
     if (path == null && ref.mounted) state = state.copyWith(photoUnusable: true);
     return path;
   }
