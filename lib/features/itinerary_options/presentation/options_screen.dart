@@ -10,7 +10,9 @@ import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/place_image.dart';
+import '../../../core/widgets/plan_step_banner.dart';
 import '../../itinerary/presentation/detail_screen.dart';
+import '../../itinerary/presentation/itinerary_screen.dart';
 import '../data/option_photos.dart';
 import 'planning_screen.dart';
 import 'redo_sheet.dart';
@@ -51,9 +53,13 @@ class _OptionsScreenState extends State<OptionsScreen> {
       confirm: L10n.optionsChoose,
     ).then((ok) {
       if (ok != true || !mounted) return;
-      AppScope.read(context).savePlan(_job.trip, _job.options[index]);
-      Navigator.of(context).popUntil((r) => r.isFirst);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.optionsSaved)));
+      final navigator = Navigator.of(context);
+      final messenger = ScaffoldMessenger.of(context);
+      final trip = _job.trip;
+      AppScope.read(context).savePlan(trip, _job.options[index]);
+      navigator.popUntil((r) => r.isFirst);
+      navigator.push(MaterialPageRoute(builder: (_) => ItineraryScreen(trip: trip)));
+      messenger.showSnackBar(const SnackBar(content: Text(L10n.optionsSaved)));
     });
   }
 
@@ -167,6 +173,7 @@ class _OptionsScreenState extends State<OptionsScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
+          const PlanStepBanner(step: 2, title: L10n.stepPickOptions),
           for (var i = 0; i < options.length; i++) ...[
             _OptionCard(
               option: options[i],

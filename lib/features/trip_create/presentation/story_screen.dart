@@ -10,6 +10,7 @@ import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/budget_sheet.dart';
 import '../../itinerary_options/presentation/planning_screen.dart';
+import 'trip_info_screen.dart';
 
 /// Kể cho AI nghe (RD-31n): cùng các ô nhập với Trang chủ (câu kể, số ngày,
 /// số người, ngân sách) rồi bắt đầu luồng lên lịch RD-61.
@@ -93,7 +94,9 @@ class _StoryScreenState extends State<StoryScreen> {
       people: _peopleCount,
       budget: _budget,
     );
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlanningScreen(draft: draft)));
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => TripInfoScreen(initialDraft: draft),
+    ));
   }
 
   @override

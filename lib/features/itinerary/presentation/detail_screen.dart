@@ -6,6 +6,7 @@ import '../../../core/models/models.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/widgets/app_widgets.dart';
 import 'day_plan_view.dart';
+import 'itinerary_screen.dart';
 import 'rd64/rd64_screen.dart';
 
 /// Lịch từng ngày của phương án đang xem, trước khi chọn (RD-63, trạng thái detail).
@@ -31,9 +32,13 @@ class _DetailScreenState extends State<DetailScreen> {
       confirm: L10n.optionsChoose,
     ).then((ok) {
       if (ok != true || !mounted) return;
-      AppScope.read(context).savePlan(widget.job.trip, _option);
-      Navigator.of(context).popUntil((r) => r.isFirst);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.optionsSaved)));
+      final navigator = Navigator.of(context);
+      final messenger = ScaffoldMessenger.of(context);
+      final trip = widget.job.trip;
+      AppScope.read(context).savePlan(trip, _option);
+      navigator.popUntil((r) => r.isFirst);
+      navigator.push(MaterialPageRoute(builder: (_) => ItineraryScreen(trip: trip)));
+      messenger.showSnackBar(const SnackBar(content: Text(L10n.optionsSaved)));
     });
   }
 

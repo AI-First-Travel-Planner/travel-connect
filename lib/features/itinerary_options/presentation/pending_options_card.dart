@@ -10,6 +10,7 @@ import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/place_image.dart';
 import '../../itinerary/presentation/detail_screen.dart';
+import '../../itinerary/presentation/itinerary_screen.dart';
 import '../data/option_photos.dart';
 
 /// Thẻ lớn "Bạn thích lịch nào?" ở Trang chủ (RD-01): chờ chọn phương án cho
@@ -47,9 +48,14 @@ class _PendingOptionsCardState extends State<PendingOptionsCard> {
       confirm: L10n.optionsChoose,
     ).then((ok) {
       if (ok != true || !mounted) return;
-      AppScope.read(context).savePlan(_job.trip, option);
+      final navigator = Navigator.of(context);
+      final messenger = ScaffoldMessenger.of(context);
+      final trip = _job.trip;
+      AppScope.read(context).savePlan(trip, option);
       widget.onDismiss();
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.optionsSaved)));
+      navigator.popUntil((r) => r.isFirst);
+      navigator.push(MaterialPageRoute(builder: (_) => ItineraryScreen(trip: trip)));
+      messenger.showSnackBar(const SnackBar(content: Text(L10n.optionsSaved)));
     });
   }
 

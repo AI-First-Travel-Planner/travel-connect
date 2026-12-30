@@ -14,6 +14,7 @@ import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/budget_sheet.dart';
 import '../../../core/widgets/place_image.dart';
+import '../../../core/widgets/plan_step_banner.dart';
 import '../../../core/widgets/time_wheel.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/data/mock_planner.dart';
@@ -23,10 +24,13 @@ import '../../itinerary_options/presentation/planning_screen.dart';
 /// Thông tin chuyến (RD-31): điểm đến theo thứ tự, ngày đi và về, ngân sách;
 /// phần không bắt buộc để riêng. Dùng cho cả chuyến mới và chuyến đã có.
 class TripInfoScreen extends StatefulWidget {
-  const TripInfoScreen({super.key, this.existingTrip});
+  const TripInfoScreen({super.key, this.existingTrip, this.initialDraft, this.onStarted});
 
   /// Sửa chuyến đã có: nạp lại thông tin cũ vào nháp.
   final Trip? existingTrip;
+
+  final TripDraft? initialDraft;
+  final VoidCallback? onStarted;
 
   @override
   State<TripInfoScreen> createState() => _TripInfoScreenState();
@@ -38,8 +42,11 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
 
   TripDraft _fromTrip() {
     final trip = widget.existingTrip;
-    if (trip == null) return TripDraft();
-    return TripDraft(
+    if (trip != null) return _copyOf(trip);
+    return widget.initialDraft?.copy() ?? TripDraft();
+  }
+
+  static TripDraft _copyOf(Trip trip) => TripDraft(
       destinations: trip.destinations,
       start: trip.start,
       end: trip.end,
@@ -51,7 +58,6 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
       far: trip.far,
       near: trip.near,
     );
-  }
 
   static const _like = ['Ẩm thực', 'Thiên nhiên', 'Biển', 'Văn hoá – lịch sử', 'Mua sắm', 'Vui chơi giải trí', 'Chụp ảnh', 'Nghỉ dưỡng'];
 
@@ -74,10 +80,8 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
   bool get _ok {
     final n = _draft.dayCount;
     final tooMany = _draft.hasDates && _draft.destinations.length > n;
-    return _draft.destinations.isNotEmpty &&
-        (n > 0) &&
-        !tooMany &&
-        (_draft.budget != null || widget.existingTrip != null);
+    final budgetOk = widget.initialDraft != null || _draft.budget != null || widget.existingTrip != null;
+    return _draft.destinations.isNotEmpty && (n > 0) && !tooMany && budgetOk;
   }
 
   /// Đã đổi gì so với lúc mở: nút Lưu của chuyến đã có chỉ bật khi có thay đổi
@@ -219,7 +223,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
     setState(() => _draft.people = value);
   }
 
-  Future<int?> _askPeople({bool ask = false}) {
+  Future<int?> _askPeople() {
     var n = _draft.people ?? 2;
     return showModalBottomSheet<int>(
       context: context,
@@ -235,7 +239,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
               children: [
                 Row(
                   children: [
-                    Expanded(child: Text(ask ? L10n.peopleAsk : L10n.people, style: AppTypography.titleMd)),
+                    Expanded(child: Text(L10n.people, style: AppTypography.titleMd)),
                     IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
                   ],
                 ),
@@ -261,19 +265,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
                   top: false,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: AppSpace.s3),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (ask)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: AppSpace.s1),
-                            child: Text(L10n.peopleSkipHint, textAlign: TextAlign.center, style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary)),
-                          ),
-                        AppButton(label: ask ? L10n.homePlan : L10n.done, block: true, onPressed: () => Navigator.pop(ctx, n)),
-                        if (ask)
-                          AppButton(label: L10n.skip, variant: AppButtonVariant.text, block: true, onPressed: () => Navigator.pop(ctx, 1)),
-                      ],
-                    ),
+                    child: AppButton(label: L10n.done, block: true, onPressed: () => Navigator.pop(ctx, n)),
                   ),
                 ),
               ],
@@ -453,13 +445,18 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => ItineraryScreen(trip: existing)));
       return;
     }
-    if (_draft.people == null) {
-      final n = await _askPeople(ask: true);
-      if (!mounted || n == null) return;
-      setState(() => _draft.people = n);
+    final state = AppScope.read(context);
+    final running = state.running;
+    if (running != null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text(L10n.planningOtherTrip)));
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlanningScreen(draft: running.draft, existingJob: running)));
+      return;
     }
+    widget.onStarted?.call();
     if (!mounted) return;
-    Navigator.of(context).push(MaterialPageRoute(
+    Navigator.of(context).pushReplacement(MaterialPageRoute(
       builder: (_) => PlanningScreen(draft: _draft.copy()),
     ));
   }
@@ -539,6 +536,21 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
         body: ListView(
           padding: const EdgeInsets.only(bottom: 120),
           children: [
+            if (_isNew)
+              const PlanStepBanner(step: 1, title: L10n.stepCheckInfo),
+            if (_isNew && widget.initialDraft != null && d.destinations.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: AppBanner(tone: AppBannerTone.warning, text: L10n.addDestinationForPlan),
+              ),
+            if (_isNew && !d.hasDates)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Text(
+                  L10n.tentativeStart(dayMonthYear(TripDraft.defaultStartDate())),
+                  style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary),
+                ),
+              ),
             _DestinationRail(destinations: d.destinations, onTap: _openWhere),
             if (tooMany)
               Padding(
