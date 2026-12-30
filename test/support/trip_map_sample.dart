@@ -5,6 +5,8 @@
 //   Đoạn 3→4 không có tuyến, chặng taxi thiếu thời gian.
 // Ngày 3: hai nơi, một đoạn có tuyến.
 
+import 'dart:convert';
+
 import 'package:travel_connect/features/map/data/dto/trip_map_dto.dart';
 import 'package:travel_connect/features/map/data/trip_map_mapper.dart';
 import 'package:travel_connect/features/map/domain/trip_map.dart';
@@ -164,4 +166,33 @@ TripMap sampleTripMap({bool versionDrift = false}) {
   final itinerary = sampleItineraryJson();
   if (versionDrift) itinerary['version'] = 8;
   return tripMapFromDtos(ItineraryMapDto.fromJson(sampleMapJson()), MapItineraryDto.fromJson(itinerary));
+}
+
+/// Mẫu sau khi sửa JSON của hai endpoint bằng [edit] (TASK-087): đổi chặng, nguồn, toạ độ cho từng ca.
+TripMap editedTripMap(void Function(Map<String, dynamic> map, Map<String, dynamic> itinerary) edit) {
+  // Qua chuỗi JSON để mọi map, list nhận được giá trị bất kỳ, như dữ liệu máy chủ.
+  final map = jsonDecode(jsonEncode(sampleMapJson())) as Map<String, dynamic>;
+  final itinerary = jsonDecode(jsonEncode(sampleItineraryJson())) as Map<String, dynamic>;
+  edit(map, itinerary);
+  return tripMapFromDtos(ItineraryMapDto.fromJson(map), MapItineraryDto.fromJson(itinerary));
+}
+
+/// Các chặng của ngày thứ [index] (từ 0) trong JSON lịch trình, sửa tại chỗ được.
+List<Map<String, dynamic>> legsOf(Map<String, dynamic> itinerary, int index) =>
+    (((itinerary['days'] as List<dynamic>)[index] as Map<String, dynamic>)['legs'] as List<dynamic>).cast<Map<String, dynamic>>();
+
+/// Một ngày trong JSON bản đồ.
+Map<String, dynamic> mapDayOf(Map<String, dynamic> map, int index) =>
+    (map['days'] as List<dynamic>)[index] as Map<String, dynamic>;
+
+/// Bỏ toạ độ mọi nơi của ngày thứ [index]: chuyển hết sang `unlocatable`.
+void dropCoordinates(Map<String, dynamic> map, int index) {
+  final day = mapDayOf(map, index);
+  final points = (day['points'] as List<dynamic>).cast<Map<String, dynamic>>();
+  day['unlocatable'] = <Map<String, dynamic>>[
+    ...(day['unlocatable'] as List<dynamic>).cast<Map<String, dynamic>>(),
+    for (final p in points)
+      {'order': p['order'], 'activityId': p['activityId'], 'placeId': p['placeId'], 'name': p['name'], 'type': p['type']},
+  ];
+  day['points'] = <Map<String, dynamic>>[];
 }
