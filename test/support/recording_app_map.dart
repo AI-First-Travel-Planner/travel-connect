@@ -33,6 +33,12 @@ class RecordingMapController implements AppMapController {
   @override
   Future<void> ensureVisible(MapLatLng point, MapInsets insets) async =>
       ensureInsets.add(insets);
+
+  /// Tâm và mức phóng của từng lần `moveTo` (TASK-043).
+  final List<(MapLatLng, double)> moves = [];
+
+  @override
+  Future<void> moveTo(MapLatLng center, double zoom) async => moves.add((center, zoom));
 }
 
 /// Thay `appMapBuilderProvider` và `mapKeyProbeProvider`. `mounts` đếm số lần dựng mới,
