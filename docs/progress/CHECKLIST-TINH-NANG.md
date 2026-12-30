@@ -93,7 +93,7 @@
 - [ ] **F-66** Bản đồ khám phá 7 lớp · Could · ba lớp Đề xuất, Tham quan, Ăn uống (TASK-133), đổi thành phố, lưu nơi, thẻ Đang đi, ảnh bìa (TASK-134) đã code; còn TASK-164, 165
 - [ ] **F-67** Sự kiện · Could · RD-25 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12)
 - [x] **F-68** Trang cá nhân · Should · TASK-016, 027, 167 (công tắc Hồ sơ công khai, chưa thử staging, B-37) · ảnh đại diện: TASK-169 đổi, bỏ, TASK-170 Trang chủ và cộng đồng, TASK-171 Thông báo (chưa thử staging, B-22) · chuyến đi, bản đồ đã tới, mức ai xem được: TASK-172 đã vào `main` (#249), đọc `GET trip/trips` và `GET community/me/shares`, chưa thử staging bằng tài khoản thật (TC-T172-14), chưa thử máy thật (SP-37); thẻ Check-in chờ RD-50 (B-32) · xin quyền máy ảnh TASK-177 đã có mã, chưa thử máy thật (SP-41); xin quyền xem ảnh, lưới ảnh trong app TASK-178 đã có mã, chưa thử máy thật (SP-42), khai quyền ảnh trước khi lên Play (B-40)
-- [ ] **F-69** Theo dõi, bỏ theo dõi · Should · Giao diện TASK-092; theo dõi ở RD-08 đã nối staging (TASK-111); danh sách theo dõi (RD-36) chưa có phiếu
+- [ ] **F-69** Theo dõi, bỏ theo dõi · Should · Giao diện TASK-092; theo dõi ở RD-08 đã nối staging (TASK-111); danh sách người theo dõi, đang theo dõi (RD-36): TASK-183 đã viết phiếu
 - [ ] **F-70** Trang người khác · Should · Giao diện TASK-092; hồ sơ, chuyến đã nối staging (TASK-111), thẻ Check-in ẩn tới khi staging có; bản đồ thành phố đã tới xong (TASK-168), chưa thử trên máy thật; chuyến đi cùng, mời chờ backend
 - [x] **F-71** Ẩn, chặn, báo cáo · Should · Đã đọc danh sách người đã chặn (TASK-101); ẩn bài, ẩn người, chặn, báo cáo đã nối staging (TASK-112), chưa thử trên máy thật
 - [ ] **F-72** Trò chuyện nhóm của chuyến · Could · RD-03: danh sách, tìm xong ở TASK-135 trên dữ liệu mẫu (dev, staging); màn nhóm ở 136, 137 chưa viết phiếu; staging chưa có route (B-27); gửi thật cần WebSocket (ADR-AP)
@@ -101,7 +101,7 @@
 - [ ] **F-74** Đóng góp địa điểm · Could · RD-42 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12); staging chưa có (B-19)
 - [ ] **F-75** Đề xuất sửa thông tin nơi, báo đóng cửa · Could · Chưa có phiếu
 - [ ] **F-76** Hộp thông báo trong app · Should · Hộp RD-05 nối staging (TASK-149), số chưa đọc ở chuông Trang chủ (TASK-150) xong; thẻ Lời mời, Yêu cầu chờ contract (B-19)
-- [ ] **F-77** Thông báo đẩy (FCM) · Should · TASK-153 (đăng ký thiết bị, xong mã; chưa thử tay trên máy Android 13+), TASK-154 (chạm mở RD-05, xong mã; chưa thử tay), TASK-152 (banner; chờ CR-017); quyền ở RD-39 (AC-TK-12.2, 12.3) xong mã ở TASK-155
+- [ ] **F-77** Thông báo đẩy (FCM) · Should · TASK-153 (đăng ký thiết bị, xong mã; chưa thử tay trên máy Android 13+), TASK-154 (chạm mở RD-05, xong mã; chưa thử tay), TASK-152 (banner; đã viết phiếu, CR-017 ký 30/12); quyền ở RD-39 (AC-TK-12.2, 12.3) xong mã ở TASK-155
 - [ ] **F-78** Tự dịch bài · Could · Chưa có phiếu
 
 ## 6. Việc kỹ thuật và phát hành Google Play
