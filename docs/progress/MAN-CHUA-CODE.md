@@ -9,8 +9,8 @@
 | Tình trạng | Số màn |
 |---|---|
 | Chưa code UI | 20 |
-| Mới làm một phần | 2 |
-| Đã code UI | 19 |
+| Mới làm một phần | 1 |
+| Đã code UI | 20 |
 | **Tổng** | **41** |
 
 ## Chưa code UI (20 màn)
@@ -50,19 +50,18 @@
 | RD-50 | Check-in | Chỉ có thẻ hiện bài check-in ở Trang cá nhân, chưa có màn tạo bài |
 | RD-42 | Đóng góp địa điểm | Chưa có |
 
-## Mới làm một phần (2 màn)
+## Mới làm một phần (1 màn)
 
 | Màn | Tên | Đã có | Còn thiếu |
 |---|---|---|---|
 | RD-22 | Chi tiêu | Bản rút gọn trong tab chuyến: đã chi trên ngân sách, còn lại, cảnh báo 80% và 100% (`lib/features/itinerary/presentation/itinerary_screen.dart:106`) | Ghi, sửa, xoá khoản chi; chia tiền giữa các thành viên; Ví gom mọi chuyến |
-| RD-14 | Chia sẻ chuyến đi | Ba mức xem, chép, gửi, đổi link, chọn phần người xem thấy, đăng, sửa, gỡ bài (`lib/features/share/`, TASK-049, 050) | Dòng Xem bài đăng; menu trên bài của mình ở RD-60 (TASK-179) |
 
-## Đã code UI (19 màn)
+## Đã code UI (20 màn)
 
 | Nhóm | Màn |
 |---|---|
 | Lên lịch bằng AI | RD-01 Trang chủ · RD-31 Thông tin chuyến · RD-61 AI đang lên lịch trình · RD-62 So sánh 3 phương án · RD-63 Lịch từng ngày, tùy chỉnh |
-| Chuyến đi | RD-11 Chuyến đi của tôi |
+| Chuyến đi | RD-11 Chuyến đi của tôi · RD-14 Chia sẻ chuyến đi (TASK-049, 050, 179) |
 | Khám phá và cộng đồng | RD-60 Khám phá · RD-09 Bài đăng và bình luận · RD-08 Trang người khác · RD-10 Chuyến được chia sẻ (dữ liệu mẫu, TASK-089 đến 093, BLOCKERS B-17) |
 | Tài khoản (đủ cả nhóm) | RD-70 Hướng dẫn lần đầu · RD-71 Đăng ký, đăng nhập · RD-72 Xác minh email, đặt lại mật khẩu · RD-36 Trang cá nhân · RD-73 Hồ sơ du lịch · RD-05 Thông báo · RD-39 Cài đặt · RD-47 Quyền riêng tư · RD-74 Xoá tài khoản |
 

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/uuid_v7.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
+import '../../../core/shared/community/state/shared_post_revision.dart';
 import '../domain/trip_share.dart';
 
 /// Cờ mở mức "Chỉ link", "Công khai" (`community-api.md` §1.3). Mặc định tắt; `config/staging.json` bật cho bản dev
@@ -124,6 +125,7 @@ class TripShareController extends AsyncNotifier<TripShareState> {
     // Cờ tắt: không đường nào gửi `link`/`public` (§5), kể cả đăng bài (TASK-050).
     if (level != ShareLevel.private && !ref.read(shareLevelsEnabledProvider)) return null;
     state = AsyncData(s.copyWith(writing: true, sendingLevel: () => level, showDates: showDates, showCost: showCost));
+    final posts = ref.read(sharedPostRevisionProvider.notifier);
     final result = await _repo.update(
       tripId,
       level: level,
@@ -131,6 +133,8 @@ class TripShareController extends AsyncNotifier<TripShareState> {
       showCost: showCost,
       caption: caption,
     );
+    // Trước `ref.mounted`: tấm đã đóng thì bảng tin vẫn phải đọc lại (TASK-179 §6 luật 7).
+    if (result is Ok && (s.share.level == ShareLevel.public || level == ShareLevel.public)) posts.bump();
     if (!ref.mounted) return result;
     final now = _current!;
     state = AsyncData(switch (result) {
@@ -195,7 +199,9 @@ class TripShareController extends AsyncNotifier<TripShareState> {
         final s = _current;
         if (s == null || (s.showDates == s.share.showDates && s.showCost == s.share.showCost)) return null;
         state = AsyncData(s.copyWith(writing: true));
+        final posts = ref.read(sharedPostRevisionProvider.notifier);
         final result = await _repo.update(tripId, level: s.share.level, showDates: s.showDates, showCost: s.showCost);
+        if (result is Ok && s.share.level == ShareLevel.public) posts.bump();
         if (!ref.mounted) return null;
         final now = _current!;
         switch (result) {

@@ -985,4 +985,9 @@ abstract final class L10n {
   static const sharePosted = 'Đã đăng lên Khám phá';
   static const sharePostSaved = 'Đã lưu bài đăng';
   static const sharePostRemoved = 'Đã gỡ khỏi Khám phá';
+
+  // RD-14e Xem bài đăng, RD-14f menu trên bài của mình (TASK-179).
+  static const sharePostView = 'Xem bài đăng';
+  static const sharePostViewHint = 'Trong Khám phá';
+  static const shareAudience = 'Ai xem được';
 }

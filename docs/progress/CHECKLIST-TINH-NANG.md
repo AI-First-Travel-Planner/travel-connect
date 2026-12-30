@@ -69,7 +69,7 @@
 - [ ] **F-45** Đi cùng nhau: thành viên, mời, xin vào bằng mã, rời chuyến · Should · TASK-037 (chưa code; liên quan B-11)
 - [ ] **F-46** Bình chọn · Could · TASK-038 (chưa code)
 - [ ] **F-47** Nhật ký thay đổi, hai người cùng sửa · Should · TASK-039 (chưa code)
-- [ ] **F-48** Chia sẻ chuyến 3 mức, đăng lên Khám phá · Should · TASK-049: RD-14 Riêng tư, Chỉ link (chép, gửi, đổi link), Người xem thấy gì qua staging; cờ `SHARE_LEVELS_ENABLED` tắt ở prod. TASK-050: Công khai, đăng lên Khám phá, sửa, gỡ bài. Mở được từ RD-11, menu RD-63 và thẻ chuyến ở RD-36 (TASK-172). Còn dòng Xem bài đăng, menu trên bài của mình (TASK-179)
+- [ ] **F-48** Chia sẻ chuyến 3 mức, đăng lên Khám phá · Should · TASK-049: RD-14 Riêng tư, Chỉ link (chép, gửi, đổi link), Người xem thấy gì qua staging; cờ `SHARE_LEVELS_ENABLED` tắt ở prod. TASK-050: Công khai, đăng lên Khám phá, sửa, gỡ bài. Mở được từ RD-11, menu RD-63 và thẻ chuyến ở RD-36 (TASK-172). TASK-179: Xem bài đăng, menu trên bài của mình ở Khám phá, xong mã, chưa thử máy thật (SP-43)
 - [x] **F-49** Xuất lịch trình PDF, gửi qua ứng dụng khác · Could · TASK-041
 - [ ] **F-50** Lịch trình xin visa tiếng Anh · Could · TASK-042 (chưa code)
 - [ ] **F-51** Nhìn lại chuyến: phim trên bản đồ, xuất video · Could · TASK-043, 044 (chưa code)
@@ -160,7 +160,7 @@
 | RD-13 | Đi cùng nhau | [ ] | — | TASK-037 chưa code |
 | RD-22 | Chi tiêu | [x] | Mẫu | Chỉ có bản rút gọn trong tab chuyến cục bộ; chuyến trên máy chủ hiện "Sắp có" (B-35), chưa nối API chi tiêu; ghi, sửa, chia tiền, Ví chưa làm |
 | RD-54 | Quét hoá đơn | [ ] | — | TASK-040 chưa code |
-| RD-14 | Chia sẻ chuyến đi | [x] | Một phần | Ba mức, link, đăng, sửa, gỡ bài (TASK-049, 050); prod ẩn Chỉ link, Công khai. Còn dòng Xem bài đăng, menu trên bài của mình (TASK-179) |
+| RD-14 | Chia sẻ chuyến đi | [x] | Một phần | Ba mức, link, đăng, sửa, gỡ bài (TASK-049, 050); Xem bài đăng, menu trên bài của mình (TASK-179), chưa thử máy thật (SP-43); prod ẩn Chỉ link, Công khai |
 | RD-16 | Xuất lịch trình | [x] | Không cần | PDF dựng trên máy từ lịch đã đọc (TASK-041); xin visa (TASK-042) chưa |
 | RD-15 | Nhìn lại chuyến đi | [ ] | — | TASK-043, 044 chưa code |
 
@@ -168,7 +168,7 @@
 
 | Màn | Tên | Code | API | Ghi chú |
 |---|---|---|---|---|
-| RD-60 | Khám phá | [x] | Một phần | Bảng tin, thích, lưu (TASK-109), bình luận (TASK-110) đã nối staging; ẩn, báo cáo đã nối (TASK-112); tab đầu theo chuyến đang đi xong (TASK-161), theo vị trí TASK-162 chờ B-29 |
+| RD-60 | Khám phá | [x] | Một phần | Bảng tin, thích, lưu (TASK-109), bình luận (TASK-110) đã nối staging; ẩn, báo cáo đã nối (TASK-112); menu trên bài của mình (TASK-179); tab đầu theo chuyến đang đi xong (TASK-161), theo vị trí TASK-162 chờ B-29 |
 | RD-04 | Tìm | [x] | Một phần | UI trên dữ liệu mẫu ở dev, staging (TASK-125); prod mở màn chờ; chờ domain search |
 | RD-02 | Bản đồ khám phá | [x] | Một phần | Lớp Đề xuất, Tham quan, Ăn uống nối staging (TASK-133); đổi thành phố, lưu nơi, thẻ Đang đi, ảnh bìa (TASK-134); các lớp còn lại, vị trí ở TASK-164, 165 |
 | RD-06 | Chi tiết địa điểm | [x] | Đủ | TASK-114, 138; bản đồ nhỏ đang ẩn (B-23), staging chưa có ảnh (B-36) |

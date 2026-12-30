@@ -497,7 +497,7 @@ void main() {
       await openSheet(tester, _FakeShareServer(_share(ShareLevel.public, sharedTripId: 's1')));
 
       await tester.tap(find.text(edit));
-      await tester.tap(find.text(edit));
+      await tester.tap(find.text(edit), warnIfMissed: false);
       await tester.pumpAndSettle();
 
       expect(find.byType(PublishPostScreen, skipOffstage: false), findsOneWidget);

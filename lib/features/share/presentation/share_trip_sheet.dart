@@ -11,6 +11,7 @@ import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
+import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/shared/trip_list/domain/trip_manage.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/state_view.dart';
@@ -26,11 +27,11 @@ enum ShareSheetExit {
 
 /// Mở tấm "Chia sẻ chuyến đi" (RD-14) cho một chuyến mình làm chủ.
 Future<ShareSheetExit?> showShareTripSheet(BuildContext context, TripSummary trip) =>
-    _showFramedSheet<ShareSheetExit>(context, (_) => ShareTripSheet(trip: trip));
+    showFramedShareSheet<ShareSheetExit>(context, (_) => ShareTripSheet(trip: trip));
 
 /// Không dùng `showAppSheet`: tấm cần `ScaffoldMessenger` riêng để snackbar (kèm Hoàn tác) hiện trên tấm,
 /// không nằm ở màn dưới sau lớp mờ.
-Future<T?> _showFramedSheet<T>(BuildContext context, WidgetBuilder builder) => showModalBottomSheet<T>(
+Future<T?> showFramedShareSheet<T>(BuildContext context, WidgetBuilder builder) => showModalBottomSheet<T>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
@@ -69,6 +70,32 @@ class _SheetFrame extends StatelessWidget {
         ],
       ),
     ),
+  );
+}
+
+/// Khung tấm Chia sẻ khi chưa có nội dung: đang tải, lỗi. Giữ tiêu đề và nút đóng.
+class ShareSheetPlaceholder extends StatelessWidget {
+  const ShareSheetPlaceholder({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => _SheetColumn(body: SizedBox(height: 320, child: child));
+}
+
+class _SheetColumn extends StatelessWidget {
+  const _SheetColumn({required this.body});
+
+  final Widget body;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const _SheetHeader(title: L10n.shareTitle, subtitle: L10n.mePrivacyTitle),
+      body,
+    ],
   );
 }
 
@@ -125,23 +152,12 @@ class ShareTripSheet extends ConsumerWidget {
       }
     });
     final value = ref.watch(provider);
-    final Widget body;
     // Lỗi xét trước giá trị: đọc lại lỗi thì Riverpod vẫn giữ giá trị cũ, không được hiện dữ liệu cũ thiếu Thử lại.
     if (value.hasError && !value.isLoading) {
-      body = SizedBox(height: 320, child: StateView.failure(value.error!, onRetry: () => ref.invalidate(provider)));
-    } else if (value.hasValue) {
-      body = _ShareBody(trip: trip, state: value.requireValue);
-    } else {
-      body = const SizedBox(height: 320, child: StateView.loading());
+      return ShareSheetPlaceholder(child: StateView.failure(value.error!, onRetry: () => ref.invalidate(provider)));
     }
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const _SheetHeader(title: L10n.shareTitle, subtitle: L10n.mePrivacyTitle),
-        body,
-      ],
-    );
+    if (!value.hasValue) return const ShareSheetPlaceholder(child: StateView.loading());
+    return _SheetColumn(body: _ShareBody(trip: trip, state: value.requireValue));
   }
 }
 
@@ -232,15 +248,17 @@ class _ShareBody extends ConsumerWidget {
               subtitle: Text(L10n.shareViewerParts(dates: state.showDates, cost: state.showCost)),
               trailing: const Icon(Icons.chevron_right),
               // Đang ghi thì không mở: lượt ghi trả 404 sẽ đóng tấm trên cùng, mở thêm tấm thì đóng nhầm.
-              onTap: state.writing ? null : () => _showFramedSheet<void>(context, (_) => _ViewerSheet(trip: trip)),
+              onTap: state.writing ? null : () => showFramedShareSheet<void>(context, (_) => _ViewerSheet(trip: trip)),
             ),
-            if (current == ShareLevel.public)
+            if (current == ShareLevel.public) ...[
+              if (share.sharedTripId case final postId?) _ViewPostRow(postId: postId, enabled: !state.writing),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text(L10n.sharePostEditTitle),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: state.writing ? null : () => _openPost(context, ref),
               ),
+            ],
             if (url != null) ...[
               Text(url, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
               const SizedBox(height: AppSpace.s3),
@@ -309,6 +327,8 @@ class _ShareBody extends ConsumerWidget {
 
   /// Mở màn Đăng, hoặc Sửa bài khi đang Công khai; báo kết quả trên tấm này (TASK-050).
   Future<void> _openPost(BuildContext context, WidgetRef ref) async {
+    // Chạm hai lần liền chỉ mở một màn.
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
     final previous = state.share;
     final result = await await Navigator.of(context).push(
       MaterialPageRoute<Future<Result<TripShare>?>>(
@@ -372,6 +392,38 @@ class _ShareBody extends ConsumerWidget {
         _snack(context, shareFailureText(context, failure));
     }
   }
+}
+
+/// Dòng "Xem bài đăng" (RD-14e): mở RD-10 đúng bài, quay lại là về tấm.
+class _ViewPostRow extends ConsumerStatefulWidget {
+  const _ViewPostRow({required this.postId, required this.enabled});
+
+  final String postId;
+  final bool enabled;
+
+  @override
+  ConsumerState<_ViewPostRow> createState() => _ViewPostRowState();
+}
+
+class _ViewPostRowState extends ConsumerState<_ViewPostRow> {
+  /// Từ lúc chạm tới khi đóng bài, để chạm hai lần liền chỉ mở một màn.
+  bool _open = false;
+
+  Future<void> _view() async {
+    if (_open) return;
+    _open = true;
+    await ref.read(communityNavigatorProvider).openSharedTrip(context, widget.postId);
+    _open = false;
+  }
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    contentPadding: EdgeInsets.zero,
+    title: const Text(L10n.sharePostView),
+    subtitle: const Text(L10n.sharePostViewHint),
+    trailing: const Icon(Icons.chevron_right),
+    onTap: widget.enabled ? _view : null,
+  );
 }
 
 class _LevelOption extends StatelessWidget {

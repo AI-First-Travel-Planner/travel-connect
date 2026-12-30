@@ -216,7 +216,7 @@ void main() {
 
         // Chạm hai lần trước khi menu kịp đóng.
         await tester.tap(find.text(item));
-        await tester.tap(find.text(item));
+        await tester.tap(find.text(item), warnIfMissed: false);
         await tester.pumpAndSettle();
 
         expect(_navigator.calls, [call]);

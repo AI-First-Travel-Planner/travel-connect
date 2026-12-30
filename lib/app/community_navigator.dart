@@ -20,6 +20,8 @@ import '../features/post/presentation/post_sheets.dart';
 import '../features/profile/presentation/me_screen.dart';
 import '../features/search/presentation/search_screen.dart';
 import '../features/search/state/search_controller.dart';
+import '../features/share/presentation/my_post_actions.dart';
+import '../features/share/state/trip_share_controller.dart';
 import '../features/shared_trip/presentation/shared_trip_screen.dart';
 import '../features/trip_create/presentation/home_screen.dart';
 import '../features/trip_create/presentation/trip_info_screen.dart';
@@ -54,6 +56,24 @@ class AppCommunityNavigator implements CommunityNavigator {
   @override
   Future<void> openSharedTrip(BuildContext context, String sharedTripId) =>
       _push(context, SharedTripScreen(sharedTripId: sharedTripId));
+
+  @override
+  bool canEditSharedTrip(BuildContext context) =>
+      ProviderScope.containerOf(context, listen: false).read(shareLevelsEnabledProvider);
+
+  @override
+  Future<void> openSharedTripEditor(BuildContext context, String sharedTripId) => openMyPostEditor(
+        context,
+        source: AppTripSource.of(AppScope.read(context)),
+        sharedTripId: sharedTripId,
+      );
+
+  @override
+  Future<void> openSharedTripAudience(BuildContext context, String sharedTripId) => showMyPostAudience(
+        context,
+        source: AppTripSource.of(AppScope.read(context)),
+        sharedTripId: sharedTripId,
+      );
 
   @override
   Future<void> openExplore(BuildContext context) => Navigator.of(context).pushAndRemoveUntil(

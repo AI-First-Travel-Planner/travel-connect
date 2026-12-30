@@ -15,6 +15,7 @@ import 'package:travel_connect/core/shared/community/state/community_providers.d
 import 'package:travel_connect/core/shared/community/state/shared_post_revision.dart';
 import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
+import 'package:travel_connect/core/widgets/state_view.dart';
 import 'package:travel_connect/features/share/domain/my_trip_shares.dart';
 import 'package:travel_connect/features/share/domain/trip_share.dart';
 import 'package:travel_connect/features/share/presentation/my_post_actions.dart';
@@ -213,16 +214,14 @@ void main() {
     container(tester).invalidate(communitySessionProvider);
   }
 
-  final loading = find.bySemanticsLabel(RegExp('Đang tải'));
-
   group('TC-T179-7 · Ai xem được', () {
     testWidgets('đang chờ thì đang tải và đóng được; xong thì hiện tấm của đúng chuyến', (tester) async {
-      final semantics = tester.ensureSemantics();
       final gate = shares.gate = Completer<void>();
       await open(tester, 'xem');
 
       expect(find.text('Chia sẻ chuyến đi'), findsOneWidget);
-      expect(loading, findsWidgets);
+      expect(find.byType(StateView), findsOneWidget);
+      expect(find.text('Thử lại'), findsNothing);
       expect(find.byTooltip('Đóng'), findsOneWidget);
       expect(find.byType(ShareTripSheet), findsNothing);
 
@@ -233,7 +232,6 @@ void main() {
       expect(trips.asked, ['t1']);
       expect(server.reads, ['t1']);
       expect(tester.widget<ShareTripSheet>(find.byType(ShareTripSheet)).trip.id, 't1');
-      semantics.dispose();
     });
 
     testWidgets('500 rồi Thử lại thì hiện tấm', (tester) async {
@@ -331,12 +329,12 @@ void main() {
     testWidgets('snackbar đóng rồi thì thôi giữ trạng thái chia sẻ của chuyến', (tester) async {
       await open(tester, 'sửa');
       await tapText(tester, 'Lưu');
-      expect(container(tester).exists(tripShareControllerProvider('t1')), isTrue);
+      expect(container(tester).read(tripShareControllerProvider('t1').exist), isTrue);
 
       await tester.pump(const Duration(seconds: 5));
       await beat(tester);
       expect(find.text('Đã lưu bài đăng'), findsNothing);
-      expect(container(tester).exists(tripShareControllerProvider('t1')), isFalse);
+      expect(container(tester).read(tripShareControllerProvider('t1').exist), isFalse);
     });
 
     testWidgets('đóng màn mà không lưu: không báo, không giữ trạng thái', (tester) async {
@@ -346,7 +344,7 @@ void main() {
 
       expect(find.byType(SnackBar), findsNothing);
       expect(server.puts, isEmpty);
-      expect(container(tester).exists(tripShareControllerProvider('t1')), isFalse);
+      expect(container(tester).read(tripShareControllerProvider('t1').exist), isFalse);
     });
   });
 
@@ -535,7 +533,7 @@ void main() {
       await beat(tester);
 
       expect(find.byType(SnackBar), findsNothing);
-      expect(container(tester).exists(tripShareControllerProvider('t1')), isFalse);
+      expect(container(tester).read(tripShareControllerProvider('t1').exist), isFalse);
     });
   });
 }
