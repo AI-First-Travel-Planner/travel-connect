@@ -2932,6 +2932,66 @@ abstract class AppLocalizations {
   /// **'Nơi {i}, ngày {n}: {name}'**
   String mapStopSemantics(int i, int n, String name);
 
+  /// RD-56 · Nhãn đọc màn hình của tay nắm khi tấm đang thu. · TASK-087.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem danh sách chặng'**
+  String get mapSheetExpand;
+
+  /// RD-56 · Nhãn đọc màn hình của tay nắm khi danh sách đang mở. · TASK-087.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thu gọn'**
+  String get mapSheetCollapse;
+
+  /// RD-56 · Đoạn không có tuyến trong danh sách chặng (AC-LT-35.2). · TASK-087.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có dữ liệu tuyến đường'**
+  String get mapLegNoRoute;
+
+  /// RD-56 · Chặng thiếu thời gian, không hiện 0 (BR-01). · TASK-087.
+  ///
+  /// In vi, this message translates to:
+  /// **'thời gian chưa xác định'**
+  String get mapLegDurationUnknown;
+
+  /// RD-56 · Chặng máy chủ báo đúng 0 phút, khác với thiếu thời gian. · TASK-087.
+  ///
+  /// In vi, this message translates to:
+  /// **'0 phút'**
+  String get mapLegZeroMinutes;
+
+  /// RD-56 · Tiêu đề mục cuối danh sách chặng (AC-LT-35.3). · TASK-087.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không định vị được ({count})'**
+  String mapUnlocatableCount(int count);
+
+  /// RD-56 · Vị trí của nơi không định vị được. · TASK-087.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nơi thứ {i} của ngày {n}'**
+  String mapUnlocatablePlace(int i, int n);
+
+  /// RD-56 · Cuối danh sách chặng, khi có chặng ước tính. · TASK-087.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thời gian và quãng đường là ước tính.'**
+  String get mapLegsEstimate;
+
+  /// RD-56 · Tên nguồn chặng, nguyên chữ máy chủ trả (ADR-E05 S14). · TASK-087.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nguồn: {names}'**
+  String mapLegsSource(String names);
+
+  /// RD-56 · Ghi công khi có chặng lấy từ OpenStreetMap (ADR-E05 S8). · TASK-087.
+  ///
+  /// In vi, this message translates to:
+  /// **'© OpenStreetMap contributors'**
+  String get mapOsmCredit;
+
   /// RD-06 · Dòng giờ mở cửa (TASK-114).
   ///
   /// In vi, this message translates to:
@@ -4323,6 +4383,42 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Không mở được thư viện hoặc máy ảnh.'**
   String get avatarPickerFailed;
+
+  /// RD-36h · Tên tấm giải thích trước hộp xin quyền của Android · TASK-177.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cho phép dùng máy ảnh'**
+  String get cameraPermissionTitle;
+
+  /// RD-36h · Câu giải thích quyền máy ảnh · TASK-177.
+  ///
+  /// In vi, this message translates to:
+  /// **'Travel Connect cần quyền máy ảnh để bạn chụp ảnh. App chỉ mở máy ảnh khi bạn bấm “Chụp ảnh”.'**
+  String get cameraPermissionBody;
+
+  /// RD-36h · Nút mở hộp xin quyền của Android · TASK-177.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếp tục'**
+  String get permissionContinue;
+
+  /// RD-36h · Nút chưa xin quyền · TASK-177.
+  ///
+  /// In vi, this message translates to:
+  /// **'Để sau'**
+  String get permissionLater;
+
+  /// RD-36 · Nút mở trang cài đặt của app khi bị từ chối quyền · TASK-177.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở Cài đặt'**
+  String get permissionOpenSettings;
+
+  /// RD-36 · Câu khi bị từ chối quyền máy ảnh · TASK-177.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có quyền dùng máy ảnh.'**
+  String get cameraDenied;
 }
 
 class _AppLocalizationsDelegate

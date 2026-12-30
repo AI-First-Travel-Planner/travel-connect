@@ -132,6 +132,9 @@ class MediaUploadController extends Notifier<MediaUploadState> {
       case ImagePickCancelled():
         state = const MediaUploadIdle();
         return;
+      case ImagePickDenied():
+        state = const MediaUploadStopped(MediaIssue(MediaUploadIssue.cameraDenied));
+        return;
       case ImagePickFailed():
         state = const MediaUploadStopped(MediaIssue(MediaUploadIssue.pickerFailed));
         return;
