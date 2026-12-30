@@ -67,12 +67,22 @@ class DebugLogRedactor {
     // Chữ của tin nhắn và dòng xem trước (chat-api §1.4, TASK-136). Che luôn lời hỏi La Cà, giới thiệu địa điểm.
     'text',
     'preview',
+    // Lời chào của La Cà có tên điểm đến (assistant-api §2.5, TASK-208).
+    'greeting',
     // Từ khoá tìm trong trò chuyện (chat-api §1.4, TASK-196). Che luôn từ khoá tìm địa điểm, điểm đến.
     'q',
   };
 
   /// Địa chỉ, lời kể, tin nhắn (và mật khẩu) không có nháy thì có thể chứa dấu cách, dấu phẩy: che tới hết dòng.
-  static const Set<String> _wholeLineKeys = {'address', 'location', 'caption', 'text', 'preview', 'story'};
+  static const Set<String> _wholeLineKeys = {
+    'address',
+    'location',
+    'caption',
+    'text',
+    'preview',
+    'story',
+    'greeting',
+  };
 
   /// Khoá có giá trị là URL: che tới khoảng trắng vì query có `&`, `;`.
   static const Set<String> _urlKeys = {'url', 'thumburl', 'linkurl'};

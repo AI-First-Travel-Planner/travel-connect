@@ -34,4 +34,11 @@ class RemoteAssistantRepository implements AssistantRepository {
     Ok(:final value) => Ok(value.toDomain()),
     Err(:final failure) => Err(failure),
   };
+
+  @override
+  Future<Result<AssistantHistory>> fetchHistory(String tripId, {String? before}) async =>
+      switch (await _api.getTripMessages(tripId, before: before)) {
+        Ok(:final value) => Ok(value.toDomain()),
+        Err(:final failure) => Err(failure),
+      };
 }

@@ -2201,6 +2201,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get assistantProposalTitle => 'Đề xuất thay đổi';
 
   @override
+  String get assistantProposalPast => 'Đề xuất trước đó';
+
+  @override
   String get assistantProposalApplied => 'Đã đổi lịch trình';
 
   @override
