@@ -2,20 +2,31 @@
 // diện, người theo dõi, bản đồ thành phố đã tới, ba tab, trạng thái rỗng, Đã lưu
 // và lối vào từ tab Tài khoản của thanh điều hướng dưới.
 
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'support/profile_scope.dart' show legacyTripOverride;
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/app/shell/app_bottom_nav.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
+import 'package:travel_connect/core/media/image_sanitizer.dart';
+import 'package:travel_connect/core/media/image_source_client.dart';
 import 'package:travel_connect/core/models/me_content.dart';
 import 'package:travel_connect/core/models/me_profile.dart';
 import 'package:travel_connect/core/models/models.dart';
+import 'package:travel_connect/core/result/failure.dart';
+import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
 import 'package:travel_connect/core/shared/community/state/community_providers.dart';
+import 'package:travel_connect/core/shared/media/domain/media_object.dart';
+import 'package:travel_connect/core/shared/media/domain/media_repository.dart';
+import 'package:travel_connect/core/shared/media/state/media_upload_controller.dart';
 import 'package:travel_connect/core/shared/saved/state/saved_controller.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
@@ -28,6 +39,7 @@ import 'package:travel_connect/core/shared/visited_map/presentation/visited_map.
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
 
 import 'support/fake_community_navigator.dart';
+import 'support/fake_image_source.dart';
 import 'support/fake_saved_repository.dart';
 
 void _test(String description, Future<void> Function(WidgetTester, AppState) body) {
@@ -86,7 +98,122 @@ Future<void> _waitSnack(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+const _library = 'Chọn từ thư viện';
+const _camera = 'Chụp ảnh';
+const _useDefault = 'Dùng hình mặc định';
+const _uploading = 'Đang tải ảnh lên';
+
+class _MockMedia extends Mock implements MediaRepository {}
+
+/// Kho ảnh giả: ảnh tải lên có mã B. [rejection] thì ảnh bị từ chối; [sendGate] giữ bước tải.
+MediaRepository _mediaRepo({Completer<void>? sendGate, RejectionReason? rejection}) {
+  MediaObject media(MediaStatus status) => MediaObject(
+    mediaId: 'B',
+    kind: MediaKind.avatar,
+    status: status,
+    moderation: null,
+    rejectionReason: rejection,
+    failureReason: null,
+    width: null,
+    height: null,
+    url: null,
+    thumbUrl: null,
+  );
+  final repo = _MockMedia();
+  when(
+    () => repo.requestUpload(
+      kind: any(named: 'kind'),
+      contentType: any(named: 'contentType'),
+      sizeBytes: any(named: 'sizeBytes'),
+      idempotencyKey: any(named: 'idempotencyKey'),
+    ),
+  ).thenAnswer((_) async => Ok((media: media(MediaStatus.awaitingUpload), ticket: _ticket)));
+  when(() => repo.sendBytes(any(), any())).thenAnswer((_) async {
+    await sendGate?.future;
+    return null;
+  });
+  when(() => repo.complete(any(), idempotencyKey: any(named: 'idempotencyKey')))
+      .thenAnswer((_) async => Ok(media(rejection == null ? MediaStatus.ready : MediaStatus.rejected)));
+  return repo;
+}
+
+final _ticket = MediaUploadTicket(
+  url: 'https://upload.test',
+  method: 'POST',
+  fileField: 'file',
+  fields: const {},
+  expiresAt: DateTime.utc(2100),
+);
+
+FakeProfileRepository _withAvatar() => FakeProfileRepository(
+  profile: FakeProfileRepository.demo.withAvatar(FakeProfileRepository.avatarFor('A')),
+);
+
+/// Trang cá nhân với thư viện ảnh, bước làm sạch và kho ảnh giả. [pushed]: mở đè lên một màn khác để thử rời màn.
+Future<void> _openAvatarPage(
+  WidgetTester tester,
+  FakeProfileRepository repo, {
+  MediaRepository? media,
+  Size size = const Size(1200, 3600),
+  double textScale = 1,
+  bool pushed = false,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 3;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  final state = AppState();
+  addTearDown(state.dispose);
+  await tester.pumpWidget(ProviderScope(
+    key: UniqueKey(),
+    overrides: [
+      profileRepositoryProvider.overrideWithValue(repo),
+      savedRepositoryProvider.overrideWithValue(FakeSavedRepository()),
+      legacyTripOverride,
+      imageSourceClientProvider.overrideWithValue(FakeImageSource()),
+      imageSanitizerProvider.overrideWithValue(FakeImageSanitizer(SanitizedImage(Uint8List.fromList([1, 2, 3])))),
+      mediaRepositoryProvider.overrideWithValue(media ?? _mediaRepo()),
+    ],
+    retry: (_, _) => null,
+    child: AppScope(
+      state: state,
+      child: MaterialApp(
+        theme: AppTheme.light(),
+        home: pushed ? const Scaffold(body: Text('màn trước')) : const MeScreen(),
+      ),
+    ),
+  ));
+  if (pushed) {
+    Navigator.of(tester.element(find.text('màn trước')))
+        .push(MaterialPageRoute<void>(builder: (_) => const MeScreen()));
+  }
+  await tester.pumpAndSettle();
+}
+
+Future<void> _openPhotoSheet(WidgetTester tester) async {
+  await tester.tap(find.byType(MeAvatar).first);
+  await tester.pumpAndSettle();
+}
+
+/// Vòng chờ quay mãi nên không `pumpAndSettle` được: đủ khung hình cho tấm đóng và việc nền chạy.
+Future<void> _settleBusy(WidgetTester tester) async {
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+Finder _netImage(String url) => find.byWidgetPredicate(
+  (w) => w is Image && w.image is NetworkImage && (w.image as NetworkImage).url == url,
+);
+
 void main() {
+  setUpAll(() {
+    registerFallbackValue(MediaKind.avatar);
+    registerFallbackValue(_ticket);
+    registerFallbackValue(Uint8List(0));
+  });
+
   _test('đầu màn: tên, tên người dùng, số người theo dõi, lối Đã lưu và Cài đặt', (tester, _) async {
     expect(find.text('Hoài An'), findsOneWidget);
     expect(find.text('@hoaian'), findsOneWidget);
@@ -167,24 +294,202 @@ void main() {
     await _waitSnack(tester);
   });
 
-  _test('chọn ảnh đại diện: đổi ảnh rồi hoàn tác được', (tester, state) async {
-    Finder choice(String label) =>
-        _inSheet(find.byWidgetPredicate((w) => w is PhotoChoice && w.label == label));
-    await _tap(tester, find.descendant(of: find.byType(MeAvatar), matching: find.byIcon(Icons.photo_camera_outlined)).first);
-    expect(_inSheet(find.text(L10n.mePhotoTitle)), findsOneWidget);
-    expect(choice(L10n.mePhotoDefault), findsOneWidget);
+  group('TASK-169 · ảnh đại diện', () {
+    testWidgets('TC-T169-11: chưa có ảnh thì tấm có hai dòng; có ảnh thì ba dòng, trang hiện ảnh', (tester) async {
+      await _openAvatarPage(tester, FakeProfileRepository());
+      expect(find.descendant(of: find.byType(MeAvatar), matching: find.byIcon(Icons.person)), findsOneWidget);
+      await _openPhotoSheet(tester);
+      expect(_inSheet(find.text(L10n.mePhotoTitle)), findsOneWidget);
+      expect(_inSheet(find.text(_library)), findsOneWidget);
+      expect(_inSheet(find.text(_camera)), findsOneWidget);
+      expect(_inSheet(find.text(_useDefault)), findsNothing);
+      expect(_inSheet(find.text('Mọi người đều thấy ảnh này, kể cả khi hồ sơ riêng tư.')), findsOneWidget);
 
-    await _tap(tester, choice(L10n.mePhotoN(1)));
-    expect(state.me.photo, 'danang');
-    expect(find.text(L10n.mePhotoChanged), findsOneWidget);
+      await _openAvatarPage(tester, _withAvatar());
+      expect(_netImage('https://i.test/A'), findsOneWidget);
+      // Test không có mạng nên ảnh tải lỗi: hiện hình mặc định.
+      expect(find.descendant(of: find.byType(MeAvatar), matching: find.byIcon(Icons.person)), findsOneWidget);
+      await _openPhotoSheet(tester);
+      expect(_inSheet(find.text(_useDefault)), findsOneWidget);
+    });
 
-    await _tap(tester, find.text(L10n.meUndo));
-    expect(state.me.photo, isNull);
-    await _waitSnack(tester);
+    testWidgets('TC-T169-12: đang tải có vòng chờ và nút dừng; xong báo đã đổi; hoàn tác về ảnh cũ', (tester) async {
+      final repo = _withAvatar();
+      final gate = Completer<void>();
+      await _openAvatarPage(tester, repo, media: _mediaRepo(sendGate: gate));
+      await _openPhotoSheet(tester);
+      await tester.tap(find.text(_library));
+      await _settleBusy(tester);
 
-    await _tap(tester, find.descendant(of: find.byType(MeAvatar), matching: find.byIcon(Icons.photo_camera_outlined)).first);
-    await _tap(tester, choice(L10n.mePhotoDefault));
-    expect(state.me.photo, isNull);
+      expect(find.text(_uploading), findsOneWidget);
+      expect(find.descendant(of: find.byType(MeAvatar), matching: find.byType(CircularProgressIndicator)), findsOneWidget);
+      expect(find.byWidgetPredicate((w) => w is Image && w.image is MemoryImage), findsOneWidget);
+      expect(find.bySemanticsLabel('Dừng tải ảnh'), findsOneWidget);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(repo.avatarCalls, ['B']);
+      expect(find.text(_uploading), findsNothing);
+      expect(find.text(L10n.mePhotoChanged), findsOneWidget);
+      expect(_netImage('https://i.test/B'), findsOneWidget);
+
+      await tester.tap(find.text(L10n.meUndo));
+      await tester.pumpAndSettle();
+      expect(repo.avatarCalls, ['B', 'A']);
+      expect(_netImage('https://i.test/A'), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('dừng khi đang tải: về ảnh cũ, không báo gì', (tester) async {
+      final repo = _withAvatar();
+      final gate = Completer<void>();
+      await _openAvatarPage(tester, repo, media: _mediaRepo(sendGate: gate));
+      await _openPhotoSheet(tester);
+      await tester.tap(find.text(_camera));
+      await _settleBusy(tester);
+      await tester.tap(find.byType(MeAvatar));
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(repo.avatarCalls, isEmpty);
+      expect(_netImage('https://i.test/A'), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.byType(BottomSheet), findsNothing);
+    });
+
+    testWidgets('AC-T169-5: dùng hình mặc định thì bỏ ảnh, báo và hoàn tác được', (tester) async {
+      final repo = _withAvatar();
+      await _openAvatarPage(tester, repo);
+      await _openPhotoSheet(tester);
+      await tester.tap(find.text(_useDefault));
+      await tester.pumpAndSettle();
+
+      expect(repo.avatarCalls, [null]);
+      expect(_netImage('https://i.test/A'), findsNothing);
+      expect(find.text('Đã về hình mặc định'), findsOneWidget);
+      await tester.tap(find.text(L10n.meUndo));
+      await tester.pumpAndSettle();
+      expect(repo.avatarCalls, [null, 'A']);
+    });
+
+    testWidgets('TC-T169-13: ảnh bị từ chối thì mời chọn ảnh khác; mất mạng thì thử lại', (tester) async {
+      await _openAvatarPage(tester, _withAvatar(), media: _mediaRepo(rejection: RejectionReason.moderationFailed));
+      await _openPhotoSheet(tester);
+      await tester.tap(find.text(_library));
+      await tester.pumpAndSettle();
+      expect(find.text('Ảnh này không phù hợp quy tắc cộng đồng.'), findsOneWidget);
+      expect(find.text('Thử lại'), findsNothing);
+      await tester.tap(find.text('Chọn ảnh khác'));
+      await tester.pumpAndSettle();
+      expect(_inSheet(find.text(_library)), findsOneWidget);
+      expect(find.text('Ảnh này không phù hợp quy tắc cộng đồng.'), findsNothing);
+
+      final repo = _withAvatar()..avatarFailure = const OfflineFailure();
+      await _openAvatarPage(tester, repo);
+      await _openPhotoSheet(tester);
+      await tester.tap(find.text(_library));
+      await tester.pumpAndSettle();
+      expect(find.text('Không có kết nối mạng. Kiểm tra kết nối rồi thử lại.'), findsOneWidget);
+      expect(_netImage('https://i.test/A'), findsOneWidget);
+      repo.avatarFailure = null;
+      await tester.tap(find.text('Thử lại'));
+      await tester.pumpAndSettle();
+      expect(repo.avatarCalls, ['B', 'B']);
+      expect(find.text(L10n.mePhotoChanged), findsOneWidget);
+    });
+
+    testWidgets('TC-T169-15: đóng tấm Sửa hồ sơ khi đang tải thì trang hiện tiếp, xong có snackbar', (tester) async {
+      final gate = Completer<void>();
+      final repo = FakeProfileRepository();
+      await _openAvatarPage(tester, repo, media: _mediaRepo(sendGate: gate));
+      await tester.tap(find.text(L10n.meEdit));
+      await tester.pumpAndSettle();
+      await tester.tap(_inSheet(find.byType(MeAvatar)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_library));
+      await _settleBusy(tester);
+      expect(_inSheet(find.text(_uploading)), findsOneWidget);
+
+      Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+      await _settleBusy(tester);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.text(_uploading), findsOneWidget);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(repo.avatarCalls, ['B']);
+      expect(find.widgetWithText(SnackBar, L10n.mePhotoChanged), findsOneWidget);
+    });
+
+    testWidgets('TC-T169-16: 360 × 780, chữ 130%, câu lỗi dài nhất không tràn, nút đủ 48dp', (tester) async {
+      await _openAvatarPage(
+        tester,
+        _withAvatar()..avatarFailure = const OfflineFailure(),
+        size: const Size(1080, 2340),
+        textScale: 1.3,
+      );
+      await _openPhotoSheet(tester);
+      expect(tester.takeException(), isNull);
+      for (final row in [_library, _camera, _useDefault]) {
+        expect(tester.getSize(find.ancestor(of: find.text(row), matching: find.byType(InkWell)).first).height,
+            greaterThanOrEqualTo(48));
+      }
+      await tester.tap(find.text(_library));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final retry = find.ancestor(of: find.text('Thử lại'), matching: find.byType(TextButton));
+      expect(tester.getSize(retry).height, greaterThanOrEqualTo(48));
+      expect(tester.getRect(retry).right, lessThanOrEqualTo(360));
+    });
+
+    testWidgets('TC-T169-17: thẻ tài khoản ở Cài đặt hiện ảnh nhỏ', (tester) async {
+      await _openAvatarPage(tester, _withAvatar());
+      await tester.tap(find.byIcon(Icons.settings_outlined));
+      await tester.pumpAndSettle();
+      expect(_netImage('https://i.test/A?t'), findsOneWidget);
+    });
+
+    testWidgets('TC-T169-22: thông báo tự ẩn sau 5 giây, và ẩn ngay khi bắt đầu việc ảnh khác', (tester) async {
+      final repo = _withAvatar();
+      await _openAvatarPage(tester, repo);
+      Future<void> change() async {
+        await _openPhotoSheet(tester);
+        await tester.tap(find.text(_library));
+        await tester.pumpAndSettle();
+      }
+
+      await change();
+      expect(find.byType(SnackBar), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsNothing);
+
+      await change();
+      expect(find.byType(SnackBar), findsOneWidget);
+      repo.avatarGate = Completer<void>();
+      await _openPhotoSheet(tester);
+      await tester.tap(find.text(_useDefault));
+      await _settleBusy(tester);
+      expect(find.byType(SnackBar), findsNothing);
+      repo.avatarGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Đã về hình mặc định'), findsOneWidget);
+    });
+
+    testWidgets('§6 mục 5: rời Trang cá nhân thì ẩn thông báo', (tester) async {
+      await _openAvatarPage(tester, _withAvatar(), pushed: true);
+      await _openPhotoSheet(tester);
+      await tester.tap(find.text(_library));
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsOneWidget);
+
+      Navigator.of(tester.element(find.byType(MeScreen))).pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(MeScreen), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
   });
 
   _test('người theo dõi: theo dõi lại và bỏ theo dõi', (tester, state) async {

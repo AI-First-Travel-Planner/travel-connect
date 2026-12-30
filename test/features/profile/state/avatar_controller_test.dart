@@ -1,0 +1,532 @@
+// TASK-169 · TC-T169-4 → 10, 19 → 21: đổi, dừng, bỏ, hoàn tác ảnh đại diện; lỗi và thử lại; vòng đời.
+
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:travel_connect/core/media/image_sanitizer.dart';
+import 'package:travel_connect/core/media/image_source_client.dart';
+import 'package:travel_connect/core/result/failure.dart';
+import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/media/domain/media_object.dart';
+import 'package:travel_connect/core/shared/media/domain/media_repository.dart';
+import 'package:travel_connect/core/shared/media/state/media_upload_controller.dart';
+import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
+import 'package:travel_connect/features/profile/domain/my_profile.dart';
+import 'package:travel_connect/features/profile/state/avatar_controller.dart';
+import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
+
+import '../../../support/fake_image_source.dart';
+
+class _MockMedia extends Mock implements MediaRepository {}
+
+typedef _Signed = ({MediaObject media, MediaUploadTicket ticket});
+
+final _bytes = Uint8List.fromList([1, 2, 3]);
+
+MediaObject _media(String id, MediaStatus status, {RejectionReason? rejection, FailureReason? failure}) => MediaObject(
+  mediaId: id,
+  kind: MediaKind.avatar,
+  status: status,
+  moderation: null,
+  rejectionReason: rejection,
+  failureReason: failure,
+  width: null,
+  height: null,
+  url: null,
+  thumbUrl: null,
+);
+
+MediaUploadTicket _ticket(String id) => MediaUploadTicket(
+  url: 'https://upload.test/$id',
+  method: 'POST',
+  fileField: 'file',
+  fields: const {},
+  expiresAt: DateTime.now().add(const Duration(minutes: 15)),
+);
+
+const _avatarA = ProfileAvatar(mediaId: 'A', url: 'https://i.test/A', thumbUrl: 'https://i.test/A?t');
+
+MyProfile _profile({ProfileAvatar? avatar}) => FakeProfileRepository.demo.withAvatar(avatar);
+
+/// Lõi tải ảnh thật với kho giả. Ảnh thứ n tải lên có mã lấy từ [ids].
+class _Rig {
+  _Rig({ProfileAvatar? avatar, FakeProfileRepository? profiles})
+    : profiles = profiles ?? FakeProfileRepository(profile: _profile(avatar: avatar)) {
+    when(
+      () => media.requestUpload(
+        kind: any(named: 'kind'),
+        contentType: any(named: 'contentType'),
+        sizeBytes: any(named: 'sizeBytes'),
+        idempotencyKey: any(named: 'idempotencyKey'),
+      ),
+    ).thenAnswer((call) async {
+      kinds.add(call.namedArguments[#kind] as MediaKind);
+      final gate = signGates.isEmpty ? null : signGates.removeAt(0);
+      final id = ids.removeAt(0);
+      final failure = signFailures.isEmpty ? null : signFailures.removeAt(0);
+      await gate?.future;
+      if (failure != null) return Err<_Signed>(failure);
+      return Ok<_Signed>((media: _media(id, MediaStatus.awaitingUpload), ticket: _ticket(id)));
+    });
+    when(() => media.sendBytes(any(), any())).thenAnswer((_) async {
+      await sendGate?.future;
+      return sendError;
+    });
+    when(() => media.complete(any(), idempotencyKey: any(named: 'idempotencyKey'))).thenAnswer((call) async {
+      final id = call.positionalArguments.single as String;
+      return completed ?? Ok(_media(id, MediaStatus.ready));
+    });
+    container = ProviderContainer(
+      overrides: [
+        profileRepositoryProvider.overrideWithValue(this.profiles),
+        imageSourceClientProvider.overrideWithValue(source),
+        imageSanitizerProvider.overrideWithValue(sanitizer),
+        mediaRepositoryProvider.overrideWithValue(media),
+      ],
+      retry: (_, _) => null,
+    );
+    addTearDown(container.dispose);
+    // Trang chủ luôn theo dõi hồ sơ, Trang cá nhân theo dõi cả hai.
+    container.listen(myProfileControllerProvider, (_, _) {});
+    screen = container.listen(avatarControllerProvider, (_, next) => states.add(next));
+  }
+
+  final media = _MockMedia();
+  final FakeProfileRepository profiles;
+  final source = FakeImageSource();
+  final sanitizer = FakeImageSanitizer(SanitizedImage(_bytes));
+  final ids = ['B', 'C', 'D'];
+  final kinds = <MediaKind>[];
+  final states = <AvatarState>[];
+  final signGates = <Completer<void>>[];
+  final signFailures = <Failure?>[];
+  Completer<void>? sendGate;
+  MediaUploadError? sendError;
+  Result<MediaObject>? completed;
+  late final ProviderContainer container;
+  late final ProviderSubscription<AvatarState> screen;
+
+  AvatarController get avatar => container.read(avatarControllerProvider.notifier);
+  AvatarState get state => container.read(avatarControllerProvider);
+  ProfileAvatar? get shown => container.read(myProfileControllerProvider).value?.avatar;
+  AvatarFailed get failed => state as AvatarFailed;
+
+  Future<void> ready() => container.read(myProfileControllerProvider.future);
+
+  /// Chọn ảnh rồi để mọi việc không bị giữ lại chạy hết.
+  Future<void> pick() async {
+    unawaited(avatar.pick(ImageOrigin.gallery));
+    await pumpEventQueue();
+  }
+}
+
+/// Máy chủ chụp hồ sơ lúc nhận yêu cầu, trả lời khi cổng mở: phản hồi về sau có thể mang giá trị cũ của phần kia.
+class _SnapshotRepo extends FakeProfileRepository {
+  _SnapshotRepo({super.profile});
+
+  final saving = Completer<void>();
+  final settingAvatar = Completer<void>();
+
+  @override
+  Future<Result<MyProfile>> saveMine(ProfileEdit edit) async {
+    final reply = MyProfile(
+      accountId: profile.accountId,
+      displayName: edit.displayName,
+      username: edit.username,
+      bio: edit.bio,
+      avatar: profile.avatar,
+    );
+    await saving.future;
+    return Ok(reply);
+  }
+
+  @override
+  Future<Result<MyProfile>> setAvatar(String mediaId) async {
+    final reply = profile.withAvatar(ProfileAvatar(mediaId: mediaId, url: 'u', thumbUrl: 't'));
+    await settingAvatar.future;
+    return Ok(reply);
+  }
+}
+
+void main() {
+  setUpAll(() {
+    registerFallbackValue(MediaKind.avatar);
+    registerFallbackValue(_ticket('x'));
+    registerFallbackValue(Uint8List(0));
+  });
+
+  test('TC-T169-4: tải kind = avatar rồi PUT đúng mediaId; ảnh mới chỉ hiện sau 200', () async {
+    final rig = _Rig(avatar: _avatarA);
+    await rig.ready();
+    rig.profiles.avatarGate = Completer();
+    await rig.pick();
+
+    expect(rig.kinds, [MediaKind.avatar]);
+    expect(rig.profiles.avatarCalls, ['B']);
+    expect(rig.shown!.mediaId, 'A');
+    expect(rig.state, isA<AvatarWorking>());
+
+    rig.profiles.avatarGate!.complete();
+    await pumpEventQueue();
+    expect(rig.shown!.mediaId, 'B');
+    expect((rig.state as AvatarChanged).removed, isFalse);
+  });
+
+  test('huỷ chọn ảnh: không đổi gì, không báo gì', () async {
+    final rig = _Rig()..source.outcome = const ImagePickCancelled();
+    await rig.ready();
+    await rig.pick();
+
+    expect(rig.state, isA<AvatarIdle>());
+    expect(rig.profiles.avatarCalls, isEmpty);
+    expect(rig.avatar.isBusy, isFalse);
+  });
+
+  group('TC-T169-5 · dừng', () {
+    test('đang tải thì không gọi PUT, về ảnh cũ', () async {
+      final rig = _Rig(avatar: _avatarA)..sendGate = Completer();
+      await rig.ready();
+      await rig.pick();
+      expect((rig.state as AvatarWorking).canStop, isTrue);
+
+      rig.avatar.stop();
+      expect(rig.state, isA<AvatarIdle>());
+      rig.sendGate!.complete();
+      await pumpEventQueue();
+
+      expect(rig.profiles.avatarCalls, isEmpty);
+      expect(rig.shown!.mediaId, 'A');
+      expect(rig.state, isA<AvatarIdle>());
+    });
+
+    test('đã gửi PUT thì không dừng được', () async {
+      final rig = _Rig()..profiles.avatarGate = Completer();
+      await rig.ready();
+      await rig.pick();
+      expect((rig.state as AvatarWorking).canStop, isFalse);
+
+      rig.avatar.stop();
+      expect(rig.state, isA<AvatarWorking>());
+      rig.profiles.avatarGate!.complete();
+      await pumpEventQueue();
+      expect(rig.shown!.mediaId, 'B');
+    });
+
+    test('dừng ảnh trước rồi chọn ảnh khác: lời gọi cũ về muộn không gửi PUT lần nữa', () async {
+      final late = Completer<void>();
+      final rig = _Rig(avatar: _avatarA)..signGates.add(late);
+      await rig.ready();
+      await rig.pick();
+      rig.avatar.stop();
+      await rig.pick();
+      expect(rig.profiles.avatarCalls, ['C']);
+
+      late.complete();
+      await pumpEventQueue();
+      expect(rig.profiles.avatarCalls, ['C']);
+      expect(rig.shown!.mediaId, 'C');
+
+      await rig.avatar.undo();
+      expect(rig.profiles.avatarCalls, ['C', 'A']);
+    });
+  });
+
+  group('TC-T169-6 · hoàn tác', () {
+    test('đổi A sang B: PUT lại A', () async {
+      final rig = _Rig(avatar: _avatarA);
+      await rig.ready();
+      await rig.pick();
+      await rig.avatar.undo();
+
+      expect(rig.profiles.avatarCalls, ['B', 'A']);
+      expect(rig.shown!.mediaId, 'A');
+      expect(rig.state, isA<AvatarIdle>());
+    });
+
+    test('trước đó chưa có ảnh: DELETE', () async {
+      final rig = _Rig();
+      await rig.ready();
+      await rig.pick();
+      await rig.avatar.undo();
+
+      expect(rig.profiles.avatarCalls, ['B', null]);
+      expect(rig.shown, isNull);
+    });
+
+    test('bỏ ảnh A: báo đã bỏ, hoàn tác PUT lại A', () async {
+      final rig = _Rig(avatar: _avatarA);
+      await rig.ready();
+      await rig.avatar.remove();
+      expect((rig.state as AvatarChanged).removed, isTrue);
+      expect(rig.shown, isNull);
+
+      await rig.avatar.undo();
+      expect(rig.profiles.avatarCalls, [null, 'A']);
+      expect(rig.shown!.mediaId, 'A');
+    });
+
+    test('hết thông báo thì không hoàn tác được', () async {
+      final rig = _Rig(avatar: _avatarA);
+      await rig.ready();
+      await rig.pick();
+      rig.avatar.clear();
+      await rig.avatar.undo();
+      expect(rig.profiles.avatarCalls, ['B']);
+    });
+  });
+
+  group('TC-T169-7 · câu và nút theo §7', () {
+    const other = AvatarFix.pickOther;
+    const again = AvatarFix.retry;
+
+    Future<AvatarFailed> afterUpload(void Function(_Rig rig) arrange) async {
+      final rig = _Rig(avatar: _avatarA);
+      await rig.ready();
+      arrange(rig);
+      await rig.pick();
+      expect(rig.shown!.mediaId, 'A');
+      expect(rig.profiles.avatarCalls, isEmpty);
+      return rig.failed;
+    }
+
+    test('ảnh bị từ chối hoặc không xử lý được', () async {
+      for (final (rejection, problem) in [
+        (RejectionReason.moderationFailed, AvatarProblem.rejected),
+        (RejectionReason.tooLarge, AvatarProblem.tooBig),
+        (RejectionReason.unsupportedType, AvatarProblem.unsupported),
+        (RejectionReason.unreadableImage, AvatarProblem.unusable),
+        (null, AvatarProblem.unusable),
+      ]) {
+        final failed = await afterUpload(
+          (r) => r.completed = Ok(_media('B', MediaStatus.rejected, rejection: rejection)),
+        );
+        expect((failed.problem, failed.fix), (problem, other), reason: '$rejection');
+      }
+      for (final (reason, problem, fix) in [
+        (FailureReason.gpsStripFailed, AvatarProblem.unusable, other),
+        (null, AvatarProblem.unusable, other),
+        (FailureReason.moderationTimeout, AvatarProblem.generic, again),
+      ]) {
+        final failed = await afterUpload((r) => r.completed = Ok(_media('B', MediaStatus.failed, failure: reason)));
+        expect((failed.problem, failed.fix), (problem, fix), reason: '$reason');
+      }
+    });
+
+    test('lỗi trên máy và ở kho', () async {
+      for (final (error, problem) in [
+        (ImageSanitizeError.tooLarge, AvatarProblem.tooBig),
+        (ImageSanitizeError.unsupported, AvatarProblem.unsupported),
+        (ImageSanitizeError.metadataNotRemoved, AvatarProblem.unusable),
+      ]) {
+        final failed = await afterUpload((r) => r.sanitizer.outcome = ImageNotSanitized(error));
+        expect((failed.problem, failed.fix), (problem, other), reason: '$error');
+      }
+      final picker = await afterUpload((r) => r.source.outcome = const ImagePickFailed());
+      expect((picker.problem, picker.fix), (AvatarProblem.pickerFailed, other));
+      for (final issue in [MediaUploadIssue.storeRejected, MediaUploadIssue.checkTimeout]) {
+        final failed = await afterUpload((r) => r.sendError = MediaIssue(issue));
+        expect((failed.problem, failed.fix), (AvatarProblem.generic, again), reason: '$issue');
+      }
+    });
+
+    test('mã của Backend và lỗi mạng, cả lúc tải lẫn lúc gắn', () async {
+      ApiFailure api(String code) => ApiFailure(code: code, messageVi: 'câu của $code');
+      final cases = <(Failure, AvatarProblem, AvatarFix, String?)>[
+        (api('MEDIA_NOT_FOUND'), AvatarProblem.unusable, other, 'câu của MEDIA_NOT_FOUND'),
+        (api('MEDIA_KIND_MISMATCH'), AvatarProblem.unusable, other, 'câu của MEDIA_KIND_MISMATCH'),
+        (api('MEDIA_REJECTED'), AvatarProblem.rejected, other, 'câu của MEDIA_REJECTED'),
+        (api('MEDIA_NOT_READY'), AvatarProblem.generic, again, 'câu của MEDIA_NOT_READY'),
+        (api('COMMON_RATE_LIMITED'), AvatarProblem.generic, again, 'câu của COMMON_RATE_LIMITED'),
+        (api('COMMON_VALIDATION_FAILED'), AvatarProblem.unusable, other, null),
+        (api('MEDIA_TOO_LARGE'), AvatarProblem.tooBig, other, null),
+        (api('MEDIA_TYPE_UNSUPPORTED'), AvatarProblem.unsupported, other, null),
+        (api('MEDIA_UPLOAD_MISSING'), AvatarProblem.generic, again, null),
+        (const OfflineFailure(), AvatarProblem.offline, again, null),
+        (const NetworkFailure(), AvatarProblem.generic, again, null),
+        (const ServerFailure(messageVi: 'x'), AvatarProblem.generic, again, null),
+        (const UnauthenticatedFailure(code: 'AUTH_TOKEN_EXPIRED'), AvatarProblem.generic, again, null),
+      ];
+      for (final (failure, problem, fix, message) in cases) {
+        final uploading = await afterUpload((r) => r.signFailures.add(failure));
+        expect((uploading.problem, uploading.fix, uploading.message), (problem, fix, message), reason: 'tải $failure');
+
+        final rig = _Rig(avatar: _avatarA)..profiles.avatarFailure = failure;
+        await rig.ready();
+        await rig.pick();
+        expect((rig.failed.problem, rig.failed.fix, rig.failed.message), (problem, fix, message), reason: 'gắn $failure');
+        expect(rig.shown!.mediaId, 'A');
+      }
+    });
+  });
+
+  group('TC-T169-8 · thử lại', () {
+    test('gắn lỗi: gửi lại đúng PUT, không tải lại', () async {
+      final rig = _Rig()..profiles.avatarFailure = const OfflineFailure();
+      await rig.ready();
+      await rig.pick();
+      rig.profiles.avatarFailure = null;
+      await rig.avatar.retry();
+
+      expect(rig.profiles.avatarCalls, ['B', 'B']);
+      expect(rig.kinds, hasLength(1));
+      expect(rig.state, isA<AvatarChanged>());
+    });
+
+    test('bỏ ảnh lỗi: gửi lại DELETE', () async {
+      final rig = _Rig(avatar: _avatarA)..profiles.avatarFailure = const OfflineFailure();
+      await rig.ready();
+      await rig.avatar.remove();
+      rig.profiles.avatarFailure = null;
+      await rig.avatar.retry();
+
+      expect(rig.profiles.avatarCalls, [null, null]);
+      expect(rig.shown, isNull);
+    });
+
+    test('hoàn tác lỗi rồi thử lại: vẫn là hoàn tác, xong không báo thêm', () async {
+      final rig = _Rig(avatar: _avatarA);
+      await rig.ready();
+      await rig.pick();
+      rig.profiles.avatarFailure = const OfflineFailure();
+      await rig.avatar.undo();
+      expect(rig.failed.fix, AvatarFix.retry);
+      rig.profiles.avatarFailure = null;
+      await rig.avatar.retry();
+
+      expect(rig.shown!.mediaId, 'A');
+      expect(rig.state, isA<AvatarIdle>());
+    });
+
+    test('tải lỗi: tải lại, không mở thư viện lần nữa', () async {
+      final rig = _Rig()..signFailures.add(const OfflineFailure());
+      await rig.ready();
+      await rig.pick();
+      expect(rig.failed.problem, AvatarProblem.offline);
+      await rig.avatar.retry();
+
+      expect(rig.source.origins, hasLength(1));
+      expect(rig.kinds, hasLength(2));
+      expect(rig.shown!.mediaId, 'C');
+    });
+  });
+
+  test('TC-T169-9: lưu hồ sơ và đổi ảnh cùng lúc, về theo thứ tự nào cũng còn cả tên mới và ảnh mới', () async {
+    for (final saveFirst in [true, false]) {
+      final repo = _SnapshotRepo(profile: _profile(avatar: _avatarA));
+      final rig = _Rig(profiles: repo);
+      await rig.ready();
+      unawaited(
+        rig.container
+            .read(myProfileControllerProvider.notifier)
+            .save(const ProfileEdit(displayName: 'Tên mới', username: 'ten_moi')),
+      );
+      await rig.pick();
+      final gates = [repo.saving, repo.settingAvatar];
+      for (final gate in saveFirst ? gates : gates.reversed) {
+        gate.complete();
+        await pumpEventQueue();
+      }
+
+      final profile = rig.container.read(myProfileControllerProvider).value!;
+      expect((profile.displayName, profile.avatar?.mediaId), ('Tên mới', 'B'), reason: 'saveFirst: $saveFirst');
+    }
+  });
+
+  test('TC-T169-10: đang tải thì đổi tài khoản, không gắn ảnh vào tài khoản sau', () async {
+    final rig = _Rig()..sendGate = Completer();
+    await rig.ready();
+    await rig.pick();
+    rig.profiles.profile = const MyProfile(accountId: 'tai-khoan-khac');
+    rig.container.invalidate(myProfileControllerProvider);
+    await rig.ready();
+    rig.sendGate!.complete();
+    await pumpEventQueue();
+
+    expect(rig.profiles.avatarCalls, isEmpty);
+    expect(rig.state, isA<AvatarIdle>());
+    expect(rig.avatar.isBusy, isFalse);
+  });
+
+  group('TC-T169-19 · đóng Trang cá nhân', () {
+    test('đang tải thì không gắn', () async {
+      final rig = _Rig()..sendGate = Completer();
+      await rig.ready();
+      await rig.pick();
+      rig.screen.close();
+      await pumpEventQueue();
+      rig.sendGate!.complete();
+      await pumpEventQueue();
+      expect(rig.profiles.avatarCalls, isEmpty);
+    });
+
+    test('PUT đã gửi thì hồ sơ vẫn nhận ảnh mới', () async {
+      final rig = _Rig(avatar: _avatarA)..profiles.avatarGate = Completer();
+      await rig.ready();
+      await rig.pick();
+      rig.screen.close();
+      await pumpEventQueue();
+      rig.profiles.avatarGate!.complete();
+      await pumpEventQueue();
+      expect(rig.shown!.mediaId, 'B');
+    });
+  });
+
+  test('TC-T169-20: màn khác đè lên lúc đang tải thì vẫn gắn, không chờ quay lại', () async {
+    final rig = _Rig()..sendGate = Completer();
+    await rig.ready();
+    await rig.pick();
+    rig.screen.pause();
+    rig.sendGate!.complete();
+    await pumpEventQueue();
+
+    expect(rig.profiles.avatarCalls, ['B']);
+    expect(rig.shown!.mediaId, 'B');
+    rig.screen.resume();
+    expect(rig.state, isA<AvatarChanged>());
+  });
+
+  test('TC-T169-21: chuẩn bị ảnh thì chưa có ảnh xem trước; tải tới khi gắn xong thì có', () async {
+    final rig = _Rig()
+      ..sanitizer.gate = Completer()
+      ..sendGate = Completer()
+      ..profiles.avatarGate = Completer();
+    await rig.ready();
+    await rig.pick();
+    AvatarWorking working() => rig.state as AvatarWorking;
+    expect((working().isUploading, working().preview, working().canStop), (true, null, true));
+
+    rig.sanitizer.gate!.complete();
+    await pumpEventQueue();
+    expect((working().preview, working().canStop), (_bytes, true));
+
+    rig.sendGate!.complete();
+    await pumpEventQueue();
+    expect((working().isUploading, working().preview, working().canStop), (true, _bytes, false));
+
+    rig.profiles.avatarGate!.complete();
+    await pumpEventQueue();
+    expect(rig.state, isA<AvatarChanged>());
+  });
+
+  test('§4: đang bỏ ảnh, đang hoàn tác thì có vòng chờ, không phải đang tải', () async {
+    final rig = _Rig(avatar: _avatarA)..profiles.avatarGate = Completer();
+    await rig.ready();
+    unawaited(rig.avatar.remove());
+    await pumpEventQueue();
+    final working = rig.state as AvatarWorking;
+    expect((working.isUploading, working.canStop, working.preview), (false, false, null));
+  });
+
+  test('§6 mục 4: đang bận thì bỏ qua việc ảnh khác', () async {
+    final rig = _Rig(avatar: _avatarA)..sendGate = Completer();
+    await rig.ready();
+    await rig.pick();
+    await rig.avatar.remove();
+    await rig.pick();
+    expect(rig.profiles.avatarCalls, isEmpty);
+    expect(rig.source.origins, hasLength(1));
+  });
+}
