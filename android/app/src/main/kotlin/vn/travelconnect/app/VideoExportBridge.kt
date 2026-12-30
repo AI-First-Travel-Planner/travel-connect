@@ -12,6 +12,7 @@ import android.media.MediaScannerConnection
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.view.WindowManager
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -48,6 +49,7 @@ class VideoExportBridge(private val activity: Activity) : MethodChannel.MethodCa
             "requestSavePermission" -> requestSavePermission(result)
             "start" -> run(result) {
                 discard()
+                keepScreenOn(true)
                 encoder = Mp4Encoder(
                     File(folder().apply { mkdirs() }, "encoding.mp4"),
                     call.argument<Int>("width")!!,
@@ -68,6 +70,7 @@ class VideoExportBridge(private val activity: Activity) : MethodChannel.MethodCa
                 val file = File(folder(), fileName)
                 if (!done.file.renameTo(file)) throw IOException()
                 saveToGallery(file)
+                keepScreenOn(false)
                 file.path
             }
             "cancel" -> run(result) {
@@ -96,6 +99,13 @@ class VideoExportBridge(private val activity: Activity) : MethodChannel.MethodCa
         encoder?.release()
         encoder = null
         folder().deleteRecursively()
+        keepScreenOn(false)
+    }
+
+    /** Màn hình tự tắt thì Flutter và bản đồ ngừng vẽ, lượt dựng đứng lại. */
+    private fun keepScreenOn(on: Boolean) = activity.runOnUiThread {
+        val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        if (on) activity.window.addFlags(flag) else activity.window.clearFlags(flag)
     }
 
     // ---- Quyền: chỉ Android 8, 9 cần; từ Android 10 app ghi tệp của mình vào MediaStore không cần quyền ----
@@ -136,7 +146,15 @@ class VideoExportBridge(private val activity: Activity) : MethodChannel.MethodCa
             put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES)
             put(MediaStore.Video.Media.IS_PENDING, 1)
         }
-        val uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) ?: throw IOException()
+        val videos = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+        // Hệ thống tự thêm hậu tố khi trùng tên nhưng chỉ tới một số lần: hết thì lưu kèm thời điểm.
+        val uri = runCatching { resolver.insert(videos, values) }.getOrNull() ?: run {
+            values.put(
+                MediaStore.Video.Media.DISPLAY_NAME,
+                "${file.nameWithoutExtension}-${System.currentTimeMillis()}.${file.extension}",
+            )
+            resolver.insert(videos, values) ?: throw IOException()
+        }
         try {
             (resolver.openOutputStream(uri) ?: throw IOException()).use { out ->
                 file.inputStream().use { it.copyTo(out) }
@@ -220,7 +238,7 @@ private class Mp4Encoder(val file: File, private val width: Int, private val hei
         if (released) return
         released = true
         runCatching { codec.stop() }
-        codec.release()
+        runCatching { codec.release() }
         runCatching { muxer.release() }
     }
 

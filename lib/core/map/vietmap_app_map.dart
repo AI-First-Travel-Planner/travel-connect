@@ -297,8 +297,9 @@ class _VietmapAppMapController implements AppMapController {
     if (disposed || _size.isEmpty) return const Err(UnsupportedFailure());
     final size = _size;
     try {
-      final idle = _idle = Completer<void>();
       await moveTo(center, zoom);
+      // Sau `moveTo`, để tín hiệu của camera trước không bị nhận nhầm.
+      final idle = _idle = Completer<void>();
       await idle.future.timeout(_idleTimeout, onTimeout: () {});
       await Future<void>.delayed(_settle);
       if (disposed) return const Err(UnsupportedFailure());

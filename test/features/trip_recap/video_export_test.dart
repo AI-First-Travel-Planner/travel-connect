@@ -26,6 +26,7 @@ class FakeExporter implements VideoExporter {
   bool saveAllowed = true;
   bool grants = true;
   int failAtFrame = -1;
+  Completer<void>? finishing;
   final calls = <String>[];
   int frames = 0;
 
@@ -53,6 +54,7 @@ class FakeExporter implements VideoExporter {
   @override
   Future<Result<String>> finish(String fileName) async {
     calls.add('finish');
+    await finishing?.future;
     return Ok('/tam/$fileName');
   }
 
@@ -78,6 +80,11 @@ class _Frames implements VideoFrameSource {
 
   @override
   void dispose() => disposed = true;
+}
+
+class _NeverReady extends _Frames {
+  @override
+  Future<Result<void>> prepare() => Completer<Result<void>>().future;
 }
 
 const _short = VideoSpec(shape: VideoShape.portrait, speed: FilmSpeed.normal, filmSeconds: 1);
@@ -108,18 +115,25 @@ const _film = RecapFilm(
   ],
 );
 
-/// Bản đồ giả: ảnh nền trắng, một chấm đỏ đúng chỗ của [_a].
-class _DotMap extends RecordingMapController {
+/// Chỗ không có ghim, tuyến hay thẻ nào của khung thử.
+const _mark = MapLatLng(16.0660, 108.2300);
+const _land = Color(0xFFC0E0FF);
+const _markColor = Color(0xFF00C000);
+
+/// Bản đồ giả: nền một màu, một mốc xanh lá đúng chỗ của [_mark].
+class _MarkedMap extends RecordingMapController {
   final captured = <MapViewport>[];
+  Future<void> Function()? onCapture;
 
   @override
   Future<Result<MapSnapshot>> capture(MapLatLng center, double zoom) async {
     final viewport = MapViewport(center: center, zoom: zoom, size: VideoShape.portrait.mapSize);
     captured.add(viewport);
+    await onCapture?.call();
     final recorder = ui.PictureRecorder();
     Canvas(recorder)
-      ..drawColor(const Color(0xFFFFFFFF), BlendMode.src)
-      ..drawCircle(viewport.project(_a), 6, Paint()..color = const Color(0xFFFF0000));
+      ..drawColor(_land, BlendMode.src)
+      ..drawCircle(viewport.project(_mark), 8, Paint()..color = _markColor);
     final image = await recorder.endRecording().toImage(viewport.size.width.round(), viewport.size.height.round());
     final png = await image.toByteData(format: ui.ImageByteFormat.png);
     return Ok(MapSnapshot(image: png!.buffer.asUint8List(), viewport: viewport));
@@ -230,6 +244,32 @@ void main() {
       expect(exporter.count('cancel'), 1);
     });
 
+    test('TC-04 · huỷ lúc còn chờ bản đồ riêng: dừng ngay', () async {
+      final exporter = FakeExporter();
+      final (container, controller, _) = _controller(exporter);
+      final run = controller.make(spec: _short, fileName: 'a.mp4', frames: _NeverReady());
+      await Future<void>.delayed(Duration.zero);
+      controller.cancel();
+      expect(await run, VideoExportOutcome.cancelled);
+      expect(exporter.calls, ['cancel']);
+      expect(container.read(videoExportControllerProvider), isA<VideoIdle>());
+    });
+
+    test('đang lưu thì không huỷ được nữa: video đã vào Thư viện ảnh', () async {
+      final exporter = FakeExporter()..finishing = Completer<void>();
+      final (container, controller, _) = _controller(exporter);
+      final run = controller.make(spec: _short, fileName: 'a.mp4', frames: _Frames());
+      while (exporter.count('finish') == 0) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      expect((container.read(videoExportControllerProvider) as VideoMaking).saving, isTrue);
+      controller.cancel();
+      exporter.finishing!.complete();
+      expect(await run, VideoExportOutcome.made);
+      expect(container.read(videoExportControllerProvider), isA<VideoMade>());
+      expect(exporter.count('cancel'), 0);
+    });
+
     test('đang dựng thì không mở lượt thứ hai', () async {
       final exporter = FakeExporter();
       final (_, controller, _) = _controller(exporter);
@@ -275,9 +315,9 @@ void main() {
     source.dispose();
   });
 
-  testWidgets('TC-12, TC-18 · khung 720×1280, chấm trên nền rơi đúng chỗ của toạ độ', (tester) async {
+  testWidgets('TC-12, TC-18 · khung 720×1280, mốc trên nền rơi đúng chỗ của toạ độ', (tester) async {
     await tester.runAsync(() async {
-      final map = _DotMap();
+      final map = _MarkedMap();
       final timeline = buildFilmTimeline(_film);
       final source = _source(tester, map);
       await source.prepare();
@@ -289,24 +329,56 @@ void main() {
       final frame = timeline.frameAt(index / 24);
       expect(map.captured.single.center, isNot(frame.position));
       final at =
-          MapViewport(center: frame.position, zoom: frame.zoom, size: VideoShape.portrait.size).project(_a) * 2;
-      // Ghim số 1 vẽ đè đúng tâm chấm đỏ; chấm phóng theo ảnh nền nên lòi ra quanh ghim nếu lệch.
-      var stray = 0;
+          MapViewport(center: frame.position, zoom: frame.zoom, size: VideoShape.portrait.size).project(_mark) *
+          videoPixelRatio;
+      var count = 0;
+      var sum = Offset.zero;
+      var land = 0;
       for (var y = 0; y < 1280; y++) {
         for (var x = 0; x < 720; x++) {
           final p = (y * 720 + x) * 4;
-          final red = bytes[p] > 200 && bytes[p + 1] < 60 && bytes[p + 2] < 60;
-          if (red && (Offset(x.toDouble(), y.toDouble()) - at).distance > 20) stray++;
+          final (r, g, b) = (bytes[p], bytes[p + 1], bytes[p + 2]);
+          if (r < 40 && g > 150 && b < 40) {
+            count++;
+            sum += Offset(x + 0.5, y + 0.5);
+          }
+          if ((r - 0xC0).abs() < 4 && (g - 0xE0).abs() < 4 && b > 250) land++;
         }
       }
-      expect(stray, 0);
+      expect(count, greaterThan(100), reason: 'thấy mốc trên nền');
+      expect((sum / count.toDouble() - at).distance, lessThan(videoPixelRatio), reason: 'lệch dưới 1 dp');
+      expect(land, greaterThan(720 * 1280 ~/ 3), reason: 'nền bản đồ phủ phần lớn khung');
+      source.dispose();
+    });
+  });
+
+  testWidgets('app về nền đúng lúc đang chụp: bỏ ảnh đó, quay lại thì chụp lại', (tester) async {
+    await tester.runAsync(() async {
+      final map = _MarkedMap();
+      final source = _source(tester, map);
+      await source.prepare();
+      void to(List<AppLifecycleState> states) => states.forEach(tester.binding.handleAppLifecycleStateChanged);
+      map.onCapture = () async {
+        if (map.captured.length == 1) {
+          to([AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]);
+        }
+      };
+      var done = false;
+      final frame = source.frame(0).whenComplete(() => done = true);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(done, isFalse);
+      expect(map.captured, hasLength(1));
+
+      to([AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]);
+      expect(await frame, isA<Ok<Uint8List>>());
+      expect(map.captured, hasLength(2));
       source.dispose();
     });
   });
 
   testWidgets('TC-16 · đứng yên chụp một lần; cả phim chụp dưới một phần tư số khung', (tester) async {
     await tester.runAsync(() async {
-      final map = _DotMap();
+      final map = _MarkedMap();
       final source = _source(tester, map);
       await source.prepare();
       for (var i = 0; i < 33; i++) {
@@ -349,7 +421,7 @@ void main() {
 
   testWidgets('TC-12 · khung video có ghi công, không có địa chỉ, điều khiển, tiền', (tester) async {
     final timeline = buildFilmTimeline(_film);
-    await tester.pumpWidget(
+    Future<void> show(double t) => tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
         home: Center(
@@ -358,12 +430,13 @@ void main() {
             child: videoFrameScope(
               theme: AppTheme.light(),
               size: VideoShape.portrait.size,
-              child: VideoFrameView(timeline: timeline, frame: timeline.frameAt(0), city: 'Đà Nẵng'),
+              child: VideoFrameView(timeline: timeline, frame: timeline.frameAt(t), city: 'Đà Nẵng'),
             ),
           ),
         ),
       ),
     );
+    await show(0);
     expect(find.text('© Vietmap · © OpenStreetMap contributors'), findsOneWidget);
     expect(find.text('Cầu Rồng'), findsOneWidget);
     expect(find.text('08:00'), findsOneWidget);
@@ -372,5 +445,13 @@ void main() {
     expect(find.textContaining(RegExp(r'\d đ')), findsNothing);
     expect(find.byType(Slider), findsNothing);
     expect(find.byType(IconButton), findsNothing);
+
+    // Đang đi: có "Đang đến", không có phương tiện, quãng đường (AC-8).
+    await show(2.4);
+    expect(find.text('Đang đến'), findsOneWidget);
+    expect(find.text('Mỹ Khê'), findsOneWidget);
+    expect(find.textContaining('km'), findsNothing);
+    expect(find.textContaining('Taxi'), findsNothing);
+    expect(find.text('© Vietmap · © OpenStreetMap contributors'), findsOneWidget);
   });
 }

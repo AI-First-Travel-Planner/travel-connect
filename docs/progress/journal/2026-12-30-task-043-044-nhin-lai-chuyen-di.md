@@ -31,3 +31,8 @@ Ghi nhận: Sang chốt "duyệt cả ba điểm, code TASK-044 luôn" → duy�
 - Tuỳ chọn phim, tấm xuất, tiến độ, huỷ, lưu, chia sẻ. Khung hình vẽ ngoài màn trên ảnh chụp từ một bản đồ riêng; `VideoExportBridge.kt` mã hoá H.264, lưu `MediaStore`.
 - Test bắt được một lỗi khi viết: bộ mã hoá hỏng trước lúc tấm tiến độ kịp hiện thì tấm không tự đóng.
 - Mở B-42: điều khoản Vietmap về hình bản đồ trong video.
+- Review lượt một: REQUEST CHANGES. Đã sửa: rời app đúng lúc chụp nền thì bỏ ảnh, quay lại chụp lại; giữ màn hình sáng khi dựng; bỏ phương tiện, quãng đường khỏi video (AC-8); test điểm ảnh kiểm mốc trên nền, trước đó vẫn xanh khi nền không được vẽ; khoá "Huỷ" lúc đang lưu; chờ bản đồ đứng yên tính từ sau khi dời camera; trùng tên quá nhiều thì lưu kèm thời điểm.
+- TC-12 tìm chữ tiền bằng số kèm " đ", vì " đ" khớp cả "Đã đến".
+- Smoke của hai phiếu là SP-51, SP-52: số 47, 48 đã thuộc TASK-184, 185.
+- `flutter test test/features/trip_recap/video_export_test.dart test/features/trip_recap/video_export_sheet_test.dart`: 33 ca đạt. `check-android.sh devDebug` đạt trên bản trước các sửa này.
+- Chưa chạy "Xuất video" từ màn RD-15 trên máy (TC-14, SP-52): máy ảo không khởi động nổi vì thiếu RAM.

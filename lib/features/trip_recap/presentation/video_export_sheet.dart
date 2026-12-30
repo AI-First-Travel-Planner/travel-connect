@@ -176,7 +176,11 @@ class _ProgressState extends ConsumerState<_Progress> {
       },
       child: switch (state) {
         VideoMade(:final fileName, :final path) => _Made(fileName: fileName, path: path),
-        VideoMaking(:final percent) => _Making(percent: percent, length: length, onCancel: stop),
+        VideoMaking(:final percent, :final saving) => _Making(
+          percent: percent,
+          length: length,
+          onCancel: saving ? null : stop,
+        ),
         VideoIdle() => _Making(percent: 0, length: length, onCancel: stop),
       },
     );
@@ -188,7 +192,7 @@ class _Making extends StatelessWidget {
 
   final int percent;
   final String length;
-  final VoidCallback onCancel;
+  final VoidCallback? onCancel;
 
   @override
   Widget build(BuildContext context) {

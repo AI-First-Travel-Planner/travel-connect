@@ -28,9 +28,12 @@ final class VideoIdle extends VideoExportState {
 }
 
 final class VideoMaking extends VideoExportState {
-  const VideoMaking(this.percent);
+  const VideoMaking(this.percent, {this.saving = false});
 
   final int percent;
+
+  /// Đã dựng xong mọi khung, đang lưu vào Thư viện ảnh: không huỷ được nữa.
+  final bool saving;
 }
 
 /// Đã lưu vào Thư viện ảnh. [path] là bản tạm để chia sẻ, còn tới lúc rời màn.
@@ -125,6 +128,7 @@ class VideoExportController extends Notifier<VideoExportState> {
       if (!stop.isCompleted) _report((i + 1) * 100 ~/ count);
     }
     if (stop.isCompleted) return stopped;
+    state = const VideoMaking(100, saving: true);
     return _exporter.finish(fileName);
   }
 

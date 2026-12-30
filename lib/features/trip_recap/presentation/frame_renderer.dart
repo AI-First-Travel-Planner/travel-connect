@@ -97,10 +97,14 @@ class FilmFrameSource implements VideoFrameSource {
 
   /// Có khi app đang ở nền: Flutter và bản đồ không vẽ, nên chờ quay lại.
   Completer<void>? _resumed;
+
+  /// Số lần app bị ẩn, để biết một lần chụp có bị cắt ngang không.
+  int _hides = 0;
   bool _disposed = false;
 
   void _onLifecycle(AppLifecycleState state) {
     if (state == AppLifecycleState.hidden || state == AppLifecycleState.paused) {
+      if (_resumed == null) _hides++;
       _resumed ??= Completer<void>();
     } else if (state == AppLifecycleState.resumed) {
       _resumed?.complete();
@@ -123,7 +127,7 @@ class FilmFrameSource implements VideoFrameSource {
     await _resumed?.future;
     final planned = backdropFor(timeline, spec, index, _planned);
     if (!identical(planned, _planned)) {
-      final snapshot = await _controller!.capture(planned.center, planned.zoom);
+      final snapshot = await _capture(planned);
       if (snapshot case Err(:final failure)) return Err(failure);
       final MapSnapshot(:image, :viewport) = (snapshot as Ok<MapSnapshot>).value;
       final codec = await ui.instantiateImageCodec(image);
@@ -141,6 +145,16 @@ class FilmFrameSource implements VideoFrameSource {
     final frame = timeline.frameAt(spec.filmTimeOf(index));
     _shot.value = (frame: frame, city: cityOf(frame), backdrop: _backdrop);
     return Ok(await _renderer.render());
+  }
+
+  /// App bị ẩn lúc đang chụp thì bản đồ ngừng vẽ và ảnh là của camera cũ: bỏ, chờ quay lại rồi chụp lại.
+  Future<Result<MapSnapshot>> _capture(MapViewport planned) async {
+    while (true) {
+      final hides = _hides;
+      final snapshot = await _controller!.capture(planned.center, planned.zoom);
+      if (_disposed || hides == _hides) return snapshot;
+      await _resumed?.future;
+    }
   }
 
   @override
@@ -195,7 +209,7 @@ class VideoFrameView extends StatelessWidget {
       FilmLayer(timeline: timeline, frame: frame),
       Padding(
         padding: const EdgeInsets.only(bottom: _creditRoom),
-        child: FilmLabels(frame: frame, city: city, showAddress: false),
+        child: FilmLabels(frame: frame, city: city, forVideo: true),
       ),
       Positioned(
         left: AppSpace.s3,
@@ -241,13 +255,13 @@ class _BackdropPainter extends CustomPainter {
 /// Dựng một cây widget ngoài màn hình rồi lấy điểm ảnh, để làm khung video mà không đụng tới màn đang hiện (TASK-044).
 class FrameRenderer {
   FrameRenderer({required ui.FlutterView view, required this.size, required this.pixelRatio, required Widget child}) {
-    final root = RenderView(
+    _root = RenderView(
       view: view,
       configuration: ViewConfiguration(logicalConstraints: BoxConstraints.tight(size), devicePixelRatio: 1),
       child: _boundary,
     );
-    _pipeline.rootNode = root;
-    root.prepareInitialFrame();
+    _pipeline.rootNode = _root;
+    _root.prepareInitialFrame();
     _element = RenderObjectToWidgetAdapter<RenderBox>(
       container: _boundary,
       child: child,
@@ -258,7 +272,9 @@ class FrameRenderer {
   final double pixelRatio;
   final _boundary = RenderRepaintBoundary();
   final _pipeline = PipelineOwner();
-  final _build = BuildOwner(focusManager: FocusManager());
+  final _focus = FocusManager();
+  late final _build = BuildOwner(focusManager: _focus);
+  late final RenderView _root;
   late final RenderObjectToWidgetElement<RenderBox> _element;
 
   /// Vẽ lại phần đã đổi rồi trả điểm ảnh RGBA, từng hàng từ trên xuống.
@@ -286,5 +302,8 @@ class FrameRenderer {
       ..buildScope(_element)
       ..finalizeTree();
     _pipeline.rootNode = null;
+    _root.dispose();
+    _pipeline.dispose();
+    _focus.dispose();
   }
 }
