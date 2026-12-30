@@ -44,7 +44,7 @@ export const SCREENS = [
   ["Tài khoản","RD-05","Thông báo","F-76, 77","part","Có","Hộp thông báo, số chưa đọc ở chuông đã nối (TASK-149, 150), SP-34 đạt trên máy thật (30/12); thông báo đẩy: đăng ký máy, chạm mở RD-05, hiện lúc app đang mở (TASK-153, 154, 152), SP-27 đạt trên máy thật (30/12); Lời mời, Yêu cầu chờ B-19"],
   ["Tài khoản","RD-39","Cài đặt","F-09, 11, 12, 13, 15, 91, 92","part","Một phần","Quyền thông báo của máy xong mã (TASK-155, chưa thử máy thật); góp ý chờ B-19; số điện thoại dạng che đã nối (TASK-174); email liên hệ chờ B-39"],
   ["Tài khoản","RD-47","Quyền riêng tư","F-10, 71","part","Một phần","Quyền vị trí thật, gỡ công tắc báo trễ nền xong (TASK-160); công tắc báo cáo lỗi chờ Crashlytics"],
-  ["Tài khoản","RD-74","Xoá tài khoản","F-08","ok","Một phần","Xoá tài khoản đã nối; số chuyến sẽ xoá đã nối (TASK-176), chưa thử tay (SP-40); chuyển chuyến cho người đi cùng chờ B-41"]
+  ["Tài khoản","RD-74","Xoá tài khoản","F-08","ok","Một phần","Xoá tài khoản đã nối; số chuyến sẽ xoá đã nối (TASK-176), SP-40 đạt trên máy thật 30/12; chuyển chuyến cho người đi cùng chờ B-41"]
 ];
 
 /** "METHOD đường dẫn không tiền tố" → màn, phiếu dùng route đó. */
@@ -171,7 +171,7 @@ export const ROUTE_USE = {
 
 /** lane: ready (có phiếu) · write (cần viết phiếu) · build (thiếu màn hoặc package). rt là khoá của ROUTE_USE. */
 export const JOBS = [
-  {"id":"J47","lane":"ready","rank":12,"t":"Mở chuyến bằng nút Mở app của link chia sẻ","rd":"RD-10","f":"F-48, 64","task":"TASK-195","tst":"Đã viết phiếu","size":"L","rt":["GET community/shared-trips/by-link/{linkToken}"],"d":"Đường dẫn riêng travelconnect://s/{linkToken}, không App Links (Sang chốt 30/12). App làm trước được; thử trọn luồng chờ trang chờ của Backend (B-42)."},
+  {"id":"J47","lane":"ready","rank":12,"t":"Mở chuyến bằng nút Mở app của link chia sẻ","rd":"RD-10","f":"F-48, 64","task":"TASK-195","tst":"Đã viết phiếu","size":"L","rt":["GET community/shared-trips/by-link/{linkToken}"],"d":"Đường dẫn riêng travelconnect://s/{linkToken}, không App Links (Sang chốt 30/12). Phiếu đã soát PASS 31/12, app làm trước được; thử trọn luồng chờ trang chờ của Backend (B-42)."},
   {"id":"J48","lane":"write","rank":13,"t":"Dán link chia sẻ để mở chuyến","rd":"RD-11","f":"F-48, 64","task":"","tst":"Chưa có phiếu","size":"M?","rt":["GET community/shared-trips/by-link/{linkToken}"],"d":"Sang chốt đặt ở Chuyến đi của tôi (30/12), dự phòng khi trình duyệt trong Zalo, Messenger chặn nút Mở app. Làm sau TASK-195, dùng lại phần mở link."},
   {"id":"J45","lane":"write","rank":7,"t":"Bài của mình ở Chuyến được chia sẻ: mở lịch trình, chia sẻ, ba chấm","rd":"RD-10","f":"F-64","task":"","tst":"Chưa có phiếu","size":"M?","rt":["GET community/me/shares","GET trip/trips/{tripId}"],"d":"RD-10k lệch page spec (TASK-179 §11 A1): Mở lịch trình đang mở danh sách chuyến, nút chia sẻ mở Gửi cho ai?, chưa có ba chấm. Dùng lại phần tra chuyến theo mã bài của TASK-179."},
   {"id":"J10","lane":"ready","rank":13,"t":"Chấm sao, lịch trình công khai có ghé nơi này","rd":"RD-06","f":"F-60","task":"TASK-184, TASK-185","tst":"Đã viết phiếu","size":"L","rt":["GET community/places/{placeId}/review-summary","PUT community/places/{placeId}/reviews/me","DELETE community/places/{placeId}/reviews/me","GET community/places/{placeId}/shared-trips"],"d":"Chain CH-184 (Sang duyệt 30/12), làm lần lượt vì cùng sửa màn RD-06."},
