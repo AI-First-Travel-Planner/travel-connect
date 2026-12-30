@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../assistant_proposal/domain/planned_trip.dart';
 import '../../trip_list/domain/trip_manage.dart';
 import 'community_models.dart';
 
@@ -45,6 +46,13 @@ abstract interface class CommunityNavigator {
 
   /// Màn nhập thông tin chuyến mới (RD-31).
   Future<void> openCreateTrip(BuildContext context);
+
+  /// La Cà (RD-28) của một chuyến đã có lịch, mở từ RD-03 (TASK-209). [destinationName] là điểm đến đầu, [tripName] là
+  /// tên ghép các điểm đến; `null` khi máy chủ không trả tên.
+  Future<void> openTripAssistant(BuildContext context, String tripId, {String? destinationName, String? tripName});
+
+  /// RD-31 điền sẵn thông tin La Cà đã gom; người dùng tự bấm tạo (TASK-210).
+  Future<void> openPlannedTrip(BuildContext context, PlannedTrip plan);
 
   /// Màn chưa dựng thì mở màn chờ: RD-03, RD-15, RD-56, RD-19, RD-25, RD-42; RD-04 chỉ ở bản prod.
   Future<void> openPlace(BuildContext context, {required String placeId, required String name});

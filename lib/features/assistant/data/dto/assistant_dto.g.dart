@@ -64,6 +64,7 @@ _AssistantMessageDto _$AssistantMessageDtoFromJson(Map<String, dynamic> json) =>
     _AssistantMessageDto(
       id: json['id'] as String,
       conversationId: json['conversationId'] as String,
+      role: json['role'] as String?,
       status: json['status'] as String,
       unsupportedReason: json['unsupportedReason'] as String?,
       text: json['text'] as String?,
@@ -75,6 +76,7 @@ _AssistantMessageDto _$AssistantMessageDtoFromJson(Map<String, dynamic> json) =>
               .toList() ??
           const <PlaceSuggestionDto>[],
       proposal: json['proposal'],
+      tripDraft: json['tripDraft'],
     );
 
 Map<String, dynamic> _$AssistantMessageDtoToJson(
@@ -82,12 +84,80 @@ Map<String, dynamic> _$AssistantMessageDtoToJson(
 ) => <String, dynamic>{
   'id': instance.id,
   'conversationId': instance.conversationId,
+  'role': instance.role,
   'status': instance.status,
   'unsupportedReason': instance.unsupportedReason,
   'text': instance.text,
   'placeSuggestions': instance.placeSuggestions,
   'proposal': instance.proposal,
+  'tripDraft': instance.tripDraft,
 };
+
+_AssistantHistoryDto _$AssistantHistoryDtoFromJson(Map<String, dynamic> json) =>
+    _AssistantHistoryDto(
+      conversationId: json['conversationId'] as String?,
+      greeting: json['greeting'] as String?,
+      messages: (json['messages'] as List<dynamic>)
+          .map((e) => AssistantMessageDto.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      hasMore: json['hasMore'] as bool? ?? false,
+    );
+
+Map<String, dynamic> _$AssistantHistoryDtoToJson(
+  _AssistantHistoryDto instance,
+) => <String, dynamic>{
+  'conversationId': instance.conversationId,
+  'greeting': instance.greeting,
+  'messages': instance.messages,
+  'hasMore': instance.hasMore,
+};
+
+_PlannedDestinationDto _$PlannedDestinationDtoFromJson(
+  Map<String, dynamic> json,
+) => _PlannedDestinationDto(
+  id: json['id'] as String?,
+  name: json['name'] as String?,
+);
+
+Map<String, dynamic> _$PlannedDestinationDtoToJson(
+  _PlannedDestinationDto instance,
+) => <String, dynamic>{'id': instance.id, 'name': instance.name};
+
+_TripDraftDto _$TripDraftDtoFromJson(Map<String, dynamic> json) =>
+    _TripDraftDto(
+      destinations: (json['destinations'] as List<dynamic>?)
+          ?.map(
+            (e) => PlannedDestinationDto.fromJson(e as Map<String, dynamic>),
+          )
+          .toList(),
+      startDate: json['startDate'] as String?,
+      endDate: json['endDate'] as String?,
+      budgetVnd: (json['budgetVnd'] as num?)?.toInt(),
+      departureTime: json['departureTime'] as String?,
+      returnTime: json['returnTime'] as String?,
+      travelerCount: (json['travelerCount'] as num?)?.toInt(),
+      interests: (json['interests'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList(),
+      preferredTransport: json['preferredTransport'] as String?,
+      intercityTransport: json['intercityTransport'] as String?,
+      isReady: json['isReady'] as bool?,
+    );
+
+Map<String, dynamic> _$TripDraftDtoToJson(_TripDraftDto instance) =>
+    <String, dynamic>{
+      'destinations': instance.destinations,
+      'startDate': instance.startDate,
+      'endDate': instance.endDate,
+      'budgetVnd': instance.budgetVnd,
+      'departureTime': instance.departureTime,
+      'returnTime': instance.returnTime,
+      'travelerCount': instance.travelerCount,
+      'interests': instance.interests,
+      'preferredTransport': instance.preferredTransport,
+      'intercityTransport': instance.intercityTransport,
+      'isReady': instance.isReady,
+    };
 
 _ProposalPointDto _$ProposalPointDtoFromJson(Map<String, dynamic> json) =>
     _ProposalPointDto(

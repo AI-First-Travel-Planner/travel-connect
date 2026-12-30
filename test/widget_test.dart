@@ -7,12 +7,30 @@ import 'package:travel_connect/app/launch_store.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/design_system/tokens/app_colors.dart';
+import 'package:travel_connect/core/result/failure.dart';
+import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/features/assistant/domain/assistant.dart';
+import 'package:travel_connect/features/assistant/presentation/assistant_screen.dart';
+import 'package:travel_connect/features/assistant/state/assistant_chat_controller.dart';
 import 'package:travel_connect/features/itinerary_options/presentation/options_screen.dart';
 import 'package:travel_connect/features/itinerary_options/presentation/planning_screen.dart';
 import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
 
 import 'support/auth_mocks.dart';
 import 'support/profile_scope.dart';
+
+class _OfflineAssistant implements AssistantRepository {
+  @override
+  Future<Result<AssistantSendReceipt>> send({
+    String? conversationId,
+    String? tripId,
+    required String text,
+    required String idempotencyKey,
+  }) async => const Err(OfflineFailure());
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
 
 void main() {
   testWidgets('Trang chủ hiện lời chào và ô kể chuyến đi', (tester) async {
@@ -27,8 +45,11 @@ void main() {
     expect(button.onPressed, isNull);
   });
 
-  testWidgets('Gõ câu thì bật nút lên lịch và mở Thông tin chuyến điền sẵn', (tester) async {
-    await tester.pumpWidget(withFakeProfile(TravelConnectApp(authRepository: MockAuthRepository(), launch: LaunchStore(onboarded: true, signedIn: true))));
+  testWidgets('Gõ câu thì bật nút lên lịch và mở trò chuyện La Cà với câu đó', (tester) async {
+    await tester.pumpWidget(withFakeProfile(
+      TravelConnectApp(authRepository: MockAuthRepository(), launch: LaunchStore(onboarded: true, signedIn: true)),
+      overrides: [assistantRepositoryProvider.overrideWithValue(_OfflineAssistant())],
+    ));
 
     await tester.enterText(find.byType(TextField), 'Đà Lạt, thích cà phê');
     await tester.pump();
@@ -39,7 +60,11 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, L10n.homePlan));
     await tester.pumpAndSettle();
 
-    expect(find.descendant(of: find.byType(TripInfoScreen), matching: find.text('Đà Lạt')), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(AssistantScreen), matching: find.text('Đà Lạt, thích cà phê')),
+      findsOneWidget,
+    );
+    expect(find.byType(TripInfoScreen), findsNothing);
     expect(find.byType(PlanningScreen), findsNothing);
     expect(find.byType(OptionsScreen), findsNothing);
   });

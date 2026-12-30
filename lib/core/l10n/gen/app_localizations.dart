@@ -3118,10 +3118,10 @@ abstract class AppLocalizations {
   /// **'Địa chỉ: chưa xác định'**
   String get placeDetailAddressUnknown;
 
-  /// RD-06g · Thiếu điểm đánh giá.
+  /// RD-06 · Đầu trang khi biết chắc chưa ai chấm (TASK-184 D1). Màn khác thiếu điểm vẫn ghi chưa xác định.
   ///
   /// In vi, this message translates to:
-  /// **'Đánh giá: chưa xác định'**
+  /// **'Đánh giá: Không có'**
   String get placeDetailRatingUnknown;
 
   /// RD-06 · Dòng nhỏ dưới bảng khi không có ngày cập nhật.
@@ -3435,6 +3435,42 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Trợ lý AI của riêng bạn'**
   String get chatLaCaSubtitle;
+
+  /// RD-03 · Tên dòng La Cà của một chuyến, ngày đi nối ở sau · TASK-209.
+  ///
+  /// In vi, this message translates to:
+  /// **'La Cà · {places}'**
+  String chatTripAssistant(String places);
+
+  /// RD-03 · Ngày đi, nối ngay sau tên dòng La Cà của một chuyến · TASK-209.
+  ///
+  /// In vi, this message translates to:
+  /// **', {date}'**
+  String chatTripAssistantDate(String date);
+
+  /// RD-03 · Tên chuyến có hai điểm đến · TASK-209.
+  ///
+  /// In vi, this message translates to:
+  /// **'{first}, {second}'**
+  String chatTripPlaces(String first, String second);
+
+  /// RD-03 · Tên chuyến có từ ba điểm đến · TASK-209.
+  ///
+  /// In vi, this message translates to:
+  /// **'{first}, {second} và {count} nơi'**
+  String chatTripPlacesMore(String first, String second, int count);
+
+  /// RD-03 · Nút hiện tiếp các dòng La Cà theo chuyến · TASK-209.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem thêm chuyến'**
+  String get chatTripsMore;
+
+  /// RD-03 · Tải các dòng La Cà theo chuyến bị lỗi · TASK-209.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tải được các chuyến.'**
+  String get chatTripsFailed;
 
   /// RD-03 · Người gửi tin cuối là mình.
   ///
@@ -3766,11 +3802,29 @@ abstract class AppLocalizations {
   /// **'{name}. {reason}'**
   String assistantPlaceSemantics(String name, String reason);
 
+  /// RD-28 · Nút dưới câu trả lời đã đủ thông tin, mở lại RD-31 điền sẵn (TASK-210).
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem lại thông tin chuyến'**
+  String get assistantReviewTrip;
+
+  /// RD-31 · Bong bóng La Cà khi mở từ chat (TASK-210, CR-024).
+  ///
+  /// In vi, this message translates to:
+  /// **'Mình điền sẵn rồi nè. Bạn xem lại rồi bấm tạo nhé!'**
+  String get tripPrefilledByLaCa;
+
   /// RD-28e · Tiêu đề thẻ đề xuất (TASK-122).
   ///
   /// In vi, this message translates to:
   /// **'Đề xuất thay đổi'**
   String get assistantProposalTitle;
+
+  /// RD-28 · Tiêu đề thẻ đề xuất cũ đã hết hạn hoặc lịch đã đổi (TASK-208).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đề xuất trước đó'**
+  String get assistantProposalPast;
 
   /// RD-28f · Tiêu đề thẻ sau Đồng ý, cũng là snackbar.
   ///
@@ -4654,6 +4708,144 @@ abstract class AppLocalizations {
   /// **'Chụp một tấm để dùng làm ảnh đại diện.'**
   String get avatarGridEmptyHint;
 
+  /// RD-06 · Khối điểm trung bình lớn (TASK-184).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tổng quan đánh giá'**
+  String get placeReviewOverall;
+
+  /// RD-06 · Số lượt cạnh điểm lớn (TASK-184).
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} đánh giá'**
+  String placeReviewCount(int count);
+
+  /// RD-06 · Khối năm sao khi mình chưa chấm (TASK-184).
+  ///
+  /// In vi, this message translates to:
+  /// **'Xếp hạng và đánh giá'**
+  String get placeReviewInvite;
+
+  /// RD-06 · Câu mời chấm sao (TASK-184).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chia sẻ trải nghiệm để giúp người đi sau.'**
+  String get placeReviewInviteHint;
+
+  /// RD-06 · Khối đánh giá của mình (TASK-184).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đánh giá của bạn'**
+  String get placeReviewMine;
+
+  /// RD-06 · Nhãn trình đọc màn hình của nút sửa (TASK-184).
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa đánh giá'**
+  String get placeReviewEdit;
+
+  /// RD-06, 06k · Nhãn trình đọc màn hình của hàng sao và từng sao (TASK-184).
+  ///
+  /// In vi, this message translates to:
+  /// **'{stars} sao'**
+  String placeReviewStars(String stars);
+
+  /// RD-06k · Chữ theo số sao đang chọn (TASK-184).
+  ///
+  /// In vi, this message translates to:
+  /// **'{stars, select, 1{Tệ} 2{Chưa ổn} 3{Tạm được} 4{Thích} other{Rất thích}}'**
+  String placeReviewStarWord(String stars);
+
+  /// RD-06k · Dòng dưới tên mình (TASK-184).
+  ///
+  /// In vi, this message translates to:
+  /// **'Mọi người dùng app đều xem được đánh giá này'**
+  String get placeReviewVisibility;
+
+  /// RD-06k · Gợi ý trong ô lời đánh giá (TASK-184).
+  ///
+  /// In vi, this message translates to:
+  /// **'Kể thêm nếu bạn muốn'**
+  String get placeReviewContentHint;
+
+  /// RD-06k · Nút chính khi chấm lần đầu (TASK-184).
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi đánh giá'**
+  String get placeReviewSubmit;
+
+  /// RD-06k · Nút chính khi sửa (TASK-184).
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu'**
+  String get placeReviewSave;
+
+  /// RD-06k · Nút xoá (TASK-184).
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá đánh giá'**
+  String get placeReviewDelete;
+
+  /// RD-06 · Snackbar sau khi chấm lần đầu (TASK-184).
+  ///
+  /// In vi, this message translates to:
+  /// **'Cảm ơn bạn đã đánh giá'**
+  String get placeReviewSent;
+
+  /// RD-06 · Snackbar sau khi sửa (TASK-184).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu đánh giá'**
+  String get placeReviewUpdated;
+
+  /// RD-06 · Snackbar sau khi xoá, có Hoàn tác (TASK-184).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xoá đánh giá'**
+  String get placeReviewRemoved;
+
+  /// RD-06 · Thời gian viết dưới 1 phút (TASK-184).
+  ///
+  /// In vi, this message translates to:
+  /// **'Vừa xong'**
+  String get placeReviewJustNow;
+
+  /// RD-06 · Thời gian viết dưới 1 giờ (TASK-184).
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} phút trước'**
+  String placeReviewMinutesAgo(int count);
+
+  /// RD-06 · Thời gian viết dưới 24 giờ (TASK-184).
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} giờ trước'**
+  String placeReviewHoursAgo(int count);
+
+  /// RD-06 · Thời gian viết dưới 7 ngày (TASK-184).
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} ngày trước'**
+  String placeReviewDaysAgo(int count);
+
+  /// RD-06 · Thời gian viết dưới 30 ngày (TASK-184).
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} tuần trước'**
+  String placeReviewWeeksAgo(int count);
+
+  /// RD-06 · Thời gian viết dưới 365 ngày (TASK-184).
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} tháng trước'**
+  String placeReviewMonthsAgo(int count);
+
+  /// RD-06 · Thời gian viết từ 365 ngày (TASK-184).
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} năm trước'**
+  String placeReviewYearsAgo(int count);
+
   /// Lưới ảnh chọn nhiều · Dòng dưới tên tấm · TASK-190.
   ///
   /// In vi, this message translates to:
@@ -5043,6 +5235,30 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'© Vietmap · © OpenStreetMap contributors'**
   String get recapMapCredit;
+
+  /// RD-06 · Dòng mở tấm Lịch trình công khai, ở đầu trang (TASK-185).
+  ///
+  /// In vi, this message translates to:
+  /// **'Có trong {count} lịch trình'**
+  String placeSharedTripsCount(int count);
+
+  /// RD-06l · Tiêu đề tấm (TASK-185).
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch trình công khai'**
+  String get placeSharedTripsTitle;
+
+  /// RD-06l · Câu dưới tiêu đề (TASK-185).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ hiện các lịch trình được chia sẻ công khai.'**
+  String get placeSharedTripsHint;
+
+  /// RD-06l · Dòng phụ của chuyến do mình đăng (TASK-185).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyến của bạn'**
+  String get placeSharedTripsMine;
 }
 
 class _AppLocalizationsDelegate

@@ -23,8 +23,13 @@ Override legacyTripsAt(DateTime today) => tripManageRepositoryProvider.overrideW
   ),
 );
 
-Widget withFakeProfile(Widget child) => ProviderScope(
-      overrides: [profileRepositoryProvider.overrideWithValue(FakeProfileRepository()), displayNameOverride, legacyTripOverride],
+Widget withFakeProfile(Widget child, {List<Override> overrides = const []}) => ProviderScope(
+      overrides: [
+        profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
+        displayNameOverride,
+        legacyTripOverride,
+        ...overrides,
+      ],
       retry: (_, _) => null,
       child: child,
     );

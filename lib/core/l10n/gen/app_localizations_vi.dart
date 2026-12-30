@@ -1818,7 +1818,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get placeDetailAddressUnknown => 'Địa chỉ: chưa xác định';
 
   @override
-  String get placeDetailRatingUnknown => 'Đánh giá: chưa xác định';
+  String get placeDetailRatingUnknown => 'Đánh giá: Không có';
 
   @override
   String get placeDetailCostNoteNoDate => 'Chi phí là ước tính.';
@@ -2033,6 +2033,32 @@ class AppLocalizationsVi extends AppLocalizations {
   String get chatLaCaSubtitle => 'Trợ lý AI của riêng bạn';
 
   @override
+  String chatTripAssistant(String places) {
+    return 'La Cà · $places';
+  }
+
+  @override
+  String chatTripAssistantDate(String date) {
+    return ', $date';
+  }
+
+  @override
+  String chatTripPlaces(String first, String second) {
+    return '$first, $second';
+  }
+
+  @override
+  String chatTripPlacesMore(String first, String second, int count) {
+    return '$first, $second và $count nơi';
+  }
+
+  @override
+  String get chatTripsMore => 'Xem thêm chuyến';
+
+  @override
+  String get chatTripsFailed => 'Chưa tải được các chuyến.';
+
+  @override
   String get chatMe => 'Bạn';
 
   @override
@@ -2217,7 +2243,17 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get assistantReviewTrip => 'Xem lại thông tin chuyến';
+
+  @override
+  String get tripPrefilledByLaCa =>
+      'Mình điền sẵn rồi nè. Bạn xem lại rồi bấm tạo nhé!';
+
+  @override
   String get assistantProposalTitle => 'Đề xuất thay đổi';
+
+  @override
+  String get assistantProposalPast => 'Đề xuất trước đó';
 
   @override
   String get assistantProposalApplied => 'Đã đổi lịch trình';
@@ -2741,6 +2777,106 @@ class AppLocalizationsVi extends AppLocalizations {
   String get avatarGridEmptyHint => 'Chụp một tấm để dùng làm ảnh đại diện.';
 
   @override
+  String get placeReviewOverall => 'Tổng quan đánh giá';
+
+  @override
+  String placeReviewCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString đánh giá';
+  }
+
+  @override
+  String get placeReviewInvite => 'Xếp hạng và đánh giá';
+
+  @override
+  String get placeReviewInviteHint =>
+      'Chia sẻ trải nghiệm để giúp người đi sau.';
+
+  @override
+  String get placeReviewMine => 'Đánh giá của bạn';
+
+  @override
+  String get placeReviewEdit => 'Sửa đánh giá';
+
+  @override
+  String placeReviewStars(String stars) {
+    return '$stars sao';
+  }
+
+  @override
+  String placeReviewStarWord(String stars) {
+    String _temp0 = intl.Intl.selectLogic(stars, {
+      '1': 'Tệ',
+      '2': 'Chưa ổn',
+      '3': 'Tạm được',
+      '4': 'Thích',
+      'other': 'Rất thích',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get placeReviewVisibility =>
+      'Mọi người dùng app đều xem được đánh giá này';
+
+  @override
+  String get placeReviewContentHint => 'Kể thêm nếu bạn muốn';
+
+  @override
+  String get placeReviewSubmit => 'Gửi đánh giá';
+
+  @override
+  String get placeReviewSave => 'Lưu';
+
+  @override
+  String get placeReviewDelete => 'Xoá đánh giá';
+
+  @override
+  String get placeReviewSent => 'Cảm ơn bạn đã đánh giá';
+
+  @override
+  String get placeReviewUpdated => 'Đã lưu đánh giá';
+
+  @override
+  String get placeReviewRemoved => 'Đã xoá đánh giá';
+
+  @override
+  String get placeReviewJustNow => 'Vừa xong';
+
+  @override
+  String placeReviewMinutesAgo(int count) {
+    return '$count phút trước';
+  }
+
+  @override
+  String placeReviewHoursAgo(int count) {
+    return '$count giờ trước';
+  }
+
+  @override
+  String placeReviewDaysAgo(int count) {
+    return '$count ngày trước';
+  }
+
+  @override
+  String placeReviewWeeksAgo(int count) {
+    return '$count tuần trước';
+  }
+
+  @override
+  String placeReviewMonthsAgo(int count) {
+    return '$count tháng trước';
+  }
+
+  @override
+  String placeReviewYearsAgo(int count) {
+    return '$count năm trước';
+  }
+
+  @override
   String photoGridRemaining(int count) {
     return 'Còn chọn được $count ảnh';
   }
@@ -2961,4 +3097,23 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get recapMapCredit => '© Vietmap · © OpenStreetMap contributors';
+
+  @override
+  String placeSharedTripsCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Có trong $countString lịch trình';
+  }
+
+  @override
+  String get placeSharedTripsTitle => 'Lịch trình công khai';
+
+  @override
+  String get placeSharedTripsHint =>
+      'Chỉ hiện các lịch trình được chia sẻ công khai.';
+
+  @override
+  String get placeSharedTripsMine => 'Chuyến của bạn';
 }

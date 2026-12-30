@@ -1,6 +1,7 @@
 // TASK-121 · TC-T121-11 → 17: màn RD-28 với repository giả, đồng hồ giả và navigator giả.
 // TASK-122 · TC-T122-9 → 16: thẻ đề xuất thay đổi với `ProposalApplier` giả.
 // TASK-124 · TC-T124-15 → 19, 22: Hoàn tác đề xuất trên snackbar.
+// TASK-210 · TC-T210-5 → 7: đủ thông tin thì mở màn tạo chuyến điền sẵn.
 
 import 'dart:async';
 
@@ -13,6 +14,7 @@ import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/assistant_proposal/domain/change_proposal.dart';
+import 'package:travel_connect/core/shared/assistant_proposal/domain/planned_trip.dart';
 import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/core/widgets/app_mascot.dart';
 import 'package:travel_connect/core/widgets/motion_clock.dart';
@@ -23,6 +25,10 @@ import 'package:travel_connect/features/assistant/state/assistant_chat_controlle
 import '../../support/fake_community_navigator.dart';
 
 class _FakeRepo implements AssistantRepository {
+  /// Các ca ở file này mở cuộc chưa có tin; lịch sử có tin ở `assistant_history_screen_test.dart` (TASK-208).
+  @override
+  Future<Result<AssistantHistory>> fetchHistory(String tripId, {String? before}) async => const Ok(AssistantHistory());
+
   final sendReplies = <Result<AssistantSendReceipt>>[];
   final fetchReplies = <Result<AssistantReply>>[];
   final sent = <({String? tripId, String text})>[];
@@ -387,6 +393,156 @@ void main() {
     await host.poll(tester);
 
     expect(tester.takeException(), isNull);
+  });
+
+  group('lên lịch qua chat (TASK-210)', () {
+    PlannedTrip plan(int budget) => PlannedTrip(
+      destinations: const [(id: 'd-vt', name: 'Vũng Tàu')],
+      startDate: DateTime(2027, 1, 8),
+      endDate: DateTime(2027, 1, 10),
+      budgetVnd: budget,
+    );
+    Result<AssistantReply> answer(String? text, {PlannedTrip? plan, bool planning = false}) => Ok(
+      AssistantReply(
+        id: 'r1',
+        conversationId: 'c1',
+        status: AssistantReplyStatus.completed,
+        text: text,
+        plannedTrip: plan,
+        isPlanningTrip: planning || plan != null,
+      ),
+    );
+    final again = find.widgetWithText(OutlinedButton, 'Xem lại thông tin chuyến');
+
+    testWidgets('TC-T210-5: đủ thông tin thì tự mở đúng một lần; nút dưới câu mở lại', (tester) async {
+      final host = _Host();
+      final ready = plan(5000000);
+      host.repo.fetchReplies.add(answer('Mình gom đủ rồi.', plan: ready));
+      await host.pump(tester, const AssistantScreen());
+      await _type(tester, '5 triệu');
+      await _tapSend(tester);
+      expect(host.navigator.calls, isEmpty);
+      await _type(tester, 'gõ dở');
+      expect(tester.testTextInput.isVisible, isTrue);
+      await host.poll(tester);
+
+      expect(host.navigator.calls, ['planned-trip']);
+      expect(find.text('gõ dở'), findsOneWidget);
+      expect(host.navigator.plans.single, same(ready));
+      expect(tester.testTextInput.isVisible, isFalse, reason: 'bàn phím đóng trước khi mở');
+      expect(find.text('Mình gom đủ rồi.'), findsOneWidget);
+
+      await _type(tester, 'gõ thêm');
+      expect(host.navigator.calls, hasLength(1));
+
+      expect(tester.getSize(again).height, greaterThanOrEqualTo(48));
+      await tester.tap(again);
+      await tester.pumpAndSettle();
+      expect(host.navigator.plans, [same(ready), same(ready)]);
+    });
+
+    testWidgets('TC-T210-6: đang có màn khác nằm trên thì đợi chat hiện lại rồi mở một lần', (tester) async {
+      final host = _Host();
+      host.repo.fetchReplies.add(answer('Mình gom đủ rồi.', plan: plan(5000000)));
+      await host.pump(tester, const AssistantScreen());
+      await _type(tester, '5 triệu');
+      await _tapSend(tester);
+
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      Future<void> cover() async {
+        navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('màn khác'))));
+        await tester.pumpAndSettle();
+      }
+
+      await cover();
+      await host.poll(tester);
+      expect(host.navigator.calls, isEmpty);
+
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(host.navigator.calls, ['planned-trip']);
+
+      await cover();
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(host.navigator.calls, hasLength(1));
+    });
+
+    testWidgets('TC-T210-6: câu trả lời về lúc chat đang đóng thì không mở', (tester) async {
+      final host = _Host();
+      host.repo.fetchReplies.add(answer('Mình gom đủ rồi.', plan: plan(5000000)));
+      await host.pump(tester, const Scaffold(body: Text('Trang chủ')));
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      navigator.push(MaterialPageRoute<void>(builder: (_) => const AssistantScreen()));
+      await tester.pumpAndSettle();
+      await _type(tester, '5 triệu');
+      await _tapSend(tester);
+
+      navigator.pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byType(AssistantScreen), findsOneWidget, reason: 'đang trượt ra');
+      await host.poll(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AssistantScreen), findsNothing);
+      expect(host.navigator.calls, isEmpty);
+    });
+
+    testWidgets('TC-T210-7: chưa đủ thì không nút, không mở; hai câu đủ thì một nút ở câu sau', (tester) async {
+      final host = _Host();
+      final last = plan(7000000);
+      host.repo.fetchReplies.addAll([
+        answer('Bạn định chi bao nhiêu?'),
+        answer('Mình gom đủ rồi.', plan: plan(5000000)),
+        answer('Đã đổi ngân sách.', plan: last),
+      ]);
+      await host.pump(tester, const AssistantScreen());
+      Future<void> ask(String text) async {
+        await _type(tester, text);
+        await _tapSend(tester);
+        await host.poll(tester);
+      }
+
+      await ask('thứ Sáu tuần sau');
+      expect(again, findsNothing);
+      expect(host.navigator.calls, isEmpty);
+
+      await ask('5 triệu');
+      await ask('à 7 triệu');
+      expect(host.navigator.calls, hasLength(2));
+      expect(again, findsOneWidget);
+      expect(
+        tester.getTopLeft(again).dy,
+        greaterThan(tester.getBottomLeft(find.text('Đã đổi ngân sách.')).dy),
+      );
+      await tester.tap(again);
+      await tester.pumpAndSettle();
+      expect(host.navigator.plans.last, same(last));
+    });
+
+    testWidgets('TC-T210-7b: nói chuyện khác thì còn nút; gom lại chưa đủ thì hết nút', (tester) async {
+      final host = _Host();
+      host.repo.fetchReplies.addAll([
+        answer(null, plan: plan(5000000)),
+        answer('Vũng Tàu tháng này nắng.'),
+        answer('Bạn muốn đổi sang ngày nào?', planning: true),
+      ]);
+      await host.pump(tester, const AssistantScreen());
+      Future<void> ask(String text) async {
+        await _type(tester, text);
+        await _tapSend(tester);
+        await host.poll(tester);
+      }
+
+      await ask('5 triệu');
+      expect(again, findsOneWidget, reason: 'câu trả lời không có chữ vẫn có nút');
+      await ask('trời thế nào?');
+      expect(again, findsOneWidget);
+      await ask('đổi ngày nhé');
+      expect(again, findsNothing);
+      expect(host.navigator.calls, hasLength(1));
+    });
   });
 
   group('thẻ đề xuất (TASK-122)', () {
@@ -782,6 +938,9 @@ class _Applier implements ProposalApplier {
   final undoResults = <ProposalUndoResult>[];
   Completer<ProposalUndoResult>? undoPending;
   var undoCalls = 0;
+
+  @override
+  int? get currentVersion => null;
 
   @override
   Future<ProposalUndoResult> undo(AppliedProposalHandle handle) {

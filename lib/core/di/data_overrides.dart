@@ -29,8 +29,14 @@ import '../../features/map/data/trip_map_api.dart';
 import '../../features/map/data/trip_map_repository_provider.dart';
 import '../../features/map/state/trip_map_photos_controller.dart';
 import '../../features/place/data/place_api.dart';
+import '../../features/place/data/place_review_api.dart';
+import '../../features/place/data/place_shared_trip_api.dart';
 import '../../features/place/data/remote_place_repository.dart';
+import '../../features/place/data/remote_place_review_repository.dart';
+import '../../features/place/data/remote_place_shared_trip_repository.dart';
 import '../../features/place/state/place_detail_controller.dart';
+import '../../features/place/state/place_review_controller.dart';
+import '../../features/place/state/place_shared_trips_controller.dart';
 import '../../features/profile/data/blocked_people_api.dart';
 import '../../features/profile/data/community_profile_api.dart';
 import '../../features/profile/data/notification_settings_api.dart';
@@ -239,6 +245,16 @@ final _placeOverride = placeRepositoryProvider.overrideWith(
   (ref) => RemotePlaceRepository(api: PlaceApi(ref.watch(apiClientProvider))),
 );
 
+/// Chấm sao, viết đánh giá địa điểm ở RD-06 qua `travel-backend` ở mọi bản (TASK-184, community-api v0.2 §2.11).
+final _placeReviewOverride = placeReviewRepositoryProvider.overrideWith(
+  (ref) => RemotePlaceReviewRepository(api: PlaceReviewApi(ref.watch(apiClientProvider))),
+);
+
+/// "Có trong {n} lịch trình" ở RD-06 qua `travel-backend` ở mọi bản (TASK-185, community-api §2.11).
+final _placeSharedTripOverride = placeSharedTripRepositoryProvider.overrideWith(
+  (ref) => RemotePlaceSharedTripRepository(api: PlaceSharedTripApi(ref.watch(apiClientProvider))),
+);
+
 /// Nơi trên bản đồ khám phá (RD-02) đọc qua `travel-backend` ở mọi bản (TASK-133, place-api v0.6).
 final _exploreMapOverride = exploreMapRepositoryProvider.overrideWith(
   (ref) => RemoteExploreMapRepository(api: ExploreMapApi(ref.watch(apiClientProvider))),
@@ -406,6 +422,8 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _profileOverride,
       _blockedPeopleOverride,
       _placeOverride,
+      _placeReviewOverride,
+      _placeSharedTripOverride,
       _exploreMapOverride,
       _assistantOverride,
       _notificationSettingsOverride,
@@ -446,6 +464,8 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _profileOverride,
       _blockedPeopleOverride,
       _placeOverride,
+      _placeReviewOverride,
+      _placeSharedTripOverride,
       _exploreMapOverride,
       _assistantOverride,
       _notificationSettingsOverride,

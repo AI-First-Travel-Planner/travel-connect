@@ -114,6 +114,27 @@ void main() {
     expect(redactor.body(FormData.fromMap({'a': 1}), isRequest: true), '<FormData>');
   });
 
+  test('BUG-046 che lời đánh giá, bình luận và tên người viết ở hai chiều, giữ số sao', () {
+    final response = redactor.body(
+      '{"success":true,"data":{"stars":4,"content":"Đi với Minh Anh, rất vui","author":{"accountId":"a1",'
+      '"displayName":"Hoài An"}}}',
+      isRequest: false,
+    )!;
+    final request = redactor.body({'stars': 4, 'content': 'Đi với Minh Anh, rất vui'}, isRequest: true)!;
+    for (final secret in ['Minh Anh', 'rất vui', 'Hoài An']) {
+      expect(response, isNot(contains(secret)), reason: secret);
+      expect(request, isNot(contains(secret)), reason: secret);
+    }
+    expect(response, contains('"stars": 4'));
+    expect(response, contains('"accountId": "a1"'));
+  });
+
+  test('BUG-046 chữ tự do: che trọn câu có dấu phẩy; content-type vẫn đọc được', () {
+    expect(redactor.text('content: Đi với Minh Anh, rất vui'), 'content: ***');
+    expect(redactor.text('displayName: Hoài An'), 'displayName: ***');
+    expect(redactor.headers({'content-type': 'application/json'}), {'content-type': 'application/json'});
+  });
+
   // TASK-049 TC-15 (AC-15): chia sẻ chuyến. linkToken là khoá xem chuyến, caption là lời kể của chủ chuyến.
   test('TC-15 chia sẻ chuyến: che linkToken, linkUrl, caption ở hai chiều, giữ level', () {
     final response = redactor.body(
