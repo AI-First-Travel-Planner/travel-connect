@@ -3754,6 +3754,12 @@ abstract class AppLocalizations {
   /// **'Đề xuất thay đổi'**
   String get assistantProposalTitle;
 
+  /// RD-28 · Tiêu đề thẻ đề xuất cũ đã hết hạn hoặc lịch đã đổi (TASK-208).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đề xuất trước đó'**
+  String get assistantProposalPast;
+
   /// RD-28f · Tiêu đề thẻ sau Đồng ý, cũng là snackbar.
   ///
   /// In vi, this message translates to:

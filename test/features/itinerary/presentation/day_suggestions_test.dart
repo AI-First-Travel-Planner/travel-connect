@@ -21,7 +21,9 @@ import 'package:travel_connect/core/shared/community/state/community_providers.d
 import 'package:travel_connect/core/shared/schedule/schedule_sheet.dart';
 import 'package:travel_connect/core/shared/stay_choices/domain/stay_choices.dart';
 import 'package:travel_connect/core/widgets/app_button.dart';
+import 'package:travel_connect/features/assistant/domain/assistant.dart';
 import 'package:travel_connect/features/assistant/presentation/assistant_screen.dart';
+import 'package:travel_connect/features/assistant/state/assistant_chat_controller.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_repository.dart';
@@ -102,6 +104,21 @@ Itinerary _itinerary({List<StayChoice> dining = const []}) => Itinerary(
     ItineraryDay(date: _d2, dayIndex: 2, destinationId: 'dn', activities: const [], legs: const []),
   ],
 );
+
+/// La Cà chưa có tin nào: các ca ở đây chỉ kiểm đường mở RD-28 (TASK-208).
+class _EmptyAssistant implements AssistantRepository {
+  @override
+  Future<Result<AssistantHistory>> fetchHistory(String tripId, {String? before}) async => const Ok(AssistantHistory());
+  @override
+  Future<Result<AssistantReply>> fetchReply(String messageId) => throw UnimplementedError();
+  @override
+  Future<Result<AssistantSendReceipt>> send({
+    String? conversationId,
+    String? tripId,
+    required String text,
+    required String idempotencyKey,
+  }) => throw UnimplementedError();
+}
 
 class _Repo implements ItineraryRepository, ItinerarySaveRepository, PlaceSearchRepository {
   _Repo([this.itinerary, this.saveFailure]);
@@ -218,6 +235,7 @@ Widget _host(
 }) => ProviderScope(
   retry: (_, _) => null,
   overrides: [
+    assistantRepositoryProvider.overrideWithValue(_EmptyAssistant()),
     itineraryRepositoryProvider.overrideWithValue(repo ?? _Repo(itinerary)),
     itineraryClockProvider.overrideWithValue(() => _d1),
     itinerarySaveRepositoryProvider.overrideWithValue(repo ?? _Repo()),

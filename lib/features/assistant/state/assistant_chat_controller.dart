@@ -37,6 +37,8 @@ const assistantMaxLength = 1000;
 const _conversationNotFound = 'ASSISTANT_CONVERSATION_NOT_FOUND';
 const _messageNotFound = 'ASSISTANT_MESSAGE_NOT_FOUND';
 const _quotaExceeded = 'ASSISTANT_QUOTA_EXCEEDED';
+const _replyPending = 'ASSISTANT_REPLY_PENDING';
+const _itineraryNotFound = 'ITINERARY_NOT_FOUND';
 
 /// 0:00 giờ Việt Nam (UTC+7, không đổi giờ) kế tiếp, theo giờ UTC: mốc `resetsAt` của contract §3.5.
 DateTime nextVietnamMidnight(DateTime now) {
@@ -47,24 +49,28 @@ DateTime nextVietnamMidnight(DateTime now) {
 
 /// Một dòng trong vùng tin.
 sealed class AssistantChatEntry {
-  const AssistantChatEntry();
+  const AssistantChatEntry({this.id});
+
+  /// Id tin ở máy chủ.
+  final String? id;
 }
 
 /// Câu của người dùng, bên phải.
 final class AssistantUserEntry extends AssistantChatEntry {
-  const AssistantUserEntry(this.text);
+  const AssistantUserEntry(this.text, {super.id});
 
   final String text;
 }
 
 /// La Cà đang nghĩ (ba chấm).
 final class AssistantPendingEntry extends AssistantChatEntry {
-  const AssistantPendingEntry();
+  const AssistantPendingEntry({super.id});
 }
 
 /// Trả lời `completed`. [text] `null` khi chỉ có thẻ nơi đi, thẻ đề xuất hoặc thông tin chuyến.
 final class AssistantAnswerEntry extends AssistantChatEntry {
   const AssistantAnswerEntry({
+    super.id,
     this.text,
     this.places = const [],
     this.card,
@@ -99,25 +105,41 @@ enum ProposalCardStatus {
 }
 
 class AssistantProposalCard {
-  const AssistantProposalCard(this.proposal, {this.status = ProposalCardStatus.open, this.firstChangedDate});
+  const AssistantProposalCard(
+    this.proposal, {
+    this.status = ProposalCardStatus.open,
+    this.firstChangedDate,
+    this.fromHistory = false,
+  });
 
   final ChangeProposal proposal;
+
+  /// Đọc từ lịch sử chứ không nhận trong lần mở này: còn nút hay không tuỳ `version` của lịch (TASK-208 §6
+  /// quy tắc 11, 12).
+  final bool fromHistory;
   final ProposalCardStatus status;
 
   /// Ngày "Xem lịch trình" mở ở RD-63, khi [status] là [ProposalCardStatus.applied].
   final DateTime? firstChangedDate;
+
+  AssistantProposalCard withStatus(ProposalCardStatus status, {DateTime? firstChangedDate}) => AssistantProposalCard(
+    proposal,
+    status: status,
+    firstChangedDate: firstChangedDate,
+    fromHistory: fromHistory,
+  );
 }
 
 /// Trả lời `unsupported`: câu máy chủ gửi, lịch giữ nguyên (contract §3.3). Màn hiện kèm gợi ý của cuộc mới.
 final class AssistantUnsupportedEntry extends AssistantChatEntry {
-  const AssistantUnsupportedEntry(this.text);
+  const AssistantUnsupportedEntry(this.text, {super.id});
 
   final String text;
 }
 
-/// La Cà chưa trả lời được ([question] để "Thử lại" gửi lại đúng câu đó).
+/// La Cà chưa trả lời được ([question] để "Thử lại" gửi lại đúng câu đó; rỗng khi câu đó nằm ở trang tin chưa tải).
 final class AssistantFailedEntry extends AssistantChatEntry {
-  const AssistantFailedEntry(this.question);
+  const AssistantFailedEntry(this.question, {super.id});
 
   final String question;
 }
@@ -130,10 +152,36 @@ class AssistantNotice {
   final bool retryable;
 }
 
-class AssistantChatState {
-  const AssistantChatState({this.entries = const [], this.isSending = false, this.notice, this.lockedUntil});
+/// Trang tin đầu của cuộc theo chuyến (TASK-208 §4). Hỏi chung luôn [ready].
+enum AssistantHistoryPhase { loading, failed, ready }
 
+class AssistantChatState {
+  const AssistantChatState({
+    this.phase = AssistantHistoryPhase.ready,
+    this.historyFailure,
+    this.entries = const [],
+    this.greeting,
+    this.hasMore = false,
+    this.isLoadingOlder = false,
+    this.olderFailure,
+    this.isSending = false,
+    this.notice,
+    this.lockedUntil,
+  });
+
+  final AssistantHistoryPhase phase;
+
+  /// Lý do khi [phase] là [AssistantHistoryPhase.failed].
+  final Failure? historyFailure;
   final List<AssistantChatEntry> entries;
+
+  /// Lời chào của máy chủ; `null` khi không có.
+  final String? greeting;
+
+  /// Máy chủ còn tin cũ hơn.
+  final bool hasMore;
+  final bool isLoadingOlder;
+  final Failure? olderFailure;
 
   /// Đang gửi `POST`, chưa có `202`.
   final bool isSending;
@@ -143,15 +191,25 @@ class AssistantChatState {
   final DateTime? lockedUntil;
 
   bool get isWaiting => entries.isNotEmpty && entries.last is AssistantPendingEntry;
-  bool get canSend => !isSending && !isWaiting && lockedUntil == null;
+  bool get canSend => phase == AssistantHistoryPhase.ready && !isSending && !isWaiting && lockedUntil == null;
 
   AssistantChatState copyWith({
     List<AssistantChatEntry>? entries,
+    String? Function()? greeting,
+    bool? hasMore,
+    bool? isLoadingOlder,
+    Failure? Function()? olderFailure,
     bool? isSending,
     AssistantNotice? Function()? notice,
     DateTime? Function()? lockedUntil,
   }) => AssistantChatState(
+    phase: phase,
+    historyFailure: historyFailure,
     entries: entries ?? this.entries,
+    greeting: greeting == null ? this.greeting : greeting(),
+    hasMore: hasMore ?? this.hasMore,
+    isLoadingOlder: isLoadingOlder ?? this.isLoadingOlder,
+    olderFailure: olderFailure == null ? this.olderFailure : olderFailure(),
     isSending: isSending ?? this.isSending,
     notice: notice == null ? this.notice : notice(),
     lockedUntil: lockedUntil == null ? this.lockedUntil : lockedUntil(),
@@ -161,7 +219,7 @@ class AssistantChatState {
 enum AssistantSendOutcome { sent, failed, ignored }
 
 /// Một cuộc trò chuyện theo [AssistantChatController.tripId] (`null` là hỏi chung). `autoDispose`: rời màn là bỏ cả
-/// cuộc (contract §3.2).
+/// cuộc; mở lại thì cuộc theo chuyến đọc từ máy chủ (contract §2.5), hỏi chung bắt đầu lại (§3.2).
 final assistantChatControllerProvider =
     NotifierProvider.autoDispose.family<AssistantChatController, AssistantChatState, String?>(
       AssistantChatController.new,
@@ -178,7 +236,26 @@ class AssistantChatController extends Notifier<AssistantChatState> {
   /// Lần gửi chưa thành công còn cho "Thử lại" cùng key. [fromInput]: câu lấy từ ô nhập (màn xoá ô khi gửi được).
   ({String text, String key, bool fromInput})? _attempt;
   JobPoller<AssistantReply>? _poller;
+
+  /// Id câu trả lời [_poller] đang hỏi.
+  String? _polling;
   Timer? _unlock;
+
+  /// Id tin cũ nhất máy chủ đã trả: `before` của lần tải tiếp.
+  String? _oldestId;
+
+  /// Tăng khi các tin bị thay bằng trang mới nhất: trang cũ hơn đang tải dở thì bỏ.
+  var _epoch = 0;
+
+  /// Chỉ kết quả của lần đọc lại gần nhất được dùng.
+  var _rereads = 0;
+
+  /// Đã đọc lại vì `before` không còn: một lần cho mỗi lần mở màn (TASK-208 §6 quy tắc 8).
+  var _restarted = false;
+
+  /// Các câu trả lời đã có, theo id. Đọc lại thì dùng đúng dòng này, để thẻ giữ trạng thái và đúng đối tượng đề
+  /// xuất, và để trang về muộn không đưa câu đã trả lời về ba chấm.
+  final _answered = <String, AssistantChatEntry>{};
 
   /// Câu của lần "Thử lại" đang treo, nếu có: màn xoá ô nhập khi câu đó gửi được.
   String? get retryText => _attempt?.fromInput == true ? _attempt!.text : null;
@@ -189,7 +266,136 @@ class AssistantChatController extends Notifier<AssistantChatState> {
       _poller?.stop();
       _unlock?.cancel();
     });
-    return const AssistantChatState();
+    if (tripId == null) return const AssistantChatState();
+    unawaited(_loadFirst());
+    return const AssistantChatState(phase: AssistantHistoryPhase.loading);
+  }
+
+  Future<Result<AssistantHistory>> _fetchHistory({String? before}) =>
+      ref.read(assistantRepositoryProvider).fetchHistory(tripId!, before: before);
+
+  Future<void> _loadFirst() async {
+    final result = await _fetchHistory();
+    if (!ref.mounted) return;
+    switch (result) {
+      case Ok(:final value):
+        _showNewest(value);
+      // Chuyến chưa có lịch trên máy chủ: cuộc mới, gửi bằng `tripId` (TASK-208 §6 quy tắc 3).
+      case Err(failure: ApiFailure(code: _itineraryNotFound)):
+        state = const AssistantChatState();
+      case Err(:final failure):
+        state = AssistantChatState(phase: AssistantHistoryPhase.failed, historyFailure: failure);
+    }
+  }
+
+  /// "Thử lại" khi chưa đọc được tin cũ.
+  Future<void> retryHistory() async {
+    if (state.phase != AssistantHistoryPhase.failed) return;
+    state = const AssistantChatState(phase: AssistantHistoryPhase.loading);
+    await _loadFirst();
+  }
+
+  /// Thay các tin đang có bằng trang mới nhất [page], rồi [sentSince] là tin gửi sau lúc bắt đầu đọc.
+  void _showNewest(AssistantHistory page, {List<AssistantChatEntry> sentSince = const []}) {
+    _epoch++;
+    _conversationId = page.conversationId ?? _conversationId;
+    _oldestId = page.oldestId;
+    final base = state.phase == AssistantHistoryPhase.ready ? state : const AssistantChatState();
+    state = base.copyWith(
+      entries: [..._entriesOf(page.messages, newest: true), ...sentSince],
+      greeting: () => _greetingOf(page),
+      hasMore: page.hasMore && page.oldestId != null,
+      isLoadingOlder: false,
+      olderFailure: () => null,
+    );
+    final last = state.entries.lastOrNull;
+    if (last is! AssistantPendingEntry) {
+      _poller?.stop();
+    } else if (_polling != last.id || !(_poller?.isRunning ?? false)) {
+      _poll(last.id!, state.entries.whereType<AssistantUserEntry>().lastOrNull?.text ?? '');
+    }
+  }
+
+  static String? _greetingOf(AssistantHistory page) => page.greeting.trim().isEmpty ? null : page.greeting;
+
+  /// Đổi tin máy chủ thành dòng trên màn (TASK-208 §6 quy tắc 4, 5). Chỉ tin cuối của trang [newest] còn chờ được.
+  List<AssistantChatEntry> _entriesOf(List<AssistantMessage> messages, {required bool newest}) {
+    final entries = <AssistantChatEntry>[];
+    var question = '';
+    for (final message in messages) {
+      switch (message) {
+        case AssistantQuestion(:final id, :final text):
+          question = text;
+          entries.add(AssistantUserEntry(text, id: id));
+        case AssistantReply(:final id):
+          final known = _answered[id];
+          if (known != null) {
+            entries.add(known);
+          } else if (message.status == AssistantReplyStatus.pending && newest && identical(message, messages.last)) {
+            entries.add(AssistantPendingEntry(id: id));
+          } else {
+            // Câu màn đang chờ mà về qua đây thì là tin mới (TASK-208 §6 quy tắc 12).
+            entries.add(_entryOf(message, question, fromHistory: message.id != _polling));
+          }
+      }
+    }
+    return entries;
+  }
+
+  /// Tải trang tin cũ hơn. Lần trước hỏng thì chỉ [retry] ("Thử lại") mới gọi lại.
+  Future<void> loadOlder({bool retry = false}) async {
+    if (!state.hasMore || state.isLoadingOlder || (state.olderFailure != null && !retry)) return;
+    state = state.copyWith(isLoadingOlder: true, olderFailure: () => null);
+    final epoch = _epoch;
+    final before = _oldestId;
+    final result = await _fetchHistory(before: before);
+    if (!ref.mounted || epoch != _epoch) return;
+    switch (result) {
+      case Ok(value: final page):
+        final shown = {for (final e in state.entries) ?e.id};
+        _oldestId = page.oldestId ?? before;
+        state = state.copyWith(
+          entries: [
+            for (final e in _entriesOf(page.messages, newest: false))
+              if (!shown.contains(e.id)) e,
+            ...state.entries,
+          ],
+          greeting: () => _greetingOf(page),
+          // Trang rỗng, hoặc không lùi thêm được, là hết.
+          hasMore: page.hasMore && page.oldestId != null && page.oldestId != before,
+          isLoadingOlder: false,
+        );
+      case Err(failure: ApiFailure(code: _messageNotFound) && final failure) when !_restarted:
+        await _reread();
+        if (!ref.mounted) return;
+        if (epoch != _epoch) {
+          _restarted = true;
+        } else {
+          // Chưa thay được trang: luôn để lại lỗi, không thì màn còn ở gần đầu sẽ tự gọi lại mãi.
+          state = state.copyWith(isLoadingOlder: false, olderFailure: () => failure);
+        }
+      case Err(:final failure):
+        state = state.copyWith(isLoadingOlder: false, olderFailure: () => failure);
+    }
+  }
+
+  /// Đọc lại trang mới nhất. Lỗi thì giữ nguyên màn. Đang gửi dở thì bỏ trang này: trang có thể đã gồm
+  /// câu đang gửi, ghép vào sẽ thành hai lần.
+  Future<void> _reread() async {
+    final turn = ++_rereads;
+    final before = {for (final e in state.entries) ?e.id};
+    final result = await _fetchHistory();
+    if (!ref.mounted || turn != _rereads || state.isSending) return;
+    if (result case Ok(value: final page)) {
+      final inPage = {for (final m in page.messages) m.id};
+      _showNewest(
+        page,
+        sentSince: [
+          for (final e in state.entries)
+            if (e.id != null && !before.contains(e.id) && !inPage.contains(e.id)) e,
+        ],
+      );
+    }
   }
 
   /// Gửi một câu gõ tay hoặc gợi ý. Câu rỗng, đang chờ, đang hết lượt thì bỏ qua.
@@ -209,7 +415,7 @@ class AssistantChatController extends Notifier<AssistantChatState> {
   /// "Thử lại" trên bong bóng lỗi: gửi lại đúng câu đó, **key mới** vì máy chủ đã nhận câu cũ và hoàn lượt.
   Future<AssistantSendOutcome> retryReply() async {
     final last = state.entries.isEmpty ? null : state.entries.last;
-    if (last is! AssistantFailedEntry || !state.canSend) return AssistantSendOutcome.ignored;
+    if (last is! AssistantFailedEntry || last.question.isEmpty || !state.canSend) return AssistantSendOutcome.ignored;
     return _post(last.question, generateUuidV7(), fromInput: false);
   }
 
@@ -233,12 +439,12 @@ class AssistantChatController extends Notifier<AssistantChatState> {
         _conversationId = value.conversationId;
         final entries = [...state.entries];
         if (fromInput) {
-          entries.add(AssistantUserEntry(text));
+          entries.add(AssistantUserEntry(text, id: value.userMessageId));
         } else if (entries.isNotEmpty && entries.last is AssistantFailedEntry) {
           // "Thử lại" trên bong bóng lỗi: thay bong bóng đó, không nhân đôi câu hỏi.
           entries.removeLast();
         }
-        entries.add(const AssistantPendingEntry());
+        entries.add(AssistantPendingEntry(id: value.replyId));
         state = state.copyWith(entries: entries, isSending: false);
         _poll(value.replyId, text);
         return AssistantSendOutcome.sent;
@@ -259,6 +465,9 @@ class AssistantChatController extends Notifier<AssistantChatState> {
           ApiFailure() => false,
         };
         _fail(failure, retryable: retryable);
+        // Máy khác vừa hỏi, hoặc lần gửi trước đã vào mà chưa nhận `202`: đọc lại để thấy câu đang dở (TASK-208 §6
+        // quy tắc 7).
+        if (tripId != null && failure is ApiFailure && failure.code == _replyPending) unawaited(_reread());
         return AssistantSendOutcome.failed;
     }
   }
@@ -285,14 +494,15 @@ class AssistantChatController extends Notifier<AssistantChatState> {
 
   void _poll(String replyId, String question) {
     _poller?.stop();
+    _polling = replyId;
     final clock = ref.read(assistantClockProvider);
     final repository = ref.read(assistantRepositoryProvider);
     _poller = JobPoller<AssistantReply>(
       poll: () => repository.fetchReply(replyId),
       isTerminal: (reply) => reply.status != AssistantReplyStatus.pending,
       stopOn: (failure) => failure is ApiFailure && failure.code == _messageNotFound,
-      onResult: (result) => _onReply(result, question),
-      onTimeout: () => _settle(AssistantFailedEntry(question)),
+      onResult: (result) => _onReply(result, replyId, question),
+      onTimeout: () => _settle(AssistantFailedEntry(question, id: replyId)),
       interval: assistantPollInterval,
       deadline: assistantReplyDeadline,
       createTimer: clock.createTimer,
@@ -300,40 +510,44 @@ class AssistantChatController extends Notifier<AssistantChatState> {
     )..start();
   }
 
-  void _onReply(Result<AssistantReply> result, String question) {
+  void _onReply(Result<AssistantReply> result, String replyId, String question) {
     switch (result) {
+      case Ok(value: AssistantReply(status: AssistantReplyStatus.pending)):
+        return;
       case Ok(:final value):
-        final text = value.text?.trim() ?? '';
-        switch (value.status) {
-          case AssistantReplyStatus.pending:
-            return;
-          case AssistantReplyStatus.completed
-              when text.isNotEmpty ||
-                  value.placeSuggestions.isNotEmpty ||
-                  _proposalOf(value) != null ||
-                  _plannedTripOf(value) != null:
-            final proposal = _proposalOf(value);
-            _settle(
-              AssistantAnswerEntry(
-                text: text.isEmpty ? null : value.text,
-                places: value.placeSuggestions,
-                card: proposal == null ? null : AssistantProposalCard(proposal),
-                isPlanningTrip: tripId == null && value.isPlanningTrip,
-                plannedTrip: _plannedTripOf(value),
-              ),
-            );
-          case AssistantReplyStatus.unsupported when text.isNotEmpty:
-            _settle(AssistantUnsupportedEntry(value.text!));
-          // `failed`, hoặc trả lời rỗng: không hiện bong bóng trống (§6.8).
-          case _:
-            _settle(AssistantFailedEntry(question));
-        }
+        _settle(_entryOf(value, question));
       case Err(failure: ApiFailure(code: _messageNotFound)):
-        _settle(AssistantFailedEntry(question));
+        _settle(AssistantFailedEntry(question, id: replyId));
       // Mất mạng, 5xx khi hỏi: vẫn ba chấm, hỏi tiếp tới hết giờ (§4).
       case Err():
         return;
     }
+  }
+
+  /// Dòng trên màn của một câu trả lời đã xong, ghi vào [_answered] nếu có gì để hiện.
+  AssistantChatEntry _entryOf(AssistantReply reply, String question, {bool fromHistory = false}) {
+    final text = reply.text?.trim() ?? '';
+    final proposal = _proposalOf(reply);
+    final plannedTrip = _plannedTripOf(reply);
+    final AssistantChatEntry entry;
+    switch (reply.status) {
+      case AssistantReplyStatus.completed
+          when text.isNotEmpty || reply.placeSuggestions.isNotEmpty || proposal != null || plannedTrip != null:
+        entry = AssistantAnswerEntry(
+          id: reply.id,
+          text: text.isEmpty ? null : reply.text,
+          places: reply.placeSuggestions,
+          card: proposal == null ? null : AssistantProposalCard(proposal, fromHistory: fromHistory),
+          isPlanningTrip: tripId == null && reply.isPlanningTrip,
+          plannedTrip: plannedTrip,
+        );
+      case AssistantReplyStatus.unsupported when text.isNotEmpty:
+        entry = AssistantUnsupportedEntry(reply.text!, id: reply.id);
+      // `failed`, hoặc trả lời rỗng: không hiện bong bóng trống (§6.8).
+      case _:
+        return AssistantFailedEntry(question, id: reply.id);
+    }
+    return _answered[reply.id] = entry;
   }
 
   /// Đề xuất chỉ có nghĩa ở cuộc theo chuyến (contract §3.1).
@@ -347,17 +561,16 @@ class AssistantChatController extends Notifier<AssistantChatState> {
   Future<ProposalApplyResult?> applyProposal(ChangeProposal proposal, ProposalApplier applier) async {
     final card = _cardOf(proposal);
     if (card == null || card.status != ProposalCardStatus.open || proposal.isExpired) return null;
-    _setCard(AssistantProposalCard(proposal, status: ProposalCardStatus.applying));
+    _setCard(card.withStatus(ProposalCardStatus.applying));
     final result = await applier.apply(proposal);
     if (!ref.mounted) return result;
     _setCard(switch (result) {
-      ProposalApplied(:final firstChangedDate) => AssistantProposalCard(
-        proposal,
-        status: ProposalCardStatus.applied,
+      ProposalApplied(:final firstChangedDate) => card.withStatus(
+        ProposalCardStatus.applied,
         firstChangedDate: firstChangedDate,
       ),
-      ProposalExpired() || ProposalConflict() => AssistantProposalCard(proposal, status: ProposalCardStatus.kept),
-      ProposalBusy() || ProposalFailed() => AssistantProposalCard(proposal),
+      ProposalExpired() || ProposalConflict() => card.withStatus(ProposalCardStatus.kept),
+      ProposalBusy() || ProposalFailed() => card,
     });
     return result;
   }
@@ -369,40 +582,37 @@ class AssistantChatController extends Notifier<AssistantChatState> {
     AppliedProposalHandle handle,
     ProposalApplier applier,
   ) async {
-    if (_cardOf(proposal)?.status != ProposalCardStatus.applied) return null;
+    final card = _cardOf(proposal);
+    if (card == null || card.status != ProposalCardStatus.applied) return null;
     final result = await applier.undo(handle);
-    if (ref.mounted && result is ProposalUndone) {
-      _setCard(AssistantProposalCard(proposal, status: ProposalCardStatus.kept));
-    }
+    if (ref.mounted && result is ProposalUndone) _setCard(card.withStatus(ProposalCardStatus.kept));
     return result;
   }
 
   /// "Giữ nguyên": không gọi mạng (FR-T122-5).
   void keepProposal(ChangeProposal proposal) {
-    if (_cardOf(proposal)?.status != ProposalCardStatus.open) return;
-    _setCard(AssistantProposalCard(proposal, status: ProposalCardStatus.kept));
+    final card = _cardOf(proposal);
+    if (card == null || card.status != ProposalCardStatus.open) return;
+    _setCard(card.withStatus(ProposalCardStatus.kept));
   }
 
-  AssistantProposalCard? _cardOf(ChangeProposal proposal) => state.entries
+  AssistantProposalCard? _cardOf(ChangeProposal proposal) => _answered.values
       .whereType<AssistantAnswerEntry>()
       .map((e) => e.card)
       .where((c) => c != null && identical(c.proposal, proposal))
       .firstOrNull;
 
-  /// Thay thẻ cùng đề xuất với [card].
+  /// Thay thẻ cùng đề xuất với [card], kể cả thẻ không còn trên màn sau một lần đọc lại.
   void _setCard(AssistantProposalCard card) {
-    state = state.copyWith(
-      entries: [
-        for (final e in state.entries)
-          if (e is AssistantAnswerEntry && identical(e.card?.proposal, card.proposal))
-            AssistantAnswerEntry(text: e.text, places: e.places, card: card)
-          else
-            e,
-      ],
-    );
+    AssistantChatEntry swap(AssistantChatEntry e) =>
+        e is AssistantAnswerEntry && identical(e.card?.proposal, card.proposal)
+        ? AssistantAnswerEntry(id: e.id, text: e.text, places: e.places, card: card)
+        : e;
+    _answered.updateAll((_, e) => swap(e));
+    state = state.copyWith(entries: [for (final e in state.entries) swap(e)]);
   }
 
-  /// Thay ba chấm bằng [entry].
+  /// Thay ba chấm của câu trả lời đang hỏi bằng [entry].
   void _settle(AssistantChatEntry entry) {
     if (!ref.mounted) return;
     final entries = [...state.entries];
