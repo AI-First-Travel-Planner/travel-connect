@@ -4,6 +4,33 @@
 > Nguồn: FR-CD-48 (Should), AC-CD-48.2, AC-CD-48.6 · R-08.4 · `community-api.md` v0.3 §1.3, §2.6, §3.12, CQ-CM-04 · nháp `docs/rd-spec/api-contracts/share.md` §2.5.
 > Contract cần sửa: `community-api.md` §3.12, hoặc contract trang web riêng như CQ-CM-04 đã hẹn. Chỉ thêm.
 
+## Cập nhật 31/12/2026: app đã xong, chờ trang chờ
+
+App đã xong phần nhận link: TASK-195 vào `main` ngày 31/12/2026 ([travel-connect #304](https://github.com/AI-First-Travel-Planner/travel-connect/pull/304)), đã thử đạt trên máy thật. Trang chờ là phần còn lại để link chia sẻ mở được.
+
+Yêu cầu không đổi. Kiểm lại ngày 31/12/2026: `GET /s/{linkToken}` trên staging vẫn trả `401`; `travel-backend` `main` (`b84ed7eb`) chưa có `/s/**` trong `PUBLIC_PATHS`, `WEB_BASE_URL` còn mặc định `http://localhost:8080`.
+
+**App đang nhận đúng dạng này**
+
+| Trường hợp | Liên kết ở nút "Mở app" (staging) | App làm gì |
+|---|---|---|
+| Token đúng dạng `^[A-Za-z0-9_-]{1,128}$` | `intent://s/{linkToken}#Intent;scheme=travelconnect;package=vn.travelconnect.app.staging;S.browser_fallback_url={…};end` | Đăng nhập nếu cần, gọi `by-link`, mở chuyến |
+| Token sai dạng | `intent://s#Intent;scheme=travelconnect;package=vn.travelconnect.app.staging;S.browser_fallback_url={…};end` | Mở app như bình thường, không gọi máy chủ |
+
+- Phần `s` ngay sau `intent://` là bắt buộc. Thiếu hoặc đổi chữ này thì Android không mở app.
+- Giữ nguyên chữ hoa, chữ thường của token. Không thêm `/` ở cuối hay tham số `?…`: app coi là sai dạng và bỏ qua link.
+- `by-link` trả `404 COMMUNITY_SHARED_TRIP_NOT_FOUND` thì app báo "Link cũ không mở được nữa". Trang chờ không cần kiểm token.
+- Trang điều khoản (`ApiPaths.LEGAL_PAGES`) đã là trang web công khai trong `SecurityConfig`, có thể làm trang chờ theo cách đó.
+
+**Cách tự kiểm**
+
+1. Cài bản staging 1.0.0+28 trở lên từ Firebase App Distribution (nhóm `test-app`), đăng nhập.
+2. Chia sẻ một chuyến ở mức "Chỉ link", mở `linkUrl` bằng Chrome trên máy Android rồi bấm "Mở app": vào đúng chuyến. Thử cả lúc app đang tắt.
+3. Đổi link rồi mở link cũ: trang chờ giống hệt, app báo "Link cũ không mở được nữa".
+4. Gỡ app rồi bấm "Mở app": sang trang tải.
+
+Trang chờ lên staging thì báo ở issue này, phía app sẽ chạy SP-53 (gửi link qua Zalo giữa hai tài khoản).
+
 ## Tóm tắt
 App đã cho chép và gửi link chuyến, nhưng link chưa mở được: `GET /s/{linkToken}` trên staging trả `401`. Cần một trang web công khai ở đường dẫn đó, có nút "Mở app" và "Tải ứng dụng", và cần đặt `WEB_BASE_URL`.
 
@@ -57,5 +84,6 @@ Backend thấy điểm nào không làm được thì báo ở issue trước kh
 - [ ] Contract đã ghi giao ước `travelconnect://s/{linkToken}`.
 
 ## Việc phía app
-- TASK-195: nhận `travelconnect://s/{linkToken}`, đăng nhập nếu cần, gọi `by-link`, mở RD-10. Làm song song được, thử bằng `adb`.
+- [x] TASK-195: nhận `travelconnect://s/{linkToken}`, đăng nhập nếu cần, gọi `by-link`, mở RD-10 (PR #304, 31/12/2026).
+- [ ] SP-53 khi trang chờ lên staging.
 - Mức "Chỉ link" ở bản prod vẫn tắt (`SHARE_LEVELS_ENABLED`) tới khi trang chờ chạy thật (`community-api.md` §1.3).
