@@ -12,6 +12,7 @@ import 'package:travel_connect/core/di/account_display_name.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/core/shared/saved/state/saved_controller.dart';
 import 'package:travel_connect/features/place/domain/place_detail.dart';
 import 'package:travel_connect/features/place/domain/place_review.dart';
@@ -409,7 +410,7 @@ void main() {
       await _tap(tester, find.text(_send));
 
       expect(_screen, findsOneWidget);
-      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.widgetWithText(SnackBar, 'Dữ liệu chưa hợp lệ.'), findsOneWidget);
     });
 
     testWidgets('TC-T184-22 · dán 600 ký tự: giữ 500', (tester) async {
@@ -422,14 +423,17 @@ void main() {
     });
 
     testWidgets('TC-T184-37 · lời cũ dài 620 ký tự: điền đủ, xoá một còn 619', (tester) async {
-      final repo = FakePlaceReviewRepository(count: 1, averageStars: 4, mine: placeReview(content: 'á' * 620));
+      // Emoji ghép là một ký tự với `TextField` nhưng dài 8 với `String.length`.
+      final old = 'á' * 600 + '👨‍👩‍👧' * 20;
+      final repo = FakePlaceReviewRepository(count: 1, averageStars: 4, mine: placeReview(content: old));
       await _pump(tester, repo);
       await _edit(tester);
-      expect(_typed(tester), hasLength(620));
+      expect(_typed(tester), old);
+      expect(find.text('620/620'), findsOneWidget);
 
-      await tester.enterText(_box, 'á' * 619);
+      await tester.enterText(_box, old.characters.skipLast(1).string);
       await tester.pumpAndSettle();
-      expect(_typed(tester), hasLength(619));
+      expect(_typed(tester).characters, hasLength(619));
     });
 
     testWidgets('TC-T184-23 · chạm gửi hai lần liền: một lời gọi; đang gửi thì khoá', (tester) async {
@@ -582,6 +586,71 @@ void main() {
         expect(repo.puts, ['put:p1:4:Cảnh đẹp']);
       });
     }
+
+    testWidgets('AC-T184-6 · sửa còn đang gửi thì nút sửa khoá; Hoàn tác khôi phục đúng bản vừa xoá', (tester) async {
+      final repo = FakePlaceReviewRepository(count: 18, averageStars: 4.3, mine: placeReview())
+        ..gate = Completer<void>();
+      await _pump(tester, repo);
+      await _edit(tester);
+      await _tap(tester, _star(5));
+      await tester.enterText(_box, 'Lần này đẹp hơn');
+      await _tapPending(tester, _save);
+      await _closeWriting(tester);
+
+      await _edit(tester);
+      expect(_screen, findsNothing, reason: 'bản đang hiện sắp cũ, không cho sửa từ bản đó');
+
+      repo.gate!.complete();
+      await tester.pumpAndSettle();
+      await _edit(tester);
+      expect(_chosen(tester), 5);
+      await _tap(tester, find.text(_delete));
+      await _tap(tester, find.text(_undo));
+      expect(repo.puts, ['put:p1:5:Lần này đẹp hơn', 'put:p1:5:Lần này đẹp hơn']);
+    });
+
+    testWidgets('lần chấm đầu còn đang gửi: năm sao trên trang khoá', (tester) async {
+      final repo = FakePlaceReviewRepository()..gate = Completer<void>();
+      await _pump(tester, repo);
+      await _tap(tester, _star(4));
+      await _tapPending(tester, _send);
+      await _closeWriting(tester);
+
+      await tester.tap(_star(2), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(_screen, findsNothing);
+      repo.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(repo.puts, ['put:p1:4:']);
+    });
+
+    testWidgets('§6 luật 7 · đổi tài khoản lúc đang gửi: không báo gì', (tester) async {
+      final repo = FakePlaceReviewRepository()
+        ..gate = Completer<void>()
+        ..submitFailure = const OfflineFailure();
+      await _pump(tester, repo);
+      await _tap(tester, _star(4));
+      await _tapPending(tester, _send);
+      await _closeWriting(tester);
+      ProviderScope.containerOf(tester.element(find.byType(PlaceDetailScreen))).invalidate(communitySessionProvider);
+      await tester.pumpAndSettle();
+      repo.gate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(repo.puts, hasLength(1));
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('đang xoá: nút xoá vẫn đọc được tên', (tester) async {
+      final repo = FakePlaceReviewRepository(count: 18, averageStars: 4.3, mine: placeReview())
+        ..gate = Completer<void>();
+      await _pump(tester, repo);
+      await _edit(tester);
+      await _tapPending(tester, _delete);
+      expect(find.bySemanticsLabel(_delete), findsOneWidget);
+      repo.gate!.complete();
+      await tester.pumpAndSettle();
+    });
 
     testWidgets('TC-T184-31 · đóng màn viết rồi mới xoá xong: báo kèm Hoàn tác ở RD-06', (tester) async {
       final repo = FakePlaceReviewRepository(count: 18, averageStars: 4.3, mine: placeReview())

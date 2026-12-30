@@ -193,6 +193,41 @@ void main() {
     expect(sub.read()?.mine?.stars, 5);
   });
 
+  test('còn lệnh đang chạy thì khối bị khoá, xong hoặc lỗi thì mở lại', () async {
+    final repo = FakePlaceReviewRepository(count: 18, averageStars: 4.3)..gate = Completer<void>();
+    final container = _container(repo);
+    final sub = await _open(container);
+    final actions = container.read(placeReviewActionsProvider);
+    expect(sub.read()?.isSending, isFalse);
+
+    final sending = actions.submit('p1', stars: 5);
+    expect(sub.read()?.isSending, isTrue);
+    repo.gate!.complete();
+    await sending;
+    expect(sub.read()?.isSending, isFalse);
+
+    repo.submitFailure = const OfflineFailure();
+    await actions.submit('p1', stars: 1);
+    expect(sub.read()?.isSending, isFalse);
+    expect(sub.read()?.mine?.stars, 5);
+  });
+
+  test('mở lại trang lúc lệnh cũ còn chạy: khối vẫn khoá tới khi xong', () async {
+    final repo = FakePlaceReviewRepository(count: 18, averageStars: 4.3)..gate = Completer<void>();
+    final container = _container(repo);
+    final first = await _open(container);
+    final sending = container.read(placeReviewActionsProvider).submit('p1', stars: 5);
+    first.close();
+    await pumpEventQueue();
+
+    final again = await _open(container);
+    expect(again.read()?.isSending, isTrue);
+    repo.gate!.complete();
+    await sending;
+    expect(again.read()?.isSending, isFalse);
+    expect(again.read()?.mine?.stars, 5);
+  });
+
   test('hai nơi không dùng chung kết quả (§6 luật 8)', () async {
     final repo = FakePlaceReviewRepository();
     final container = _container(repo);
