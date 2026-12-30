@@ -54,6 +54,12 @@ class _SessionRepository implements CheckinRepository {
   @override
   Future<Result<String>> createPost(CheckinDraft draft, {required String idempotencyKey}) =>
       _repo.createPost(draft, idempotencyKey: idempotencyKey);
+
+  @override
+  Future<Result<void>> updatePost(String postId, CheckinEdit edit) => _repo.updatePost(postId, edit);
+
+  @override
+  Future<Result<void>> deletePost(String postId) => _repo.deletePost(postId);
 }
 
 class _Rig {

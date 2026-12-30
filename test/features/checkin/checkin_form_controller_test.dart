@@ -1,4 +1,5 @@
 // TASK-192 · TC-T192-3 → 11, 19: nội dung bài check-in, lúc đăng và các lỗi khi đăng.
+// TASK-193 · TC-T193-5 → 7: sửa bài đã đăng.
 
 import 'dart:async';
 import 'dart:math';
@@ -13,8 +14,10 @@ import 'package:travel_connect/core/location/location_service.dart';
 import 'package:travel_connect/core/media/image_sanitizer.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
 import 'package:travel_connect/core/shared/community/presentation/story_text.dart';
+import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/core/shared/community/state/shared_post_revision.dart';
 import 'package:travel_connect/core/shared/media/domain/media_object.dart';
 import 'package:travel_connect/core/shared/media/state/media_upload_controller.dart';
@@ -36,11 +39,52 @@ final _today = DateTime.utc(2026, 12, 31);
 
 Result<Never> _api(String code) => Err(ApiFailure(code: code, messageVi: 'câu của máy chủ'));
 
+/// Bài trên máy chủ, đọc lại khi gặp lỗi đổi ở nơi khác.
+class _Feed extends MockCommunityRepository {
+  _Feed() : super(latency: Duration.zero);
+
+  final replies = <Result<FeedPost>>[];
+  var reads = 0;
+
+  @override
+  Future<Result<FeedPost>> fetchPost(String postId) async {
+    reads++;
+    return replies.removeAt(0);
+  }
+}
+
+CheckinPost _posted({
+  int version = 3,
+  String? story = '**Ngon**',
+  int? costVnd = 60000,
+  FourRatings? ratings = const FourRatings(price: 4),
+  PostVisibility visibility = PostVisibility.public,
+  List<String> photos = const ['anh-1', 'anh-2'],
+  StopType type = StopType.dining,
+}) => CheckinPost(
+  id: 'c1',
+  author: const AuthorRef(accountId: 'toi', displayName: 'Tôi'),
+  place: PostPlace(placeId: 'quan', name: 'Quán nhỏ', type: type, destinationName: 'Đà Nẵng'),
+  publishedAt: DateTime.utc(2026, 12, 30, 3),
+  visitedOn: DateTime(2026, 12, 30),
+  isMine: true,
+  version: version,
+  caption: story,
+  costVnd: costVnd,
+  ratings: ratings,
+  visibility: visibility,
+  photos: [for (final id in photos) CommunityPhoto.network('https://anh.test/$id', mediaId: id)],
+);
+
+_Rig _editing(CheckinPost post) => _Rig(
+  session: CheckinEditSession(post: post, story: post.caption ?? ''),
+);
+
 /// Ảnh ở đường dẫn `a`, `b`… có cỡ 1, 2… byte, để nhận ra từng ảnh.
 class _Rig {
-  _Rig({DateTime? now, List<CheckinPhoto> existing = const []})
+  _Rig({DateTime? now, List<CheckinPhoto> existing = const [], CheckinPhotoSession? session})
     : now = now ?? _morning,
-      session = CheckinPhotoSession(existing: existing) {
+      session = session ?? CheckinPhotoSession(existing: existing) {
     for (var i = 0; i < 6; i++) {
       sanitizer.outcomes[String.fromCharCode(97 + i)] = SanitizedImage(Uint8List(i + 1));
     }
@@ -49,6 +93,7 @@ class _Rig {
         imageSanitizerProvider.overrideWithValue(sanitizer),
         mediaRepositoryProvider.overrideWithValue(media),
         checkinRepositoryProvider.overrideWithValue(repo),
+        feedRepositoryProvider.overrideWithValue(feed),
         checkinClockProvider.overrideWithValue(() => this.now),
       ],
       retry: (_, _) => null,
@@ -63,6 +108,7 @@ class _Rig {
   final sanitizer = FakeImageSanitizer(const ImageNotSanitized(ImageSanitizeError.unsupported));
   final media = FakeMediaRepository();
   final repo = FakeCheckinRepository();
+  final feed = _Feed();
   late final ProviderContainer container;
   late final ProviderSubscription<CheckinFormState> subscription;
 
@@ -422,6 +468,145 @@ void main() {
     });
   });
 
+  group('TASK-193 · sửa bài', () {
+    const conflict = 'COMMUNITY_POST_VERSION_CONFLICT';
+
+    test('mở ra đúng nội dung của bài', () {
+      final rig = _editing(_posted());
+      final state = rig.state;
+      expect((state.place?.id, state.place?.type, state.story), ('quan', CheckinPlaceType.dining, '**Ngon**'));
+      expect((state.ratings, state.costVnd, state.visibility), ({CheckinAspect.price: 4}, 60000, PostVisibility.public));
+      expect(state.visitedOn, DateTime.utc(2026, 12, 30));
+      expect([for (final photo in rig.photoList) photo.mediaId], ['anh-1', 'anh-2']);
+      expect(rig.form.hasChanges, isFalse);
+    });
+
+    test('TC-T193-5: đổi rồi đặt lại như cũ là chưa đổi gì, không gửi', () async {
+      final rig = _editing(_posted());
+      void check(void Function() change, void Function() restore) {
+        change();
+        expect(rig.form.hasChanges, isTrue);
+        restore();
+        expect(rig.form.hasChanges, isFalse);
+      }
+
+      check(() => rig.form.setStory('Ngon'), () => rig.form.setStory('**Ngon** '));
+      check(() => rig.form.rate(CheckinAspect.space, 2), () => rig.form.rate(CheckinAspect.space, null));
+      check(() => rig.form.setCost(null), () => rig.form.setCost(60000));
+      check(
+        () => rig.form.setVisibility(PostVisibility.private),
+        () => rig.form.setVisibility(PostVisibility.public),
+      );
+      check(() => rig.photos.remove('anh-1'), () => rig.photos.undoRemove());
+      expect(await rig.form.submit(), isNull);
+      expect(rig.repo.edits, isEmpty);
+    });
+
+    test('chỉ gửi phần đã đổi, kèm version; xong thì danh sách đang mở đọc lại', () async {
+      final rig = _editing(_posted());
+      rig.form
+        ..setStory('')
+        ..setCost(null);
+      final result = await rig.form.submit();
+      expect((result as CheckinPosted).postId, 'c1');
+      final (:postId, :edit) = rig.repo.edits.single;
+      expect((postId, edit.version, edit.story, edit.cost), ('c1', 3, '', (vnd: null)));
+      expect((edit.ratings, edit.visibility, edit.mediaIds), (null, null, null));
+      expect(rig.repo.posts, isEmpty);
+      expect(rig.container.read(sharedPostRevisionProvider), 1);
+    });
+
+    test('nơi không còn bán đồ ăn: điểm Đồ ăn cũ không tính là đã đổi', () {
+      final rig = _editing(_posted(type: StopType.attraction, ratings: const FourRatings(food: 5, price: 4)));
+      expect((rig.form.hasChanges, rig.state.ratings), (false, {CheckinAspect.price: 4}));
+    });
+
+    test('TC-T193-6: bỏ ảnh 1, thêm ảnh mới: ảnh 2 không tải lại', () async {
+      final rig = _editing(_posted());
+      rig.photos.remove('anh-1');
+      await rig.photos.add(['a']);
+      expect(await rig.form.submit(), isA<CheckinPosted>());
+      expect(rig.repo.edits.single.edit.mediaIds, ['anh-2', 'm1']);
+      expect(rig.media.signs, hasLength(1));
+    });
+
+    test('bỏ hết ảnh thì không gửi', () async {
+      final rig = _editing(_posted(photos: ['anh-1']));
+      rig.photos.remove('anh-1');
+      expect(await rig.form.submit(), isNull);
+      expect(rig.repo.edits, isEmpty);
+    });
+
+    group('TC-T193-7: lần đầu không có trả lời, lần sau báo đã đổi ở nơi khác', () {
+      Future<(_Rig, CheckinPostResult?)> run(Result<FeedPost> server, {String story = '# Quán ngon'}) async {
+        final rig = _editing(_posted());
+        rig.form.setStory(story);
+        rig.repo.editReplies.addAll([const Err(NetworkFailure()), _api(conflict)]);
+        rig.feed.replies.add(server);
+        expect(_issue(await rig.form.submit()), CheckinPostIssue.other);
+        return (rig, await rig.form.submit());
+      }
+
+      test('máy chủ đã nhận đúng bản vừa gửi, có bỏ dấu "#": đã lưu', () async {
+        final (rig, result) = await run(Ok(_posted(version: 4, story: 'Quán ngon')));
+        expect(result, isA<CheckinPosted>());
+        expect(rig.container.read(sharedPostRevisionProvider), 1);
+      });
+
+      test('version hơn 2: đã đổi ở nơi khác', () async {
+        final (rig, result) = await run(Ok(_posted(version: 5, story: 'Quán ngon')));
+        expect(_issue(result), CheckinPostIssue.changedElsewhere);
+        expect((result! as CheckinNotPosted).message, 'câu của máy chủ');
+        expect(rig.state.story, '# Quán ngon');
+      });
+
+      for (final (name, server) in [
+        ('lời kể', _posted(version: 4, story: 'Quán dở')),
+        ('chi phí', _posted(version: 4, story: 'Quán ngon', costVnd: 1)),
+        ('điểm', _posted(version: 4, story: 'Quán ngon', ratings: null)),
+        ('mức xem', _posted(version: 4, story: 'Quán ngon', visibility: PostVisibility.private)),
+        ('ảnh', _posted(version: 4, story: 'Quán ngon', photos: ['anh-2', 'anh-1'])),
+      ]) {
+        test('$name không trùng: đã đổi ở nơi khác', () async {
+          final (_, result) = await run(Ok(server));
+          expect(_issue(result), CheckinPostIssue.changedElsewhere);
+        });
+      }
+
+      test('chưa đọc lại được bài: báo mất mạng, bấm lần nữa thì đọc lại', () async {
+        final (rig, result) = await run(const Err(OfflineFailure()));
+        expect(_issue(result), CheckinPostIssue.offline);
+        rig.repo.editReplies.add(_api(conflict));
+        rig.feed.replies.add(Ok(_posted(version: 4, story: 'Quán ngon')));
+        expect(await rig.form.submit(), isA<CheckinPosted>());
+      });
+    });
+
+    test('báo đã đổi ở nơi khác ngay lần đầu thì không tự đọc lại', () async {
+      final rig = _editing(_posted());
+      rig.form.setStory('Mới');
+      rig.repo.editReplies.add(_api(conflict));
+      expect(_issue(await rig.form.submit()), CheckinPostIssue.changedElsewhere);
+      expect((rig.feed.reads, rig.container.read(sharedPostRevisionProvider)), (0, 0));
+    });
+
+    test('bài không còn: danh sách đọc lại', () async {
+      final rig = _editing(_posted());
+      rig.form.setStory('Mới');
+      rig.repo.editReplies.add(_api('COMMUNITY_POST_NOT_FOUND'));
+      expect(_issue(await rig.form.submit()), CheckinPostIssue.gone);
+      expect(rig.container.read(sharedPostRevisionProvider), 1);
+    });
+
+    test('bấm Lưu hai lần chỉ gửi một lần', () async {
+      final rig = _editing(_posted());
+      rig.form.setStory('Mới');
+      final (first, second) = await (rig.form.submit(), rig.form.submit()).wait;
+      expect((first, second), (isA<CheckinPosted>(), isNull));
+      expect(rig.repo.edits, hasLength(1));
+    });
+  });
+
   group('ô lời kể', () {
     StoryEditingController editor([String text = '']) {
       final controller = StoryEditingController();
@@ -513,6 +698,15 @@ void main() {
       expect(c.markdown.runes.any((r) => r >= 0xD800 && r <= 0xDFFF), isFalse);
     });
 
+    test('mở bài đã có: hiện đúng chữ, kiểu, danh sách', () {
+      const story = '**Ngon** và *rẻ*\n- một\n- **hai**\n\nhết';
+      final c = StoryEditingController.fromMarkdown(story);
+      addTearDown(c.dispose);
+      expect((c.text, c.markdown), ('Ngon và rẻ\n• một\n• hai\n\nhết', story));
+      type(c, '!');
+      expect(c.markdown, '$story!');
+    });
+
     test('định dạng bất kỳ: bài hiện ra đúng như ô chữ', () {
       final random = Random(192);
       for (var round = 0; round < 3000; round++) {
@@ -536,6 +730,9 @@ void main() {
             }
           }
         }
+        final reopened = StoryEditingController.fromMarkdown(c.markdown);
+        expect(reopened.markdown, c.markdown);
+        reopened.dispose();
         expect(seen, [
           for (final (i, char) in c.text.split('').indexed)
             if (char.trim().isNotEmpty)

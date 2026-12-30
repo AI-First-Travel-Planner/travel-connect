@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -20,6 +22,13 @@ class FakeCommunityNavigator implements CommunityNavigator {
 
   /// Trả lời của [canEditSharedTrip], như cờ `SHARE_LEVELS_ENABLED`.
   bool canEdit = true;
+
+  /// Trả lời của [deleteCheckin].
+  bool deletes = true;
+  VoidCallback? onDelete;
+
+  /// Chờ khi đang đổi người xem bài check-in.
+  Completer<void>? audienceGate;
 
   Future<void> _log(String call) async => calls.add(call);
 
@@ -80,6 +89,21 @@ class FakeCommunityNavigator implements CommunityNavigator {
   Future<void> openTripMap(BuildContext context, String sharedTripId) => _log('trip-map:$sharedTripId');
   @override
   Future<void> openCheckin(BuildContext context, String postId) => _log('checkin:$postId');
+  @override
+  Future<void> openCheckinEditor(BuildContext context, CheckinPost post) => _log('edit-checkin:${post.id}');
+  @override
+  Future<void> changeCheckinAudience(BuildContext context, CheckinPost post) async {
+    await _log('checkin-audience:${post.id}');
+    await audienceGate?.future;
+  }
+
+  @override
+  Future<bool> deleteCheckin(BuildContext context, CheckinPost post) async {
+    await _log('delete-checkin:${post.id}');
+    onDelete?.call();
+    return deletes;
+  }
+
   @override
   Future<void> openTour(BuildContext context, String tourId) => _log('tour:$tourId');
   @override
