@@ -9,4 +9,4 @@
 - Máy chủ (`3d649f0`) chỉ khớp đúng nguyên tên người dùng nên ra tối đa một người. Đề xuất tìm gần đúng: `docs/progress/cr-drafts/HANDOFF-backend-tim-ban-be.md`, chờ Sang duyệt.
 - "Nhắn tin" ở RD-08 vẫn mở màn chờ, chờ API trò chuyện (B-27).
 - Soát phiếu độc lập: lượt một nêu 3 điểm nên sửa, 5 điểm nhỏ; lượt hai PASS. TC-T135-17 chuyển sang thẻ "Nhóm" và kiểm lượt gọi máy chủ, vì "Chưa đọc" dùng chung danh sách với "Tất cả" nên không kiểm được vế "thẻ khác tải lại khi mở".
-- PR phiếu: travel-spec #268, chưa merge nên chưa ghim `specs`.
+- PR phiếu travel-spec #268: Sang chốt "merge PR #268 cho anh", đã merge 30/12/2026; `specs` ghim `12db084`.
