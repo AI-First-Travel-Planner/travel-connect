@@ -56,9 +56,6 @@ abstract final class L10n {
   static const goBackTime = 'Giờ đi và về';
   static const goTimeShort = 'Đi';
   static const backTimeShort = 'Về';
-  static const peopleAsk = 'Chuyến đi có bao nhiêu người?';
-  static const peopleSkipHint = 'Bỏ qua thì tạm tính chi phí cho 1 người.';
-  static const skip = 'Bỏ qua';
   static const leaveTitle = 'Bỏ thông tin vừa nhập?';
   static const stay = 'Ở lại';
   static const leave = 'Bỏ';
@@ -105,6 +102,13 @@ abstract final class L10n {
   static const planningBackground = 'Thu nhỏ, AI vẫn làm tiếp';
   static const planningStillRunning = 'AI vẫn đang lên lịch trình, xong sẽ báo';
   static const planningOpening = 'Đang mở các phương án';
+  static const stepCheckInfo = 'Kiểm tra thông tin';
+  static const stepPickOptions = 'Chọn phương án';
+  static const addDestinationForPlan = 'Thêm điểm đến để lên lịch';
+  static const fillInfoShort = 'Tự điền thông tin';
+  static String tentativeStart(String date) => 'Chưa chọn ngày, tạm tính đi từ $date';
+  static String planStep(int n) => 'Bước $n/3';
+
   static const planningStepPlace = 'Mình chọn nơi đáng ghé';
   static const planningStepTime = 'Xếp giờ cho thong thả';
   static const planningStepRoute = 'Tính đường đi lại';

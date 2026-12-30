@@ -549,8 +549,7 @@ class AppState extends ChangeNotifier {
   Trip previewTrip(TripDraft draft) => _buildTrip(draft);
 
   Trip _buildTrip(TripDraft draft) {
-    final now = DateTime.now();
-    final start = draft.start ?? DateTime(now.year, now.month, now.day).add(const Duration(days: 7));
+    final start = draft.start ?? TripDraft.defaultStartDate();
     final end = draft.end ?? start.add(Duration(days: draft.dayCount - 1));
     return Trip(
       id: nextTripId(),

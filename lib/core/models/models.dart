@@ -68,12 +68,51 @@ class TripDraft {
       if (at >= 0) found.add((at, d));
     }
     found.sort((a, b) => a.$1.compareTo(b.$1));
+    final parsedDays = _daysFromPrompt(lower);
+    final parsedPeople = _peopleFromPrompt(lower);
+    final parsedBudget = _budgetFromPrompt(lower);
     return TripDraft(
       destinations: found.map((x) => x.$2).toList(),
-      hintDays: hintDays,
-      people: people,
-      budget: budget,
+      hintDays: hintDays ?? parsedDays,
+      people: people ?? parsedPeople,
+      budget: budget ?? parsedBudget,
     );
+  }
+
+  static int? _daysFromPrompt(String lower) {
+    final week = RegExp(r'(?:^|[^0-9])1\s*tuần(?![0-9])').firstMatch(lower);
+    if (week != null) return 7;
+    for (final m in RegExp(r'(\d{1,2})\s*ngày(?:\s*\d{1,2}\s*đêm)?').allMatches(lower)) {
+      final n = int.tryParse(m.group(1)!);
+      if (n != null && n >= 1 && n <= 14) return n;
+    }
+    return null;
+  }
+
+  static int? _peopleFromPrompt(String lower) {
+    final digit = RegExp(r'(\d{1,2})\s*(?:người|người đi|khách)').firstMatch(lower);
+    if (digit != null) {
+      final n = int.tryParse(digit.group(1)!);
+      if (n != null && n >= 1 && n <= 20) return n;
+    }
+    if (lower.contains('một mình') || lower.contains('1 mình') || lower.contains('đi một mình')) return 1;
+    return null;
+  }
+
+  static int? _budgetFromPrompt(String lower) {
+    final perPerson = RegExp(r'(?:mỗi người|một người|1 người|/người|mỗi khách|cho mỗi)').hasMatch(lower);
+    if (perPerson) return null;
+    final million = RegExp(r'(\d+(?:[.,]\d+)?)\s*(?:triệu|tr)\b').firstMatch(lower);
+    if (million != null) {
+      final value = double.tryParse(million.group(1)!.replaceAll(',', '.'));
+      if (value != null && value > 0 && value <= 1000) return (value * 1000000).round();
+    }
+    return null;
+  }
+
+  static DateTime defaultStartDate() {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day).add(const Duration(days: 7));
   }
 
   static const _knownPlaces = <Destination>[
