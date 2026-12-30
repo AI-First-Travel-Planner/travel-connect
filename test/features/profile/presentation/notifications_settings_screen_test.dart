@@ -494,6 +494,8 @@ void main() {
         for (final gate in permissionFirst ? gates : gates.reversed) {
           gate.complete();
           await tester.pump();
+          // Câu cũ rút xuống xong thì câu mới mới lên.
+          await tester.pump(const Duration(seconds: 1));
           await tester.pump(const Duration(seconds: 1));
         }
 
