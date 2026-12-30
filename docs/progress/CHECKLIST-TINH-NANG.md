@@ -86,7 +86,7 @@
 - [ ] **F-59** Lưu địa điểm, lưu bài, lưu lịch trình, danh sách Đã lưu · Should · Lưu chuyến đã nối staging (TASK-109); lưu địa điểm, danh sách Đã lưu (thẻ Địa điểm, Lịch trình) đã nối staging (TASK-148); lưu bài, lưu sự kiện chưa có trong contract, thẻ giữ trống
 - [ ] **F-60** Chấm sao, viết đánh giá địa điểm · Could · Chấm sao TASK-184, "Có trong lịch trình của ai" TASK-185, đánh giá của mọi người TASK-186: đã viết phiếu, chưa code
 - [ ] **F-61** Bảng tin Khám phá 3 tab · Should · Giao diện TASK-090; Dành cho bạn, Bạn bè đã nối staging (TASK-109); tab nơi đang ở: nền vị trí (TASK-160), bài ở thành phố của chuyến đang đi và nút Bật vị trí (TASK-161) xong; bảng tin theo toạ độ TASK-162 chờ CR-018
-- [ ] **F-62** Check-in · Could · RD-50 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12)
+- [ ] **F-62** Check-in · Could · RD-50 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12); staging đã có route (30/12)
 - [ ] **F-63** Bình luận, trả lời, thích, xoá · Should · Giao diện TASK-091; bình luận đã nối staging (TASK-110; B-21 chặn lên Google Play); gửi bài, thêm nơi vào chuyến chờ backend
 - [ ] **F-64** Xem chuyến được chia sẻ, chép chuyến · Should · Giao diện TASK-093; xem chuyến, chép chuyến rồi mở lịch đã nối staging (TASK-113); ẩn và báo cáo đã nối (TASK-112); Nhờ AI chỉnh báo bản sau
 - [ ] **F-65** Tìm tổng hợp · Should · TASK-125 đã code: UI trên dữ liệu mẫu ở dev và staging, prod mở màn chờ; staging chưa có route tìm
@@ -96,8 +96,8 @@
 - [ ] **F-69** Theo dõi, bỏ theo dõi · Should · Giao diện TASK-092; theo dõi ở RD-08 đã nối staging (TASK-111); danh sách người theo dõi, đang theo dõi ở RD-36 đã nối (TASK-183), SP-46 đạt trên máy thật 30/12, ca tự động TC-T183-20 cần token chưa chạy; tìm bạn bè theo tên người dùng ở RD-03 đã nối (TASK-187), chưa thử bằng tài khoản thật (TC-T187-22, SP-50), tìm gần đúng chờ travel-backend #185
 - [ ] **F-70** Trang người khác · Should · Giao diện TASK-092; hồ sơ, chuyến đã nối staging (TASK-111), thẻ Check-in ẩn tới khi staging có; bản đồ thành phố đã tới xong (TASK-168), chưa thử trên máy thật; chuyến đi cùng, mời chờ backend
 - [x] **F-71** Ẩn, chặn, báo cáo · Should · Đã đọc danh sách người đã chặn (TASK-101); ẩn bài, ẩn người, chặn, báo cáo đã nối staging (TASK-112), chưa thử trên máy thật
-- [ ] **F-72** Trò chuyện nhóm của chuyến · Could · RD-03: danh sách, tìm xong ở TASK-135 trên dữ liệu mẫu (dev, staging); màn nhóm ở 136, 137 chưa viết phiếu; staging chưa có route (B-27); gửi thật cần WebSocket (ADR-AP)
-- [ ] **F-73** Nhắn riêng giữa hai người · Could · RD-03: nhắn tin mới xong ở TASK-135 trên dữ liệu mẫu (dev, staging); màn cuộc trò chuyện ở 136 chưa viết phiếu; staging chưa có route (B-27)
+- [ ] **F-72** Trò chuyện nhóm của chuyến · Could · RD-03: danh sách, tìm xong ở TASK-135 trên dữ liệu mẫu (dev, staging); màn nhóm ở 136, 137 chưa viết phiếu; staging chưa có route mở nhóm chuyến, bình chọn (B-27); gửi thật cần WebSocket (ADR-AP)
+- [ ] **F-73** Nhắn riêng giữa hai người · Could · RD-03: nhắn tin mới xong ở TASK-135 trên dữ liệu mẫu (dev, staging); màn cuộc trò chuyện ở 136 chưa viết phiếu; staging đã có route nhắn riêng (30/12), app chưa nối (B-27)
 - [ ] **F-74** Đóng góp địa điểm · Could · RD-42 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12); staging chưa có (B-19)
 - [ ] **F-75** Đề xuất sửa thông tin nơi, báo đóng cửa · Could · Chưa có phiếu
 - [ ] **F-76** Hộp thông báo trong app · Should · Hộp RD-05 nối staging (TASK-149), số chưa đọc ở chuông Trang chủ (TASK-150) xong, SP-34 đạt trên máy thật 30/12; thẻ Lời mời, Yêu cầu chờ contract (B-19)
