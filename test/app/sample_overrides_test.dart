@@ -1,5 +1,6 @@
 // TASK-125 · Dữ liệu mẫu chỉ có ở dev và staging; bản prod mở màn chờ RD-04 (AC-T125-7).
 // TASK-135 · Như trên với RD-03 (AC-T135-7). TASK-187 · Màn chờ RD-03 vẫn tìm bạn bè được (AC-T187-1).
+// TASK-136 · Nhắn tin ở RD-08 mở cuộc trò chuyện thật, chỉ dev và staging (AC-T136-1).
 
 import 'dart:io';
 
@@ -13,17 +14,24 @@ import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/di/data_overrides.dart';
 import 'package:travel_connect/core/di/sample_overrides.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
+import 'package:travel_connect/core/network/api_client.dart';
+import 'package:travel_connect/core/network/api_interceptors.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/community/state/community_interactions.dart';
 import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/features/assistant/presentation/assistant_screen.dart';
+import 'package:travel_connect/features/chat/data/remote_chat_thread_repository.dart';
 import 'package:travel_connect/features/chat/domain/chat_models.dart';
 import 'package:travel_connect/features/chat/presentation/chat_list_screen.dart';
+import 'package:travel_connect/features/chat/presentation/chat_thread_screen.dart';
 import 'package:travel_connect/features/chat/state/chat_list_controller.dart';
+import 'package:travel_connect/features/chat/state/chat_thread_controller.dart';
 import 'package:travel_connect/features/people/presentation/find_person_screen.dart';
 import 'package:travel_connect/features/search/domain/search_models.dart';
 import 'package:travel_connect/features/search/presentation/search_screen.dart';
 import 'package:travel_connect/features/search/state/search_controller.dart';
+
+import '../features/chat/chat_thread_harness.dart' show FakeThreadRepository;
 
 Future<void> _open(
   WidgetTester tester,
@@ -87,6 +95,36 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Tìm bạn bè'));
     await tester.pumpAndSettle();
     expect(find.byType(FindPersonScreen), findsOneWidget);
+  });
+
+  testWidgets('TC-T136-27: Nhắn tin ở RD-08: chưa gắn cổng thì mở màn chờ, gắn rồi thì mở cuộc với đúng người',
+      (tester) async {
+    await _open(tester, remoteOverrides, (c) => navigator.openChat(c, 'a1'));
+    expect(_placeholder(tester), 'RD-03');
+    expect(find.byType(ChatThreadScreen), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+
+    final repo = FakeThreadRepository();
+    await _open(
+      tester,
+      [...remoteOverrides, ...sampleOverrides, chatThreadRepositoryProvider.overrideWithValue(repo)],
+      (c) => navigator.openChat(c, 'a1'),
+    );
+    expect(_placeholder(tester), isNull);
+    expect(tester.widget<ChatThreadScreen>(find.byType(ChatThreadScreen)).accountId, 'a1');
+    expect(repo.log.first, 'open a1');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  test('TC-T136-27: bản dev, staging nối cuộc trò chuyện với máy chủ', () {
+    final client = ApiClient(baseUrl: 'https://api.example.com', tokens: const StaticAccessTokenSource(null));
+    addTearDown(client.close);
+    final container = ProviderContainer(
+      overrides: [...remoteOverrides, ...sampleOverrides, apiClientProvider.overrideWithValue(client)],
+      retry: (_, _) => null,
+    );
+    addTearDown(container.dispose);
+    expect(container.read(chatThreadRepositoryProvider), isA<RemoteChatThreadRepository>());
   });
 
   testWidgets('TC-T135-19: openAssistant mở Trợ lý RD-28', (tester) async {
