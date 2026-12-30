@@ -371,6 +371,22 @@ class MockCommunityRepository
         return Ok((isFollowing: following, followerCount: person.followers + (following ? 1 : 0)));
       });
 
+  /// Coi như mọi tài khoản đều là mình: dữ liệu mẫu chỉ biết ai theo dõi mình và mình theo dõi ai.
+  @override
+  Future<Result<CommunityPage<AuthorRef>>> fetchFollowList(
+    String accountId,
+    FollowListKind kind, {
+    int limit = 20,
+    int offset = 0,
+  }) =>
+      _reply(() {
+        final ids = switch (kind) {
+          FollowListKind.followers => [for (final p in mockPeople) if (p.followsMe) p.id],
+          FollowListKind.following => _following.toList().reversed,
+        }.where((id) => !_blocked.contains(id));
+        return Ok(CommunityPage(items: [for (final id in ids.skip(offset).take(limit)) _author(id)], total: ids.length));
+      });
+
   @override
   Future<Result<void>> setPostHidden(String postId, bool hidden) => _reply(() {
         hidden ? _hiddenPosts.add(postId) : _hiddenPosts.remove(postId);

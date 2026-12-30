@@ -39,6 +39,9 @@ abstract interface class FeedRepository {
   Future<Result<void>> sendPost(String postId, List<String> targetIds, {required String idempotencyKey});
 }
 
+/// Hai danh sách theo dõi của một tài khoản: người theo dõi họ, người họ đang theo dõi.
+enum FollowListKind { followers, following }
+
 /// Người khác, theo dõi (`profile.md`).
 abstract interface class PeopleRepository {
   /// `GET /profiles/{accountId}`.
@@ -52,6 +55,14 @@ abstract interface class PeopleRepository {
 
   /// `PUT`, `DELETE /profiles/{accountId}/follow`; `followerCount` `null` khi hồ sơ riêng tư.
   Future<Result<({bool isFollowing, int? followerCount})>> setFollowing(String accountId, bool following);
+
+  /// `GET /profiles/{accountId}/followers`, `/following`: mới theo dõi trước.
+  Future<Result<CommunityPage<AuthorRef>>> fetchFollowList(
+    String accountId,
+    FollowListKind kind, {
+    int limit = 20,
+    int offset = 0,
+  });
 
   /// Chuyến của mình để mời người này; mời và thu lại lời mời. Chưa có trên staging.
   Future<Result<List<TripPick>>> fetchTripsToInvite(String accountId);

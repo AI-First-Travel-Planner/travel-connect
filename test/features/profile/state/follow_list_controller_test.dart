@@ -5,7 +5,6 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/shared/community/domain/community_repository.dart';
-import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/features/profile/state/follow_list_controller.dart';
 
 import '../../../support/fake_community_navigator.dart';

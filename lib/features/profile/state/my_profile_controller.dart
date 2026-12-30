@@ -15,6 +15,9 @@ final myProfileControllerProvider =
     AsyncNotifierProvider.autoDispose<MyProfileController, MyProfile>(MyProfileController.new);
 
 class MyProfileController extends AsyncNotifier<MyProfile> {
+  int _countsSent = 0;
+  int _countsShown = 0;
+
   @override
   Future<MyProfile> build() async {
     return switch (await ref.watch(profileRepositoryProvider).fetchMine()) {
@@ -48,6 +51,21 @@ class MyProfileController extends AsyncNotifier<MyProfile> {
       if (_sameAccount(value) case final shown?) state = AsyncData(shown.withAvatar(value.avatar));
     }
     return result;
+  }
+
+  /// Đọc lại hai số theo dõi sau khi máy chủ nhận lệnh theo dõi, chặn; phần khác của hồ sơ giữ như đang hiện. Lỗi thì
+  /// giữ số cũ. Lần gửi trước mà về sau thì bỏ qua (TASK-183 §6 mục 8).
+  Future<void> refreshCounts() async {
+    final ref = this.ref;
+    final request = ++_countsSent;
+    final result = await ref.read(profileRepositoryProvider).fetchMine();
+    if (!ref.mounted || request < _countsShown) return;
+    if (result case Ok(:final value)) {
+      if (_sameAccount(value) case final shown?) {
+        _countsShown = request;
+        state = AsyncData(shown.withCounts(value));
+      }
+    }
   }
 
   /// Hồ sơ đang hiện nếu cùng tài khoản với [reply].

@@ -178,6 +178,9 @@ void main() {
     expect(_button(L10n.meFollowAgain), findsOneWidget);
     expect(_inSheet(find.text(_blockedText)), findsOneWidget);
 
+    // Câu báo che dòng cuối tấm cho tới khi tự tắt.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
     repo.writeFailure = const OfflineFailure();
     await tap(tester, _button(L10n.meFollowAgain));
     expect(_button(L10n.meFollowAgain), findsOneWidget);
