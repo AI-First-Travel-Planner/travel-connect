@@ -108,7 +108,7 @@ calls_ai: no
 | Số điện thoại | `POST /account/phone-registrations`, `/account/phone-password-resets` | `account-api.md` §2.11, §2.13; chưa có mục ở file này |
 | Email liên hệ | `PUT` · `DELETE /account/me/contact-email`, `POST …/contact-email/verification` | `account-api.md` §2.14, §2.15; chưa có mục ở file này |
 
-Shape: `account-api.md` v1.2 (đã ký). Khi vênh, theo contract đã ký. Đề xuất xác thực qua Backend (journal mục 47, 48) bỏ để khớp staging.
+Shape: `account-api.md` v1.2.1 (đã ký). Khi vênh, theo contract đã ký. Đề xuất xác thực qua Backend (journal mục 47, 48) bỏ để khớp staging.
 
 
 ### 2.1 `GET /api/app/v1/account/legal` — lấy điều khoản hiện hành
@@ -739,8 +739,8 @@ Shape: `account-api.md` v1.2 (đã ký). Khi vênh, theo contract đã ký. Đ�
 
 | Mã | HTTP | Khi nào xảy ra | App làm gì |
 |---|---|---|---|
-| `COMMON_SERVICE_UNAVAILABLE` | 503 | Một bước hỏng giữa chừng | Giữ hộp thoại, gọi lại cùng request |
-| `AUTH_SESSION_REVOKED` | 401 | Token bị thu hồi, tài khoản **chưa xoá**. Danh tính đã xoá dữ liệu vẫn gọi lại được endpoint này nên không nhận mã này | Không báo đã xoá, mở RD-71f |
+| `COMMON_SERVICE_UNAVAILABLE` | 503 | Một bước hỏng giữa chừng | Đóng hộp thoại, giữ màn RD-74; Thử lại gửi lại cùng request |
+| `AUTH_SESSION_REVOKED` | 401 | Token bị thu hồi, tài khoản **chưa xoá**. Danh tính đã xoá dữ liệu vẫn gọi lại được endpoint này nên không nhận mã này | Không báo đã xoá. Làm mới token, đọc lại tài khoản; vẫn `401` thì mở RD-71f |
 | `AUTH_TOKEN_MISSING`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED` khi gọi lại sau lần mất kết nối hoặc lỗi máy chủ | 401 | Nhiều khả năng danh tính đã bị xoá ở lần gọi trước | Coi như đã xoá, làm tiếp các bước trên máy |
 | `AUTH_TOKEN_MISSING`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED` ở lần gọi đầu | 401 | Phiên không còn hợp lệ; lời gọi này không xoá gì | Không báo đã xoá. Làm mới token, đọc lại tài khoản; vẫn `401` thì mở RD-71f |
 
@@ -958,7 +958,7 @@ Mọi mã file này dùng, gồm cả mã chung (README §1.3, `account-api.md` 
 | `COMMON_IDEMPOTENCY_IN_PROGRESS` | 409 | Yêu cầu trước đang được xử lý, vui lòng chờ. | The previous request is still being processed. | Lần gửi trước cùng key chưa xong | Chờ 1 giây, gọi lại cùng key |
 | `COMMON_RATE_LIMITED` | 429 | Bạn thao tác quá nhanh, vui lòng thử lại sau. | Too many requests, please retry later. | Quá giới hạn tần suất | Chờ theo `Retry-After` |
 | `COMMON_INTERNAL_ERROR` | 500 | Có lỗi xảy ra, vui lòng thử lại. | Something went wrong, please retry. | Máy chủ lỗi | Trạng thái lỗi có Thử lại (NFR-10) |
-| `COMMON_SERVICE_UNAVAILABLE` | 503 | Dịch vụ tạm thời gián đoạn, vui lòng thử lại. | Service temporarily unavailable. | Dịch vụ tạm lỗi | Ở §2.14 giữ hộp thoại, gọi lại; nơi khác hiện Thử lại |
+| `COMMON_SERVICE_UNAVAILABLE` | 503 | Dịch vụ tạm thời gián đoạn, vui lòng thử lại. | Service temporarily unavailable. | Dịch vụ tạm lỗi | Hiện Thử lại; ở §2.14 đóng hộp thoại, giữ màn |
 
 **Ghi chú FR-TK-13 (dùng khi mất mạng):** không có endpoint riêng. Mỗi thao tác trong hàng đợi trên máy giữ nguyên `Idempotency-Key` và `version` lúc sửa, và được gửi lại đúng thứ tự (AC-TK-13.3). Xung đột `version` trả mã của nhóm C (hoạt động) và nhóm D (chuyến chung); app mở RD-39h (AC-TK-13.4). Mã cụ thể khai khi viết nhóm C.
 
@@ -1015,7 +1015,7 @@ Dòng §2.2, §2.4 dưới đây theo đề xuất; staging không có hai endpo
 
 | Phiên bản | Ngày | Thay đổi | CASC-E |
 |---|---|---|---|
-| v0.7-draft | 30/12/2026 | §2.14: gọi lại xoá tài khoản nhận `AUTH_SESSION_REVOKED` là chưa xoá; tách `AUTH_TOKEN_*` ở lần gọi đầu và khi gọi lại. Theo `account-api.md` v1.2.1 §2.9, Sang chốt 30/12/2026 (BUG-044). Không đổi hình dạng API | CASC-E-049 |
+| v0.7-draft | 30/12/2026 | §2.14: gọi lại xoá tài khoản nhận `AUTH_SESSION_REVOKED` là chưa xoá; tách `AUTH_TOKEN_*` ở lần gọi đầu và khi gọi lại; `503` đóng hộp thoại, giữ màn theo RD-74. Theo `account-api.md` v1.2.1 §2.9, Sang chốt 30/12/2026 (BUG-044). Không đổi hình dạng API | CASC-E-049 |
 | v0.6-draft | 23/12/2026 | Sửa theo review PR 56: §2.15, §2.16 chỉ còn một dòng trỏ sang [notification.md](notification.md) §2.5, sửa các chỗ dẫn chiếu; bỏ mã `ACCOUNT_DEVICE_INVALID`. Thân §2.3 theo `account-api.md` §2.12 (`{phoneNumber, password}`); bỏ `429 AUTH_PASSWORD_SIGN_IN_LOCKED` và mock `locked@example.com` (email: Firebase tự khoá, README §1.4); thêm `AUTH_SIGN_IN_LOCKED`, `ACCOUNT_PHONE_NOT_SUPPORTED` theo contract đã ký | Không. Theo `account-api.md` v1.2 đã ký |
 | v0.5-draft | 22/12/2026 | Khớp backend staging (Sang chốt 22/12/2026): đăng ký và đăng nhập email, Google gọi thẳng Firebase rồi `POST /account/me` (bỏ đề xuất xác thực qua Backend, journal mục 47, 48); `POST /account/sessions` chỉ cho số điện thoại; máy nhận đẩy chuyển sang `/notification/devices/{deviceId}`; thêm bảng đối chiếu gồm số điện thoại, email liên hệ, `PATCH /account/me`. Cài đặt chung, xem trước khi xoá, tỷ giá ghi `[chưa có trên staging]`. Shape theo `account-api.md` v1.2 | Không. Theo contract đã ký trên staging |
 | v0.1-draft | 15/12/2026 | Bản nháp đầu, từ PRD v0.7 nhóm A. Đăng ký, đăng nhập qua Backend (journal mục 47, 48) | — |
