@@ -18,7 +18,8 @@ Ghi nhận: Sang chốt "dùng MediaCodec cho TASK-044, làm tiếp luôn" → d
 
 - Review lượt một: REQUEST CHANGES. Đã sửa: phim tự chạy đè lên thao tác của người dùng; chữ "Ngày {n}" che góc logo Vietmap (logo chuyển lên dưới hàng thẻ ngày); thiếu ghi công OpenStreetMap; test không bắt được khi camera hoặc lớp vẽ hỏng (đã phá thử mã, test mới đỏ); đổi giao diện tối giữa chừng; màn ngang.
 - TC-12 đổi mốc bơm thời gian 3 thành 2,8 giây để không rơi đúng điểm giữa lúc sang ngày; giá trị kỳ vọng giữ nguyên.
-- `flutter test test/features/trip_recap/recap_screen_test.dart`: 28 ca đạt.
+- Review lượt hai: APPROVE (`6ce599c3`). Sửa thêm hai điểm nhỏ: cắt vùng logo khỏi lớp vẽ tuyến, ghim; màn ngang thẻ không che đồng hồ.
+- `flutter test test/features/trip_recap/recap_screen_test.dart`: 30 ca đạt.
 
 ## TASK-044 · đo thử trước khi viết mã
 - 319 khung 720×1280 (13,3 giây phim) thành MP4 8,3 MB, mở được, đúng màu, đúng độ dài, đã vào `Movies/`. Máy ảo, bản debug: 111 giây; trong đó dựng khung 44, mã hoá 44, chụp nền 20 (13 lần).

@@ -36,6 +36,9 @@ const double _cardRoom = 232;
 const double _topRowHeight = 60;
 const double _logoHeight = 21 + 12;
 
+/// Logo 89×21dp cách mép trái 12dp, cộng khoảng thở 4dp mỗi phía.
+Rect _logoArea(double textScale) => Rect.fromLTWH(12, _topRowHeight * textScale, 89, 21).inflate(4);
+
 /// Tên nguồn chặng phải ghi công (ADR-E05 S8); contract không có field riêng.
 const _osmName = 'openstreetmap';
 
@@ -409,7 +412,7 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
                       return Stack(
                         fit: StackFit.expand,
                         children: [
-                          if (ready) FilmLayer(timeline: _timeline, frame: frame),
+                          if (ready) FilmLayer(timeline: _timeline, frame: frame, keepClear: _logoArea(textScale)),
                           FilmLabels(frame: frame, city: _cityOf(frame)),
                         ],
                       );

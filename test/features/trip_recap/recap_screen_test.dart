@@ -349,7 +349,10 @@ void main() {
           for (final t in [0.0, 2.4, 5.2, 7.4]) {
             tester.widget<Slider>(find.byType(Slider)).onChanged!(t);
             await tester.pump();
-            final boxes = find.descendant(of: find.byType(FilmLabels), matching: find.byType(DecoratedBox));
+            // Tuyến, ghim vẽ ở lớp trên bản đồ: vùng logo phải được cắt ra khỏi lớp đó.
+          final clear = tester.widget<FilmLayer>(find.byType(FilmLayer)).keepClear!.shift(frame.topLeft);
+          expect(clear.contains(logo.topLeft) && clear.contains(logo.bottomRight), isTrue, reason: '$clear, $logo');
+          final boxes = find.descendant(of: find.byType(FilmLabels), matching: find.byType(DecoratedBox));
             for (final finder in [boxes, find.byType(AppMascot)]) {
               for (var i = 0; i < finder.evaluate().length; i++) {
                 expect(tester.getRect(finder.at(i)).overlaps(logo), isFalse, reason: 'tại $t giây');
@@ -360,6 +363,30 @@ void main() {
       );
     }
   }
+
+  testWidgets('màn ngang: thẻ nơi không che đồng hồ, La Cà', (tester) async {
+    for (final scale in [1.0, 1.3]) {
+      await _open(
+        tester,
+        map: RecordingAppMap(),
+        textScale: scale,
+        size: const Size(800, 400),
+        repo: _Repo([() => const Ok(_tallFilm)]),
+      );
+      tester.widget<Slider>(find.byType(Slider)).onChanged!(2.4);
+      await tester.pump();
+      final card = tester.getRect(find.byType(FittedBox).last);
+      expect(card.overlaps(tester.getRect(find.text('10:15'))), isFalse, reason: 'chữ $scale');
+      expect(card.overlaps(tester.getRect(find.byType(AppMascot))), isFalse, reason: 'chữ $scale');
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('vùng logo được cắt khỏi lớp vẽ', (tester) async {
+    await _open(tester);
+    final paint = find.descendant(of: find.byType(FilmLayer), matching: find.byType(CustomPaint)).first;
+    expect(paint, paints..clipRect()..clipRect(rect: tester.widget<FilmLayer>(find.byType(FilmLayer)).keepClear));
+  });
 
   testWidgets('AC-6 · bản đồ nạp xong sau khi người dùng đã kéo: không tự phát', (tester) async {
     final map = RecordingAppMap();

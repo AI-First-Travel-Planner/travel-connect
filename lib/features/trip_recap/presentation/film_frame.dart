@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui show ClipOp;
 
 import 'package:flutter/material.dart';
 
@@ -35,10 +36,13 @@ Color _dayColor(int dayNumber) => AppColors.mapDay[(dayNumber - 1) % AppColors.m
 /// Lớp phim trên nền bản đồ: tuyến, ghim, La Cà đứng giữa khung. Vị trí tính từ đúng tâm và mức phóng đang đặt cho
 /// camera, không hỏi SDK, nên vẽ lại được vào ảnh (TASK-044).
 class FilmLayer extends StatelessWidget {
-  const FilmLayer({super.key, required this.timeline, required this.frame});
+  const FilmLayer({super.key, required this.timeline, required this.frame, this.keepClear});
 
   final FilmTimeline timeline;
   final FilmFrame frame;
+
+  /// Chỗ logo của bản đồ: tuyến và ghim không vẽ đè lên (ADR-E05 S24).
+  final Rect? keepClear;
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +55,7 @@ class FilmLayer extends StatelessWidget {
             timeline: timeline,
             frame: frame,
             colors: map,
+            keepClear: keepClear,
             numberStyle: DefaultTextStyle.of(
               context,
             ).style.merge(AppTypography.captionSm).copyWith(color: map.mapOnDay, fontWeight: FontWeight.w700),
@@ -93,17 +98,25 @@ class FilmLayer extends StatelessWidget {
 }
 
 class _FilmPainter extends CustomPainter {
-  const _FilmPainter({required this.timeline, required this.frame, required this.colors, required this.numberStyle});
+  const _FilmPainter({
+    required this.timeline,
+    required this.frame,
+    required this.colors,
+    required this.numberStyle,
+    this.keepClear,
+  });
 
   final FilmTimeline timeline;
   final FilmFrame frame;
   final AppMapColors colors;
   final TextStyle numberStyle;
+  final Rect? keepClear;
 
   @override
   void paint(Canvas canvas, Size size) {
     final view = MapViewport(center: frame.position, zoom: frame.zoom, size: size);
     canvas.clipRect(Offset.zero & size);
+    if (keepClear case final rect?) canvas.clipRect(rect, clipOp: ui.ClipOp.difference);
 
     final ahead = <(Path, Color)>[];
     final done = <(Path, Color)>[];
@@ -157,7 +170,9 @@ class _FilmPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_FilmPainter old) =>
-      old.frame != frame || old.timeline != timeline || old.colors != colors || old.numberStyle != numberStyle;
+      old.frame != frame ||
+      old.keepClear != keepClear ||
+      old.timeline != timeline || old.colors != colors || old.numberStyle != numberStyle;
 }
 
 /// Thẻ ngày, đồng hồ, chữ lớn khi sang ngày và thẻ nơi, đặt quanh khung phim.
@@ -232,12 +247,16 @@ class FilmLabels extends StatelessWidget {
                   return Align(alignment: Alignment.bottomCenter, child: card);
                 }
                 // Khung nằm ngang quá thấp cho thẻ trải hết bề rộng: thu về góc phải cho vừa chiều cao, chừa góc trái
-                // cho logo bản đồ.
-                return Align(
-                  alignment: Alignment.bottomRight,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: SizedBox(width: math.min(_wideCardWidth, constraints.maxWidth / 2), child: card),
+                // cho logo bản đồ, chừa phía trên cho đồng hồ, chừa giữa cho La Cà.
+                final width = math.min(_wideCardWidth, constraints.maxWidth / 2 - _mascotWidth);
+                return Padding(
+                  padding: EdgeInsets.only(top: MediaQuery.textScalerOf(context).scale(20) + AppSpace.s5),
+                  child: Align(
+                    alignment: Alignment.bottomRight,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: SizedBox(width: width, child: card),
+                    ),
                   ),
                 );
               },
