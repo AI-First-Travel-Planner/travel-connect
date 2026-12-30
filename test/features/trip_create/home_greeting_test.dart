@@ -1,3 +1,4 @@
+// TASK-170 · TC-T170-5, 6: ảnh đại diện cạnh lời chào.
 // BUG-012: Trang chủ chào bằng tên hiển thị (PRD AC-TK-01.6) và chạm ảnh đại diện hoặc lời chào mở tab Tài khoản.
 
 import 'dart:async';
@@ -6,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:travel_connect/core/di/data_overrides.dart' show displayNameOverride;
+import 'package:travel_connect/core/di/data_overrides.dart' show avatarOverride, devOverrides, displayNameOverride, remoteOverrides;
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
@@ -26,7 +27,7 @@ Future<void> _pumpHome(WidgetTester tester, FakeProfileRepository repo, {bool se
   addTearDown(state.dispose);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [profileRepositoryProvider.overrideWithValue(repo), displayNameOverride, legacyTripOverride],
+      overrides: [profileRepositoryProvider.overrideWithValue(repo), displayNameOverride, avatarOverride, legacyTripOverride],
       retry: (_, _) => null,
       child: AppScope(
         state: state,
@@ -109,6 +110,73 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(MeScreen), findsOneWidget);
+    });
+  });
+
+  group('TASK-170 · ảnh đại diện cạnh lời chào', () {
+    MyProfile withAvatar([String? name = 'Hoài An']) => MyProfile(
+      accountId: FakeProfileRepository.demoAccountId,
+      displayName: name,
+      avatar: FakeProfileRepository.avatarFor('A'),
+    );
+    Finder photo(String id) => find.byWidgetPredicate(
+      (w) => w is Image && w.image is NetworkImage && (w.image as NetworkImage).url == 'https://i.test/$id?t',
+    );
+
+    testWidgets('TC-T170-5, AC-T170-3: có ảnh thì hiện, kể cả khi chưa đặt tên; lời chào không đổi', (tester) async {
+      await _pumpHome(tester, FakeProfileRepository(profile: withAvatar()));
+      expect(photo('A'), findsOneWidget);
+      expect(find.text('Chào Hoài An'), findsOneWidget);
+
+      await _pumpHome(tester, FakeProfileRepository(profile: withAvatar(null)));
+      expect(photo('A'), findsOneWidget);
+      expect(find.text(L10n.homeGreetingYou), findsOneWidget);
+    });
+
+    testWidgets('TC-T170-5: chưa có ảnh, đang tải, lỗi hồ sơ hoặc ảnh không tải được thì hiện icon người', (tester) async {
+      Future<void> onlyIcon(FakeProfileRepository repo, {bool settle = true}) async {
+        await _pumpHome(tester, repo, settle: settle);
+        expect(photo('A'), findsNothing);
+        expect(find.byIcon(Icons.person), findsWidgets);
+      }
+
+      await onlyIcon(FakeProfileRepository());
+      await onlyIcon(FakeProfileRepository(profile: withAvatar())..fetchFailure = const NetworkFailure());
+      final gate = Completer<void>();
+      await onlyIcon(FakeProfileRepository(profile: withAvatar())..fetchGate = gate, settle: false);
+      gate.complete();
+      // Test không có mạng nên ảnh tải lỗi.
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: photo('A'), matching: find.byIcon(Icons.person)), findsOneWidget);
+    });
+
+    testWidgets('TC-T170-6, AC-T170-4: đổi rồi bỏ ảnh thì Trang chủ đang mở đổi theo', (tester) async {
+      await _pumpHome(tester, FakeProfileRepository(profile: withAvatar()));
+      final profile = ProviderScope.containerOf(tester.element(find.byType(HomeScreen)))
+          .read(myProfileControllerProvider.notifier);
+
+      await profile.setAvatar('B');
+      await tester.pumpAndSettle();
+      expect(photo('B'), findsOneWidget);
+      expect(photo('A'), findsNothing);
+
+      await profile.setAvatar(null);
+      await tester.pumpAndSettle();
+      expect(photo('B'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.ancestor(of: find.text('Chào Hoài An'), matching: find.byType(InkWell)).first,
+          matching: find.byIcon(Icons.person),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Chào Hoài An'), findsOneWidget);
+    });
+
+    test('bản dev và bản thật đều nối tên và ảnh của mình', () {
+      for (final overrides in [devOverrides, remoteOverrides]) {
+        expect(overrides, containsAll([displayNameOverride, avatarOverride]));
+      }
     });
   });
 }

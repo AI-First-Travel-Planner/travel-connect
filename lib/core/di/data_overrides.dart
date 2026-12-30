@@ -249,6 +249,9 @@ final _notificationInboxOverride = notificationRepositoryProvider.overrideWith(
 /// Tên chào ở Trang chủ (BUG-012) lấy từ hồ sơ của feature `profile`; nối ở đây để `core` không import feature.
 final displayNameOverride = accountDisplayNameProvider.overrideWith((ref) => ref.watch(profileDisplayNameProvider));
 
+/// Ảnh của mình ở Trang chủ và ô viết bình luận, cùng nguồn với tên chào (TASK-170).
+final avatarOverride = accountAvatarProvider.overrideWith((ref) => ref.watch(profileAvatarProvider));
+
 /// Hồ sơ du lịch RD-73 đọc và lưu qua `travel-backend` ở mọi bản (TASK-014, account-api v1.2).
 final _travelProfileOverride = travelProfileRepositoryProvider.overrideWith(
   (ref) => RemoteTravelProfileRepository(api: TravelProfileApi(ref.watch(apiClientProvider))),
@@ -383,6 +386,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _notificationSettingsOverride,
       _notificationInboxOverride,
       displayNameOverride,
+      avatarOverride,
       _travelProfileOverride,
       ..._communityOverrides,
       _savedOverride,
@@ -420,6 +424,7 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _notificationSettingsOverride,
       _notificationInboxOverride,
       displayNameOverride,
+      avatarOverride,
       _travelProfileOverride,
       ..._communityOverrides,
       _savedOverride,

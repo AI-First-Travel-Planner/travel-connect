@@ -16,6 +16,9 @@ _PersonProfileDto _$PersonProfileDtoFromJson(Map<String, dynamic> json) =>
       followerCount: (json['followerCount'] as num?)?.toInt(),
       followingCount: (json['followingCount'] as num?)?.toInt(),
       likeCount: (json['likeCount'] as num?)?.toInt(),
+      avatar: json['avatar'] == null
+          ? null
+          : MediaRefDto.fromJson(json['avatar'] as Map<String, dynamic>),
       isMe: json['isMe'] as bool? ?? false,
       isFollowing: json['isFollowing'] as bool? ?? false,
       isFollowedBy: json['isFollowedBy'] as bool? ?? false,
@@ -33,6 +36,7 @@ Map<String, dynamic> _$PersonProfileDtoToJson(_PersonProfileDto instance) =>
       'followerCount': instance.followerCount,
       'followingCount': instance.followingCount,
       'likeCount': instance.likeCount,
+      'avatar': instance.avatar,
       'isMe': instance.isMe,
       'isFollowing': instance.isFollowing,
       'isFollowedBy': instance.isFollowedBy,

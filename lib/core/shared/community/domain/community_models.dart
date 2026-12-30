@@ -21,7 +21,7 @@ class AuthorRef {
   final String? username;
   final bool isFollowing;
 
-  /// Chưa có trên staging; `null` thì hiện chữ tắt của tên.
+  /// `null` thì hiện chữ tắt của tên.
   final CommunityPhoto? avatar;
 }
 
