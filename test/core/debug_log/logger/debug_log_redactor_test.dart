@@ -263,6 +263,28 @@ void main() {
       expect(redactor.text('secret: [1,2] còn'), 'secret: *** còn');
     });
   });
+
+  // TASK-190 · TC-T190-23: nội dung bài check-in (community-api §2.12).
+  group('bài check-in', () {
+    test('body: story, costVnd, distanceMeters đều bị che', () {
+      const post = {'story': 'Quán ở đầu ngõ, giá 50k', 'costVnd': 60000, 'distanceMeters': 180, 'rating': 4};
+      for (final body in [post, jsonEncode(post)]) {
+        for (final isRequest in [true, false]) {
+          expect(jsonDecode(redactor.body(body, isRequest: isRequest)!), {
+            'story': '***',
+            'costVnd': '***',
+            'distanceMeters': '***',
+            'rating': 4,
+          });
+        }
+      }
+    });
+
+    test('chữ thô: lời kể che trọn dòng', () {
+      expect(redactor.text('story: Quán ở đầu ngõ, giá 50k'), 'story: ***');
+      expect(redactor.text('costVnd: 60000, distanceMeters: 180 rồi'), 'costVnd: ***, distanceMeters: *** rồi');
+    });
+  });
 }
 
 class _Patient {
