@@ -41,3 +41,6 @@ Ghi nhận: Sang chốt "duyệt cả ba điểm, code TASK-044 luôn" → duy�
 Ghi nhận: Sang chốt "ca 3 ban luon", chọn "Hiện ở cả 3 bản" → nút "Xuất video" hiện ở dev, staging, prod, không thêm cờ ẩn. B-44 vẫn mở, cần Vietmap trả lời trước khi nộp Play.
 - `flutter analyze` toàn bộ bắt được bản giả `FileExportService` ở test TASK-041 thiếu `shareFile`: thêm hàm đó vào `test/features/trip_export/itinerary_table_screen_test.dart` (ngoài §12, do đổi giao diện seam). Build dev debug và `check-android.sh devDebug` đạt với phần Kotlin sau review.
 - `flutter test test/features/trip_recap/video_export_test.dart test/features/trip_recap/video_export_sheet_test.dart`: 34 ca đạt.
+- Review lượt ba: APPROVE (`95e38b8c`). #293 (TASK-043) đã vào `main` ở `bf01d68b`; test toàn bộ của nó 4473 ca đạt, 88 bỏ qua, coverage 94,5%.
+
+Ghi nhận: Sang chốt "merge di khong can test" → merge #294 mà chưa chạy hết test toàn bộ và coverage; treo đoạn "Tạm, trong lúc workflow CI tắt" của rule 05 cho riêng PR này. Lúc dừng, trên `ea8caaad`: `flutter analyze` toàn bộ sạch, 720 ca đầu đạt, chưa hỏng ca nào. Kotlin sau khi gộp TASK-195 (`MainActivity.kt`) chưa build lại. "Xuất video" chưa chạy trọn trong app trên máy nào.
