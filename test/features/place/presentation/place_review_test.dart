@@ -12,6 +12,7 @@ import 'package:travel_connect/core/di/account_display_name.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
 import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/core/shared/saved/state/saved_controller.dart';
 import 'package:travel_connect/features/place/domain/place_detail.dart';
@@ -21,9 +22,12 @@ import 'package:travel_connect/features/place/presentation/rate_place_screen.dar
 import 'package:travel_connect/features/place/presentation/widgets/place_review_section.dart';
 import 'package:travel_connect/features/place/state/place_detail_controller.dart';
 import 'package:travel_connect/features/place/state/place_review_controller.dart';
+import 'package:travel_connect/features/place/state/place_shared_trips_controller.dart';
 
+import '../../../support/fake_community_navigator.dart';
 import '../../../support/fake_place_repository.dart';
 import '../../../support/fake_place_review_repository.dart';
+import '../../../support/fake_place_shared_trip_repository.dart';
 import '../../../support/fake_saved_repository.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
@@ -69,6 +73,8 @@ Future<void> _pump(
       overrides: [
         placeRepositoryProvider.overrideWithValue(places ?? FakePlaceRepository()),
         placeReviewRepositoryProvider.overrideWithValue(reviews),
+        placeSharedTripRepositoryProvider.overrideWithValue(FakePlaceSharedTripRepository()),
+        ...communityOverrides(MockCommunityRepository(latency: Duration.zero), FakeCommunityNavigator()),
         placeUtcNowProvider.overrideWithValue(() => _now),
         savedRepositoryProvider.overrideWithValue(FakeSavedRepository()),
         accountDisplayNameProvider.overrideWithValue(name),
