@@ -1783,7 +1783,7 @@ $CostDtoCopyWith<$Res>? get costEstimate {
 /// @nodoc
 mixin _$SharedActivityDto {
 
- String get placeId; String get startTime; String? get endTime;
+@JsonKey(readValue: _readPlaceId) String get placeId; String get startTime; String? get endTime;
 /// Create a copy of SharedActivityDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1821,7 +1821,7 @@ abstract mixin class $SharedActivityDtoCopyWith<$Res>  {
   factory $SharedActivityDtoCopyWith(SharedActivityDto value, $Res Function(SharedActivityDto) _then) = _$SharedActivityDtoCopyWithImpl;
 @useResult
 $Res call({
- String placeId, String startTime, String? endTime
+@JsonKey(readValue: _readPlaceId) String placeId, String startTime, String? endTime
 });
 
 
@@ -1928,7 +1928,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String placeId,  String startTime,  String? endTime)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(readValue: _readPlaceId)  String placeId,  String startTime,  String? endTime)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SharedActivityDto() when $default != null:
 return $default(_that.placeId,_that.startTime,_that.endTime);case _:
@@ -1949,7 +1949,7 @@ return $default(_that.placeId,_that.startTime,_that.endTime);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String placeId,  String startTime,  String? endTime)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(readValue: _readPlaceId)  String placeId,  String startTime,  String? endTime)  $default,) {final _that = this;
 switch (_that) {
 case _SharedActivityDto():
 return $default(_that.placeId,_that.startTime,_that.endTime);case _:
@@ -1969,7 +1969,7 @@ return $default(_that.placeId,_that.startTime,_that.endTime);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String placeId,  String startTime,  String? endTime)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(readValue: _readPlaceId)  String placeId,  String startTime,  String? endTime)?  $default,) {final _that = this;
 switch (_that) {
 case _SharedActivityDto() when $default != null:
 return $default(_that.placeId,_that.startTime,_that.endTime);case _:
@@ -1984,10 +1984,10 @@ return $default(_that.placeId,_that.startTime,_that.endTime);case _:
 @JsonSerializable()
 
 class _SharedActivityDto implements SharedActivityDto {
-  const _SharedActivityDto({required this.placeId, required this.startTime, this.endTime});
+  const _SharedActivityDto({@JsonKey(readValue: _readPlaceId) required this.placeId, required this.startTime, this.endTime});
   factory _SharedActivityDto.fromJson(Map<String, dynamic> json) => _$SharedActivityDtoFromJson(json);
 
-@override final  String placeId;
+@override@JsonKey(readValue: _readPlaceId) final  String placeId;
 @override final  String startTime;
 @override final  String? endTime;
 
@@ -2026,7 +2026,7 @@ abstract mixin class _$SharedActivityDtoCopyWith<$Res> implements $SharedActivit
   factory _$SharedActivityDtoCopyWith(_SharedActivityDto value, $Res Function(_SharedActivityDto) _then) = __$SharedActivityDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String placeId, String startTime, String? endTime
+@JsonKey(readValue: _readPlaceId) String placeId, String startTime, String? endTime
 });
 
 

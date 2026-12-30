@@ -121,7 +121,7 @@ Map<String, dynamic> _$SharedTripSummaryDtoToJson(
 
 _SharedActivityDto _$SharedActivityDtoFromJson(Map<String, dynamic> json) =>
     _SharedActivityDto(
-      placeId: json['placeId'] as String,
+      placeId: _readPlaceId(json, 'placeId') as String,
       startTime: json['startTime'] as String,
       endTime: json['endTime'] as String?,
     );

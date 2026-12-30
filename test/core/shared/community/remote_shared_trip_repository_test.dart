@@ -86,7 +86,7 @@ Map<String, Object?> _trip(List<List<String>> days, {bool withItinerary = true, 
                     'date': showDates ? '2027-01-${(10 + i).toString().padLeft(2, '0')}' : null,
                     'activities': [
                       for (final (j, id) in ids.indexed)
-                        {'placeId': id, 'startTime': '${8 + j}:00', 'endTime': '${9 + j}:00'},
+                        {'place': {'id': id}, 'startTime': '${8 + j}:00', 'endTime': '${9 + j}:00'},
                     ],
                   },
               ],

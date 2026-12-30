@@ -76,13 +76,19 @@ abstract class SharedTripSummaryDto with _$SharedTripSummaryDto {
   factory SharedTripSummaryDto.fromJson(Map<String, dynamic> json) => _$SharedTripSummaryDtoFromJson(json);
 }
 
-/// Hoạt động trong lịch chia sẻ. Staging chỉ có `placeId`, chưa có `place` như contract §3.4 (ESC-006).
+/// Hoạt động trong lịch chia sẻ, contract §3.4: nơi nằm ở `place`, không có `placeId` (BUG-045). `/v3/api-docs` ghi
+/// `placeId` là sai: springdoc lấy nhầm `Activity` của lệnh sửa lịch.
 @freezed
 abstract class SharedActivityDto with _$SharedActivityDto {
-  const factory SharedActivityDto({required String placeId, required String startTime, String? endTime}) =
-      _SharedActivityDto;
+  const factory SharedActivityDto({
+    @JsonKey(readValue: _readPlaceId) required String placeId,
+    required String startTime,
+    String? endTime,
+  }) = _SharedActivityDto;
   factory SharedActivityDto.fromJson(Map<String, dynamic> json) => _$SharedActivityDtoFromJson(json);
 }
+
+Object? _readPlaceId(Map<dynamic, dynamic> json, String _) => (json['place'] as Map<String, dynamic>)['id'];
 
 /// Một ngày; `date` `null` khi người đăng tắt hiện ngày.
 @freezed

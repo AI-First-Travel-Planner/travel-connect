@@ -144,8 +144,8 @@ void main() {
         {
           'date': '2026-12-09',
           'activities': [
-            {'id': 'x1', 'placeId': 'p1', 'startTime': '08:00', 'endTime': '09:30'},
-            {'placeId': 'p2', 'startTime': '10:00', 'endTime': null},
+            {'id': 'x1', 'place': {'id': 'p1'}, 'startTime': '08:00', 'endTime': '09:30'},
+            {'place': {'id': 'p2'}, 'startTime': '10:00', 'endTime': null},
           ],
           'meals': [{'kind': 'lunch'}],
           'diningPlaceIds': ['p9'],
