@@ -44,6 +44,11 @@ void main() {
     expect(url, 'https://api.test/u/***?lat=***&lng=***&q=***&page=2');
   });
 
+  test('TC-T196-21: từ khoá tìm trong trò chuyện bị che, tham số khác giữ nguyên', () {
+    final url = redactor.url(Uri.parse('https://api.test/api/app/v1/chat/search?q=minh%20anh&limit=50'));
+    expect(url, 'https://api.test/api/app/v1/chat/search?q=***&limit=50');
+  });
+
   test('mã OTP chỉ che ở chiều gửi, mã lỗi trả về vẫn đọc được', () {
     expect(redactor.body({'code': '123456'}, isRequest: true), isNot(contains('123456')));
     expect(redactor.body({'code': 'AUTH_TOKEN_EXPIRED'}, isRequest: false), contains('AUTH_TOKEN_EXPIRED'));

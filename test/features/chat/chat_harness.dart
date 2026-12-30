@@ -13,12 +13,14 @@ import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
 import 'package:travel_connect/core/shared/community/state/community_interactions.dart';
-import 'package:travel_connect/features/chat/data/sample_chat_repository.dart';
 import 'package:travel_connect/features/chat/domain/chat_models.dart';
 import 'package:travel_connect/features/chat/presentation/chat_list_screen.dart';
 import 'package:travel_connect/features/chat/state/chat_list_controller.dart';
+import 'package:travel_connect/features/chat/state/chat_thread_controller.dart';
 
 import '../../support/fake_community_navigator.dart';
+import 'chat_thread_harness.dart' show FakeThreadRepository, ManualTimers;
+import 'sample_chat_repository.dart';
 
 /// 27/12/2026 09:00 giờ máy (phiếu §10).
 final chatNow = DateTime(2026, 12, 27, 9);
@@ -27,15 +29,23 @@ bool nobody(String _) => false;
 
 /// Bản mẫu ghi lại lời gọi, cho đặt lỗi và giữ lời gọi.
 class ChatRepo extends SampleChatRepository {
-  ChatRepo({super.isBlocked = nobody, super.isFollowing = nobody, super.blockedMeIds, super.conversations})
+  ChatRepo({super.isBlocked = nobody, super.isFollowing = nobody, super.blockedMeIds, super.conversations, this.people})
       : super(latency: Duration.zero, now: () => chatNow);
 
+  /// Thay cho người quen của bản mẫu, chia trang 50 như máy chủ.
+  final List<AuthorRef>? people;
+
   final lists = <(ConversationKind?, int)>[];
+  final peopleOffsets = <int>[];
+
+  /// Thay cho kết quả tìm của bản mẫu.
+  ChatSearchResult? found;
   final searches = <String>[];
   final opened = <String>[];
   Failure? fail;
   Failure? failNextPage;
   Failure? failOpen;
+  Failure? failMorePeople;
   Completer<void>? holdList;
   Completer<void>? holdOpen;
   final holdSearch = <String, Completer<void>>{};
@@ -58,6 +68,7 @@ class ChatRepo extends SampleChatRepository {
     searches.add(q);
     await holdSearch[q]?.future;
     if (fail case final f?) return Err(f);
+    if (found case final f?) return Ok(f);
     return super.search(q);
   }
 
@@ -70,14 +81,17 @@ class ChatRepo extends SampleChatRepository {
   }
 
   @override
-  Future<Result<List<AuthorRef>>> contacts() async {
+  Future<Result<CommunityPage<AuthorRef>>> contacts({int offset = 0}) async {
+    peopleOffsets.add(offset);
     if (fail case final f?) return Err(f);
-    return super.contacts();
+    if (failMorePeople case final f? when offset > 0) return Err(f);
+    if (people case final p?) return Ok(CommunityPage(items: p.skip(offset).take(50).toList(), total: p.length));
+    return super.contacts(offset: offset);
   }
 }
 
 /// Cuộc nhắn riêng thứ [i], cuộc số nhỏ mới hơn.
-Conversation conversation(int i, {int unread = 0, DateTime? at, bool empty = false}) => Conversation(
+Conversation conversation(int i, {int unread = 0, DateTime? at, bool empty = false, String? mine}) => Conversation(
       id: 'c-$i',
       kind: ConversationKind.direct,
       title: 'Người $i',
@@ -86,10 +100,9 @@ Conversation conversation(int i, {int unread = 0, DateTime? at, bool empty = fal
       lastMessage: empty
           ? null
           : LastMessage(
-              id: 'm-$i',
-              kind: ChatMessageKind.text,
-              preview: 'Tin $i',
-              senderName: 'Người $i',
+              preview: mine ?? 'Tin $i',
+              isMine: mine != null,
+              senderName: mine == null ? 'Người $i' : 'Bạn',
               createdAt: (at ?? chatNow.subtract(Duration(minutes: i))).toUtc(),
             ),
       unreadCount: unread,
@@ -107,6 +120,7 @@ typedef ChatPump = ({ProviderContainer container, FakeCommunityNavigator navigat
 Future<ChatPump> pumpChat(
   WidgetTester tester, {
   ChatRepo? repo,
+  FakeThreadRepository? threads,
   double width = 390,
   double textScale = 1,
   Brightness brightness = Brightness.light,
@@ -125,6 +139,8 @@ Future<ChatPump> pumpChat(
         ...communityOverrides(MockCommunityRepository(latency: Duration.zero), navigator),
         chatRepositoryProvider.overrideWith((ref) => repo ?? liveRepo(ref)),
         chatClockProvider.overrideWithValue(() => chatNow),
+        chatThreadRepositoryProvider.overrideWithValue(threads ?? FakeThreadRepository()),
+        chatPollTimerProvider.overrideWithValue(ManualTimers().create),
       ],
       retry: (_, _) => null,
       child: MaterialApp(
