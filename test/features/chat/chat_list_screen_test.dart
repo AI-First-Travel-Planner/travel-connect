@@ -9,6 +9,7 @@ import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/shared/community/state/community_interactions.dart';
 import 'package:travel_connect/features/chat/presentation/chat_list_screen.dart';
+import 'package:travel_connect/features/chat/presentation/chat_search_view.dart';
 import 'package:travel_connect/features/chat/presentation/widgets/conversation_row.dart';
 
 import 'chat_harness.dart';
@@ -65,14 +66,26 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('TC-T135-4: ba thẻ sau lọc đúng, không có dòng La Cà', (tester) async {
+  testWidgets('TC-T135-4: hai thẻ sau lọc đúng, không có dòng La Cà', (tester) async {
     await pumpChat(tester);
     await _tab(tester, 'Chưa đọc');
     expect(_rows(tester), ['Quốc Huy', 'Đà Nẵng']);
     await _tab(tester, 'Nhóm');
     expect(_rows(tester), ['Đà Nẵng', 'Vũng Tàu']);
-    await _tab(tester, 'Tin nhắn');
-    expect(_rows(tester), ['Quốc Huy', 'Minh Anh']);
+  });
+
+  testWidgets('TC-T187-8: ô tìm dưới tiêu đề, trên ba thẻ; icon mở Tìm bạn bè', (tester) async {
+    final (:navigator, container: _) = await pumpChat(tester);
+    expect([for (final t in tester.widgetList<Tab>(find.byType(Tab))) t.text], ['Tất cả', 'Chưa đọc', 'Nhóm']);
+    final box = tester.getRect(find.bySemanticsLabel('Tìm trong trò chuyện'));
+    expect(find.text('Tìm tên hoặc tin nhắn'), findsOneWidget);
+    expect(box.top, greaterThanOrEqualTo(tester.getRect(find.text('Trò chuyện')).bottom));
+    expect(box.bottom, lessThanOrEqualTo(tester.getRect(find.byType(TabBar)).top));
+    await tester.tap(find.bySemanticsLabel('Tìm bạn bè'));
+    expect(navigator.calls, ['find-person']);
+    await tester.tap(find.bySemanticsLabel('Tìm trong trò chuyện'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatSearchView), findsOneWidget);
   });
 
   testWidgets('TC-T135-5: 99 tin ghi 99+, tin hôm qua ghi Hôm qua', (tester) async {
@@ -95,9 +108,6 @@ void main() {
     await _tab(tester, 'Nhóm');
     expect(find.text('Chưa có nhóm nào'), findsOneWidget);
     expect(find.text('Mời người đi cùng, chuyến đó sẽ có nhóm chat.'), findsOneWidget);
-    await _tab(tester, 'Tin nhắn');
-    expect(find.text('Chưa có tin nhắn riêng'), findsOneWidget);
-    expect(find.text('Chạm nút viết ở trên để nhắn cho một người.'), findsOneWidget);
   });
 
   testWidgets('TC-T135-7: đang tải có khung xương, La Cà vẫn chạm được', (tester) async {

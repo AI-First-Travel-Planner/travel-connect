@@ -24,6 +24,14 @@ class RemotePeopleRepository implements PeopleRepository {
       };
 
   @override
+  Future<Result<PersonProfile?>> findByUsername(String username) async =>
+      switch (await _api.profileByUsername(username)) {
+        Ok(:final value) => Ok(value.isBlocked ? null : _toProfile(value, largeAvatar: false)),
+        Err(failure: ApiFailure(code: 'COMMUNITY_PROFILE_NOT_FOUND')) => const Ok(null),
+        Err(:final failure) => Err(failure),
+      };
+
+  @override
   Future<Result<List<FeedPost>>> fetchPosts(String accountId) async =>
       switch (await _api.sharedTrips(accountId, limit: _postLimit, offset: 0)) {
         Ok(:final value) => Ok([for (final trip in value) toFeedPost(trip)]),
@@ -72,7 +80,7 @@ class RemotePeopleRepository implements PeopleRepository {
 
 /// Tên trống thì "Người dùng"; `profileVisibility` khác `public` (kể cả vắng) là riêng tư, chọn phía an toàn (§6.3).
 /// Số đếm giữ `null`, không đổi thành 0 (rule 04). Hồ sơ riêng tư vẫn có ảnh; bị chặn thì máy chủ trả `null` (TASK-170).
-PersonProfile _toProfile(PersonProfileDto dto) {
+PersonProfile _toProfile(PersonProfileDto dto, {bool largeAvatar = true}) {
   final name = dto.displayName?.trim();
   return PersonProfile(
     accountId: dto.accountId,
@@ -88,6 +96,6 @@ PersonProfile _toProfile(PersonProfileDto dto) {
     isFollowedBy: dto.isFollowedBy,
     isBlocked: dto.isBlocked,
     isAuthorHidden: dto.isAuthorHidden,
-    avatar: toPhoto(dto.avatar, large: true),
+    avatar: toPhoto(dto.avatar, large: largeAvatar),
   );
 }

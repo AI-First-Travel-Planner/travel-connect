@@ -918,7 +918,7 @@ Quy tắc chung của nhóm E: người đã chặn nhau không thấy bài, tra
 ### FR-KP-60 — Chấm sao và đánh giá địa điểm
 - **Actor:** EU.
 - **AC:**
-  - AC-KP-60.1 — Given chấm sao Then điểm chung cộng lần chấm của mình; chưa ai chấm thì "Đánh giá: chưa xác định".
+  - AC-KP-60.1 — Given chấm sao Then điểm chung cộng lần chấm của mình; chưa ai chấm thì "Đánh giá: Không có" (Sang chốt 30/12/2026).
   - AC-KP-60.2 — Given xoá đánh giá của mình Then báo "Đã xoá đánh giá", điểm chung tính lại.
   - AC-KP-60.3 — Given "có trong lịch trình của ai" (RD-06l) Then chỉ hiện chuyến công khai có ghé nơi này, của mình chỉ khi đã đăng công khai.
 - **Priority:** Could · SOW.

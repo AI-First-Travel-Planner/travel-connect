@@ -12,3 +12,7 @@
 - Kiểm trên `26e6d6b5` (đã gộp `main` có TASK-178, TASK-180, BUG-044): `flutter test test/features/profile test/core/shared/community test/features/people test/me_screen_test.dart test/app` 827 ca đạt; `test/staging/community_people_staging_test.dart` với staging 3 đạt, 3 bỏ qua (thiếu token); `flutter analyze` sạch; dashboard `--check` mã 0.
 - Chạy nhiều tiến trình `flutter test` cùng lúc trong một thư mục thì đụng tệp ở `build/test_cache` và treo; gộp các thư mục vào một lệnh `flutter test -j 6`.
 - APK dev debug trên `26e6d6b5` đạt, `check-android.sh devDebug` đạt. Lần đầu hỏng vì máy hết bộ nhớ, chạy lại với `GRADLE_OPTS="-Dorg.gradle.jvmargs=-Xmx3g -Dorg.gradle.workers.max=2"` và `--android-project-arg=kotlin.incremental=false`.
+
+## Thử tay
+
+- Ghi nhận: Sang báo 30/12/2026 "SP-46 đạt rồi" (các bước ở `TEST_PLAN.md`). Máy, phiên bản Android và bản app đã dùng chưa ghi lại. TC-T183-20 (cần token) vẫn chưa chạy.
