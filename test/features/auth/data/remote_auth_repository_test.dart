@@ -75,6 +75,14 @@ Map<String, dynamic> _accountJson({
 
 const _key = '01940000-0000-7000-8000-00000000000a';
 
+ResponseBody _unauthenticated([String code = 'AUTH_TOKEN_INVALID']) => _json({
+      'success': false,
+      'error': {'code': code, 'messageVi': 'Phiên đăng nhập không hợp lệ.'},
+    }, status: 401);
+
+ResponseBody _dropped(RequestOptions options, DioExceptionType type) =>
+    throw DioException(requestOptions: options, type: type);
+
 void main() {
   late _MockIdentityClient identity;
 
@@ -422,19 +430,25 @@ void main() {
       for (final status in [200, 401]) {
         test('$status mà SDK lỗi: tài khoản đã xoá nên vẫn Ok (TASK-015 TC-09)', () async {
           when(() => identity.signOut()).thenThrow(StateError('SDK'));
-          final adapter = _RecordingAdapter(
-            (_, _) => status == 200
+          var lost = status == 401;
+          final adapter = _RecordingAdapter((options, _) {
+            // 401 chỉ là đã xoá khi gọi lại sau lần mất kết nối (BUG-043).
+            if (lost) return _dropped(options, DioExceptionType.connectionError);
+            return status == 200
                 ? _json({
                     'success': true,
                     'data': {'deletedAt': '2026-12-22T09:00:00Z'},
                   })
-                : _json({
-                    'success': false,
-                    'error': {'code': 'AUTH_TOKEN_INVALID', 'messageVi': 'Phiên đăng nhập không hợp lệ.'},
-                  }, status: 401),
-          );
+                : _unauthenticated();
+          });
+          final repository = repo(adapter);
+          if (lost) {
+            await repository.deleteAccount();
+            lost = false;
+            adapter.requests.clear();
+          }
 
-          expect(await repo(adapter).deleteAccount(), isA<Ok<DateTime?>>());
+          expect(await repository.deleteAccount(), isA<Ok<DateTime?>>());
           expect(adapter.requests.single.method, 'DELETE');
         });
       }
@@ -457,22 +471,56 @@ void main() {
         verify(() => identity.signOut()).called(1);
       });
 
-      test('401: danh tính đã xoá ở lần gọi trước, coi như đã xoá và đăng xuất trên máy', () async {
+      for (final (name, first) in <(String, ResponseBody Function(RequestOptions))>[
+        ('mất kết nối', (options) => _dropped(options, DioExceptionType.connectionError)),
+        ('hết thời gian chờ', (options) => _dropped(options, DioExceptionType.receiveTimeout)),
+        (
+          '503',
+          (_) => _json({
+                'success': false,
+                'error': {'code': 'COMMON_SERVICE_UNAVAILABLE', 'messageVi': 'Dịch vụ tạm gián đoạn.'},
+              }, status: 503),
+        ),
+      ]) {
+        test('$name rồi gọi lại nhận 401: danh tính đã xoá ở lần gọi trước, coi như đã xoá và đăng xuất trên máy',
+            () async {
+          final adapter = _RecordingAdapter((options, call) => call == 0 ? first(options) : _unauthenticated());
+          final repository = repo(adapter);
+
+          expect(await repository.deleteAccount(), isA<Err<DateTime?>>());
+          final result = await repository.deleteAccount();
+
+          expect(result, isA<Ok<DateTime?>>());
+          expect((result as Ok<DateTime?>).value, isNull);
+          verify(() => identity.signOut()).called(1);
+        });
+      }
+
+      for (final code in ['AUTH_TOKEN_MISSING', 'AUTH_TOKEN_INVALID', 'AUTH_TOKEN_EXPIRED', 'AUTH_SESSION_REVOKED']) {
+        test('BUG-043 · lần gọi đầu nhận 401 $code: tài khoản chưa xoá, trả lỗi', () async {
+          final adapter = _RecordingAdapter((_, _) => _unauthenticated(code));
+          final repository = repo(adapter);
+
+          // Gọi lại sau một 401 cũng vậy: máy chủ từ chối trước khi xoá.
+          for (var i = 0; i < 2; i++) {
+            final result = await repository.deleteAccount();
+            expect(result, isA<Err<DateTime?>>());
+            expect((result as Err<DateTime?>).failure, isA<UnauthenticatedFailure>());
+          }
+          verifyNever(() => identity.signOut());
+        });
+      }
+
+      test('BUG-043 · lần xoá chưa rõ kết quả của phiên trước không tính cho phiên sau', () async {
         final adapter = _RecordingAdapter(
-          (_, _) => _json(
-            {
-              'success': false,
-              'error': {'code': 'AUTH_TOKEN_INVALID', 'messageVi': 'Phiên đăng nhập không hợp lệ.'},
-            },
-            status: 401,
-          ),
+          (options, call) =>
+              call == 0 ? _dropped(options, DioExceptionType.connectionError) : _unauthenticated('AUTH_SESSION_REVOKED'),
         );
+        final repository = repo(adapter);
+        await repository.deleteAccount();
+        await repository.closeLocalSession();
 
-        final result = await repo(adapter).deleteAccount();
-
-        expect(result, isA<Ok<DateTime?>>());
-        expect((result as Ok<DateTime?>).value, isNull);
-        verify(() => identity.signOut()).called(1);
+        expect(await repository.deleteAccount(), isA<Err<DateTime?>>());
       });
 
       test('200 mà deletedAt không phải ngày: vẫn là đã xoá, không ném lỗi', () async {
