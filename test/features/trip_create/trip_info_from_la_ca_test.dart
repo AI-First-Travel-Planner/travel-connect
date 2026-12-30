@@ -233,7 +233,9 @@ void main() {
     expect([for (final d in draft.destinations) (d.id, d.name)], [('d-dn', 'Đà Nẵng'), ('d-ha', 'Hội An')]);
     expect((draft.start, draft.end, draft.budget), (DateTime(2027, 1, 8), DateTime(2027, 1, 10), 5000000));
     expect((draft.goTime, draft.backTime, draft.people), (7 * 60 + 30, 18 * 60, 2));
-    expect((draft.likes, draft.near, draft.far), ({0, 2}, {1}, {1}));
+    expect(draft.likes, {0, 2});
+    expect(draft.near, {1});
+    expect(draft.far, {1});
   });
 
   test('TC-T211-5: chỉ có nơi đến, không có id thì các mục còn lại trống', () {

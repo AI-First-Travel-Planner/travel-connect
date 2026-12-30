@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/design_system/tokens/app_icons.dart';
 import '../core/l10n/l10n_context.dart';
 import '../core/l10n/strings.dart';
+import '../core/shared/assistant_proposal/domain/partial_trip.dart';
 import '../core/shared/assistant_proposal/domain/planned_trip.dart';
 import '../core/shared/community/domain/community_models.dart';
 import '../core/shared/community/domain/community_navigator.dart';
@@ -110,6 +111,10 @@ class AppCommunityNavigator implements CommunityNavigator {
   @override
   Future<void> openPlannedTrip(BuildContext context, PlannedTrip plan) =>
       _push(context, TripInfoScreen(initialDraft: draftFromPlannedTrip(plan), fromLaCa: true));
+
+  @override
+  Future<void> openPartialTrip(BuildContext context, PartialTrip trip) =>
+      _push(context, TripInfoScreen(initialDraft: draftFromPartialTrip(trip)));
 
   @override
   Future<void> openPlace(BuildContext context, {required String placeId, required String name}) =>

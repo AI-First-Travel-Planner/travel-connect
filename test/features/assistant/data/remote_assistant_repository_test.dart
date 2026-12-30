@@ -442,7 +442,8 @@ void main() {
 
       expect(reply.plannedTrip, isNull);
       expect(trip.destinations, [(id: 'd-dl', name: 'Đà Lạt')]);
-      expect((trip.travelerCount, trip.interests), (2, ['cafe', 'food']));
+      expect(trip.travelerCount, 2);
+      expect(trip.interests, ['cafe', 'food']);
       expect((trip.startDate, trip.endDate, trip.budgetVnd), (null, null, null));
     });
 

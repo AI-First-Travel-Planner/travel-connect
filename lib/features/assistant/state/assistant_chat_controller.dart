@@ -7,6 +7,7 @@ import '../../../core/network/uuid_v7.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
 import '../../../core/shared/assistant_proposal/domain/change_proposal.dart';
+import '../../../core/shared/assistant_proposal/domain/partial_trip.dart';
 import '../../../core/shared/assistant_proposal/domain/planned_trip.dart';
 import '../domain/assistant.dart';
 
@@ -76,6 +77,7 @@ final class AssistantAnswerEntry extends AssistantChatEntry {
     this.card,
     this.isPlanningTrip = false,
     this.plannedTrip,
+    this.partialTrip,
   });
 
   final String? text;
@@ -87,6 +89,9 @@ final class AssistantAnswerEntry extends AssistantChatEntry {
   /// Câu nói chuyện lên lịch, và thông tin chuyến khi đã đủ (TASK-210), chỉ ở cuộc hỏi chung.
   final bool isPlanningTrip;
   final PlannedTrip? plannedTrip;
+
+  /// Phần La Cà đã gom, có thể chưa đủ (TASK-211), chỉ ở cuộc hỏi chung.
+  final PartialTrip? partialTrip;
 }
 
 /// Trạng thái thẻ đề xuất (TASK-122 §4). Chỉ ở bộ nhớ: rời màn là mất (§5b).
@@ -191,6 +196,22 @@ class AssistantChatState {
   final DateTime? lockedUntil;
 
   bool get isWaiting => entries.isNotEmpty && entries.last is AssistantPendingEntry;
+
+  /// Vị trí câu lên lịch mới nhất, -1 khi chưa có. La Cà đang gom lại thì thông tin đủ ở câu cũ không còn đúng
+  /// (TASK-210 §4).
+  int get lastPlanningIndex => entries.lastIndexWhere((e) => e is AssistantAnswerEntry && e.isPlanningTrip);
+
+  /// Thông tin chuyến đã đủ, đang có nút "Xem lại thông tin chuyến".
+  PlannedTrip? get readyTrip => switch (lastPlanningIndex) {
+    < 0 => null,
+    final i => (entries[i] as AssistantAnswerEntry).plannedTrip,
+  };
+
+  /// Thông tin cho thanh Tạo chuyến: phần La Cà gom gần nhất; chưa có thì đọc câu người dùng, [unsent] là câu còn
+  /// trong ô nhập khi hết lượt (TASK-211 §6 luật 1, 2).
+  PartialTrip tripSoFar({String unsent = ''}) =>
+      entries.whereType<AssistantAnswerEntry>().map((e) => e.partialTrip).nonNulls.lastOrNull ??
+      PartialTrip.fromWords([...entries.whereType<AssistantUserEntry>().map((e) => e.text), unsent]);
   bool get canSend => phase == AssistantHistoryPhase.ready && !isSending && !isWaiting && lockedUntil == null;
 
   AssistantChatState copyWith({
@@ -540,6 +561,7 @@ class AssistantChatController extends Notifier<AssistantChatState> {
           card: proposal == null ? null : AssistantProposalCard(proposal, fromHistory: fromHistory),
           isPlanningTrip: tripId == null && reply.isPlanningTrip,
           plannedTrip: plannedTrip,
+          partialTrip: tripId == null ? reply.partialTrip : null,
         );
       case AssistantReplyStatus.unsupported when text.isNotEmpty:
         entry = AssistantUnsupportedEntry(reply.text!, id: reply.id);

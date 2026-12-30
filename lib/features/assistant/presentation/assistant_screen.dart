@@ -11,6 +11,7 @@ import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/shared/assistant_proposal/domain/change_proposal.dart';
+import '../../../core/shared/assistant_proposal/domain/partial_trip.dart';
 import '../../../core/shared/assistant_proposal/domain/planned_trip.dart';
 import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -19,6 +20,7 @@ import '../../../core/widgets/state_view.dart';
 import '../domain/assistant.dart';
 import '../state/assistant_chat_controller.dart';
 import 'assistant_message_view.dart';
+import 'create_trip_bar.dart';
 
 /// Còn cách đầu danh sách chừng này thì tải tin cũ hơn (TASK-208 FR-T208-2).
 const double _olderDistance = 400;
@@ -112,6 +114,26 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }
 
   void _openPlan(PlannedTrip plan) => ref.read(communityNavigatorProvider).openPlannedTrip(context, plan);
+
+  /// Đã có câu trả lời trong cuộc này. Giữ lại khi "Thử lại" bỏ câu lỗi, để thanh Tạo chuyến không biến mất rồi hiện
+  /// lại (TASK-211 §4).
+  bool _answered = false;
+
+  /// Thanh Tạo chuyến, `null` khi không hiện: chưa có câu trả lời, đang gõ, hoặc đã có nút "Xem lại thông tin chuyến".
+  Widget? _createTripBar(AssistantChatState state) {
+    final locked = state.lockedUntil != null;
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
+    if (_forTrip || typing || state.readyTrip != null || !(_answered || locked)) return null;
+    final trip = state.tripSoFar(unsent: locked ? _input.text : '');
+    final busy = state.isSending || state.isWaiting;
+    return CreateTripBar(trip: trip, onCreate: busy ? null : () => _createTrip(trip));
+  }
+
+  void _createTrip(PartialTrip trip) {
+    if (!_isOnTop) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    ref.read(communityNavigatorProvider).openPartialTrip(context, trip);
+  }
 
   @override
   void dispose() {
@@ -254,6 +276,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   };
 
   void _onState(AssistantChatState? previous, AssistantChatState next) {
+    _answered = _answered || next.entries.any((e) => e is! AssistantUserEntry && e is! AssistantPendingEntry);
     final notice = next.notice;
     // Hết lượt hiện ở chỗ ô nhập, không bằng thanh báo.
     if (notice != null && !identical(notice, previous?.notice) && next.lockedUntil == null) {
@@ -333,6 +356,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           children: [
             _TopBar(title: l10n.assistantName),
             Expanded(child: _body(state, l10n)),
+            ?_createTripBar(state),
             if (state.lockedUntil != null)
               _QuotaPanel(message: _message(state.notice?.failure ?? const ServerFailure(), l10n))
             else
@@ -612,9 +636,9 @@ class _MessagesState extends State<_Messages> {
   Widget build(BuildContext context) {
     final entries = widget.state.entries;
     final lastQuestion = entries.lastIndexWhere((e) => e is AssistantUserEntry);
-    // Nút mở lại chỉ ở câu lên lịch mới nhất: La Cà đang gom lại thì thông tin cũ không còn đúng (TASK-210 §4).
-    final lastPlanning = entries.lastIndexWhere((e) => e is AssistantAnswerEntry && e.isPlanningTrip);
-    final plan = lastPlanning < 0 ? null : (entries[lastPlanning] as AssistantAnswerEntry).plannedTrip;
+    // Nút mở lại chỉ ở câu lên lịch mới nhất.
+    final lastPlanning = widget.state.lastPlanningIndex;
+    final plan = widget.state.readyTrip;
     return SingleChildScrollView(
       key: const ValueKey('assistant-messages'),
       controller: _scroll,

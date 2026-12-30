@@ -2201,6 +2201,25 @@ class AppLocalizationsVi extends AppLocalizations {
   String get assistantReviewTrip => 'Xem lại thông tin chuyến';
 
   @override
+  String get assistantCreateTrip => 'Tạo chuyến';
+
+  @override
+  String assistantCreateTripTo(String places) {
+    return 'Tạo chuyến $places';
+  }
+
+  @override
+  String get assistantNoDestination => 'Chưa có nơi đến';
+
+  @override
+  String get assistantPickDestinationLater => 'Chọn ở bước sau';
+
+  @override
+  String assistantTravelers(int count) {
+    return '$count người';
+  }
+
+  @override
   String get tripPrefilledByLaCa =>
       'Mình điền sẵn rồi nè. Bạn xem lại rồi bấm tạo nhé!';
 

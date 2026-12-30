@@ -51,7 +51,7 @@ Result<AssistantReply> _reply({
   ),
 );
 
-const _quota = ApiFailure(code: 'ASSISTANT_QUOTA_EXCEEDED', messageVi: 'Hết lượt hôm nay.', statusCode: 429);
+const _quota = ApiFailure(code: 'ASSISTANT_QUOTA_EXCEEDED', messageVi: 'Hết lượt hôm nay.');
 
 class _Repo implements AssistantRepository {
   final sendReplies = <Result<AssistantSendReceipt>>[];
@@ -78,7 +78,7 @@ class _Repo implements AssistantRepository {
 
   @override
   Future<Result<AssistantHistory>> fetchHistory(String tripId, {String? before}) async =>
-      const Err(ApiFailure(code: 'ITINERARY_NOT_FOUND', statusCode: 404));
+      const Err(ApiFailure(code: 'ITINERARY_NOT_FOUND'));
 }
 
 /// Hẹn giờ chỉ chạy khi [fire].

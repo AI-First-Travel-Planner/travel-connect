@@ -3742,6 +3742,36 @@ abstract class AppLocalizations {
   /// **'Xem lại thông tin chuyến'**
   String get assistantReviewTrip;
 
+  /// RD-28 · Nút trên thanh Tạo chuyến (TASK-211).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo chuyến'**
+  String get assistantCreateTrip;
+
+  /// RD-28 · Câu trình đọc màn hình của nút Tạo chuyến.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo chuyến {places}'**
+  String assistantCreateTripTo(String places);
+
+  /// RD-28 · Thanh Tạo chuyến khi chưa nhắc nơi nào.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có nơi đến'**
+  String get assistantNoDestination;
+
+  /// RD-28 · Dòng phụ dưới Chưa có nơi đến.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn ở bước sau'**
+  String get assistantPickDestinationLater;
+
+  /// RD-28 · Số người trên thanh Tạo chuyến.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} người'**
+  String assistantTravelers(int count);
+
   /// RD-31 · Bong bóng La Cà khi mở từ chat (TASK-210, CR-024).
   ///
   /// In vi, this message translates to:
