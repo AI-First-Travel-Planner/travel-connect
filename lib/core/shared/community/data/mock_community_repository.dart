@@ -80,6 +80,7 @@ class MockCommunityRepository
           placeId: 'place-${c.id}',
           name: c.place,
           address: c.address,
+          destinationName: c.city,
           rating: c.rating,
           ratingCount: c.ratingCount,
           distanceKm: c.km,
@@ -363,7 +364,14 @@ class MockCommunityRepository
       _all().where((p) => p.author.accountId == accountId && !_blocked.contains(accountId)).toList();
 
   @override
-  Future<Result<List<FeedPost>>> fetchPosts(String accountId) => _reply(() => Ok(_postsOf(accountId)));
+  Future<Result<List<FeedPost>>> fetchPosts(String accountId) =>
+      _reply(() => Ok(_postsOf(accountId).whereType<SharedTripPost>().toList()));
+
+  @override
+  Future<Result<CommunityPage<CheckinPost>>> fetchCheckins(String accountId) => _reply(() {
+        final checkins = _postsOf(accountId).whereType<CheckinPost>().toList();
+        return Ok(CommunityPage(items: checkins, total: checkins.length));
+      });
 
   @override
   Future<Result<List<TogetherTrip>>> fetchTripsTogether(String accountId) => _reply(() => Ok([

@@ -662,7 +662,7 @@ void main() {
     testWidgets('§6.5: thích một bài check-in thì tổng lượt thích tăng theo', (tester) async {
       await _open(tester, 'u-minh-anh');
       String likes() => tester
-          .widgetList<Text>(find.textContaining('lượt thích', findRichText: true))
+          .widgetList<Text>(find.textContaining('lượt thích'))
           .map((t) => t.textSpan?.toPlainText() ?? t.data!)
           .single;
       final before = int.parse(likes().split(' ').first);

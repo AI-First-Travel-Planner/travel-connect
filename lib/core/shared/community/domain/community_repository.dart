@@ -54,8 +54,12 @@ abstract interface class PeopleRepository {
   /// chặn (TASK-187 §11 A3).
   Future<Result<PersonProfile?>> findByUsername(String username);
 
-  /// Chuyến: `GET /profiles/{accountId}/shared-trips`. Bài check-in của một người chưa có trên staging.
+  /// Chuyến: `GET /profiles/{accountId}/shared-trips`.
   Future<Result<List<FeedPost>>> fetchPosts(String accountId);
+
+  /// Bài check-in người xem được thấy, mới trước: `GET /profiles/{accountId}/check-ins`. Của mình thì gồm cả bài chỉ
+  /// mình xem. Tối đa 50 bài đầu; `total` là tổng của máy chủ.
+  Future<Result<CommunityPage<CheckinPost>>> fetchCheckins(String accountId);
 
   /// Chuyến chung. Chưa có trên staging.
   Future<Result<List<TogetherTrip>>> fetchTripsTogether(String accountId);

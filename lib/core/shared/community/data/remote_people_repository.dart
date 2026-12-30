@@ -7,12 +7,13 @@ import 'community_mapper.dart';
 import 'dto/person_profile_dto.dart';
 import 'people_api.dart';
 
-/// Trang người khác (RD-08): hồ sơ, chuyến của họ, theo dõi qua `travel-backend` (community-api v0.1.3, TASK-111).
+/// Trang người khác (RD-08): hồ sơ, chuyến, bài check-in của họ, theo dõi qua `travel-backend` (community-api v0.1.3,
+/// TASK-111; v0.3 §2.12, TASK-189).
 /// Việc staging chưa có thì trả [UnsupportedFailure], không gọi mạng.
 class RemotePeopleRepository implements PeopleRepository {
   const RemotePeopleRepository(this._api);
 
-  /// Interface chưa có trang (§11 A1): lấy 50 chuyến đầu, mức tối đa của route.
+  /// Interface chưa có trang (§11 A1): lấy 50 bài đầu mỗi loại, mức tối đa của route.
   static const _postLimit = 50;
 
   final PeopleApi _api;
@@ -35,6 +36,14 @@ class RemotePeopleRepository implements PeopleRepository {
   Future<Result<List<FeedPost>>> fetchPosts(String accountId) async =>
       switch (await _api.sharedTrips(accountId, limit: _postLimit, offset: 0)) {
         Ok(:final value) => Ok([for (final trip in value) toFeedPost(trip)]),
+        Err(:final failure) => Err(failure),
+      };
+
+  @override
+  Future<Result<CommunityPage<CheckinPost>>> fetchCheckins(String accountId) async =>
+      switch (await _api.checkIns(accountId, limit: _postLimit, offset: 0)) {
+        Ok(:final value) =>
+          Ok(CommunityPage(items: [for (final dto in value.items) toCheckin(dto)], total: value.total)),
         Err(:final failure) => Err(failure),
       };
 
