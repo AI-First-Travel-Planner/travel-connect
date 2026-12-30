@@ -44,7 +44,7 @@ export const SCREENS = [
   ["Tài khoản","RD-05","Thông báo","F-76, 77","part","Có","Hộp thông báo, số chưa đọc ở chuông đã nối (TASK-149, 150), SP-34 đạt trên máy thật (30/12); thông báo đẩy: đăng ký máy, chạm mở RD-05, hiện lúc app đang mở (TASK-153, 154, 152), SP-27 đạt trên máy thật (30/12); Lời mời, Yêu cầu chờ B-19"],
   ["Tài khoản","RD-39","Cài đặt","F-09, 11, 12, 13, 15, 91, 92","part","Một phần","Quyền thông báo của máy xong mã (TASK-155, chưa thử máy thật); góp ý chờ B-19; số điện thoại dạng che đã nối (TASK-174); email liên hệ chờ B-39"],
   ["Tài khoản","RD-47","Quyền riêng tư","F-10, 71","part","Một phần","Quyền vị trí thật, gỡ công tắc báo trễ nền xong (TASK-160); công tắc báo cáo lỗi chờ Crashlytics"],
-  ["Tài khoản","RD-74","Xoá tài khoản","F-08","ok","Một phần","Xoá tài khoản đã nối; số chuyến sẽ xoá đã nối (TASK-176), chưa thử tay (SP-40); chuyển chuyến cho người đi cùng chờ B-41"]
+  ["Tài khoản","RD-74","Xoá tài khoản","F-08","ok","Một phần","Xoá tài khoản đã nối; số chuyến sẽ xoá đã nối (TASK-176), SP-40 đạt trên máy thật 30/12; chuyển chuyến cho người đi cùng chờ B-41"]
 ];
 
 /** "METHOD đường dẫn không tiền tố" → màn, phiếu dùng route đó. */
