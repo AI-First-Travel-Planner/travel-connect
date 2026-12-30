@@ -211,6 +211,7 @@ class ActivityPlace {
     this.visitMinutes,
     this.address,
     this.position,
+    this.coverPhotoUrl,
   });
 
   final String id;
@@ -230,6 +231,9 @@ class ActivityPlace {
   /// `Place.address`, `Place.coordinates`; `null` là chưa biết.
   final String? address;
   final MapLatLng? position;
+
+  /// `Place.coverPhoto.url`, URL ký: không lưu xuống máy, không ghi nhật ký (ADR-E11 mục 5). `null` là chưa có ảnh.
+  final Uri? coverPhotoUrl;
 }
 
 class OpeningHours {

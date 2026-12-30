@@ -748,15 +748,9 @@ class _PlaceCard extends ConsumerWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        width: 64,
-                        height: 64,
-                        decoration: BoxDecoration(
-                          color: AppColors.primaryContainer,
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                        ),
-                        child: Icon(_kindIcon(place.type == ActivityKind.unknown ? activity.kind : place.type),
-                            color: AppColors.primary, size: 28),
+                      _PlaceThumb(
+                        photoUrl: place.coverPhotoUrl,
+                        kind: place.type == ActivityKind.unknown ? activity.kind : place.type,
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -837,6 +831,53 @@ String _thousands(int value) {
     out.write(digits[i]);
   }
   return out.toString();
+}
+
+/// Ảnh bìa của nơi; chưa có ảnh, đang tải hoặc tải lỗi thì là ô biểu tượng theo loại.
+class _PlaceThumb extends StatelessWidget {
+  const _PlaceThumb({required this.photoUrl, required this.kind});
+
+  final Uri? photoUrl;
+  final ActivityKind kind;
+
+  static const _size = 64.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final tile = _KindTile(kind: kind);
+    final url = photoUrl;
+    if (url == null) return tile;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      child: Image.network(
+        url.toString(),
+        width: _size,
+        height: _size,
+        fit: BoxFit.cover,
+        excludeFromSemantics: true,
+        frameBuilder: (_, child, frame, _) => frame == null ? tile : child,
+        // Bắt buộc có: thiếu thì lỗi tải ảnh, có chứa URL ký, rơi vào nhật ký gỡ lỗi (TASK-142 §6.4).
+        errorBuilder: (_, _, _) => tile,
+      ),
+    );
+  }
+}
+
+class _KindTile extends StatelessWidget {
+  const _KindTile({required this.kind});
+
+  final ActivityKind kind;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: _PlaceThumb._size,
+        height: _PlaceThumb._size,
+        decoration: BoxDecoration(
+          color: AppColors.primaryContainer,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
+        child: Icon(_kindIcon(kind), color: AppColors.primary, size: 28),
+      );
 }
 
 IconData _kindIcon(ActivityKind kind) => switch (kind) {

@@ -630,6 +630,16 @@ void main() {
       }
     });
 
+    test('TC-T142-3 (b): width quá lớn cho số nguyên → chỉ mất ảnh đó', () {
+      // Đọc thẳng DTO: `jsonDecode` đổi `1e999` thành vô cực, còn `jsonEncode` của adapter giả không ghi được vô cực.
+      final json = jsonDecode('{"url":"https://media.example/p.jpg","width":1e999,"height":320,"author":"A"}');
+
+      final dto = PlaceDto.fromJson(place({'coverPhoto': json}));
+
+      expect(dto.coverPhoto, isNull);
+      expect(dto.name, 'Bán đảo Sơn Trà');
+    });
+
     test('TC-T142-4: trượt luật kiểm §6.1 → null', () async {
       for (final change in <Map<String, Object>>[
         {'url': 'http://media.example/p.jpg'},
