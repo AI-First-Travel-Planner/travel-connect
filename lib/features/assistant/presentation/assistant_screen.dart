@@ -120,10 +120,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     if (!mounted) return;
     if (input != null && _input.text.trim() == input) _input.clear();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final target = _latestQuestion.currentContext;
-      if (target != null && target.mounted) {
-        Scrollable.ensureVisible(target, duration: AppMotion.base, curve: AppMotion.easeStandard);
-      }
+      _scrollToQuestion(_latestQuestion);
     });
   }
 
@@ -431,6 +428,14 @@ class _ChatSkeleton extends StatelessWidget {
   );
 }
 
+/// Cuộn câu hỏi mới nhất lên đầu vùng tin.
+void _scrollToQuestion(GlobalKey question) {
+  final target = question.currentContext;
+  if (target != null && target.mounted) {
+    Scrollable.ensureVisible(target, duration: AppMotion.base, curve: AppMotion.easeStandard);
+  }
+}
+
 /// Bộ cuộn của vùng tin: mở ra ở cuối; phần đầu đổi chiều cao thì giữ nguyên khoảng cách tới cuối, nên tin đang thấy
 /// đứng yên. Chỉnh ngay trong lúc dàn trang, không có khung hình nào nhảy.
 class _ChatScrollController extends ScrollController {
@@ -445,6 +450,9 @@ class _ChatScrollController extends ScrollController {
 
   void release() => _toEnd = null;
 
+  /// Đang chạy hoạt ảnh cuộn tới một chỗ đã tính từ trước.
+  bool get isDriven => hasClients && (position as _ChatScrollPosition).isDriven;
+
   @override
   ScrollPosition createScrollPosition(ScrollPhysics physics, ScrollContext context, ScrollPosition? oldPosition) =>
       _ChatScrollPosition(this, physics: physics, context: context, oldPosition: oldPosition);
@@ -455,6 +463,8 @@ class _ChatScrollPosition extends ScrollPositionWithSingleContext {
     : super(keepScrollOffset: false);
 
   final _ChatScrollController _controller;
+
+  bool get isDriven => activity is DrivenScrollActivity;
 
   @override
   bool applyContentDimensions(double minScrollExtent, double maxScrollExtent) {
@@ -522,7 +532,7 @@ class _MessagesState extends State<_Messages> {
         before.greeting != now.greeting ||
         before.olderFailure != now.olderFailure;
     if (topChanged) _scroll.holdDistanceToEnd();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _afterLayout());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _afterLayout(topChanged: topChanged));
   }
 
   @override
@@ -531,9 +541,11 @@ class _MessagesState extends State<_Messages> {
     super.dispose();
   }
 
-  void _afterLayout() {
+  void _afterLayout({bool topChanged = false}) {
     if (!mounted) return;
     _scroll.release();
+    // Đang cuộn tới câu vừa gửi mà phía trên đổi chiều cao: đích cũ đã lệch, cuộn lại tới đúng câu đó.
+    if (topChanged && _scroll.isDriven) _scrollToQuestion(widget.latestQuestion);
     _loadNearTop();
   }
 

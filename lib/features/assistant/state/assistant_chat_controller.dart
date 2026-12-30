@@ -322,7 +322,8 @@ class AssistantChatController extends Notifier<AssistantChatState> {
           } else if (message.status == AssistantReplyStatus.pending && newest && identical(message, messages.last)) {
             entries.add(AssistantPendingEntry(id: id));
           } else {
-            entries.add(_entryOf(message, question, fromHistory: true));
+            // Câu màn đang chờ mà về qua đây thì là tin mới (TASK-208 §6 quy tắc 12).
+            entries.add(_entryOf(message, question, fromHistory: message.id != _polling));
           }
       }
     }
@@ -352,12 +353,13 @@ class AssistantChatController extends Notifier<AssistantChatState> {
           hasMore: page.hasMore && page.oldestId != null && page.oldestId != before,
           isLoadingOlder: false,
         );
-      case Err(failure: ApiFailure(code: _messageNotFound)) when !_restarted:
-        final failure = await _reread();
+      case Err(failure: ApiFailure(code: _messageNotFound) && final failure) when !_restarted:
+        await _reread();
         if (!ref.mounted) return;
         if (epoch != _epoch) {
           _restarted = true;
         } else {
+          // Chưa thay được trang: luôn để lại lỗi, không thì màn còn ở gần đầu sẽ tự gọi lại mãi.
           state = state.copyWith(isLoadingOlder: false, olderFailure: () => failure);
         }
       case Err(:final failure):
@@ -365,26 +367,22 @@ class AssistantChatController extends Notifier<AssistantChatState> {
     }
   }
 
-  /// Đọc lại trang mới nhất. Lỗi thì giữ nguyên màn và trả lý do. Đang gửi dở thì bỏ trang này: trang có thể đã gồm
+  /// Đọc lại trang mới nhất. Lỗi thì giữ nguyên màn. Đang gửi dở thì bỏ trang này: trang có thể đã gồm
   /// câu đang gửi, ghép vào sẽ thành hai lần.
-  Future<Failure?> _reread() async {
+  Future<void> _reread() async {
     final turn = ++_rereads;
     final before = {for (final e in state.entries) ?e.id};
     final result = await _fetchHistory();
-    if (!ref.mounted || turn != _rereads || state.isSending) return null;
-    switch (result) {
-      case Ok(value: final page):
-        final inPage = {for (final m in page.messages) m.id};
-        _showNewest(
-          page,
-          sentSince: [
-            for (final e in state.entries)
-              if (e.id != null && !before.contains(e.id) && !inPage.contains(e.id)) e,
-          ],
-        );
-        return null;
-      case Err(:final failure):
-        return failure;
+    if (!ref.mounted || turn != _rereads || state.isSending) return;
+    if (result case Ok(value: final page)) {
+      final inPage = {for (final m in page.messages) m.id};
+      _showNewest(
+        page,
+        sentSince: [
+          for (final e in state.entries)
+            if (e.id != null && !before.contains(e.id) && !inPage.contains(e.id)) e,
+        ],
+      );
     }
   }
 
