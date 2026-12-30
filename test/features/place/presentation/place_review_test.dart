@@ -126,7 +126,13 @@ void main() {
     });
 
     testWidgets('TC-T184-12 · AC-T184-2 · chưa ai chấm: "Đánh giá: Không có"', (tester) async {
-      await _pump(tester, FakePlaceReviewRepository());
+      // Không có giá, vì "120.000 đ" cũng chứa "0.0".
+      const noPrice = PlacePrice(amountVnd: null, isKnown: false, unit: PriceUnit.perPerson);
+      await _pump(
+        tester,
+        FakePlaceReviewRepository(),
+        places: FakePlaceRepository(details: {'p1': PlaceDetail(place: placeInfo(price: noPrice))}),
+      );
 
       expect(find.text(_none), findsOneWidget);
       expect(find.textContaining('4.6'), findsNothing);
@@ -251,6 +257,7 @@ void main() {
       expect(_screen, findsOneWidget);
       expect(_chosen(tester), 4);
       expect(find.text('Thích'), findsOneWidget);
+      expect(find.bySemanticsLabel('Thích'), findsOneWidget, reason: 'chữ theo số sao được đọc riêng khi đổi');
       expect(find.text('0/500'), findsOneWidget);
       expect(find.text('Kể thêm nếu bạn muốn'), findsOneWidget);
       expect(find.text('Mọi người dùng app đều xem được đánh giá này'), findsOneWidget);
