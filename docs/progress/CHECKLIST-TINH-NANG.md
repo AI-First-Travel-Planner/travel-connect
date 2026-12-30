@@ -69,7 +69,7 @@
 - [ ] **F-45** Đi cùng nhau: thành viên, mời, xin vào bằng mã, rời chuyến · Should · TASK-037 (chưa code; liên quan B-11)
 - [ ] **F-46** Bình chọn · Could · TASK-038 (chưa code)
 - [ ] **F-47** Nhật ký thay đổi, hai người cùng sửa · Should · TASK-039 (chưa code)
-- [ ] **F-48** Chia sẻ chuyến 3 mức, đăng lên Khám phá · Should · TASK-049: RD-14 Riêng tư, Chỉ link (chép, gửi, đổi link), Người xem thấy gì qua staging; cờ `SHARE_LEVELS_ENABLED` tắt ở prod. TASK-050: Công khai, đăng lên Khám phá, sửa, gỡ bài. Mở được từ RD-11, menu RD-63 và thẻ chuyến ở RD-36 (TASK-172). TASK-179: Xem bài đăng, menu trên bài của mình ở Khám phá, xong mã, chưa thử máy thật (SP-43). Mở chuyến từ link: TASK-195 (chưa code), trang chờ của Backend ở B-42
+- [ ] **F-48** Chia sẻ chuyến 3 mức, đăng lên Khám phá · Should · TASK-049: RD-14 Riêng tư, Chỉ link (chép, gửi, đổi link), Người xem thấy gì qua staging; cờ `SHARE_LEVELS_ENABLED` tắt ở prod. TASK-050: Công khai, đăng lên Khám phá, sửa, gỡ bài. Mở được từ RD-11, menu RD-63 và thẻ chuyến ở RD-36 (TASK-172). TASK-179: Xem bài đăng, menu trên bài của mình ở Khám phá, xong mã, chưa thử máy thật (SP-43). Mở chuyến từ link: TASK-195 xong, TC-T195-18, 24 đạt trên máy thật 31/12, chờ trang chờ của Backend (B-42) để thử SP-53
 - [x] **F-49** Xuất lịch trình PDF, gửi qua ứng dụng khác · Could · TASK-041
 - [ ] **F-50** Lịch trình xin visa tiếng Anh · Could · TASK-042 (chưa code)
 - [ ] **F-51** Nhìn lại chuyến: phim trên bản đồ, xuất video · Could · TASK-043, 044 (chưa code)
@@ -88,7 +88,7 @@
 - [ ] **F-61** Bảng tin Khám phá 3 tab · Should · Giao diện TASK-090; Dành cho bạn, Bạn bè đã nối staging (TASK-109); tab nơi đang ở: nền vị trí (TASK-160), bài ở thành phố của chuyến đang đi và nút Bật vị trí (TASK-161) xong; bảng tin theo toạ độ TASK-162 chờ CR-018
 - [ ] **F-62** Check-in · Should · chain CH-188: TASK-190 (chụp, chọn, tải ảnh) xong, màn chưa có lối vào tới TASK-192; đã viết phiếu TASK-188, 189, 191 đến 194, staging đã có route; gắn chuyến, Kỷ niệm, Chi tiêu chờ backend (B-43)
 - [ ] **F-63** Bình luận, trả lời, thích, xoá · Should · Giao diện TASK-091; bình luận đã nối staging (TASK-110; B-21 chặn lên Google Play); gửi bài, thêm nơi vào chuyến chờ backend
-- [ ] **F-64** Xem chuyến được chia sẻ, chép chuyến · Should · Giao diện TASK-093; xem chuyến, chép chuyến rồi mở lịch đã nối staging (TASK-113); ẩn và báo cáo đã nối (TASK-112); Nhờ AI chỉnh báo bản sau
+- [ ] **F-64** Xem chuyến được chia sẻ, chép chuyến · Should · Giao diện TASK-093; xem chuyến, chép chuyến rồi mở lịch đã nối staging (TASK-113); ẩn và báo cáo đã nối (TASK-112); mở từ link chia sẻ xong (TASK-195), TC-T195-18, 24 đạt trên máy thật 31/12, SP-53 chờ B-42; Nhờ AI chỉnh báo bản sau
 - [ ] **F-65** Tìm tổng hợp · Should · TASK-125 đã code: UI trên dữ liệu mẫu ở dev và staging, prod mở màn chờ; staging chưa có route tìm
 - [ ] **F-66** Bản đồ khám phá 7 lớp · Could · ba lớp Đề xuất, Tham quan, Ăn uống (TASK-133), đổi thành phố, lưu nơi, thẻ Đang đi, ảnh bìa (TASK-134) đã code; còn TASK-164, 165
 - [ ] **F-67** Sự kiện · Could · RD-25 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12)
@@ -97,7 +97,7 @@
 - [ ] **F-70** Trang người khác · Should · Giao diện TASK-092; hồ sơ, chuyến đã nối staging (TASK-111), thẻ Check-in ẩn tới khi staging có; bản đồ thành phố đã tới xong (TASK-168), chưa thử trên máy thật; chuyến đi cùng, mời chờ backend
 - [x] **F-71** Ẩn, chặn, báo cáo · Should · Đã đọc danh sách người đã chặn (TASK-101); ẩn bài, ẩn người, chặn, báo cáo đã nối staging (TASK-112), chưa thử trên máy thật
 - [ ] **F-72** Trò chuyện nhóm của chuyến · Could · RD-03: danh sách, tìm xong ở TASK-135 trên dữ liệu mẫu (dev, staging); màn nhóm ở 137 chưa viết phiếu; staging chưa có route mở nhóm chuyến, bình chọn (B-27); gửi thật cần WebSocket (ADR-AP)
-- [ ] **F-73** Nhắn riêng giữa hai người · Could · RD-03: nhắn tin mới xong ở TASK-135 trên dữ liệu mẫu (dev, staging); màn cuộc trò chuyện riêng đã có phiếu TASK-136, chưa code; danh sách thật, thao tác trên tin, gửi kèm, tin tức thì ở 196 đến 199 chưa viết phiếu (B-27)
+- [ ] **F-73** Nhắn riêng giữa hai người · Could · RD-03: nhắn tin mới xong ở TASK-135 trên dữ liệu mẫu (dev, staging); cuộc trò chuyện riêng mở từ RD-08 (đọc, gửi chữ) nối staging ở dev, staging (TASK-136), SP-54 và TC-T136-33 chưa chạy; danh sách thật, thao tác trên tin, gửi kèm, tin tức thì ở 196 đến 199 chưa viết phiếu (B-27)
 - [ ] **F-74** Đóng góp địa điểm · Could · RD-42 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12); staging chưa có (B-19)
 - [ ] **F-75** Đề xuất sửa thông tin nơi, báo đóng cửa · Could · Chưa có phiếu
 - [ ] **F-76** Hộp thông báo trong app · Should · Hộp RD-05 nối staging (TASK-149), số chưa đọc ở chuông Trang chủ (TASK-150) xong, SP-34 đạt trên máy thật 30/12; thẻ Lời mời, Yêu cầu chờ contract (B-19)
@@ -174,10 +174,10 @@
 | RD-06 | Chi tiết địa điểm | [x] | Đủ | TASK-114, 138; bản đồ nhỏ đang ẩn (B-23), staging chưa có ảnh (B-36) |
 | RD-25 | Sự kiện | [ ] | — | Chưa có phiếu |
 | RD-09 | Bài đăng và bình luận | [x] | Một phần | Đọc bài, thích, lưu (TASK-109), bình luận (TASK-110) đã nối staging; báo cáo đã nối (TASK-112); gửi bài, thêm nơi chờ backend |
-| RD-10 | Chuyến được chia sẻ | [x] | Một phần | Xem chuyến, tên nơi, chép chuyến rồi mở lịch đã nối staging (TASK-113); cổng bình luận (TASK-110); ẩn, báo cáo (TASK-112); Nhờ AI chỉnh báo bản sau |
+| RD-10 | Chuyến được chia sẻ | [x] | Một phần | Xem chuyến, tên nơi, chép chuyến rồi mở lịch đã nối staging (TASK-113); cổng bình luận (TASK-110); ẩn, báo cáo (TASK-112); mở từ link chia sẻ xong (TASK-195), đạt trên máy thật 31/12, chờ B-42; Nhờ AI chỉnh báo bản sau |
 | RD-50 | Check-in | [ ] | — | Bước 1 (ảnh) xong ở TASK-190; đã viết phiếu TASK-191 đến 194; menu nút giữa và thẻ Check-in ở RD-36 ghi "Sắp có" tới TASK-192 (B-32) |
 | RD-08 | Trang người khác | [x] | Một phần | Hồ sơ, chuyến, theo dõi đã nối staging (TASK-111); ẩn, chặn, báo cáo đã nối (TASK-112); bản đồ thành phố đã tới xong (TASK-168); chuyến đi cùng, mời chờ backend |
-| RD-03 | Cộng đồng, trò chuyện | [x] | Mẫu | Danh sách, tìm, nhắn tin mới trên dữ liệu mẫu ở dev, staging (TASK-135); prod là màn chờ; tìm bạn bè theo tên người dùng nối staging ở cả ba bản (TASK-187, SP-50 đạt trên máy thật 30/12); nối thật chờ B-27, WebSocket (ADR-AP) |
+| RD-03 | Cộng đồng, trò chuyện | [x] | Mẫu | Danh sách, tìm, nhắn tin mới trên dữ liệu mẫu ở dev, staging (TASK-135); prod là màn chờ; tìm bạn bè theo tên người dùng nối staging ở cả ba bản (TASK-187, SP-50 đạt trên máy thật 30/12); cuộc trò chuyện riêng nối staging ở dev, staging (TASK-136); danh sách thật ở 196, tin tức thì chờ WebSocket (TASK-199, ADR-AP) |
 | RD-42 | Đóng góp địa điểm | [ ] | — | Chưa có phiếu; staging chưa có (B-19) |
 
 ### Tài khoản

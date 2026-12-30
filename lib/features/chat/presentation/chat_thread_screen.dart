@@ -1,0 +1,598 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/design_system/tokens/app_colors.dart';
+import '../../../core/design_system/tokens/app_dimens.dart';
+import '../../../core/design_system/tokens/app_icons.dart';
+import '../../../core/design_system/tokens/app_typography.dart';
+import '../../../core/l10n/l10n_context.dart';
+import '../../../core/l10n/strings.dart';
+import '../../../core/shared/community/presentation/community_widgets.dart';
+import '../../../core/shared/community/state/community_providers.dart';
+import '../../../core/utils/format.dart' show clock;
+import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/state_view.dart';
+import '../domain/chat_thread.dart';
+import '../state/chat_list_controller.dart' show chatClockProvider;
+import '../state/chat_thread_controller.dart';
+import 'widgets/message_bubble.dart';
+import 'widgets/message_composer.dart';
+
+/// Còn cách đầu danh sách chừng này thì tải tin cũ.
+const double _olderDistance = 400;
+
+/// Vòng quay và dòng báo hỏng ở đầu danh sách cao bằng nhau, để đổi qua lại thì nút Thử lại không bị khuất.
+const double _topHeight = 96;
+
+/// Lệch chừng này vẫn coi là đang ở cuối.
+const double _endSlack = 24;
+
+/// Cuộc trò chuyện riêng với một người (RD-03g). Prototype: `spikes/design/man-03.js` (`SCREEN.chat`).
+class ChatThreadScreen extends ConsumerStatefulWidget {
+  const ChatThreadScreen({super.key, required this.accountId});
+
+  final String accountId;
+
+  @override
+  ConsumerState<ChatThreadScreen> createState() => _ChatThreadScreenState();
+}
+
+class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
+  final _draft = TextEditingController();
+  final _list = GlobalKey<_MessageListState>();
+  late final AppLifecycleListener _lifecycle;
+
+  ChatThreadController get _controller => ref.read(chatThreadControllerProvider(widget.accountId).notifier);
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onStateChange: (s) => _controller.onLifecycle(s));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Màn, tấm, hộp thoại khác nằm trên thì ngừng hỏi tin mới (§6 quy tắc 5).
+    _controller.setCovered(!(ModalRoute.isCurrentOf(context) ?? true));
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    _draft.dispose();
+    super.dispose();
+  }
+
+  void _send(String text) {
+    _list.currentState?.toEnd();
+    unawaited(_controller.send(text));
+  }
+
+  Future<void> _unblock() async {
+    final failure = await _controller.unblock();
+    if (failure != null && mounted) showCommunitySnack(context, communityFailureText(context, failure));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Hết phiên thì bỏ chữ đang gõ của người trước.
+    ref.listen(communitySessionProvider, (_, _) => _draft.clear());
+    final state = ref.watch(chatThreadControllerProvider(widget.accountId));
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: Column(
+          children: [
+            _TopBar(thread: state.thread),
+            Expanded(child: _body(context, state)),
+            if (state.phase != ThreadPhase.blocked) ?_footer(context, state),
+          ],
+        ),
+      ),
+      // Nằm ngoài thân màn để câu báo bỏ chặn hỏng hiện ở trên, không che nút Bỏ chặn.
+      bottomNavigationBar: state.phase == ThreadPhase.blocked ? SafeArea(child: _footer(context, state)!) : null,
+    );
+  }
+
+  Widget _body(BuildContext context, ChatThreadState state) => switch (state.phase) {
+        ThreadPhase.loading => const StateView.loading(skeleton: _ThreadSkeleton()),
+        ThreadPhase.failed => StateView.failure(state.failure!, onRetry: _controller.retry),
+        ThreadPhase.unavailable =>
+          StateView.empty(message: state.failure?.displayMessage ?? context.l10n.stateErrorMessage),
+        ThreadPhase.blocked => _Hello(thread: state.thread),
+        ThreadPhase.ready when state.messages.isEmpty && state.pending.isEmpty =>
+          _Hello(thread: state.thread, greeting: state.canSend),
+        ThreadPhase.ready => _MessageList(
+            key: _list,
+            state: state,
+            now: ref.watch(chatClockProvider)(),
+            onOlder: _controller.loadOlder,
+            onRetryOlder: () => _controller.loadOlder(retry: true),
+            onResend: _controller.resend,
+            onNewestVisible: _controller.newestVisible,
+          ),
+      };
+
+  Widget? _footer(BuildContext context, ChatThreadState state) {
+    final l10n = context.l10n;
+    return switch (state.phase) {
+      ThreadPhase.blocked => _FooterNote(
+          text: l10n.personBlockedTitle(state.thread?.title ?? L10n.meUnnamed),
+          action: AppButton(label: l10n.personUnblock, variant: AppButtonVariant.tonal, onPressed: _unblock),
+        ),
+      ThreadPhase.ready when !state.canSend => _FooterNote(text: l10n.chatRecipientGone),
+      ThreadPhase.ready => MessageComposer(controller: _draft, onSend: _send),
+      _ => null,
+    };
+  }
+}
+
+class _TopBar extends StatelessWidget {
+  const _TopBar({required this.thread});
+
+  /// `null` là chưa mở được cuộc nên chưa có tên.
+  final ChatThread? thread;
+
+  @override
+  Widget build(BuildContext context) {
+    final username = thread?.other?.username;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpace.s1, AppSpace.s2, AppSize.layoutGutter, AppSpace.s2),
+      child: Row(
+        children: [
+          AppIconButton(
+            icon: AppIcons.arrowLeft,
+            label: context.l10n.chatThreadBack,
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+          if (thread case final thread?) ...[
+            const SizedBox(width: AppSpace.s1),
+            CommunityAvatar(name: thread.title, photo: thread.other?.avatar),
+            const SizedBox(width: AppSpace.s3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      thread.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.titleSm.copyWith(color: AppColors.textPrimary),
+                    ),
+                  ),
+                  if (username != null)
+                    Text(
+                      '@$username',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Cuộc chưa có tin, hoặc đã bỏ tin vì chặn: ảnh và tên ở giữa.
+class _Hello extends StatelessWidget {
+  const _Hello({required this.thread, this.greeting = false});
+
+  final ChatThread? thread;
+  final bool greeting;
+
+  @override
+  Widget build(BuildContext context) {
+    final thread = this.thread;
+    if (thread == null) return const SizedBox.shrink();
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpace.s5),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CommunityAvatar(name: thread.title, photo: thread.other?.avatar, size: 72),
+            const SizedBox(height: AppSpace.s3),
+            Text(
+              thread.title,
+              textAlign: TextAlign.center,
+              style: AppTypography.titleSm.copyWith(color: AppColors.textPrimary),
+            ),
+            if (greeting) ...[
+              const SizedBox(height: AppSpace.s1),
+              Text(
+                context.l10n.chatGreeting,
+                textAlign: TextAlign.center,
+                style: AppTypography.body.copyWith(color: AppColors.textSecondary),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Thay ô nhập khi không nhắn được.
+class _FooterNote extends StatelessWidget {
+  const _FooterNote({required this.text, this.action});
+
+  final String text;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSize.layoutGutter, vertical: AppSpace.s3),
+        child: Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  text,
+                  textAlign: action == null ? TextAlign.center : TextAlign.start,
+                  style: AppTypography.bodyMd.copyWith(color: AppColors.textSecondary),
+                ),
+              ),
+            ),
+            if (action case final action?) ...[const SizedBox(width: AppSpace.s3), action],
+          ],
+        ),
+      );
+}
+
+/// Một dòng của danh sách: tin của máy chủ hoặc tin đang chờ trên máy.
+class _Entry {
+  _Entry.message(ThreadMessage this.message)
+      : pending = null,
+        key = message.clientMessageId ?? message.id,
+        mine = message.isMine,
+        at = message.createdAt.toLocal();
+
+  _Entry.pending(PendingMessage this.pending)
+      : message = null,
+        key = pending.clientMessageId,
+        mine = true,
+        at = pending.createdAt.toLocal();
+
+  final ThreadMessage? message;
+  final PendingMessage? pending;
+
+  /// Giữ nguyên khi tin trên máy thành tin của máy chủ.
+  final String key;
+  final bool mine;
+  final DateTime at;
+
+  bool isSameDay(_Entry other) => DateUtils.isSameDay(at, other.at);
+}
+
+/// Danh sách tin, tin mới ở dưới. Cuộn từ dưới lên nên trang tin cũ nối vào đầu không làm nhảy chỗ đang đọc.
+///
+/// Chia hai phần: phần đã có lúc rời cuối, và phần tới sau. Phần tới sau mọc xuống dưới nên cũng không đẩy chỗ đang
+/// đọc, kể cả tin phải nằm trên tin chưa gửi được; về tới cuối thì xếp lại đúng thứ tự.
+class _MessageList extends StatefulWidget {
+  const _MessageList({
+    super.key,
+    required this.state,
+    required this.now,
+    required this.onOlder,
+    required this.onRetryOlder,
+    required this.onResend,
+    required this.onNewestVisible,
+  });
+
+  final ChatThreadState state;
+  final DateTime now;
+  final VoidCallback onOlder;
+  final VoidCallback onRetryOlder;
+  final void Function(String clientMessageId) onResend;
+  final void Function(int? seq) onNewestVisible;
+
+  @override
+  State<_MessageList> createState() => _MessageListState();
+}
+
+class _MessageListState extends State<_MessageList> {
+  final _scroll = ScrollController();
+  final _center = GlobalKey();
+  final _newest = GlobalKey();
+
+  bool _atEnd = true;
+
+  /// Các dòng đã có và `seq` cũ nhất ở lần dựng cuối cùng còn ở cuối.
+  Set<String> _known = const {};
+  int _oldest = 0;
+
+  /// Tin của người kia trong lượt mới nhất, để trình đọc màn hình đọc lên.
+  Set<String> _fresh = const {};
+
+  @override
+  void initState() {
+    super.initState();
+    _fresh = _arrived(const []);
+    _scroll.addListener(_onScroll);
+  }
+
+  @override
+  void didUpdateWidget(_MessageList old) {
+    super.didUpdateWidget(old);
+    final before = old.state.messages;
+    if (identical(before, widget.state.messages)) return;
+    final arrived = _arrived(before);
+    if (arrived.isNotEmpty) _fresh = arrived;
+    // Vừa tải lại cả trang, không còn tin nào chung: không có chỗ đọc nào để giữ.
+    final ids = {for (final m in widget.state.messages) m.id};
+    if (before.isNotEmpty && !before.any((m) => ids.contains(m.id))) _known = const {};
+  }
+
+  Set<String> _arrived(List<ThreadMessage> before) {
+    final old = {for (final m in before) m.id};
+    return {
+      for (final m in widget.state.messages)
+        if (!m.isMine && m.seq > widget.state.openedAt && !old.contains(m.id)) m.id,
+    };
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Về cuối và cuộn theo tin mới từ đây.
+  void toEnd() {
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    setState(() => _atEnd = true);
+  }
+
+  void _onScroll() {
+    if (_scroll.position.pixels > _scroll.position.minScrollExtent + _endSlack) _atEnd = false;
+    _afterLayout();
+  }
+
+  bool _onScrollEnd(ScrollEndNotification _) {
+    final position = _scroll.position;
+    if (!_atEnd && position.pixels <= position.minScrollExtent + _endSlack) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_scroll.position.isScrollingNotifier.value) toEnd();
+      });
+      WidgetsBinding.instance.ensureVisualUpdate();
+    }
+    return false;
+  }
+
+  void _afterLayout() {
+    if (!mounted || !_scroll.hasClients) return;
+    final position = _scroll.position;
+    if (!position.hasContentDimensions) return;
+    if (_atEnd && position.pixels != 0 && !position.isScrollingNotifier.value) position.jumpTo(0);
+    if (position.pixels > position.maxScrollExtent - _olderDistance) widget.onOlder();
+    widget.onNewestVisible(_isNewestVisible() ? widget.state.messages.lastOrNull?.seq : null);
+  }
+
+  /// Thấy tới mép dưới của tin mới nhất từ máy chủ.
+  bool _isNewestVisible() {
+    final bubble = _newest.currentContext?.findRenderObject();
+    final view = context.findRenderObject();
+    if (bubble is! RenderBox || view is! RenderBox || !bubble.attached || !bubble.hasSize) return false;
+    final bottom = bubble.localToGlobal(Offset(0, bubble.size.height), ancestor: view).dy;
+    return bottom > 0 && bottom <= view.size.height + 1;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sorted = [
+      for (final m in widget.state.messages) _Entry.message(m),
+      for (final p in widget.state.pending) _Entry.pending(p),
+    ];
+    if (_atEnd || _known.isEmpty) {
+      _known = {for (final e in sorted) e.key};
+      _oldest = widget.state.messages.firstOrNull?.seq ?? 0;
+    }
+    bool isAbove(_Entry e) => _known.contains(e.key) || (e.message != null && e.message!.seq < _oldest);
+    final above = sorted.where(isAbove);
+    final split = above.length;
+    final entries = [...above, ...sorted.where((e) => !isAbove(e))];
+    WidgetsBinding.instance.addPostFrameCallback((_) => _afterLayout());
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (_) {
+        // Bàn phím mở, đóng làm đổi khung nhìn mà không dựng lại danh sách.
+        WidgetsBinding.instance.addPostFrameCallback((_) => _afterLayout());
+        return false;
+      },
+      child: NotificationListener<ScrollEndNotification>(
+        onNotification: _onScrollEnd,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSize.layoutGutter),
+          child: CustomScrollView(
+            controller: _scroll,
+            reverse: true,
+            center: _center,
+            slivers: [
+              if (split < entries.length)
+                SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [for (var i = split; i < entries.length; i++) _row(context, entries, i)],
+                  ),
+                ),
+              SliverList.builder(
+                key: _center,
+                itemCount: split + 1,
+                itemBuilder: (context, i) => i == split ? _top(context) : _row(context, entries, split - 1 - i),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Đầu danh sách: đang tải tin cũ, hoặc tải hỏng.
+  Widget _top(BuildContext context) {
+    final l10n = context.l10n;
+    final failed = widget.state.olderFailure != null;
+    if (!failed && !widget.state.hasMore) return const SizedBox(height: AppSpace.s2);
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: _topHeight),
+      child: failed
+          ? Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    l10n.chatOlderFailed,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                  ),
+                ),
+                TextButton(
+                  style: TextButton.styleFrom(minimumSize: const Size(AppSize.touchMin, AppSize.touchMin)),
+                  onPressed: widget.onRetryOlder,
+                  child: Text(l10n.stateRetry),
+                ),
+              ],
+            )
+          : const Center(child: CircularProgressIndicator()),
+    );
+  }
+
+  Widget _row(BuildContext context, List<_Entry> entries, int i) {
+    final entry = entries[i];
+    final above = i == 0 ? null : entries[i - 1];
+    final below = i == entries.length - 1 ? null : entries[i + 1];
+    final newDay = above == null || !above.isSameDay(entry);
+    final sameRun = !newDay && above.mine == entry.mine;
+    final message = entry.message;
+    final isNewest = message != null && message.id == widget.state.messages.last.id;
+    return Column(
+      key: ValueKey(entry.key),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (newDay)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpace.s2, bottom: AppSpace.s3),
+            child: Semantics(
+              header: true,
+              child: Text(
+                _day(context, entry.at),
+                textAlign: TextAlign.center,
+                style: AppTypography.bodySm.copyWith(color: AppColors.textMuted, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+        if (!sameRun && !newDay) const SizedBox(height: AppSpace.s1),
+        KeyedSubtree(
+          key: isNewest ? _newest : null,
+          child: _bubble(
+            context,
+            entry,
+            lastOfRun: below == null || below.mine != entry.mine || !below.isSameDay(entry),
+            announce: _fresh.contains(message?.id),
+          ),
+        ),
+        if (entry.pending case final p?)
+          PendingStatus(
+            sending: p.isSending,
+            reason: p.failure?.displayMessage,
+            onResend: p.canResend ? () => widget.onResend(p.clientMessageId) : null,
+          ),
+        // Dòng nào cũng chừa như nhau, để có dòng mới bên dưới thì chiều cao không đổi. Cũng là chỗ cho bóng.
+        const SizedBox(height: AppSpace.s2),
+      ],
+    );
+  }
+
+  Widget _bubble(BuildContext context, _Entry entry, {required bool lastOfRun, required bool announce}) {
+    final l10n = context.l10n;
+    final lines = switch (entry.message) {
+      final message? => _lines(context, message),
+      null => [entry.pending!.text],
+    };
+    return MessageBubble(
+      lines: lines,
+      semanticsLabel: l10n.chatMessageLabel(
+        entry.mine ? l10n.chatMe : widget.state.thread!.title,
+        lines.join('. '),
+        clock(entry.at.hour * 60 + entry.at.minute),
+      ),
+      mine: entry.mine,
+      lastOfRun: lastOfRun,
+      recalled: entry.message?.recalled ?? false,
+      sending: entry.pending?.isSending ?? false,
+      announce: announce,
+    );
+  }
+
+  /// Thẻ ảnh, nơi, bài làm ở TASK-198; trước đó hiện câu thay thế rồi tới chữ kèm theo.
+  static List<String> _lines(BuildContext context, ThreadMessage message) {
+    final l10n = context.l10n;
+    if (message.recalled) return [l10n.chatRecalled];
+    final text = message.text;
+    final hasText = text != null && text.isNotEmpty;
+    final instead = switch (message.kind) {
+      ThreadMessageKind.text => hasText ? null : l10n.chatUnknownKind,
+      ThreadMessageKind.image => l10n.chatSentImage,
+      ThreadMessageKind.place =>
+        message.placeName == null ? l10n.chatSentUnknownPlace : l10n.chatSentPlace(message.placeName!),
+      ThreadMessageKind.post => l10n.chatSentPost,
+      ThreadMessageKind.unknown => l10n.chatUnknownKind,
+    };
+    return [?instead, if (hasText) text];
+  }
+
+  String _day(BuildContext context, DateTime at) {
+    final l10n = context.l10n;
+    final now = widget.now;
+    if (DateUtils.isSameDay(at, now)) return l10n.chatToday;
+    if (DateUtils.isSameDay(at, DateTime(now.year, now.month, now.day - 1))) return l10n.chatYesterday;
+    final date = l10n.commentDate(at.day, at.month);
+    return at.year == now.year ? date : l10n.chatDayWithYear(date, '${at.year}');
+  }
+}
+
+/// Khung xương: vài bong bóng hai bên.
+class _ThreadSkeleton extends StatelessWidget {
+  const _ThreadSkeleton();
+
+  static const _bubbles = [(false, 200.0), (false, 140.0), (true, 180.0), (false, 240.0), (true, 120.0)];
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label: context.l10n.stateLoading,
+        container: true,
+        liveRegion: true,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSize.layoutGutter, vertical: AppSpace.s4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (mine, width) in _bubbles)
+                Align(
+                  alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+                  child: Container(
+                    width: width,
+                    height: AppSize.touchMin,
+                    margin: const EdgeInsets.only(bottom: AppSpace.s3),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceVariant,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+}
