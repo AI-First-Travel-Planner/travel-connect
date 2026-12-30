@@ -382,6 +382,8 @@ abstract final class L10n {
   static const authCodeResend = 'Gửi lại mã';
   static String authCodeResendIn(int seconds) => 'Gửi lại mã sau $seconds giây';
   static const authPhoneCreated = 'Đã tạo tài khoản. Hãy đăng nhập.';
+  static const authPhoneNotRegistered = 'Số này chưa có tài khoản.';
+  static const authPhoneSignInAgain = 'Hãy đăng nhập bằng mật khẩu mới. Nếu chưa được, đặt lại lần nữa.';
   static const authPhoneCheckExpired = 'Lần xác minh đã hết hiệu lực. Hãy lấy mã mới.';
 
   // Xác minh email, đặt lại mật khẩu (RD-72)
@@ -397,10 +399,8 @@ abstract final class L10n {
   static const authResendFailed = 'Không gửi được email. Kiểm tra kết nối rồi thử lại.';
   static const authBackToLogin = 'Về đăng nhập';
   static const authForgotTitle = 'Quên mật khẩu';
-  static const authForgotEmailHint = 'Nhập địa chỉ email';
-  static const authForgotEmailRequired = 'Nhập email.';
-  static const authForgotGuide = 'Nhập email của bạn để yêu cầu liên kết đặt lại mật khẩu.';
-  static const authSendLink = 'Gửi liên kết';
+  static const authForgotGuide = 'Nhập email hoặc số điện thoại của bạn.';
+  static const authSendLink = 'Tiếp tục';
   static const authLinkSentPrefix = 'Nếu ';
   static const authLinkSentSuffix = ' đủ điều kiện đặt lại mật khẩu, bạn sẽ nhận được email hướng dẫn.';
   static const authResend = 'Gửi lại';
@@ -549,6 +549,8 @@ abstract final class L10n {
   static const settingsEmailUnknown = 'chưa xác định';
   static const settingsLoginEmail = 'Đăng nhập bằng email';
   static const settingsLoginGoogle = 'Đăng nhập bằng Google';
+  static const settingsLoginPhone = 'Đăng nhập bằng số điện thoại';
+  static String settingsPhoneLabel(String lastDigits) => 'Số điện thoại, bốn số cuối $lastDigits';
   static const settingsVerified = 'Đã xác minh';
   static const settingsVerifyBanner = 'Email của bạn chưa được xác minh. Chưa xác minh thì không đặt lại mật khẩu được.';
   static const settingsResendEmail = 'Gửi lại email';

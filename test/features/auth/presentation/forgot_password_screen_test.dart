@@ -289,6 +289,17 @@ void main() {
       expect(events, ['đăng nhập lại $phone']);
     });
 
+    testWidgets('mất mạng ở RD-72j rồi quay lại: câu báo kèm Thử lại không theo về RD-72e', (tester) async {
+      resetFailures = [const OfflineFailure()];
+      await toNewPassword(tester);
+      await savePassword(tester);
+      expect(find.text(L10n.retry), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.pumpAndSettle();
+      expect(find.byType(NewPasswordScreen), findsNothing);
+      expect(find.text(L10n.retry), findsNothing);
+    });
+
     testWidgets('TC-T174-12 · quay lại ở RD-72j rồi xin mã sớm: giữ số, báo chờ dưới ô', (tester) async {
       await toNewPassword(tester);
       await tester.tap(find.byIcon(Icons.arrow_back).last);

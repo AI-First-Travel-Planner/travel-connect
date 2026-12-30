@@ -12,6 +12,7 @@ abstract final class AuthApiPaths {
   static const signOut = '$_base/sign-out';
   static const phoneRegistrations = '$_base/phone-registrations';
   static const sessions = '$_base/sessions';
+  static const phonePasswordResets = '$_base/phone-password-resets';
 }
 
 /// Client HTTP typed cho nhóm endpoint `/api/app/v1/account/*`.
@@ -63,6 +64,18 @@ class AuthApi {
       _client.postWithoutIdempotency(
         AuthApiPaths.sessions,
         body: {'phoneNumber': phoneNumber, 'password': password},
+        parse: (data) => PhoneSignInDto.fromJson(data! as Map<String, dynamic>),
+      );
+
+  /// §2.13. Số điện thoại nằm trong ID token, không gửi trong body.
+  Future<Result<PhoneSignInDto>> resetPasswordWithPhone({
+    required String newPassword,
+    required String idempotencyKey,
+  }) =>
+      _client.post(
+        AuthApiPaths.phonePasswordResets,
+        idempotencyKey: idempotencyKey,
+        body: {'newPassword': newPassword},
         parse: (data) => PhoneSignInDto.fromJson(data! as Map<String, dynamic>),
       );
 

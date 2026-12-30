@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/design_system/tokens/app_colors.dart';
 import '../../../../core/design_system/tokens/app_dimens.dart';
+import '../../../../core/l10n/strings.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/design_system/tokens/app_typography.dart';
 
@@ -158,6 +159,24 @@ class _AuthFieldState extends State<AuthField> {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Nút mắt ở ô mật khẩu.
+class PasswordEyeButton extends StatelessWidget {
+  const PasswordEyeButton({super.key, required this.shown, required this.onPressed});
+
+  final bool shown;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      onPressed: onPressed,
+      tooltip: shown ? L10n.authHidePassword : L10n.authShowPassword,
+      icon: Icon(shown ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 22),
+      color: AppColors.textMuted,
     );
   }
 }
