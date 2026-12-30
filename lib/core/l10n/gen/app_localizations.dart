@@ -4503,6 +4503,84 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chụp một tấm để dùng làm ảnh đại diện.'**
   String get avatarGridEmptyHint;
+
+  /// RD-15 · Tên màn; RD-11d · dòng mở màn · TASK-043.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhìn lại chuyến đi'**
+  String get recapTitle;
+
+  /// RD-15 · Nhãn ngày trên thẻ và chữ lớn khi sang ngày · TASK-043.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày {n}'**
+  String recapDay(int n);
+
+  /// RD-15 · La Cà đang đứng ở nơi trên thẻ · TASK-043.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đến'**
+  String get recapArrived;
+
+  /// RD-15b · La Cà đang đi tới nơi trên thẻ · TASK-043.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang đến'**
+  String get recapHeading;
+
+  /// RD-15b · Chặng không có phương tiện · TASK-043.
+  ///
+  /// In vi, this message translates to:
+  /// **'Di chuyển'**
+  String get recapMoving;
+
+  /// RD-15 · Nút phát phim · TASK-043.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phát'**
+  String get recapPlay;
+
+  /// RD-15 · Nút tạm dừng phim · TASK-043.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạm dừng'**
+  String get recapPause;
+
+  /// RD-15d · Nút chạy lại từ đầu khi hết phim · TASK-043.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem lại'**
+  String get recapReplay;
+
+  /// RD-15 · Nhãn thanh kéo cho trình đọc màn hình · TASK-043.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thời điểm trong phim'**
+  String get recapSeekLabel;
+
+  /// RD-15i · Không nơi nào có vị trí · TASK-043.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có gì để nhìn lại'**
+  String get recapEmptyTitle;
+
+  /// RD-15i · Câu hướng dẫn · TASK-043.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm vài địa điểm có vị trí vào lịch trình để La Cà cùng bạn đi lại chuyến này nhé.'**
+  String get recapEmptyBody;
+
+  /// RD-15i · Nút về màn trước · TASK-043.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở lịch trình'**
+  String get recapOpenItinerary;
+
+  /// RD-15i · Snackbar sau khi về màn trước · TASK-043.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở tab Lịch trình để thêm địa điểm có vị trí.'**
+  String get recapOpenItineraryHint;
 }
 
 class _AppLocalizationsDelegate

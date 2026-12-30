@@ -90,6 +90,7 @@ Future<void> _open(
   _Repo? repo,
   RecordingAppMap? map,
   bool mapReady = true,
+  bool settle = true,
   bool reduceMotion = false,
   double textScale = 1,
   Size size = const Size(360, 720),
@@ -130,7 +131,13 @@ Future<void> _open(
     ),
   );
   await tester.tap(find.text('Mở'));
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    // Khung chờ có chuyển động chạy mãi nên không `pumpAndSettle` được.
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+  }
   if (mapReady && recording.args != null) {
     recording.styleLoaded();
     await tester.pump();
@@ -150,7 +157,7 @@ void main() {
       _err(const OfflineFailure()),
       () => const Ok(RecapFilm(days: [])),
     ]);
-    await _open(tester, repo: repo);
+    await _open(tester, repo: repo, settle: false);
     expect(find.text('Nhìn lại chuyến đi'), findsOneWidget);
     expect(find.byType(Slider), findsNothing);
 
@@ -200,6 +207,11 @@ void main() {
     expect(find.text('Đã đến'), findsOneWidget);
     expect(find.text('Bãi Sau'), findsOneWidget);
     expect(find.text('0:00 / 0:07'), findsOneWidget);
+    // Thẻ ngày và đồng hồ ở sát mép trên khung, thẻ nơi ở mép dưới (khung RD-15).
+    final frame = tester.getRect(find.byKey(const ValueKey('recording-map')));
+    expect(tester.getTopLeft(find.text('08:00')).dy - frame.top, lessThan(40));
+    expect(tester.getTopLeft(find.text('Vũng Tàu')).dy - frame.top, lessThan(40));
+    expect(frame.bottom - tester.getBottomLeft(find.text('Bãi Sau')).dy, lessThan(90));
     expect(map.args!.interactive, isFalse);
     expect(map.args!.pins, isEmpty);
     expect(map.args!.routes, isEmpty);
@@ -229,7 +241,7 @@ void main() {
     expect(find.text('Bánh khọt'), findsOneWidget);
     expect(find.text('10:15'), findsOneWidget);
 
-    await _run(tester, 3);
+    await _run(tester, 2.8);
     expect(find.text('Ngày 2'), findsOneWidget);
     expect(find.text('Đã đến'), findsNothing);
 
@@ -276,6 +288,21 @@ void main() {
       expect(tester.takeException(), isNull, reason: 'tại $t giây');
     }
   });
+
+  for (final scale in [1.0, 1.3]) {
+    testWidgets('thẻ và nhãn không che chỗ của logo bản đồ, chữ ${(scale * 100).round()}%', (tester) async {
+      final map = RecordingAppMap();
+      await _open(tester, map: map, textScale: scale);
+      final frame = tester.getRect(find.byKey(const ValueKey('recording-map')));
+      final free = frame.bottom - map.args!.insets.bottom;
+      // Đang đi có đủ ba nhãn: lúc khối thẻ cao nhất.
+      tester.widget<Slider>(find.byType(Slider)).onChanged!(2.4);
+      await tester.pump();
+      for (final text in ['Đi bộ · 5.0 km', 'Đang đến', 'Ngày 1']) {
+        expect(tester.getTopLeft(find.text(text).last).dy, greaterThan(free), reason: text);
+      }
+    });
+  }
 
   testWidgets('TC-18 · khoá bản đồ bị từ chối: không có lớp phim, không tự phát, thẻ vẫn chạy', (tester) async {
     await _open(tester, map: RecordingAppMap(prober: (_) async => MapKeyStatus.keyRejected));
