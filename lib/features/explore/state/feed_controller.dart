@@ -5,6 +5,7 @@ import '../../../core/result/result.dart';
 import '../../../core/shared/community/domain/community_models.dart';
 import '../../../core/shared/community/state/community_interactions.dart';
 import '../../../core/shared/community/state/community_providers.dart';
+import '../../../core/shared/community/state/shared_post_revision.dart';
 
 /// Bảng tin của một tab: phần đã tải và tình trạng tải trang tiếp.
 class FeedState {
@@ -41,6 +42,9 @@ class FeedController extends AsyncNotifier<FeedState> {
   /// Tăng mỗi lần dựng lại, để kết quả của lần kéo trước đó không đè lên.
   int _generation = 0;
 
+  /// Lượt [refresh] gửi sau cùng; lượt trước trả lời muộn thì bỏ.
+  int _lastRefresh = 0;
+
   @override
   Future<FeedState> build() async {
     _generation++;
@@ -48,6 +52,7 @@ class FeedController extends AsyncNotifier<FeedState> {
     // Theo dõi thêm hoặc bỏ theo dõi thì tab Bạn bè đổi bài.
     if (query.tab == FeedTab.following) ref.watch(communityInteractionsProvider.select((s) => s.followRevision));
     ref.listen(communityInteractionsProvider.select((s) => s.hideRevision), (_, _) => _reloadIfShownAgain());
+    ref.listen(sharedPostRevisionProvider, (_, _) => _reloadChangedPost());
     _missing = _hiddenNow();
     return switch (await repository.fetchFeed(query.tab, destinationId: query.destinationId)) {
       Ok(:final value) => FeedState(items: value.items, total: value.total),
@@ -71,15 +76,26 @@ class FeedController extends AsyncNotifier<FeedState> {
     if (!_hiddenNow().containsAll(_missing)) ref.invalidateSelf();
   }
 
+  /// Bài của mình vừa đổi: đọc lại, giữ bài đang hiện trong lúc chờ; lỗi thì giữ danh sách cũ, không báo.
+  void _reloadChangedPost() {
+    // Đang tải từ đầu: kết quả sắp về có thể là bản trước khi đổi.
+    if (state.isLoading) {
+      ref.invalidateSelf();
+    } else {
+      refresh();
+    }
+  }
+
   /// Kéo để tải lại. Lỗi mà đang có bài thì giữ bài và trả [Failure] cho màn báo.
   Future<Failure?> refresh() async {
     final generation = _generation;
+    final turn = ++_lastRefresh;
     final interactions = ref.read(communityInteractionsProvider.notifier);
     final mark = interactions.changeMark;
     final hidden = _hiddenNow();
     final result =
         await ref.read(feedRepositoryProvider).fetchFeed(query.tab, destinationId: query.destinationId);
-    if (!ref.mounted || generation != _generation) return null;
+    if (!ref.mounted || generation != _generation || turn != _lastRefresh) return null;
     switch (result) {
       case Ok(:final value):
         state = AsyncData(FeedState(items: value.items, total: value.total));

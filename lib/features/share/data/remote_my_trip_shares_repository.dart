@@ -2,9 +2,10 @@ import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
 import '../domain/my_trip_shares.dart';
 import '../domain/trip_share.dart';
+import 'dto/trip_share_dto.dart';
 import 'trip_share_api.dart';
 
-/// Mức xem của mọi chuyến qua `travel-backend` (TASK-172).
+/// Mức xem của mọi chuyến qua `travel-backend` (TASK-172), tra chuyến theo mã bài (TASK-179).
 class RemoteMyTripSharesRepository implements MyTripSharesRepository {
   RemoteMyTripSharesRepository({required this._api});
 
@@ -13,8 +14,25 @@ class RemoteMyTripSharesRepository implements MyTripSharesRepository {
   final TripShareApi _api;
 
   @override
-  Future<Result<Map<String, ShareLevel?>>> fetchLevels() async {
-    final levels = <String, ShareLevel?>{};
+  Future<Result<Map<String, ShareLevel?>>> fetchLevels() async => switch (await _read()) {
+    Ok(:final value) => Ok({
+      for (final row in value) row.tripId: ShareLevel.values.where((l) => l.name == row.level).firstOrNull,
+    }),
+    Err(:final failure) => Err(failure),
+  };
+
+  @override
+  Future<Result<String?>> findTripId(String sharedTripId) async {
+    bool isPost(MyTripShareDto row) => row.sharedTripId == sharedTripId;
+    return switch (await _read(until: isPost)) {
+      Ok(:final value) => Ok(value.where(isPost).firstOrNull?.tripId),
+      Err(:final failure) => Err(failure),
+    };
+  }
+
+  /// Đọc hết các trang, mỗi chuyến một dòng. Gặp dòng khớp [until] thì trả ngay những dòng đã đọc.
+  Future<Result<List<MyTripShareDto>>> _read({bool Function(MyTripShareDto row)? until}) async {
+    final rows = <String, MyTripShareDto>{};
     var offset = 0;
     int? firstTotal;
     while (true) {
@@ -22,15 +40,16 @@ class RemoteMyTripSharesRepository implements MyTripSharesRepository {
         case Err(:final failure):
           return Err(failure);
         case Ok(value: (:final items, :final total)):
+          for (final item in items) {
+            rows[item.tripId] = item;
+          }
+          if (until != null && items.any(until)) return Ok(rows.values.toList());
           // Danh sách đổi trong lúc đọc thì có chuyến bị sót: coi là chưa đọc được, không để chuyến đó thành Riêng tư.
           firstTotal ??= total;
           if (total != firstTotal) return const Err(ServerFailure());
-          for (final item in items) {
-            levels[item.tripId] = ShareLevel.values.where((l) => l.name == item.level).firstOrNull;
-          }
           offset += items.length;
           if (items.isEmpty || offset >= total) {
-            return levels.length < total ? const Err(ServerFailure()) : Ok(levels);
+            return rows.length < total ? const Err(ServerFailure()) : Ok(rows.values.toList());
           }
       }
     }
