@@ -8,3 +8,5 @@
 - Chưa chạy: SP-65 trên máy thật, thử với staging, test toàn bộ, coverage.
 - Review mã (`2328d62c`): APPROVE, không lỗi chặn. Sửa thêm sau review, chưa review lại: tên nơi phải đứng trọn từ, tối đa 5 nơi, số có dấu phân nghìn, hai ca test chặt hơn.
 - Kiểm: 1276 ca của La Cà, tạo chuyến, trò chuyện, `core/shared` và hai test khung app xanh trước lần sửa cuối; sau đó chạy lại ba file test đã đổi, 50 ca xanh. `flutter analyze` sạch. Build `app-dev-debug.apk` ở `2328d62c` được.
+- Gộp `main` có BUG-047: vùng tin thấp đi thì tin được nâng lên, nên thanh hiện ra đẩy câu vừa hỏi khuất 44px. Viết ca tái hiện, đỏ; sửa bằng cách cho thanh nằm đè lên đáy vùng tin, cuối danh sách chừa khoảng cao bằng thanh. Mở, đóng bàn phím tin về đúng chỗ cũ. Chưa review lại, chưa thử máy thật.
+- Ghim travel-spec `23063297` (PR #297 đã merge).

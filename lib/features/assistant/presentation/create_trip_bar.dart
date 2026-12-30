@@ -19,7 +19,21 @@ class CreateTripBar extends StatelessWidget {
   /// `null` khi đang gửi hoặc La Cà đang trả lời: nút mờ, vì thông tin sắp đổi.
   final VoidCallback? onCreate;
 
-  static const double _thumb = 48;
+  @override
+  Widget build(BuildContext context) => _BarContent(
+    trip: trip,
+    onCreate: onCreate,
+    margin: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s1, AppSize.layoutGutter, 0),
+  );
+}
+
+class _BarContent extends StatelessWidget {
+  const _BarContent({required this.trip, required this.onCreate, required this.margin});
+
+  final PartialTrip trip;
+  final VoidCallback? onCreate;
+  final EdgeInsets margin;
+
 
   /// Từ cỡ chữ này nút xuống hàng riêng để tên nơi đến không bị ép.
   static const double _stackedFrom = 1.2;
@@ -65,7 +79,7 @@ class CreateTripBar extends StatelessWidget {
       ],
     );
     return Container(
-      margin: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s1, AppSize.layoutGutter, 0),
+      margin: margin,
       padding: const EdgeInsets.all(AppSpace.s2),
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -83,11 +97,30 @@ class CreateTripBar extends StatelessWidget {
   }
 }
 
+/// Khoảng trống cao đúng bằng thanh của [trip], đặt cuối vùng tin để cuộn được tin cuối ra khỏi thanh. Dựng lại chính
+/// thanh đó ở dạng ẩn: chiều cao đúng ngay trong lần dàn trang này, kể cả khi đổi cỡ chữ.
+class CreateTripBarSpace extends StatelessWidget {
+  const CreateTripBarSpace({super.key, required this.trip});
+
+  final PartialTrip trip;
+
+  @override
+  Widget build(BuildContext context) => Visibility(
+    visible: false,
+    maintainState: true,
+    maintainAnimation: true,
+    maintainSize: true,
+    child: _BarContent(trip: trip, onCreate: null, margin: const EdgeInsets.only(top: AppSpace.s1)),
+  );
+}
+
 /// Ảnh của đúng nơi đến; chưa có ảnh thì ghim, không mượn ảnh nơi khác.
 class _Thumb extends StatelessWidget {
   const _Thumb({required this.place});
 
   final String? place;
+
+  static const double _size = 48;
 
   @override
   Widget build(BuildContext context) {
@@ -95,14 +128,14 @@ class _Thumb extends StatelessWidget {
     if (photo != null) {
       return PlaceImage(
         name: photo,
-        width: CreateTripBar._thumb,
-        height: CreateTripBar._thumb,
+        width: _size,
+        height: _size,
         borderRadius: AppRadius.md,
       );
     }
     return Container(
-      width: CreateTripBar._thumb,
-      height: CreateTripBar._thumb,
+      width: _size,
+      height: _size,
       decoration: BoxDecoration(color: AppColors.primaryContainer, borderRadius: BorderRadius.circular(AppRadius.md)),
       child: Icon(AppIcons.mapPin, color: AppColors.primary),
     );

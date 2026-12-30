@@ -460,6 +460,68 @@ void main() {
     expect(_inBar('Đà Lạt'), findsOneWidget);
   });
 
+  group('thanh không làm xê dịch tin đang đọc', () {
+    final long = List.filled(60, 'Câu trả lời dài của La Cà.').join(' ');
+    final scrollable = find.descendant(
+      of: find.byKey(const ValueKey('assistant-messages')),
+      matching: find.byType(Scrollable),
+    );
+    ScrollPosition position(WidgetTester tester) => tester.state<ScrollableState>(scrollable).position;
+
+    /// Bàn phím trượt qua sáu khung hình, nhịp mở và nhịp đóng khác nhau như Android.
+    Future<void> keyboard(WidgetTester tester, {required bool open}) async {
+      for (final inset in open ? [60.0, 420.0, 660.0, 800.0, 870.0, 900.0] : [640.0, 460.0, 330.0, 220.0, 150.0, 0.0]) {
+        tester.view.viewInsets = FakeViewPadding(bottom: inset);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    testWidgets('câu trả lời đầu dài: câu vừa hỏi vẫn ở đầu vùng tin khi thanh hiện ra', (tester) async {
+      final host = _Host(tester);
+      await host.pump(size: const Size(360, 640));
+      await host.ask('Đà Lạt', _reply(text: long));
+
+      expect(_bar, findsOneWidget);
+      final top = tester.getRect(find.byKey(const ValueKey('assistant-messages'))).top;
+      final question = find.descendant(
+        of: find.byKey(const ValueKey('assistant-messages')),
+        matching: find.text('Đà Lạt'),
+      );
+      expect(tester.getRect(question.first).top, greaterThanOrEqualTo(top));
+    });
+
+    testWidgets('đang đọc giữa chừng: mở rồi đóng bàn phím ba lần thì tin về đúng chỗ cũ', (tester) async {
+      final host = _Host(tester);
+      await host.pump(size: const Size(360, 640));
+      await host.ask('Đà Lạt', _reply(text: long));
+      position(tester).jumpTo(200);
+      await tester.pump();
+      for (var i = 0; i < 3; i++) {
+        await keyboard(tester, open: true);
+        expect(_bar, findsNothing);
+        await keyboard(tester, open: false);
+        expect(_bar, findsOneWidget);
+      }
+      expect(position(tester).pixels, moreOrLessEquals(200, epsilon: 1));
+    });
+
+    testWidgets('đang ở cuối: mở, đóng bàn phím vẫn thấy trọn tin cuối trên thanh', (tester) async {
+      final host = _Host(tester);
+      await host.pump(size: const Size(360, 640));
+      await host.ask('Đà Lạt', _reply(text: long));
+      position(tester).jumpTo(position(tester).maxScrollExtent);
+      await tester.pump();
+      double lastBottom() => tester.getRect(find.text(long)).bottom;
+      expect(lastBottom(), lessThanOrEqualTo(tester.getRect(_bar).top));
+
+      await keyboard(tester, open: true);
+      expect(lastBottom(), lessThanOrEqualTo(tester.getRect(find.byType(TextField)).top));
+      await keyboard(tester, open: false);
+      expect(lastBottom(), lessThanOrEqualTo(tester.getRect(_bar).top));
+    });
+  });
+
   testWidgets('bỏ con trỏ khỏi ô nhập trước khi mở màn tạo chuyến', (tester) async {
     final host = _Host(tester);
     await host.pump();
