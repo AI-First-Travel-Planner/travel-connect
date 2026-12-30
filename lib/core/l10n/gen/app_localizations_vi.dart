@@ -1090,6 +1090,20 @@ class AppLocalizationsVi extends AppLocalizations {
   String get personNotFound => 'Không tìm thấy người này';
 
   @override
+  String get findPersonTitle => 'Tìm bạn bè';
+
+  @override
+  String get findPersonGuide =>
+      'Gõ đủ tên người dùng của bạn mình, như hoai_an. Chưa tìm được theo tên hiển thị.';
+
+  @override
+  String get findPersonNotFoundBody =>
+      'Kiểm tra lại tên người dùng rồi tìm lại.';
+
+  @override
+  String get findPersonIsMe => 'Đây là bạn';
+
+  @override
   String personSharedKind(String date) {
     return 'Chia sẻ chuyến đi · $date';
   }
@@ -1993,9 +2007,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get chatTabGroup => 'Nhóm';
 
   @override
-  String get chatTabDirect => 'Tin nhắn';
-
-  @override
   String get chatLaCaSubtitle => 'Trợ lý AI của riêng bạn';
 
   @override
@@ -2039,13 +2050,6 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get chatEmptyGroupBody =>
       'Mời người đi cùng, chuyến đó sẽ có nhóm chat.';
-
-  @override
-  String get chatEmptyDirect => 'Chưa có tin nhắn riêng';
-
-  @override
-  String get chatEmptyDirectBody =>
-      'Chạm nút viết ở trên để nhắn cho một người.';
 
   @override
   String get chatSearchHint => 'Tìm tên hoặc tin nhắn';

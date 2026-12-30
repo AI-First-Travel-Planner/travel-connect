@@ -47,6 +47,10 @@ abstract interface class PeopleRepository {
   /// `GET /profiles/{accountId}`.
   Future<Result<PersonProfile>> fetchProfile(String accountId);
 
+  /// `GET /profiles/by-username/{username}`: chỉ khớp đúng nguyên tên. `Ok(null)` là không thấy, gồm cả người mình đã
+  /// chặn (TASK-187 §11 A3).
+  Future<Result<PersonProfile?>> findByUsername(String username);
+
   /// Chuyến: `GET /profiles/{accountId}/shared-trips`. Bài check-in của một người chưa có trên staging.
   Future<Result<List<FeedPost>>> fetchPosts(String accountId);
 

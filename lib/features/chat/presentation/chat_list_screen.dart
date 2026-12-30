@@ -6,10 +6,12 @@ import '../../../app/shell/placeholder_screen.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_icons.dart';
+import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/l10n_context.dart';
 import '../../../core/shared/community/presentation/community_widgets.dart';
 import '../../../core/shared/community/state/community_providers.dart';
+import '../../../core/theme/app_spacing.dart' show AppShadows;
 import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/state_view.dart';
@@ -82,6 +84,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> with SingleTick
               : Column(
                   children: [
                     _header(context),
+                    _searchBox(context),
                     _tabBar(context),
                     Expanded(
                       child: RefreshIndicator(
@@ -110,14 +113,59 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> with SingleTick
               ),
             ),
             AppIconButton(
-              icon: AppIcons.magnifyingGlass,
-              label: context.l10n.chatSearchOpen,
-              onPressed: () => setState(() => _searching = true),
+              icon: AppIcons.users,
+              label: context.l10n.findPersonTitle,
+              onPressed: () => ref.read(communityNavigatorProvider).openFindPerson(context),
             ),
             AppIconButton(icon: AppIcons.notePencil, label: context.l10n.chatNew, onPressed: _newChat),
           ],
         ),
       );
+
+  /// Trông như ô tìm, chạm thì mở màn tìm có con trỏ sẵn.
+  Widget _searchBox(BuildContext context) {
+    void open() => setState(() => _searching = true);
+    final radius = BorderRadius.circular(AppRadius.lg);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s2, AppSpace.s4, AppSpace.s1),
+      child: Semantics(
+        button: true,
+        label: context.l10n.chatSearchOpen,
+        excludeSemantics: true,
+        onTap: open,
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: AppColors.surface, borderRadius: radius, boxShadow: AppShadows.card),
+          child: Material(
+            color: AppOverlay.transparent,
+            child: InkWell(
+              onTap: open,
+              borderRadius: radius,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: AppSize.touchMin),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.s3),
+                  child: Row(
+                    children: [
+                      Icon(AppIcons.magnifyingGlass, color: AppColors.textSecondary),
+                      const SizedBox(width: AppSpace.s3),
+                      Expanded(
+                        child: Text(
+                          context.l10n.chatSearchHint,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.body.copyWith(color: AppColors.textMuted),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _tabBar(BuildContext context) {
     final l10n = context.l10n;
@@ -141,7 +189,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> with SingleTick
         indicatorColor: AppColors.textPrimary,
         indicatorWeight: 3,
         tabs: [
-          for (final label in [l10n.chatTabAll, l10n.chatTabUnread, l10n.chatTabGroup, l10n.chatTabDirect])
+          for (final label in [l10n.chatTabAll, l10n.chatTabUnread, l10n.chatTabGroup])
             Tab(height: AppSize.touchMin, text: label),
         ],
       ),
@@ -208,7 +256,6 @@ class _ConversationList extends ConsumerWidget {
       ChatTab.all => (l10n.chatEmptyAll, l10n.chatEmptyAllBody),
       ChatTab.unread => (l10n.chatEmptyUnread, null),
       ChatTab.group => (l10n.chatEmptyGroup, l10n.chatEmptyGroupBody),
-      ChatTab.direct => (l10n.chatEmptyDirect, l10n.chatEmptyDirectBody),
     };
     return ChatNotice(mood: MascotMood.hi, title: title, body: body);
   }

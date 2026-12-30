@@ -201,6 +201,7 @@ void main() {
     final slow = Completer<void>();
     await _pump(tester, FindRepo(people: [person('binh_ng')])..hold['binh_ng'] = slow);
     await _type(tester, 'binh_ng');
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.byKey(_skeleton), findsOneWidget);
     slow.complete();
     await tester.pumpAndSettle();
