@@ -29,6 +29,7 @@ class AppNotification {
     required this.title,
     required this.body,
     this.groupedCount = 1,
+    this.actorPhotoUrl,
     required this.target,
     this.readAt,
     required this.createdAt,
@@ -41,6 +42,9 @@ class AppNotification {
   final String title;
   final String body;
   final int groupedCount;
+
+  /// Ảnh nhỏ của người gây ra; `null` khi do hệ thống hoặc người đó chưa có ảnh. URL ký, không lưu, không log.
+  final String? actorPhotoUrl;
   final NotificationTarget target;
   final DateTime? readAt;
   final DateTime createdAt;
@@ -54,6 +58,7 @@ class AppNotification {
     title: title,
     body: body,
     groupedCount: groupedCount,
+    actorPhotoUrl: actorPhotoUrl,
     target: target,
     readAt: readAt ?? at,
     createdAt: createdAt,

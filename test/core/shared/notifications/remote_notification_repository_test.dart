@@ -221,4 +221,50 @@ void main() {
       expect(container.read(notificationRepositoryProvider), isA<RemoteNotificationRepository>());
     });
   }
+
+  test('TC-T171-1, 2: ảnh người gửi lấy thumbUrl; không có, hỏng hoặc do hệ thống thì chưa có ảnh; đọc xong còn ảnh', () async {
+    const avatar = {'mediaId': 'm', 'url': 'https://i.test/a', 'thumbUrl': 'https://i.test/t'};
+    Map<String, Object?> row(Object? actor) => {..._notification('n1'), 'actor': actor};
+    final (repo, _) = _repo(
+      (_) => _json({
+        'success': true,
+        'data': [
+          row({'accountId': 'a2', 'displayName': 'Hà', 'avatar': avatar}),
+          row({'accountId': 'a2', 'displayName': 'Hà', 'avatar': {...avatar, 'thumbUrl': null}}),
+          row({'accountId': 'a2', 'displayName': 'Hà', 'avatar': null}),
+          row(null),
+          row(<String, Object?>{}),
+          row({'avatar': <String, Object?>{}}),
+        ],
+        'pagination': {'limit': 20, 'offset': 0, 'total': 6},
+      }),
+    );
+
+    final items = ((await repo.fetchPage()) as Ok<NotificationPage>).value.items;
+    expect(items.map((n) => n.actorPhotoUrl), ['https://i.test/t', 'https://i.test/a', null, null, null, null]);
+    expect(items.first.read(DateTime.utc(2027)).actorPhotoUrl, 'https://i.test/t');
+
+    final (marking, _) = _repo((_) => _data({'notification': row({'avatar': avatar}), 'unreadCount': 0}));
+    final read = (await marking.markRead('n1') as Ok<({AppNotification notification, int unreadCount})>).value;
+    expect(read.notification.actorPhotoUrl, 'https://i.test/t');
+  });
+
+  test('§6 mục 3: actor sai kiểu thì coi như không có ảnh, không làm hỏng cả hộp thông báo', () async {
+    final broken = <Object>[
+      'Hà',
+      <Object?>[],
+      {'avatar': 'https://i.test/a'},
+      {'avatar': {'thumbUrl': 7}},
+    ];
+    final (repo, _) = _repo(
+      (_) => _json({
+        'success': true,
+        'data': [for (final actor in broken) {..._notification('n1'), 'actor': actor}],
+        'pagination': {'limit': 20, 'offset': 0, 'total': broken.length},
+      }),
+    );
+    final items = ((await repo.fetchPage()) as Ok<NotificationPage>).value.items;
+    expect(items, hasLength(broken.length));
+    expect(items.map((n) => n.actorPhotoUrl), everyElement(isNull));
+  });
 }

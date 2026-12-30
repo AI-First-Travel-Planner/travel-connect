@@ -8,10 +8,10 @@ import '../../../../core/data/destination_catalog.dart';
 import '../../../../core/design_system/tokens/app_colors.dart';
 import '../../../../core/design_system/tokens/app_dimens.dart';
 import '../../../../core/design_system/tokens/app_typography.dart';
+import '../../../../core/di/account_display_name.dart';
 import '../../../../core/l10n/l10n_context.dart';
 import '../../../../core/l10n/strings.dart';
 import '../../../../core/models/me_content.dart';
-import '../../../../core/models/me_profile.dart';
 import '../../../../core/models/models.dart';
 import '../../../../core/shared/visited_map/domain/visited_city.dart';
 import '../../../../core/shared/visited_map/presentation/big_map_screen.dart';
@@ -77,7 +77,6 @@ class _MeScreenState extends ConsumerState<MeScreen> {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final me = state.me;
     final checkins = state.checkins;
     final trips = state.trips.reversed.toList();
     final cities = visitedCities(state);
@@ -140,7 +139,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
           tab: _tab,
           checkins: checkins,
           trips: trips,
-          me: me,
+          avatarUrl: ref.watch(accountAvatarProvider)?.url,
           name: name ?? L10n.meUnnamed,
           liked: _liked,
           saved: _savedPosts,
@@ -533,7 +532,7 @@ class _Body extends StatelessWidget {
     required this.tab,
     required this.checkins,
     required this.trips,
-    required this.me,
+    required this.avatarUrl,
     required this.name,
     required this.liked,
     required this.saved,
@@ -548,7 +547,8 @@ class _Body extends StatelessWidget {
   final int tab;
   final List<Checkin> checkins;
   final List<Trip> trips;
-  final MeProfile me;
+  /// Ảnh đại diện nhỏ của mình trên thẻ check-in.
+  final String? avatarUrl;
 
   /// Tên hiển thị trên thẻ check-in của mình, lấy từ hồ sơ máy chủ.
   final String name;
@@ -568,7 +568,7 @@ class _Body extends StatelessWidget {
         CheckinCard(
           key: ValueKey(c.id),
           checkin: c,
-          avatarPhoto: me.photo,
+          avatarUrl: avatarUrl,
           avatarName: name,
           liked: liked.contains(c.id),
           saved: saved.contains(c.id),

@@ -504,6 +504,7 @@ class _AllPane extends StatelessWidget {
         at: at,
         row: _NoticeRow(
           icon: _typeIcon(n.type),
+          photoUrl: n.actorPhotoUrl,
           title: n.title,
           detail: n.body,
           at: at,
@@ -627,6 +628,7 @@ class _GroupTitle extends StatelessWidget {
 class _NoticeRow extends StatelessWidget {
   const _NoticeRow({
     required this.icon,
+    this.photoUrl,
     required this.title,
     required this.detail,
     required this.at,
@@ -636,6 +638,9 @@ class _NoticeRow extends StatelessWidget {
   });
 
   final IconData icon;
+
+  /// Ảnh người gửi thay chỗ icon; `null`, đang tải hoặc tải lỗi thì hiện [icon] (TASK-171).
+  final String? photoUrl;
   final String title;
   final String detail;
 
@@ -659,6 +664,11 @@ class _NoticeRow extends StatelessWidget {
         : yesterday
             ? L10n.noticeYesterday
             : L10n.noticeDay(at.day, at.month);
+    final kind = Icon(
+      icon,
+      size: AppMetrics.icon,
+      color: warn ? AppColors.onWarningContainer : AppColors.onPrimaryContainer,
+    );
     return InkWell(
       onTap: onTap,
       child: ConstrainedBox(
@@ -675,11 +685,17 @@ class _NoticeRow extends StatelessWidget {
                   color: warn ? AppColors.warningContainer : AppColors.primaryContainer,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  icon,
-                  size: AppMetrics.icon,
-                  color: warn ? AppColors.onWarningContainer : AppColors.onPrimaryContainer,
-                ),
+                clipBehavior: Clip.antiAlias,
+                child: switch (photoUrl) {
+                  null => kind,
+                  final url => Image.network(
+                    url,
+                    fit: BoxFit.cover,
+                    excludeFromSemantics: true,
+                    frameBuilder: (_, image, frame, _) => frame == null ? kind : image,
+                    errorBuilder: (_, _, _) => kind,
+                  ),
+                },
               ),
               const SizedBox(width: 14),
               Expanded(

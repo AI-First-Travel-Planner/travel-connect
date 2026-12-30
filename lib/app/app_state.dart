@@ -38,14 +38,9 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Trang cá nhân (RD-36): ảnh đại diện và người theo dõi. Tên, tên người dùng, giới thiệu
-  /// đọc và lưu qua máy chủ (`myProfileControllerProvider`, TASK-016).
+  /// Trang cá nhân (RD-36): người theo dõi. Tên, tên người dùng, giới thiệu, ảnh đại diện
+  /// đọc và lưu qua máy chủ (`myProfileControllerProvider`, TASK-016, 169).
   final MeProfile me = MeProfile();
-
-  void changeMePhoto(String? photo) {
-    me.photo = photo;
-    notifyListeners();
-  }
 
   /// Theo dõi / bỏ theo dõi một người ở tấm người theo dõi (RD-36).
   void toggleFollow(String name) {

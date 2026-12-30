@@ -30,12 +30,25 @@ Map<String, dynamic> _$NotificationTargetDtoToJson(
   'accountId': instance.accountId,
 };
 
+_NotificationActorDto _$NotificationActorDtoFromJson(
+  Map<String, dynamic> json,
+) => _NotificationActorDto(
+  avatar: json['avatar'] == null
+      ? null
+      : MediaRefDto.fromJson(json['avatar'] as Map<String, dynamic>),
+);
+
+Map<String, dynamic> _$NotificationActorDtoToJson(
+  _NotificationActorDto instance,
+) => <String, dynamic>{'avatar': instance.avatar};
+
 _NotificationDto _$NotificationDtoFromJson(Map<String, dynamic> json) =>
     _NotificationDto(
       id: json['id'] as String,
       type: json['type'] as String,
       title: json['title'] as String,
       body: json['body'] as String,
+      actor: _actorOrNull(json['actor']),
       groupedCount: (json['groupedCount'] as num).toInt(),
       target: NotificationTargetDto.fromJson(
         json['target'] as Map<String, dynamic>,
@@ -52,6 +65,7 @@ Map<String, dynamic> _$NotificationDtoToJson(_NotificationDto instance) =>
       'type': instance.type,
       'title': instance.title,
       'body': instance.body,
+      'actor': instance.actor,
       'groupedCount': instance.groupedCount,
       'target': instance.target,
       'readAt': instance.readAt?.toIso8601String(),
