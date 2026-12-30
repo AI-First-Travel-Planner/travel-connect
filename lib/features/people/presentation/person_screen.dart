@@ -733,10 +733,11 @@ class _Blocked extends StatelessWidget {
         children: [
           Opacity(
             opacity: 0.7,
-            // Ảnh chuyển xám: người đang bị chặn.
+            // Chuyển xám: người đang bị chặn. Chỉ chữ tắt, không ảnh: đã chặn thì máy chủ không trả ảnh, còn hồ sơ đọc
+            // trước khi chặn vẫn giữ ảnh (BUG-040).
             child: ColorFiltered(
               colorFilter: _grayscale,
-              child: CommunityAvatar(name: profile.displayName, photo: profile.avatar, size: _avatarSize),
+              child: CommunityAvatar(name: profile.displayName, size: _avatarSize),
             ),
           ),
           const SizedBox(height: AppSpace.s4),

@@ -34,6 +34,20 @@ class _NoTripRepo extends MockCommunityRepository {
   Future<Result<List<TripPick>>> fetchTripsToInvite(String accountId) async => const Ok([]);
 }
 
+/// Minh Anh có ảnh đại diện trên máy chủ.
+class _AvatarRepo extends MockCommunityRepository {
+  _AvatarRepo() : super(latency: Duration.zero);
+
+  @override
+  Future<Result<PersonProfile>> fetchProfile(String accountId) async => const Ok(
+    PersonProfile(
+      accountId: 'u-minh-anh',
+      displayName: 'Minh Anh',
+      avatar: CommunityPhoto.network('https://i.test/minh-anh'),
+    ),
+  );
+}
+
 /// Máy chủ chưa có route mời.
 class _UnsupportedRepo extends MockCommunityRepository {
   _UnsupportedRepo() : super(latency: Duration.zero);
@@ -130,6 +144,24 @@ void main() {
     expect(find.text('Đã bỏ chặn Minh Anh'), findsOneWidget);
     expect(_inFollow('Theo dõi'), findsOneWidget);
     expect(find.text('128 người theo dõi'), findsOneWidget);
+  });
+
+  testWidgets('BUG-040: chặn xong hiện chữ tắt thay ảnh, bỏ chặn thì ảnh hiện lại', (tester) async {
+    final photo = find.byWidgetPredicate(
+      (w) => w is Image && w.image is NetworkImage && (w.image as NetworkImage).url == 'https://i.test/minh-anh',
+    );
+    await _open(tester, 'u-minh-anh', repo: _AvatarRepo());
+    expect(photo, findsWidgets);
+
+    await _menu(tester, 'Chặn Minh Anh');
+    await _tap(tester, find.text('Chặn'));
+    expect(find.text('Bạn đã chặn Minh Anh'), findsOneWidget);
+    expect(photo, findsNothing);
+    expect(find.text('MA'), findsOneWidget);
+
+    await _closeSnack(tester);
+    await _tap(tester, find.text('Bỏ chặn'));
+    expect(photo, findsWidgets);
   });
 
   testWidgets('mở trang người đang bị chặn, bỏ chặn thì tải lại đủ hồ sơ và bài', (tester) async {
