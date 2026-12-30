@@ -9,6 +9,7 @@ import '../../../core/l10n/l10n_context.dart';
 import '../../../core/links/external_link_opener.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/shared/community/presentation/community_widgets.dart';
+import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/shared/saved/state/saved_controller.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/state_view.dart';
@@ -16,11 +17,13 @@ import '../domain/place_detail.dart';
 import '../domain/place_review.dart';
 import '../state/place_detail_controller.dart';
 import '../state/place_review_controller.dart';
+import '../state/place_shared_trips_controller.dart';
 import 'rate_place_screen.dart';
 import 'widgets/nearby_place_strip.dart';
 import 'widgets/place_info_table.dart';
 import 'widgets/place_photo_gallery.dart';
 import 'widgets/place_review_section.dart';
+import 'widgets/place_shared_trips_sheet.dart';
 import 'widgets/save_place_sheet.dart';
 
 /// Cuộn qua tên lớn thì tên lên thanh trên (page spec RD-06 "Thanh trên").
@@ -28,8 +31,8 @@ const double _titleRevealOffset = 72;
 
 /// RD-06 chi tiết địa điểm và nơi gần đó (TASK-114, F-58). Theo `rd-06-chi-tiet-dia-diem.md`.
 /// Lưu nơi kèm ghi chú (RD-06h) và dấu trang trên thẻ nơi gần đó: TASK-148. Ảnh, ghi công ảnh, liên kết
-/// ra ngoài app: TASK-138. Điểm của người dùng app, chấm sao: TASK-184. Bản đồ nhỏ, thêm vào chuyến, check-in để
-/// phiếu sau (§1).
+/// ra ngoài app: TASK-138. Điểm của người dùng app, chấm sao: TASK-184. Lịch trình công khai có ghé nơi này
+/// (RD-06l): TASK-185. Bản đồ nhỏ, thêm vào chuyến, check-in để phiếu sau (§1).
 class PlaceDetailScreen extends ConsumerStatefulWidget {
   const PlaceDetailScreen({super.key, required this.placeId, this.initialName});
 
@@ -51,6 +54,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
   void _retry() {
     ref.invalidate(placeDetailProvider(widget.placeId));
     ref.invalidate(placeReviewProvider(widget.placeId));
+    ref.invalidate(placeSharedTripsProvider(widget.placeId));
     ref.invalidate(placeNearbyProvider(_nearby(PlaceKind.attraction)));
     ref.invalidate(placeNearbyProvider(_nearby(PlaceKind.dining)));
   }
@@ -68,6 +72,12 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
       builder: (_) => RatePlaceScreen(placeId: place.id, placeName: place.name, stars: stars, current: current),
     ),
   );
+
+  /// Tấm RD-06l; chạm một chuyến thì tấm đóng rồi mở RD-10 (FR-T185-4).
+  Future<void> _openSharedTrips() async {
+    final tripId = await showPlaceSharedTripsSheet(context, widget.placeId);
+    if (tripId != null && mounted) await ref.read(communityNavigatorProvider).openSharedTrip(context, tripId);
+  }
 
   void _snack(String text, {VoidCallback? onUndo}) {
     if (mounted) showCommunitySnack(context, text, onUndo: onUndo);
@@ -127,11 +137,12 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Xem cả bốn ngay từ đầu để chi tiết, hai dải nơi gần và điểm chung chạy cùng lúc (§6.7).
+    // Xem cả năm ngay từ đầu để chi tiết, hai dải nơi gần, điểm chung và lịch trình công khai chạy cùng lúc (§6.7).
     final detail = ref.watch(placeDetailProvider(widget.placeId));
     final attractions = ref.watch(placeNearbyProvider(_nearby(PlaceKind.attraction)));
     final dining = ref.watch(placeNearbyProvider(_nearby(PlaceKind.dining)));
     final reviews = ref.watch(placeReviewProvider(widget.placeId));
+    final tripCount = ref.watch(placeSharedTripsProvider(widget.placeId).select((s) => s.list?.total ?? 0));
     // Tải danh sách đã lưu dùng chung ngay khi mở, để nút lưu và dấu trang biết trạng thái (FR-T148-1).
     final saved = ref.watch(savedPlacesProvider);
     final title = switch (detail) {
@@ -193,6 +204,8 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                     onToggleSave: _toggleNearby,
                     onOpenLink: _openLink,
                     reviews: reviews,
+                    tripCount: tripCount,
+                    onOpenTrips: _openSharedTrips,
                     onRate: (stars) => _writeReview(value.place, stars: stars),
                     onEditReview: (review) => _writeReview(value.place, stars: review.stars, current: review),
                   ),
@@ -232,6 +245,8 @@ class _Body extends StatelessWidget {
     required this.onToggleSave,
     required this.onOpenLink,
     required this.reviews,
+    required this.tripCount,
+    required this.onOpenTrips,
     required this.onRate,
     required this.onEditReview,
   });
@@ -247,6 +262,10 @@ class _Body extends StatelessWidget {
 
   /// `null` khi chưa biết điểm: ẩn dòng điểm và khối đánh giá (AC-T184-8).
   final PlaceReviews? reviews;
+
+  /// Số lịch trình công khai có ghé nơi này; 0 là không có, đang tải hoặc lỗi: ẩn dòng (AC-T185-2).
+  final int tripCount;
+  final VoidCallback onOpenTrips;
   final ValueChanged<int> onRate;
   final ValueChanged<PlaceReview> onEditReview;
 
@@ -261,7 +280,7 @@ class _Body extends StatelessWidget {
       children: [
         Padding(
           padding: gutter,
-          child: _Heading(place: place, overall: reviews?.overall),
+          child: _Heading(place: place, overall: reviews?.overall, tripCount: tripCount, onOpenTrips: onOpenTrips),
         ),
         const SizedBox(height: AppSpace.s4),
         Padding(
@@ -332,12 +351,19 @@ class _Body extends StatelessWidget {
 }
 
 class _Heading extends StatelessWidget {
-  const _Heading({required this.place, required this.overall});
+  const _Heading({
+    required this.place,
+    required this.overall,
+    required this.tripCount,
+    required this.onOpenTrips,
+  });
 
   final PlaceInfo place;
 
   /// Điểm của người dùng app, không phải `Place.rating` (TASK-184 D1). `null` là chưa biết: không có dòng điểm.
   final PlaceReviewSummary? overall;
+  final int tripCount;
+  final VoidCallback onOpenTrips;
 
   @override
   Widget build(BuildContext context) {
@@ -377,6 +403,7 @@ class _Heading extends StatelessWidget {
             AppStatusChip(label: placeKindLabel(l10n, place)),
           ],
         ),
+        if (tripCount > 0) PlaceSharedTripsLine(count: tripCount, onTap: onOpenTrips),
       ],
     );
   }

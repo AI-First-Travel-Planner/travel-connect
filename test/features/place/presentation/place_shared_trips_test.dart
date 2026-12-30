@@ -194,10 +194,14 @@ void main() {
 
     testWidgets('§6 luật 5 · trang sau toàn chuyến trùng mà chưa lấp đầy: vẫn tải tiếp', (tester) async {
       final trips = FakePlaceSharedTripRepository()
-        ..onFetch = (offset, _) async => Ok(CommunityPage(
-          items: offset == 40 ? [sharedTrip('cuoi', author: 'Cuối')] : sharedTrips(20),
-          total: 41,
-        ));
+        // Trễ hơn một bước 100 ms của `pumpAndSettle`, để vòng xoay cuối danh sách kịp hiện rồi mất như mạng thật.
+        ..onFetch = (offset, _) => Future.delayed(
+          const Duration(milliseconds: 300),
+          () => Ok(CommunityPage(
+            items: offset == 40 ? [sharedTrip('cuoi', author: 'Cuối')] : sharedTrips(20),
+            total: 41,
+          )),
+        );
       await _pump(tester, trips, size: const Size(400, 2400));
       await _tap(tester, find.text(_line(41)));
 
@@ -222,6 +226,9 @@ void main() {
       expect(find.text(_vi.stateOfflineMessage), findsOneWidget);
 
       trips.onFetch = null;
+      await tester.ensureVisible(find.text(_vi.stateRetry));
+      await tester.pumpAndSettle();
+      expect(trips.offsets, [0, 20]);
       await _tap(tester, find.text(_vi.stateRetry));
       await tester.drag(_list, const Offset(0, -3000));
       await tester.pumpAndSettle();

@@ -1,0 +1,9 @@
+# TASK-185 — "Có trong {n} lịch trình" và tấm Lịch trình công khai ở RD-06
+
+- Quy trình cỡ L, phiếu PASS `/task-review`. Gọi backend thật, không thêm route, package. Sang gọi `/implement-task TASK-185` trong cùng phiên sau khi TASK-184 merge (treo hard rule #4, rule 00 §C).
+- Làm: dòng gạch chân ở đầu trang theo `pagination.total`; tấm RD-06l tải tiếp khi còn cách cuối dưới 400dp; chạm một chuyến thì đóng tấm, mở RD-10; ẩn, chặn, đổi bài của mình thì đọc lại từ đầu.
+- Khác mẫu `SavedTripsController`: dùng `Notifier` tự giữ trạng thái, vì `AsyncNotifier` giữ số cũ khi đổi tài khoản (trái §6 luật 4). Đổi tài khoản đưa `hideRevision` về 0, không để việc đó gây thêm một lần đọc.
+- Tấm dùng `showAppSheet`, không cần `ScaffoldMessenger` riêng như tấm người theo dõi vì tấm không báo snackbar.
+- Ngoài §12: `place_review_test.dart` (tạo ở TASK-184) cũng mở RD-06 nên phải gắn bản giả.
+- Kiểm (đã gộp `main` `de73297d`): `flutter analyze` sạch; `flutter test test/features/place test/core/shared/community test/core/di test/core/l10n` và 7 file test của màn mở RD-06: 564 ca đạt; `flutter build apk --flavor dev --debug`, `check-android.sh devDebug` đạt; dashboard `--check` mã 0.
+- Chưa làm: TC-T185-13 với token staging, SP-48 trên máy thật, coverage.

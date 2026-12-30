@@ -5151,6 +5151,30 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'© Vietmap · © OpenStreetMap contributors'**
   String get recapMapCredit;
+
+  /// RD-06 · Dòng mở tấm Lịch trình công khai, ở đầu trang (TASK-185).
+  ///
+  /// In vi, this message translates to:
+  /// **'Có trong {count} lịch trình'**
+  String placeSharedTripsCount(int count);
+
+  /// RD-06l · Tiêu đề tấm (TASK-185).
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch trình công khai'**
+  String get placeSharedTripsTitle;
+
+  /// RD-06l · Câu dưới tiêu đề (TASK-185).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ hiện các lịch trình được chia sẻ công khai.'**
+  String get placeSharedTripsHint;
+
+  /// RD-06l · Dòng phụ của chuyến do mình đăng (TASK-185).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyến của bạn'**
+  String get placeSharedTripsMine;
 }
 
 class _AppLocalizationsDelegate
