@@ -21,3 +21,7 @@
 - Để ý khi thử máy thật: TASK-153 có thể gửi hai `PUT` giống nhau khi hộp quyền vừa đóng (suy luận, chưa đo).
 - Gỡ J41 trên dashboard (TASK-176 đã vào `main`).
 - Sau khi sửa: các bộ test ở trên, trừ tầng data và state của `profile`, 436 đạt; dashboard `--check` mã 0.
+
+## Review lần 2: APPROVE
+
+- Phạm vi `c5239775..9c8b2553`, không có lỗi mã mới. Sau đó chỉ sửa sổ: trang checklist chuyển "Thông báo đẩy ra điện thoại" sang "Chờ quyết định" (còn TASK-152 chờ CR-017), ghi TASK-173 đã vào `main`.
