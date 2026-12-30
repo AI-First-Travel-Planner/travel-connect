@@ -288,6 +288,16 @@ void main() {
     expect(rig.lastDraft.story, 'Mì **ngon**\n- đi sớm');
   });
 
+  testWidgets('chưa chạm ô lời kể, bấm In đậm rồi gõ: chữ gửi đi in đậm', (tester) async {
+    final rig = _Rig();
+    await rig.openForm(tester);
+    await _tap(tester, find.byTooltip('In đậm'));
+    tester.testTextInput.enterText('ngon');
+    await tester.pump();
+    await _tap(tester, _button(_post));
+    expect(rig.lastDraft.story, '**ngon**');
+  });
+
   testWidgets('TC-T192-13: gõ quá 2.000 ký tự thì không nhận thêm', (tester) async {
     final rig = _Rig();
     await rig.openForm(tester);
@@ -318,6 +328,24 @@ void main() {
     await _tap(tester, _chip('60.000 đ'));
     await _tap(tester, _button('Bỏ chi phí'));
     expect(_chip(_addCost), findsOneWidget);
+  });
+
+  testWidgets('ô tiền: đọc được nhãn, sửa số ở giữa thì con trỏ ở yên chỗ', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final rig = _Rig();
+    await rig.openForm(tester);
+    await _tap(tester, _chip(_addCost));
+    final field = find.byType(TextField).last;
+    expect(tester.getSemantics(field).label, contains('Bạn đã chi bao nhiêu?'));
+    await tester.enterText(field, '1234567');
+    // Xoá số 4 trong "1.234.567".
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(text: '1.23.567', selection: TextSelection.collapsed(offset: 4)),
+    );
+    await tester.pump();
+    final editor = tester.widget<TextField>(field).controller!;
+    expect((editor.text, editor.selection.baseOffset), ('123.567', 3));
+    semantics.dispose();
   });
 
   testWidgets('bàn phím bật lên sau khi mở tấm chi phí: nút Lưu vẫn ở trên bàn phím', (tester) async {

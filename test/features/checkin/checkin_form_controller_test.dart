@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
+import 'package:travel_connect/core/location/location_consent.dart';
 import 'package:travel_connect/core/location/location_service.dart';
 import 'package:travel_connect/core/media/image_sanitizer.dart';
 import 'package:travel_connect/core/result/failure.dart';
@@ -112,6 +113,16 @@ void main() {
       });
     }
 
+    test('chọn lại đúng nơi đó, GPS lệch vài mét: cùng khoá', () async {
+      final rig = _Rig();
+      await rig.fill();
+      rig.repo.postReplies.add(const Err(NetworkFailure()));
+      await rig.form.submit();
+      rig.form.setPlace(rig.state.place!, GeoPoint(_here.lat + 0.00002, _here.lng - 0.00002));
+      await rig.form.submit();
+      expect(rig.keys[1], rig.keys[0]);
+    });
+
     test('sửa lời kể rồi bấm lại: khoá mới', () async {
       final rig = _Rig();
       await rig.fill();
@@ -121,6 +132,18 @@ void main() {
       await rig.form.submit();
       expect(rig.keys[1], isNot(rig.keys[0]));
     });
+  });
+
+  test('ngừng dùng vị trí khi đang viết: bỏ toạ độ, cho lại cũng không gửi toạ độ cũ', () async {
+    final rig = _Rig();
+    final consent = rig.container.read(locationConsentProvider.notifier)..set(true);
+    await rig.fill();
+    consent.set(false);
+    await pumpEventQueue();
+    expect(rig.state.location, isNull);
+    consent.set(true);
+    await rig.form.submit();
+    expect(rig.lastDraft.location, isNull);
   });
 
   test('TC-T192-4: còn ảnh đang tải thì chờ rồi gửi đúng một lần, theo thứ tự', () async {
