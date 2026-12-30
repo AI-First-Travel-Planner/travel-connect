@@ -217,6 +217,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     // Phản hồi đọc thông báo về lúc RD-05 đang đóng có thể đặt lại số của tài khoản cũ sau khi [_endSession] đã dọn
     // (TASK-150 AC-T150-7). Lúc này chưa ai nghe provider nên dọn thêm không gọi thừa; Trang chủ dựng lên mới đọc.
     ProviderScope.containerOf(context, listen: false).invalidate(unreadCountControllerProvider);
+    _signInAgainPhone = null;
     _go(_Stage.home, signedIn: true);
   }
 
@@ -507,6 +508,10 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
 
   void _pop() => _navigatorKey.currentState?.pop();
 
+  /// Số vừa đặt mật khẩu mới mà chưa vào được app (TASK-174 §6 mục 3). Chỉ nằm trong bộ nhớ, vào app thì bỏ.
+  String? _signInAgainPhone;
+  int _signInAgainCount = 0;
+
   void _forgotPassword(String email) => _push(ForgotPasswordScreen(
         initialEmail: email,
         repository: widget.authRepository,
@@ -514,6 +519,19 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
         onLogin: () {
           _pop();
           _go(_Stage.auth);
+        },
+        onPasswordSet: (phone) {
+          _pop();
+          _rememberAccount(phone);
+          _signIn();
+          _messengerKey.currentState?.showSnackBar(const SnackBar(content: Text(L10n.authPasswordDoneTitle)));
+        },
+        onSignInAgain: (phone) {
+          _pop();
+          setState(() {
+            _signInAgainPhone = phone;
+            _signInAgainCount++;
+          });
         },
       ));
 
@@ -560,6 +578,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
         child: LocationConsentSync(
           child: AccountScope(
             account: _account,
+            phoneNumber: _phone,
             busy: _refreshing || _resending,
             resend: _resend,
             // Bảng màu tĩnh đổi cùng khung hình với theme, không nội suy (BUG-030).
@@ -600,6 +619,9 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
                       child: IntroScreen(onFinish: _finishIntro, onSkip: _finishIntro),
                     ),
                   _Stage.auth => AuthScreen(
+                      // Đổi khoá để màn dựng lại ở Đăng nhập với số điền sẵn.
+                      key: ValueKey(_signInAgainCount),
+                      signInAgainPhone: _signInAgainPhone,
                       repository: widget.authRepository,
                       sessionExpired: _launch.expired,
                       onGoogle: _signIn,

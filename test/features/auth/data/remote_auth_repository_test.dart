@@ -651,5 +651,48 @@ void main() {
       expect(logged, isNot(contains('MatKhau#2026')));
       expect(logged, isNot(contains(signedIn)));
     });
+
+    group('TASK-174 · đặt lại mật khẩu (account-api §2.13)', () {
+      Future<Result<AuthAccount>> reset(RemoteAuthRepository repository) =>
+          repository.resetPasswordWithPhone(newPassword: 'MatKhau#2027', idempotencyKey: 'khoa-1');
+
+      test('TC-T174-1 · body chỉ có newPassword, có khoá, mở phiên bằng customToken', () async {
+        final adapter = _RecordingAdapter((_, _) => signedInBody(200));
+
+        final saved = (await reset(repo(adapter)) as Ok<AuthAccount>).value;
+
+        final req = adapter.requests.single;
+        expect(req.path, '/api/app/v1/account/phone-password-resets');
+        expect(req.method, 'POST');
+        expect(req.headers['Authorization'], 'Bearer id-token-1');
+        expect(req.headers['Idempotency-Key'], 'khoa-1');
+        expect(req.data, {'newPassword': 'MatKhau#2027'});
+        verify(() => identity.signInWithCustomToken(signedIn)).called(1);
+        expect(saved.phoneNumber, phone);
+      });
+
+      test('TC-T174-2 · 403, 401 giữ đúng loại lỗi, không mở phiên', () async {
+        final missing = await reset(repo(_RecordingAdapter((_, _) => errorBody('ACCOUNT_NOT_REGISTERED', 403))));
+        expect((missing as Err).failure, isA<ApiFailure>().having((f) => f.code, 'code', 'ACCOUNT_NOT_REGISTERED'));
+
+        final revoked = await reset(repo(_RecordingAdapter((_, _) => errorBody('AUTH_SESSION_REVOKED', 401))));
+        expect((revoked as Err).failure, isA<UnauthenticatedFailure>());
+        verifyNever(() => identity.signInWithCustomToken(any()));
+      });
+
+      test('TC-T174-11 · 200 mà không mở được phiên thì trả mã riêng, kể cả khi mất mạng', () async {
+        for (final failure in const <Failure>[OfflineFailure(), ApiFailure(code: 'AUTH_IDENTITY_UNKNOWN')]) {
+          when(() => identity.signInWithCustomToken(any())).thenAnswer((_) async => Err(failure));
+          final result = await reset(repo(_RecordingAdapter((_, _) => signedInBody(200))));
+          expect((result as Err).failure, isA<ApiFailure>().having((f) => f.code, 'code', 'AUTH_PHONE_SESSION_NOT_OPENED'));
+        }
+      });
+
+      test('bộ che log không để lộ mật khẩu mới', () async {
+        final adapter = _RecordingAdapter((_, _) => signedInBody(200));
+        await reset(repo(adapter));
+        expect(const DebugLogRedactor().body(adapter.requests.single.data, isRequest: true), isNot(contains('MatKhau#2027')));
+      });
+    });
   });
 }
