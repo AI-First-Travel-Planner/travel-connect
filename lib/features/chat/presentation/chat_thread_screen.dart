@@ -31,9 +31,13 @@ const double _endSlack = 24;
 
 /// Cuộc trò chuyện riêng với một người (RD-03g). Prototype: `spikes/design/man-03.js` (`SCREEN.chat`).
 class ChatThreadScreen extends ConsumerStatefulWidget {
-  const ChatThreadScreen({super.key, required this.accountId});
+  const ChatThreadScreen({super.key, required String this.accountId}) : thread = null;
 
-  final String accountId;
+  /// Mở cuộc đã có, từ danh sách, tìm, "Nhắn cho ai?".
+  const ChatThreadScreen.thread(ChatThread this.thread, {super.key}) : accountId = null;
+
+  final String? accountId;
+  final ChatThread? thread;
 
   @override
   ConsumerState<ChatThreadScreen> createState() => _ChatThreadScreenState();
@@ -44,7 +48,10 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
   final _list = GlobalKey<_MessageListState>();
   late final AppLifecycleListener _lifecycle;
 
-  ChatThreadController get _controller => ref.read(chatThreadControllerProvider(widget.accountId).notifier);
+  /// Giữ một bản suốt đời màn: route dựng lại có thể đưa vào một [ChatThread] khác cùng nội dung.
+  late final ThreadTarget _target = (accountId: widget.accountId, thread: widget.thread);
+
+  ChatThreadController get _controller => ref.read(chatThreadControllerProvider(_target).notifier);
 
   @override
   void initState() {
@@ -80,7 +87,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
   Widget build(BuildContext context) {
     // Hết phiên thì bỏ chữ đang gõ của người trước.
     ref.listen(communitySessionProvider, (_, _) => _draft.clear());
-    final state = ref.watch(chatThreadControllerProvider(widget.accountId));
+    final state = ref.watch(chatThreadControllerProvider(_target));
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(

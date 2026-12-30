@@ -9,6 +9,7 @@ import '../../../../core/design_system/tokens/app_typography.dart';
 import '../../../../core/l10n/l10n_context.dart';
 import '../../../../core/shared/community/presentation/community_widgets.dart';
 import '../../../../core/utils/format.dart';
+import '../../../../core/widgets/app_widgets.dart';
 import '../../../../core/widgets/place_image.dart';
 import '../../domain/chat_models.dart';
 import '../../state/chat_list_controller.dart';
@@ -166,9 +167,7 @@ class ConversationRow extends ConsumerWidget {
   String _subtitle(BuildContext context, LastMessage last) {
     final l10n = context.l10n;
     if (conversation.kind == ConversationKind.tripGroup) return _said(context, last.senderName, last.preview);
-    // Contract chưa có mã người gửi nên suy theo tên (TASK-135 §11 A4b).
-    final fromOther = last.senderName.isEmpty || last.senderName == conversation.other?.displayName;
-    return fromOther ? last.preview : l10n.chatSaid(l10n.chatMe, last.preview);
+    return last.isMine ? l10n.chatSaid(l10n.chatMe, last.preview) : last.preview;
   }
 
   static String _time(BuildContext context, DateTime at, DateTime now) =>
@@ -186,10 +185,46 @@ class ChatHitRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => ChatRow(
         avatar: _avatar(hit.conversation),
         title: hit.conversation.title,
-        subtitle: _said(context, hit.senderName, hit.text),
+        subtitle: _said(context, hit.isMine ? context.l10n.chatMe : hit.senderName, hit.text),
         time: _day(context, hit.createdAt.toLocal(), ref.watch(chatClockProvider)()),
         onTap: onTap,
       );
+}
+
+/// Cuối danh sách khi còn trang sau, là phần tử cuối nên cuộn gần tới mới dựng và tải tiếp.
+class ChatMoreFooter extends StatelessWidget {
+  const ChatMoreFooter({super.key, required this.list, this.message, required this.onLoadMore});
+
+  final ChatList<Object> list;
+
+  /// Câu báo trên nút Thử lại khi trang tiếp tải hỏng.
+  final String? message;
+  final VoidCallback onLoadMore;
+
+  @override
+  Widget build(BuildContext context) {
+    if (list.moreFailure == null && !list.loadingMore) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) onLoadMore();
+      });
+    }
+    return Padding(
+      padding: const EdgeInsets.all(AppSpace.s4),
+      child: list.moreFailure == null
+          ? const Center(child: CircularProgressIndicator())
+          : Column(
+              children: [
+                if (message case final message?)
+                  Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                  ),
+                AppButton(label: context.l10n.stateRetry, variant: AppButtonVariant.text, onPressed: onLoadMore),
+              ],
+            ),
+    );
+  }
 }
 
 /// Nhóm dùng ảnh điểm đến theo tên chuyến, không khớp thì ảnh mặc định; nhắn riêng dùng ảnh người kia.

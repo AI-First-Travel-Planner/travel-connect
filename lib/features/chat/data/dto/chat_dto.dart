@@ -8,16 +8,55 @@ part 'chat_dto.g.dart';
 // DTO của `chat-api.md` v0.1. Chỉ khai field app dùng; field khác json_serializable bỏ qua (rule 04).
 // Có chữ của tin thì không sinh `toString`, để nội dung không vào nhật ký (§1.4).
 
-/// `Conversation` §3.1.
-@freezed
+/// `Conversation` §3.1. `kind` giữ chuỗi để loại lạ không làm hỏng cả danh sách.
+@Freezed(toStringOverride: false)
 abstract class ConversationDto with _$ConversationDto {
   const factory ConversationDto({
     required String id,
+    required String kind,
     required String title,
     required List<ProfileSummaryDto> participants,
+    LastMessageDto? lastMessage,
+    required int unreadCount,
+    required bool isMuted,
     required bool canSend,
   }) = _ConversationDto;
   factory ConversationDto.fromJson(Map<String, dynamic> json) => _$ConversationDtoFromJson(json);
+}
+
+/// `lastMessage` của `Conversation`.
+@Freezed(toStringOverride: false)
+abstract class LastMessageDto with _$LastMessageDto {
+  const factory LastMessageDto({
+    required String preview,
+    required bool isMine,
+    required DateTime createdAt,
+  }) = _LastMessageDto;
+  factory LastMessageDto.fromJson(Map<String, dynamic> json) => _$LastMessageDtoFromJson(json);
+}
+
+/// `MessageHit` §3.4.
+@Freezed(toStringOverride: false)
+abstract class MessageHitDto with _$MessageHitDto {
+  const factory MessageHitDto({
+    required String conversationId,
+    required String conversationTitle,
+    required String messageId,
+    required String preview,
+    required bool isMine,
+    required DateTime createdAt,
+  }) = _MessageHitDto;
+  factory MessageHitDto.fromJson(Map<String, dynamic> json) => _$MessageHitDtoFromJson(json);
+}
+
+/// Response §2.10.
+@Freezed(toStringOverride: false)
+abstract class ChatSearchDto with _$ChatSearchDto {
+  const factory ChatSearchDto({
+    required List<ConversationDto> conversations,
+    required List<MessageHitDto> messages,
+  }) = _ChatSearchDto;
+  factory ChatSearchDto.fromJson(Map<String, dynamic> json) => _$ChatSearchDtoFromJson(json);
 }
 
 /// `place` của `ChatMessage`, chỉ tên.

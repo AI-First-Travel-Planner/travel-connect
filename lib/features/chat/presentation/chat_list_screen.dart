@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -17,7 +19,9 @@ import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/state_view.dart';
 import '../domain/chat_models.dart';
 import '../state/chat_list_controller.dart';
+import '../state/chat_search_controller.dart';
 import 'chat_search_view.dart';
+import 'chat_thread_screen.dart';
 import 'widgets/conversation_row.dart';
 import 'widgets/new_chat_sheet.dart';
 
@@ -31,17 +35,54 @@ class ChatListScreen extends ConsumerStatefulWidget {
 
 class _ChatListScreenState extends ConsumerState<ChatListScreen> with SingleTickerProviderStateMixin {
   late final TabController _tabs = TabController(length: ChatTab.values.length, vsync: this);
+  late final AppLifecycleListener _lifecycle;
   bool _searching = false;
+
+  /// Có màn hoặc tấm khác nằm trên.
+  bool _covered = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // `onShow` là từ nền trở lại; kéo thanh thông báo rồi thả thì không gọi.
+    _lifecycle = AppLifecycleListener(onShow: () {
+      if (!_covered) _refreshQuietly();
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final covered = !(ModalRoute.isCurrentOf(context) ?? true);
+    if (_covered && !covered) {
+      // Đang dựng thì chưa được đổi trạng thái.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_covered) _refreshQuietly();
+      });
+    }
+    _covered = covered;
+  }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _tabs.dispose();
     super.dispose();
   }
 
-  // Màn cuộc trò chuyện: TASK-136.
-  void _open(Conversation c) => Navigator.of(context)
-      .push(MaterialPageRoute<void>(builder: (_) => PlaceholderScreen(code: 'RD-03b', title: c.title)));
+  // Nhóm chuyến: TASK-137.
+  void _open(Conversation c) => Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => switch (c.kind) {
+          ConversationKind.tripGroup => PlaceholderScreen(code: 'RD-03b', title: c.title),
+          ConversationKind.direct => ChatThreadScreen.thread(c.thread),
+        },
+      ));
+
+  /// Trở về màn này: lấy lại danh sách và kết quả tìm đang hiện, hỏng thì giữ bản cũ (TASK-196 §6 quy tắc 3, 4).
+  void _refreshQuietly() {
+    unawaited(ref.read(chatListControllerProvider.notifier).refresh());
+    if (_searching) ref.read(chatSearchControllerProvider.notifier).refresh();
+  }
 
   Future<void> _newChat() async {
     final conversation = await showNewChatSheet(context);
@@ -232,7 +273,7 @@ class _ConversationList extends ConsumerWidget {
                 itemCount: rows.length + (list.hasMore ? 1 : 0),
                 itemBuilder: (_, i) => i < rows.length
                     ? ConversationRow(conversation: rows[i], onTap: () => onOpen(rows[i]))
-                    : _Footer(list: list, onLoadMore: controller.loadMore),
+                    : ChatMoreFooter(list: list, message: l10n.chatMoreFailed, onLoadMore: controller.loadMore),
               ),
               SliverToBoxAdapter(child: SizedBox(height: bottom)),
             ],
@@ -258,38 +299,5 @@ class _ConversationList extends ConsumerWidget {
       ChatTab.group => (l10n.chatEmptyGroup, l10n.chatEmptyGroupBody),
     };
     return ChatNotice(mood: MascotMood.hi, title: title, body: body);
-  }
-}
-
-/// Cuối danh sách khi còn trang sau, là phần tử cuối của `SliverList` nên cuộn gần tới mới dựng và tải tiếp.
-class _Footer extends StatelessWidget {
-  const _Footer({required this.list, required this.onLoadMore});
-
-  final ChatList list;
-  final VoidCallback onLoadMore;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    if (list.moreFailure == null && !list.loadingMore) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (context.mounted) onLoadMore();
-      });
-    }
-    return Padding(
-      padding: const EdgeInsets.all(AppSpace.s4),
-      child: list.moreFailure == null
-          ? const Center(child: CircularProgressIndicator())
-          : Column(
-              children: [
-                Text(
-                  l10n.chatMoreFailed,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
-                ),
-                AppButton(label: l10n.stateRetry, variant: AppButtonVariant.text, onPressed: onLoadMore),
-              ],
-            ),
-    );
   }
 }

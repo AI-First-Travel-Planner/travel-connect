@@ -21,6 +21,7 @@ class MainActivity : FlutterActivity() {
 
     /** Lượt lưu đang chờ người dùng chọn nơi hoặc đang ghi; mỗi lúc một lượt. */
     private var pendingSave: PendingSave? = null
+    private val videoExport = VideoExportBridge(this)
 
     private var linksChannel: MethodChannel? = null
 
@@ -48,6 +49,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         DebugToolsBridge.attach(flutterEngine, this)
+        videoExport.attach(flutterEngine)
         // Dart tự kiểm dạng đường dẫn (lib/core/links/incoming_link_source.dart). Mỗi đường dẫn chỉ trả một lần.
         linksChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vn.travelconnect.app/links").apply {
             setMethodCallHandler { call, result ->
@@ -107,7 +109,13 @@ class MainActivity : FlutterActivity() {
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         DebugToolsBridge.detach(flutterEngine)
+        videoExport.detach()
         super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        if (videoExport.onPermissionResult(requestCode)) return
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
     private fun openSaveDialog(save: PendingSave, mimeType: String) {
