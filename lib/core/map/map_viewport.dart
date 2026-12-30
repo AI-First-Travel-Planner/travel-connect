@@ -22,8 +22,13 @@ class MapViewport {
 
   static double worldSize(double zoom) => tileSize * math.pow(2, zoom);
 
-  Offset project(MapLatLng p) => projectWorld(world(p));
+  Offset project(MapLatLng p) => projectAll([p]).single;
 
-  /// Như [project] với điểm đã qua [world], để khỏi tính lại mỗi khung hình.
-  Offset projectWorld(Offset point) => (point - world(center)) * worldSize(zoom) + size.center(Offset.zero);
+  /// Như [project] cho cả một tuyến: tâm và tỉ lệ chỉ tính một lần.
+  List<Offset> projectAll(Iterable<MapLatLng> points) {
+    final origin = world(center);
+    final scale = worldSize(zoom);
+    final middle = size.center(Offset.zero);
+    return [for (final p in points) (world(p) - origin) * scale + middle];
+  }
 }

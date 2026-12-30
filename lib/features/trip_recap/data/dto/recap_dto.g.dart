@@ -168,6 +168,9 @@ _RecapLegDto _$RecapLegDtoFromJson(Map<String, dynamic> json) => _RecapLegDto(
   distance: json['distance'] == null
       ? null
       : RecapLegDistanceDto.fromJson(json['distance'] as Map<String, dynamic>),
+  source: json['source'] == null
+      ? null
+      : RecapLegSourceDto.fromJson(json['source'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$RecapLegDtoToJson(_RecapLegDto instance) =>
@@ -177,6 +180,7 @@ Map<String, dynamic> _$RecapLegDtoToJson(_RecapLegDto instance) =>
       'transportMode': instance.transportMode,
       'duration': instance.duration,
       'distance': instance.distance,
+      'source': instance.source,
     };
 
 _RecapLegDurationDto _$RecapLegDurationDtoFromJson(Map<String, dynamic> json) =>
@@ -192,3 +196,9 @@ _RecapLegDistanceDto _$RecapLegDistanceDtoFromJson(Map<String, dynamic> json) =>
 Map<String, dynamic> _$RecapLegDistanceDtoToJson(
   _RecapLegDistanceDto instance,
 ) => <String, dynamic>{'meters': instance.meters};
+
+_RecapLegSourceDto _$RecapLegSourceDtoFromJson(Map<String, dynamic> json) =>
+    _RecapLegSourceDto(name: json['name'] as String?);
+
+Map<String, dynamic> _$RecapLegSourceDtoToJson(_RecapLegSourceDto instance) =>
+    <String, dynamic>{'name': instance.name};

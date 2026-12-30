@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -21,8 +22,17 @@ import '../domain/recap_film.dart';
 import '../state/recap_controller.dart';
 import 'film_frame.dart';
 
-/// Chỗ chừa cho thẻ nơi lúc cao nhất (ba hàng nhãn), để logo và ghi công của bản đồ không bị che (ADR-E05 S24).
+/// Chỗ chừa cho thẻ nơi khi bản đồ chưa lên, để câu báo và nút "Thử lại" không bị thẻ che.
 const double _cardRoom = 232;
+
+/// Logo Vietmap nằm ngay dưới hàng thẻ ngày và đồng hồ: chỗ duy nhất không bị thẻ nơi, La Cà hay chữ "Ngày {n}" che ở
+/// mọi cỡ màn (ADR-E05 S24). SDK chỉ neo logo ở góc dưới nên phải tính lề từ dưới lên: hàng thẻ, rồi logo cao 21dp
+/// và lề 12dp sẵn có.
+const double _topRowHeight = 60;
+const double _logoHeight = 21 + 12;
+
+/// Tên nguồn chặng phải ghi công (ADR-E05 S8); contract không có field riêng.
+const _osmName = 'openstreetmap';
 
 const double _emptyMascot = 132;
 
@@ -141,7 +151,10 @@ class _PlayerState extends State<_Player> with SingleTickerProviderStateMixin, W
   double _startedAt = 0;
 
   AppMapController? _map;
-  bool _autoPlayed = false;
+
+  /// Đã hết lượt tự phát: phim tự chạy một lần, hoặc người dùng đã tự bấm, kéo trước đó.
+  bool _autoPlayDone = false;
+  Brightness? _brightness;
   bool _movingCamera = false;
   (MapLatLng, double)? _wantedCamera;
 
@@ -150,6 +163,18 @@ class _PlayerState extends State<_Player> with SingleTickerProviderStateMixin, W
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _time.addListener(_syncCamera);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final brightness = Theme.of(context).brightness;
+    if (_brightness != null && brightness != _brightness) {
+      // `AppMap` dựng lại bản đồ với kiểu nền mới: lớp phim chờ tới khi bản đồ đó sẵn sàng.
+      _map = null;
+      _ticker.stop();
+    }
+    _brightness = brightness;
   }
 
   @override
@@ -186,6 +211,7 @@ class _PlayerState extends State<_Player> with SingleTickerProviderStateMixin, W
   }
 
   void _play() {
+    _autoPlayDone = true;
     if (_ticker.isActive) return;
     if (_time.value >= _timeline.total) _time.value = 0;
     _startedAt = _time.value;
@@ -199,6 +225,7 @@ class _PlayerState extends State<_Player> with SingleTickerProviderStateMixin, W
   }
 
   void _seek(double at) {
+    _autoPlayDone = true;
     _pause();
     _time.value = at;
   }
@@ -206,9 +233,7 @@ class _PlayerState extends State<_Player> with SingleTickerProviderStateMixin, W
   void _onMapReady(AppMapController controller) {
     setState(() => _map = controller);
     _syncCamera();
-    if (_autoPlayed || MediaQuery.disableAnimationsOf(context)) return;
-    _autoPlayed = true;
-    _play();
+    if (!_autoPlayDone && !MediaQuery.disableAnimationsOf(context)) _play();
   }
 
   /// Đặt camera theo khung hiện tại. Lệnh trước chưa xong thì chỉ giữ vị trí mới nhất, không xếp hàng.
@@ -241,6 +266,9 @@ class _PlayerState extends State<_Player> with SingleTickerProviderStateMixin, W
   Widget build(BuildContext context) {
     final textScale = (MediaQuery.textScalerOf(context).scale(16) / 16).clamp(1.0, 2.0);
     final ready = _map != null;
+    final fromOsm = widget.film.days
+        .expand((d) => d.moves)
+        .any((m) => m.sourceName?.toLowerCase().contains(_osmName) ?? false);
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s2, AppSize.layoutGutter, AppSpace.s2),
       child: Column(
@@ -254,14 +282,20 @@ class _PlayerState extends State<_Player> with SingleTickerProviderStateMixin, W
                   ExcludeSemantics(
                     // Lúc lỗi thì giữ, để đọc và bấm được "Thử lại" của bản đồ.
                     excluding: ready,
-                    child: AppMap(
-                      pins: const [],
-                      routes: const [],
-                      insets: MapInsets(bottom: _cardRoom * textScale),
-                      onPinTap: (_) {},
-                      onReady: _onMapReady,
-                      dark: Theme.of(context).brightness == Brightness.dark,
-                      interactive: false,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => AppMap(
+                        pins: const [],
+                        routes: const [],
+                        insets: MapInsets(
+                          bottom: ready
+                              ? math.max(0, constraints.maxHeight - _topRowHeight * textScale - _logoHeight)
+                              : math.min(_cardRoom * textScale, constraints.maxHeight / 2),
+                        ),
+                        onPinTap: (_) {},
+                        onReady: _onMapReady,
+                        dark: Theme.of(context).brightness == Brightness.dark,
+                        interactive: false,
+                      ),
                     ),
                   ),
                   ValueListenableBuilder(
@@ -281,6 +315,14 @@ class _PlayerState extends State<_Player> with SingleTickerProviderStateMixin, W
               ),
             ),
           ),
+          if (fromOsm)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpace.s1),
+              child: Text(
+                context.l10n.mapOsmCredit,
+                style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary),
+              ),
+            ),
           const SizedBox(height: AppSpace.s2),
           ValueListenableBuilder(valueListenable: _time, builder: (_, at, _) => _controls(at)),
         ],

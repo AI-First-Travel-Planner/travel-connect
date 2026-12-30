@@ -2587,7 +2587,7 @@ as String?,
 /// @nodoc
 mixin _$RecapLegDto {
 
- String? get fromActivityId; String? get toActivityId; String? get transportMode; RecapLegDurationDto? get duration; RecapLegDistanceDto? get distance;
+ String? get fromActivityId; String? get toActivityId; String? get transportMode; RecapLegDurationDto? get duration; RecapLegDistanceDto? get distance; RecapLegSourceDto? get source;
 /// Create a copy of RecapLegDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2601,20 +2601,20 @@ $RecapLegDtoCopyWith<RecapLegDto> get copyWith => _$RecapLegDtoCopyWithImpl<Reca
 @override
 bool operator ==(Object other) {
   final _this = this as RecapLegDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RecapLegDto&&(identical(other.fromActivityId, _this.fromActivityId) || other.fromActivityId == _this.fromActivityId)&&(identical(other.toActivityId, _this.toActivityId) || other.toActivityId == _this.toActivityId)&&(identical(other.transportMode, _this.transportMode) || other.transportMode == _this.transportMode)&&(identical(other.duration, _this.duration) || other.duration == _this.duration)&&(identical(other.distance, _this.distance) || other.distance == _this.distance));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RecapLegDto&&(identical(other.fromActivityId, _this.fromActivityId) || other.fromActivityId == _this.fromActivityId)&&(identical(other.toActivityId, _this.toActivityId) || other.toActivityId == _this.toActivityId)&&(identical(other.transportMode, _this.transportMode) || other.transportMode == _this.transportMode)&&(identical(other.duration, _this.duration) || other.duration == _this.duration)&&(identical(other.distance, _this.distance) || other.distance == _this.distance)&&(identical(other.source, _this.source) || other.source == _this.source));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as RecapLegDto;
-  return Object.hash(runtimeType,_this.fromActivityId,_this.toActivityId,_this.transportMode,_this.duration,_this.distance);
+  return Object.hash(runtimeType,_this.fromActivityId,_this.toActivityId,_this.transportMode,_this.duration,_this.distance,_this.source);
 }
 
 @override
 String toString() {
   final _this = this as RecapLegDto;
-  return 'RecapLegDto(fromActivityId: ${_this.fromActivityId}, toActivityId: ${_this.toActivityId}, transportMode: ${_this.transportMode}, duration: ${_this.duration}, distance: ${_this.distance})';
+  return 'RecapLegDto(fromActivityId: ${_this.fromActivityId}, toActivityId: ${_this.toActivityId}, transportMode: ${_this.transportMode}, duration: ${_this.duration}, distance: ${_this.distance}, source: ${_this.source})';
 }
 
 
@@ -2625,11 +2625,11 @@ abstract mixin class $RecapLegDtoCopyWith<$Res>  {
   factory $RecapLegDtoCopyWith(RecapLegDto value, $Res Function(RecapLegDto) _then) = _$RecapLegDtoCopyWithImpl;
 @useResult
 $Res call({
- String? fromActivityId, String? toActivityId, String? transportMode, RecapLegDurationDto? duration, RecapLegDistanceDto? distance
+ String? fromActivityId, String? toActivityId, String? transportMode, RecapLegDurationDto? duration, RecapLegDistanceDto? distance, RecapLegSourceDto? source
 });
 
 
-$RecapLegDurationDtoCopyWith<$Res>? get duration;$RecapLegDistanceDtoCopyWith<$Res>? get distance;
+$RecapLegDurationDtoCopyWith<$Res>? get duration;$RecapLegDistanceDtoCopyWith<$Res>? get distance;$RecapLegSourceDtoCopyWith<$Res>? get source;
 
 }
 /// @nodoc
@@ -2642,14 +2642,15 @@ class _$RecapLegDtoCopyWithImpl<$Res>
 
 /// Create a copy of RecapLegDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? fromActivityId = freezed,Object? toActivityId = freezed,Object? transportMode = freezed,Object? duration = freezed,Object? distance = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? fromActivityId = freezed,Object? toActivityId = freezed,Object? transportMode = freezed,Object? duration = freezed,Object? distance = freezed,Object? source = freezed,}) {
   return _then(RecapLegDto(
 fromActivityId: freezed == fromActivityId ? _self.fromActivityId : fromActivityId // ignore: cast_nullable_to_non_nullable
 as String?,toActivityId: freezed == toActivityId ? _self.toActivityId : toActivityId // ignore: cast_nullable_to_non_nullable
 as String?,transportMode: freezed == transportMode ? _self.transportMode : transportMode // ignore: cast_nullable_to_non_nullable
 as String?,duration: freezed == duration ? _self.duration : duration // ignore: cast_nullable_to_non_nullable
 as RecapLegDurationDto?,distance: freezed == distance ? _self.distance : distance // ignore: cast_nullable_to_non_nullable
-as RecapLegDistanceDto?,
+as RecapLegDistanceDto?,source: freezed == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
+as RecapLegSourceDto?,
   ));
 }
 /// Create a copy of RecapLegDto
@@ -2675,6 +2676,18 @@ $RecapLegDistanceDtoCopyWith<$Res>? get distance {
 
   return $RecapLegDistanceDtoCopyWith<$Res>(_self.distance!, (value) {
     return _then(_self.copyWith(distance: value));
+  });
+}/// Create a copy of RecapLegDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$RecapLegSourceDtoCopyWith<$Res>? get source {
+    if (_self.source == null) {
+    return null;
+  }
+
+  return $RecapLegSourceDtoCopyWith<$Res>(_self.source!, (value) {
+    return _then(_self.copyWith(source: value));
   });
 }
 }
@@ -2758,10 +2771,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? fromActivityId,  String? toActivityId,  String? transportMode,  RecapLegDurationDto? duration,  RecapLegDistanceDto? distance)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? fromActivityId,  String? toActivityId,  String? transportMode,  RecapLegDurationDto? duration,  RecapLegDistanceDto? distance,  RecapLegSourceDto? source)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _RecapLegDto() when $default != null:
-return $default(_that.fromActivityId,_that.toActivityId,_that.transportMode,_that.duration,_that.distance);case _:
+return $default(_that.fromActivityId,_that.toActivityId,_that.transportMode,_that.duration,_that.distance,_that.source);case _:
   return orElse();
 
 }
@@ -2779,10 +2792,10 @@ return $default(_that.fromActivityId,_that.toActivityId,_that.transportMode,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? fromActivityId,  String? toActivityId,  String? transportMode,  RecapLegDurationDto? duration,  RecapLegDistanceDto? distance)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? fromActivityId,  String? toActivityId,  String? transportMode,  RecapLegDurationDto? duration,  RecapLegDistanceDto? distance,  RecapLegSourceDto? source)  $default,) {final _that = this;
 switch (_that) {
 case _RecapLegDto():
-return $default(_that.fromActivityId,_that.toActivityId,_that.transportMode,_that.duration,_that.distance);case _:
+return $default(_that.fromActivityId,_that.toActivityId,_that.transportMode,_that.duration,_that.distance,_that.source);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2799,10 +2812,10 @@ return $default(_that.fromActivityId,_that.toActivityId,_that.transportMode,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? fromActivityId,  String? toActivityId,  String? transportMode,  RecapLegDurationDto? duration,  RecapLegDistanceDto? distance)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? fromActivityId,  String? toActivityId,  String? transportMode,  RecapLegDurationDto? duration,  RecapLegDistanceDto? distance,  RecapLegSourceDto? source)?  $default,) {final _that = this;
 switch (_that) {
 case _RecapLegDto() when $default != null:
-return $default(_that.fromActivityId,_that.toActivityId,_that.transportMode,_that.duration,_that.distance);case _:
+return $default(_that.fromActivityId,_that.toActivityId,_that.transportMode,_that.duration,_that.distance,_that.source);case _:
   return null;
 
 }
@@ -2814,7 +2827,7 @@ return $default(_that.fromActivityId,_that.toActivityId,_that.transportMode,_tha
 @JsonSerializable()
 
 class _RecapLegDto implements RecapLegDto {
-  const _RecapLegDto({this.fromActivityId, this.toActivityId, this.transportMode, this.duration, this.distance});
+  const _RecapLegDto({this.fromActivityId, this.toActivityId, this.transportMode, this.duration, this.distance, this.source});
   factory _RecapLegDto.fromJson(Map<String, dynamic> json) => _$RecapLegDtoFromJson(json);
 
 @override final  String? fromActivityId;
@@ -2822,6 +2835,7 @@ class _RecapLegDto implements RecapLegDto {
 @override final  String? transportMode;
 @override final  RecapLegDurationDto? duration;
 @override final  RecapLegDistanceDto? distance;
+@override final  RecapLegSourceDto? source;
 
 /// Create a copy of RecapLegDto
 /// with the given fields replaced by the non-null parameter values.
@@ -2836,18 +2850,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RecapLegDto&&(identical(other.fromActivityId, fromActivityId) || other.fromActivityId == fromActivityId)&&(identical(other.toActivityId, toActivityId) || other.toActivityId == toActivityId)&&(identical(other.transportMode, transportMode) || other.transportMode == transportMode)&&(identical(other.duration, duration) || other.duration == duration)&&(identical(other.distance, distance) || other.distance == distance));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RecapLegDto&&(identical(other.fromActivityId, fromActivityId) || other.fromActivityId == fromActivityId)&&(identical(other.toActivityId, toActivityId) || other.toActivityId == toActivityId)&&(identical(other.transportMode, transportMode) || other.transportMode == transportMode)&&(identical(other.duration, duration) || other.duration == duration)&&(identical(other.distance, distance) || other.distance == distance)&&(identical(other.source, source) || other.source == source));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,fromActivityId,toActivityId,transportMode,duration,distance);
+    return Object.hash(runtimeType,fromActivityId,toActivityId,transportMode,duration,distance,source);
 }
 
 @override
 String toString() {
-    return 'RecapLegDto(fromActivityId: $fromActivityId, toActivityId: $toActivityId, transportMode: $transportMode, duration: $duration, distance: $distance)';
+    return 'RecapLegDto(fromActivityId: $fromActivityId, toActivityId: $toActivityId, transportMode: $transportMode, duration: $duration, distance: $distance, source: $source)';
 }
 
 
@@ -2858,11 +2872,11 @@ abstract mixin class _$RecapLegDtoCopyWith<$Res> implements $RecapLegDtoCopyWith
   factory _$RecapLegDtoCopyWith(_RecapLegDto value, $Res Function(_RecapLegDto) _then) = __$RecapLegDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String? fromActivityId, String? toActivityId, String? transportMode, RecapLegDurationDto? duration, RecapLegDistanceDto? distance
+ String? fromActivityId, String? toActivityId, String? transportMode, RecapLegDurationDto? duration, RecapLegDistanceDto? distance, RecapLegSourceDto? source
 });
 
 
-@override $RecapLegDurationDtoCopyWith<$Res>? get duration;@override $RecapLegDistanceDtoCopyWith<$Res>? get distance;
+@override $RecapLegDurationDtoCopyWith<$Res>? get duration;@override $RecapLegDistanceDtoCopyWith<$Res>? get distance;@override $RecapLegSourceDtoCopyWith<$Res>? get source;
 
 }
 /// @nodoc
@@ -2875,14 +2889,15 @@ class __$RecapLegDtoCopyWithImpl<$Res>
 
 /// Create a copy of RecapLegDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? fromActivityId = freezed,Object? toActivityId = freezed,Object? transportMode = freezed,Object? duration = freezed,Object? distance = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? fromActivityId = freezed,Object? toActivityId = freezed,Object? transportMode = freezed,Object? duration = freezed,Object? distance = freezed,Object? source = freezed,}) {
   return _then(_RecapLegDto(
 fromActivityId: freezed == fromActivityId ? _self.fromActivityId : fromActivityId // ignore: cast_nullable_to_non_nullable
 as String?,toActivityId: freezed == toActivityId ? _self.toActivityId : toActivityId // ignore: cast_nullable_to_non_nullable
 as String?,transportMode: freezed == transportMode ? _self.transportMode : transportMode // ignore: cast_nullable_to_non_nullable
 as String?,duration: freezed == duration ? _self.duration : duration // ignore: cast_nullable_to_non_nullable
 as RecapLegDurationDto?,distance: freezed == distance ? _self.distance : distance // ignore: cast_nullable_to_non_nullable
-as RecapLegDistanceDto?,
+as RecapLegDistanceDto?,source: freezed == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
+as RecapLegSourceDto?,
   ));
 }
 
@@ -2909,6 +2924,18 @@ $RecapLegDistanceDtoCopyWith<$Res>? get distance {
 
   return $RecapLegDistanceDtoCopyWith<$Res>(_self.distance!, (value) {
     return _then(_self.copyWith(distance: value));
+  });
+}/// Create a copy of RecapLegDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$RecapLegSourceDtoCopyWith<$Res>? get source {
+    if (_self.source == null) {
+    return null;
+  }
+
+  return $RecapLegSourceDtoCopyWith<$Res>(_self.source!, (value) {
+    return _then(_self.copyWith(source: value));
   });
 }
 }
@@ -3447,6 +3474,276 @@ class __$RecapLegDistanceDtoCopyWithImpl<$Res>
   return _then(_RecapLegDistanceDto(
 meters: freezed == meters ? _self.meters : meters // ignore: cast_nullable_to_non_nullable
 as int?,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$RecapLegSourceDto {
+
+ String? get name;
+/// Create a copy of RecapLegSourceDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$RecapLegSourceDtoCopyWith<RecapLegSourceDto> get copyWith => _$RecapLegSourceDtoCopyWithImpl<RecapLegSourceDto>(this as RecapLegSourceDto, _$identity);
+
+  /// Serializes this RecapLegSourceDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as RecapLegSourceDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RecapLegSourceDto&&(identical(other.name, _this.name) || other.name == _this.name));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as RecapLegSourceDto;
+  return Object.hash(runtimeType,_this.name);
+}
+
+@override
+String toString() {
+  final _this = this as RecapLegSourceDto;
+  return 'RecapLegSourceDto(name: ${_this.name})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $RecapLegSourceDtoCopyWith<$Res>  {
+  factory $RecapLegSourceDtoCopyWith(RecapLegSourceDto value, $Res Function(RecapLegSourceDto) _then) = _$RecapLegSourceDtoCopyWithImpl;
+@useResult
+$Res call({
+ String? name
+});
+
+
+
+
+}
+/// @nodoc
+class _$RecapLegSourceDtoCopyWithImpl<$Res>
+    implements $RecapLegSourceDtoCopyWith<$Res> {
+  _$RecapLegSourceDtoCopyWithImpl(this._self, this._then);
+
+  final RecapLegSourceDto _self;
+  final $Res Function(RecapLegSourceDto) _then;
+
+/// Create a copy of RecapLegSourceDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? name = freezed,}) {
+  return _then(RecapLegSourceDto(
+name: freezed == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [RecapLegSourceDto].
+extension RecapLegSourceDtoPatterns on RecapLegSourceDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _RecapLegSourceDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _RecapLegSourceDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _RecapLegSourceDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _RecapLegSourceDto():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _RecapLegSourceDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _RecapLegSourceDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? name)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _RecapLegSourceDto() when $default != null:
+return $default(_that.name);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? name)  $default,) {final _that = this;
+switch (_that) {
+case _RecapLegSourceDto():
+return $default(_that.name);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? name)?  $default,) {final _that = this;
+switch (_that) {
+case _RecapLegSourceDto() when $default != null:
+return $default(_that.name);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _RecapLegSourceDto implements RecapLegSourceDto {
+  const _RecapLegSourceDto({this.name});
+  factory _RecapLegSourceDto.fromJson(Map<String, dynamic> json) => _$RecapLegSourceDtoFromJson(json);
+
+@override final  String? name;
+
+/// Create a copy of RecapLegSourceDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$RecapLegSourceDtoCopyWith<_RecapLegSourceDto> get copyWith => __$RecapLegSourceDtoCopyWithImpl<_RecapLegSourceDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$RecapLegSourceDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RecapLegSourceDto&&(identical(other.name, name) || other.name == name));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,name);
+}
+
+@override
+String toString() {
+    return 'RecapLegSourceDto(name: $name)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$RecapLegSourceDtoCopyWith<$Res> implements $RecapLegSourceDtoCopyWith<$Res> {
+  factory _$RecapLegSourceDtoCopyWith(_RecapLegSourceDto value, $Res Function(_RecapLegSourceDto) _then) = __$RecapLegSourceDtoCopyWithImpl;
+@override @useResult
+$Res call({
+ String? name
+});
+
+
+
+
+}
+/// @nodoc
+class __$RecapLegSourceDtoCopyWithImpl<$Res>
+    implements _$RecapLegSourceDtoCopyWith<$Res> {
+  __$RecapLegSourceDtoCopyWithImpl(this._self, this._then);
+
+  final _RecapLegSourceDto _self;
+  final $Res Function(_RecapLegSourceDto) _then;
+
+/// Create a copy of RecapLegSourceDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? name = freezed,}) {
+  return _then(_RecapLegSourceDto(
+name: freezed == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

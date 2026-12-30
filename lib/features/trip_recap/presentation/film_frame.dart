@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../core/design_system/tokens/app_colors.dart';
@@ -23,6 +25,7 @@ const double _ringWidth = 2;
 const double _routeWidth = 5;
 const double _casingWidth = 9;
 const double _mascotWidth = 60;
+const double _wideCardWidth = 320;
 
 /// Tuyến chưa đi.
 const double _aheadOpacity = 0.35;
@@ -143,7 +146,7 @@ class _FilmPainter extends CustomPainter {
   }
 
   static Path _path(MapViewport view, List<MapLatLng> points) =>
-      Path()..addPolygon([for (final p in points) view.project(p)], false);
+      Path()..addPolygon(view.projectAll(points), false);
 
   static Paint _stroke(Color color, double width) => Paint()
     ..color = color
@@ -219,7 +222,23 @@ class FilmLabels extends StatelessWidget {
               ),
             )
           else
-            Align(alignment: Alignment.bottomCenter, child: _StopCard(frame: frame)),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final card = _StopCard(frame: frame);
+                if (constraints.maxWidth <= constraints.maxHeight) {
+                  return Align(alignment: Alignment.bottomCenter, child: card);
+                }
+                // Khung nằm ngang quá thấp cho thẻ trải hết bề rộng: thu về góc phải cho vừa chiều cao, chừa góc trái
+                // cho logo bản đồ.
+                return Align(
+                  alignment: Alignment.bottomRight,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: SizedBox(width: math.min(_wideCardWidth, constraints.maxWidth / 2), child: card),
+                  ),
+                );
+              },
+            ),
         ],
       ),
     );
