@@ -221,10 +221,9 @@ class PlanJobController extends Notifier<PlanJobState> {
     state = const PlanIdle();
   }
 
-  /// Hết phiên đăng nhập: bỏ lượt đang chạy như khi hỏi gặp `401`, và buông [AppState] của phiên cũ.
+  /// Hết phiên đăng nhập: thôi hỏi lượt đang chạy và buông [AppState] của phiên cũ. `AppState.running` do nơi đóng
+  /// phiên tự bỏ, không báo người nghe (BUG-041).
   void endSession() {
-    final job = _appJob;
-    if (job != null) _app?.endPlanning(job);
     reset();
     _app = null;
     _notify = null;

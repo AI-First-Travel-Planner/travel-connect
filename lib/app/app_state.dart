@@ -64,7 +64,8 @@ class AppState extends ChangeNotifier {
   /// Bài check-in của mình (RD-36, RD-50).
   final List<Checkin> checkins = [];
 
-  /// Xoá tài khoản (RD-74): bỏ hết dữ liệu cục bộ của tài khoản.
+  /// Xoá tài khoản (RD-74): bỏ hết dữ liệu cục bộ của tài khoản. Không báo người nghe: phiên đã đóng, báo thì
+  /// danh sách chuyến đọc lại máy chủ (BUG-041); kết thúc phiên thay cả [AppState] nên màn hình tự dựng lại.
   void wipe() {
     trips.clear();
     checkins.clear();
@@ -74,7 +75,6 @@ class AppState extends ChangeNotifier {
     invites.clear();
     requests.clear();
     sentRequests.clear();
-    notifyListeners();
   }
 
   final List<Notice> notices = [];

@@ -5,12 +5,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:travel_connect/app/account_scope.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/app/launch_store.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
+import 'package:travel_connect/features/auth/domain/auth_models.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
 import 'package:travel_connect/features/profile/domain/my_profile.dart';
 import 'package:travel_connect/features/profile/presentation/me_screen.dart';
@@ -29,22 +31,27 @@ const _binh = MyProfile(
 
 const _email = 'binh@example.com';
 
-Future<void> _pump(WidgetTester tester, FakeProfileRepository repo, {Widget home = const SettingsScreen()}) async {
+Future<void> _pump(
+  WidgetTester tester,
+  FakeProfileRepository repo, {
+  Widget home = const SettingsScreen(),
+  LaunchStore? store,
+  Widget Function(Widget child)? wrap,
+}) async {
   tester.view.physicalSize = const Size(1200, 4000);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   final state = AppState();
   addTearDown(state.dispose);
-  final store = LaunchStore(email: _email, verified: true);
   await tester.pumpWidget(ProviderScope(
     overrides: [profileRepositoryProvider.overrideWithValue(repo), legacyTripOverride],
     retry: (_, _) => null,
     child: AppScope(
       state: state,
       child: LaunchScope(
-        store: store,
+        store: store ?? LaunchStore(email: _email, verified: true),
         onChanged: () {},
-        child: MaterialApp(theme: AppTheme.light(), home: home),
+        child: MaterialApp(theme: AppTheme.light(), home: wrap?.call(home) ?? home),
       ),
     ),
   ));
@@ -112,5 +119,81 @@ void main() {
 
     expect(_inSettings(find.text('Bình mới')), findsOneWidget);
     expect(repo.fetchCount, 1);
+  });
+
+  group('TASK-174 · tài khoản số điện thoại', () {
+    const phone = '+84901234567';
+    AuthAccount account({String? email, String? phoneNumber, required List<SignInMethod> methods}) => AuthAccount(
+          id: 'acc-1',
+          displayName: 'Bình',
+          email: email,
+          phoneNumber: phoneNumber,
+          signInMethods: methods,
+          emailVerification: phoneNumber == null ? EmailVerificationStatus.verified : EmailVerificationStatus.notRequired,
+          consent: AuthConsent(termsVersion: '2026-12', acceptedAt: DateTime.utc(2026, 12, 20)),
+          createdAt: DateTime.utc(2026, 12, 20),
+        );
+
+    Future<void> open(WidgetTester tester, {AuthAccount? account, String? phoneNumber, required LaunchStore store}) async {
+      await _pump(
+        tester,
+        FakeProfileRepository(profile: _binh),
+        store: store,
+        wrap: (child) => AccountScope(
+          account: account,
+          phoneNumber: phoneNumber,
+          busy: false,
+          resend: (_) {},
+          child: child,
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('TC-T174-9 · số dạng che, cách đăng nhập, không có nhãn Đã xác minh', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await open(
+        tester,
+        account: account(phoneNumber: phone, methods: const [SignInMethod.phonePassword]),
+        phoneNumber: phone,
+        store: LaunchStore(verified: true),
+      );
+      expect(find.text('090•••4567'), findsOneWidget);
+      expect(find.text('Đăng nhập bằng số điện thoại'), findsOneWidget);
+      expect(find.text(L10n.settingsVerified), findsNothing);
+      expect(find.text(L10n.settingsLoginEmail), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('Số điện thoại, bốn số cuối 4567')), findsOneWidget);
+      semantics.dispose();
+    });
+
+    for (final (label, method, login) in [
+      ('email', SignInMethod.emailPassword, L10n.settingsLoginEmail),
+      ('Google', SignInMethod.google, L10n.settingsLoginGoogle),
+    ]) {
+      testWidgets('TC-T174-9 · tài khoản $label như trước', (tester) async {
+        await open(
+          tester,
+          account: account(email: _email, methods: [method]),
+          store: LaunchStore(email: _email, verified: true),
+        );
+        expect(find.text(_email), findsOneWidget);
+        expect(find.text(login), findsOneWidget);
+        expect(find.text(L10n.settingsVerified), findsOneWidget);
+      });
+    }
+
+    testWidgets('TC-T174-14 · vừa đăng nhập, chưa đọc được tài khoản: số trong bộ nhớ', (tester) async {
+      await open(tester, phoneNumber: phone, store: LaunchStore());
+      expect(find.text('090•••4567'), findsOneWidget);
+      expect(find.text('Đăng nhập bằng số điện thoại'), findsOneWidget);
+    });
+
+    testWidgets('TC-T174-14 · mở lại app, chưa đọc được: chưa xác định, ẩn cách đăng nhập và nhãn', (tester) async {
+      await open(tester, store: LaunchStore(verified: true));
+      expect(find.text('chưa xác định'), findsOneWidget);
+      for (final text in [L10n.settingsLoginEmail, L10n.settingsLoginGoogle, 'Đăng nhập bằng số điện thoại', L10n.settingsVerified]) {
+        expect(find.text(text), findsNothing);
+      }
+    });
   });
 }

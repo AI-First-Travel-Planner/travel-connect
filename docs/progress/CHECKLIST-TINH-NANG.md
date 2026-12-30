@@ -27,7 +27,7 @@
 - [x] **F-12** Chọn loại thông báo · Should · TASK-102 · staging chưa có đủ công tắc (B-19) · quyền máy ở RD-39 (AC-TK-12.2, 12.3): TASK-155 xong mã, chưa thử tay trên máy Android 13+ (TC-T155-14)
 - [ ] **F-13** Dùng khi mất mạng: tải trước, hàng đợi, chọn bản khi xung đột · Should · Chờ ADR-AP (kho lưu cục bộ)
 - [ ] **F-15** Góp ý và báo lỗi · Should · Chờ staging (B-19)
-- [ ] **F-91** Đăng ký, đăng nhập, đặt lại mật khẩu bằng số điện thoại · Should · đăng ký, đăng nhập xong mã (TASK-173) · đặt lại mật khẩu, số ở Cài đặt TASK-174 đã viết phiếu, chưa code · thử máy thật chờ B-38
+- [ ] **F-91** Đăng ký, đăng nhập, đặt lại mật khẩu bằng số điện thoại · Should · đăng ký, đăng nhập (TASK-173), đặt lại mật khẩu, số ở Cài đặt (TASK-174) xong mã · thử máy thật chờ B-38
 - [ ] **F-92** Email liên hệ cho tài khoản số điện thoại · Should · Chưa có phiếu (số dự kiến TASK-175), chờ B-39
 
 ## 2. Lên lịch bằng AI (FL-16 đến FL-23)
@@ -69,7 +69,7 @@
 - [ ] **F-45** Đi cùng nhau: thành viên, mời, xin vào bằng mã, rời chuyến · Should · TASK-037 (chưa code; liên quan B-11)
 - [ ] **F-46** Bình chọn · Could · TASK-038 (chưa code)
 - [ ] **F-47** Nhật ký thay đổi, hai người cùng sửa · Should · TASK-039 (chưa code)
-- [ ] **F-48** Chia sẻ chuyến 3 mức, đăng lên Khám phá · Should · TASK-049: RD-14 Riêng tư, Chỉ link (chép, gửi, đổi link), Người xem thấy gì qua staging; cờ `SHARE_LEVELS_ENABLED` tắt ở prod. TASK-050: Công khai, đăng lên Khám phá, sửa, gỡ bài. Mở được từ RD-11, menu RD-63 và thẻ chuyến ở RD-36 (TASK-172). Còn dòng Xem bài đăng, menu trên bài của mình (chưa có phiếu)
+- [ ] **F-48** Chia sẻ chuyến 3 mức, đăng lên Khám phá · Should · TASK-049: RD-14 Riêng tư, Chỉ link (chép, gửi, đổi link), Người xem thấy gì qua staging; cờ `SHARE_LEVELS_ENABLED` tắt ở prod. TASK-050: Công khai, đăng lên Khám phá, sửa, gỡ bài. Mở được từ RD-11, menu RD-63 và thẻ chuyến ở RD-36 (TASK-172). Còn dòng Xem bài đăng, menu trên bài của mình (TASK-179)
 - [x] **F-49** Xuất lịch trình PDF, gửi qua ứng dụng khác · Could · TASK-041
 - [ ] **F-50** Lịch trình xin visa tiếng Anh · Could · TASK-042 (chưa code)
 - [ ] **F-51** Nhìn lại chuyến: phim trên bản đồ, xuất video · Could · TASK-043, 044 (chưa code)
@@ -160,7 +160,7 @@
 | RD-13 | Đi cùng nhau | [ ] | — | TASK-037 chưa code |
 | RD-22 | Chi tiêu | [x] | Mẫu | Chỉ có bản rút gọn trong tab chuyến cục bộ; chuyến trên máy chủ hiện "Sắp có" (B-35), chưa nối API chi tiêu; ghi, sửa, chia tiền, Ví chưa làm |
 | RD-54 | Quét hoá đơn | [ ] | — | TASK-040 chưa code |
-| RD-14 | Chia sẻ chuyến đi | [x] | Một phần | Ba mức, link, đăng, sửa, gỡ bài (TASK-049, 050); prod ẩn Chỉ link, Công khai. Còn dòng Xem bài đăng, menu trên bài của mình |
+| RD-14 | Chia sẻ chuyến đi | [x] | Một phần | Ba mức, link, đăng, sửa, gỡ bài (TASK-049, 050); prod ẩn Chỉ link, Công khai. Còn dòng Xem bài đăng, menu trên bài của mình (TASK-179) |
 | RD-16 | Xuất lịch trình | [x] | Không cần | PDF dựng trên máy từ lịch đã đọc (TASK-041); xin visa (TASK-042) chưa |
 | RD-15 | Nhìn lại chuyến đi | [ ] | — | TASK-043, 044 chưa code |
 
@@ -186,11 +186,11 @@
 |---|---|---|---|---|
 | RD-70 | Hướng dẫn lần đầu | [x] | Không cần | Cờ đã xem lưu trên máy |
 | RD-71 | Đăng ký, đăng nhập | [x] | Một phần | Firebase + backend, Google, khoá 15 phút (TASK-011); số điện thoại xong mã (TASK-173), chưa thử SMS trên máy thật (B-38) |
-| RD-72 | Xác minh email, đặt lại mật khẩu | [x] | Một phần | TASK-012, 018; quên mật khẩu bằng số TASK-174 đã viết phiếu, chưa code |
+| RD-72 | Xác minh email, đặt lại mật khẩu | [x] | Một phần | TASK-012, 018; quên mật khẩu bằng số xong mã (TASK-174), chưa thử SMS trên máy thật (B-38) |
 | RD-36 | Trang cá nhân | [x] | Một phần | Thẻ Check-in chờ RD-50 (B-32). Chuyến đi, bản đồ đã tới, mức ai xem được TASK-172 (#249), chưa thử staging bằng tài khoản thật (TC-T172-14), chưa thử máy thật (SP-37). TASK-016; công tắc Hồ sơ công khai TASK-167; ảnh đại diện: TASK-169 đổi, bỏ, TASK-170 Trang chủ và cộng đồng, TASK-171 Thông báo (chưa thử staging, B-22); xin quyền máy ảnh TASK-177 đã có mã, chưa thử máy thật (SP-41); lưới ảnh trong app TASK-178 chưa code |
 | RD-73 | Hồ sơ du lịch | [x] | Đủ | TASK-014 |
 | RD-05 | Thông báo | [x] | Một phần | Danh sách, đọc một, đọc hết nối staging (TASK-149), số chưa đọc ở chuông (TASK-150); Lời mời, Yêu cầu chưa có contract (B-19) |
-| RD-39 | Cài đặt | [x] | Một phần | Đăng xuất, loại thông báo, chính sách nối; quyền thông báo của máy (TASK-155); góp ý, ghi nhớ La Cà, tải chuyến offline chưa (B-19); số điện thoại TASK-174, email liên hệ chờ B-39 |
+| RD-39 | Cài đặt | [x] | Một phần | Đăng xuất, loại thông báo, chính sách nối; quyền thông báo của máy (TASK-155); góp ý, ghi nhớ La Cà, tải chuyến offline chưa (B-19); số điện thoại dạng che đã nối (TASK-174), email liên hệ chờ B-39 |
 | RD-47 | Quyền riêng tư | [x] | Một phần | Người đã chặn, loại thông báo, chính sách nối; quyền vị trí thật, gỡ công tắc báo trễ nền (TASK-160); công tắc báo cáo lỗi chưa |
 | RD-74 | Xoá tài khoản | [x] | Một phần | `DELETE /account/me` qua `AuthRepository`. Số chuyến sẽ xoá đọc `GET trip/trips` (TASK-176, chưa thử tay SP-40). "Chuyển cho người đi cùng" chờ B-41 |
 

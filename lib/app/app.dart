@@ -30,7 +30,6 @@ import '../core/shared/community/state/community_providers.dart';
 import '../core/shared/notifications/state/notification_inbox_controller.dart';
 import '../core/shared/push_device/state/push_open_controller.dart';
 import '../core/shared/push_device/state/push_registration_controller.dart';
-import '../core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/features/auth/presentation/auth_legal_documents.dart';
 import 'package:travel_connect/features/auth/presentation/auth_screen.dart';
 import 'package:travel_connect/features/auth/presentation/forgot_password_screen.dart';
@@ -218,6 +217,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     // Phản hồi đọc thông báo về lúc RD-05 đang đóng có thể đặt lại số của tài khoản cũ sau khi [_endSession] đã dọn
     // (TASK-150 AC-T150-7). Lúc này chưa ai nghe provider nên dọn thêm không gọi thừa; Trang chủ dựng lên mới đọc.
     ProviderScope.containerOf(context, listen: false).invalidate(unreadCountControllerProvider);
+    _signInAgainPhone = null;
     _go(_Stage.home, signedIn: true);
   }
 
@@ -430,6 +430,8 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   }
 
   /// Thay dữ liệu trong máy bằng bản trống. Bản cũ không `dispose`: màn đang đóng còn có thể ghi vào sau khung hình.
+  /// Không làm mới `tripManageRepositoryProvider`: khoá của nó theo [AppState] nên phiên sau có bản riêng, còn trang
+  /// Tôi đang đóng thì đọc lại máy chủ khi phiên đã hết (BUG-041).
   void _wipe() {
     _appState = AppState();
     final container = ProviderScope.containerOf(context, listen: false);
@@ -438,10 +440,9 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
       ..invalidate(unclearSavesProvider)
       ..invalidate(itineraryNoticeProvider)
       ..invalidate(recentPlaceSearchesProvider)
-      ..invalidate(tripDeletionControllerProvider)
-      ..invalidate(tripManageRepositoryProvider);
+      ..invalidate(tripDeletionControllerProvider);
     if (_stage == _Stage.auth) return clear();
-    // Chờ Trang chủ gỡ khỏi cây, không thì nó đọc lại máy chủ.
+    // Chờ Trang chủ gỡ khỏi cây rồi mới dọn.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) clear();
     });
@@ -465,7 +466,8 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
       if (mounted) container.invalidate(unreadCountControllerProvider);
     });
     container.read(planJobControllerProvider.notifier).endSession();
-    if (_appState.running case final running?) _appState.endPlanning(running);
+    // Gán thẳng, không báo người nghe: báo thì danh sách chuyến của màn đang đóng đọc lại máy chủ (BUG-041).
+    _appState.running = null;
     setState(() {
       _ending = false;
       _keptLogin = kept;
@@ -506,6 +508,10 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
 
   void _pop() => _navigatorKey.currentState?.pop();
 
+  /// Số vừa đặt mật khẩu mới mà chưa vào được app (TASK-174 §6 mục 3). Chỉ nằm trong bộ nhớ, vào app thì bỏ.
+  String? _signInAgainPhone;
+  int _signInAgainCount = 0;
+
   void _forgotPassword(String email) => _push(ForgotPasswordScreen(
         initialEmail: email,
         repository: widget.authRepository,
@@ -513,6 +519,19 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
         onLogin: () {
           _pop();
           _go(_Stage.auth);
+        },
+        onPasswordSet: (phone) {
+          _pop();
+          _rememberAccount(phone);
+          _signIn();
+          _messengerKey.currentState?.showSnackBar(const SnackBar(content: Text(L10n.authPasswordDoneTitle)));
+        },
+        onSignInAgain: (phone) {
+          _pop();
+          setState(() {
+            _signInAgainPhone = phone;
+            _signInAgainCount++;
+          });
         },
       ));
 
@@ -559,6 +578,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
         child: LocationConsentSync(
           child: AccountScope(
             account: _account,
+            phoneNumber: _phone,
             busy: _refreshing || _resending,
             resend: _resend,
             // Bảng màu tĩnh đổi cùng khung hình với theme, không nội suy (BUG-030).
@@ -599,6 +619,9 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
                       child: IntroScreen(onFinish: _finishIntro, onSkip: _finishIntro),
                     ),
                   _Stage.auth => AuthScreen(
+                      // Đổi khoá để màn dựng lại ở Đăng nhập với số điền sẵn.
+                      key: ValueKey(_signInAgainCount),
+                      signInAgainPhone: _signInAgainPhone,
                       repository: widget.authRepository,
                       sessionExpired: _launch.expired,
                       onGoogle: _signIn,

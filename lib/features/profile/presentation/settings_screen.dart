@@ -171,6 +171,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with LegalDocum
                           name: profile is AsyncData<MyProfile> ? (profile.value.displayName ?? L10n.meUnnamed) : null,
                           photoUrl: profile.value?.avatar?.thumbUrl,
                           email: launch?.email,
+                          phone: account?.maskedPhone,
                           google: account?.google ?? launch?.google ?? false,
                           verified: verified,
                         );
@@ -329,6 +330,7 @@ class _AccountCard extends StatelessWidget {
     required this.name,
     required this.photoUrl,
     required this.email,
+    required this.phone,
     required this.google,
     required this.verified,
   });
@@ -337,6 +339,9 @@ class _AccountCard extends StatelessWidget {
   final String? name;
   final String? photoUrl;
   final String? email;
+
+  /// Số dạng che của tài khoản số; hiện thay email.
+  final String? phone;
   final bool google;
   final bool verified;
 
@@ -367,37 +372,45 @@ class _AccountCard extends StatelessWidget {
                     style: AppTypography.titleMd.copyWith(color: AppColors.textPrimary),
                   ),
                 Text(
-                  email ?? L10n.settingsEmailUnknown,
+                  phone ?? email ?? L10n.settingsEmailUnknown,
+                  semanticsLabel: phone == null ? null : L10n.settingsPhoneLabel(phone!.substring(phone!.length - 4)),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
                 ),
-                const SizedBox(height: 2),
-                Wrap(
-                  spacing: AppSpace.s2,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      google ? L10n.settingsLoginGoogle : L10n.settingsLoginEmail,
-                      style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
-                    ),
-                    if (verified)
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.check_circle, size: 14, color: AppColors.success),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              L10n.settingsVerified,
-                              style: AppTypography.caption.copyWith(color: AppColors.success),
-                            ),
-                          ),
-                        ],
+                // Chưa biết cả email lẫn số thì cũng chưa biết cách đăng nhập. "Đã xác minh" nói về email.
+                if (phone != null || email != null) ...[
+                  const SizedBox(height: 2),
+                  Wrap(
+                    spacing: AppSpace.s2,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        phone != null
+                            ? L10n.settingsLoginPhone
+                            : google
+                                ? L10n.settingsLoginGoogle
+                                : L10n.settingsLoginEmail,
+                        style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
                       ),
-                  ],
-                ),
+                      if (verified && phone == null)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.check_circle, size: 14, color: AppColors.success),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                L10n.settingsVerified,
+                                style: AppTypography.caption.copyWith(color: AppColors.success),
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),

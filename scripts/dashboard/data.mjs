@@ -22,7 +22,7 @@ export const SCREENS = [
   ["Chuyến đi","RD-13","Đi cùng nhau","F-45, 46, 47","no","Chưa","Chờ backend domain collab"],
   ["Chuyến đi","RD-22","Chi tiêu","F-54, 55, 56","mock","Chưa","Mới có bản rút gọn; chờ domain expense"],
   ["Chuyến đi","RD-54","Quét hoá đơn","F-57","no","Chưa","Chờ backend, package ảnh"],
-  ["Chuyến đi","RD-14","Chia sẻ chuyến đi","F-48","part","Có","Ba mức, link, đăng, sửa, gỡ bài xong (TASK-049, 050); mở từ RD-11 và menu RD-63; còn dòng Xem bài đăng, menu trên bài của mình (chưa có phiếu); prod ẩn hai mức tới khi đủ community-api §1.3"],
+  ["Chuyến đi","RD-14","Chia sẻ chuyến đi","F-48","part","Có","Ba mức, link, đăng, sửa, gỡ bài xong (TASK-049, 050); mở từ RD-11 và menu RD-63; còn dòng Xem bài đăng, menu trên bài của mình (TASK-179); prod ẩn hai mức tới khi đủ community-api §1.3"],
   ["Chuyến đi","RD-16","Xuất lịch trình","F-49, 50","na","—","PDF dựng trên máy; visa TASK-042"],
   ["Chuyến đi","RD-15","Nhìn lại chuyến đi","F-51","no","Có","Chờ bản đồ, package video"],
   ["Khám phá, cộng đồng","RD-60","Khám phá","F-61, 59, 78","part","Có","Bảng tin, thích, lưu (TASK-109), bình luận (TASK-110), ẩn, báo cáo (TASK-112) đã nối; tab đầu theo chuyến đang đi, nút Bật vị trí xong (TASK-161); bảng tin theo vị trí TASK-162 chờ B-29"],
@@ -38,11 +38,11 @@ export const SCREENS = [
   ["Khám phá, cộng đồng","RD-42","Đóng góp địa điểm","F-74","no","Chưa","UI trên dữ liệu mẫu (kế hoạch 27/12); gửi thật chờ B-19"],
   ["Tài khoản","RD-70","Hướng dẫn lần đầu","F-06","na","—","—"],
   ["Tài khoản","RD-71","Đăng ký, đăng nhập","F-01, 02, 05, 91","ok","Một phần","Email, Google đã nối; số điện thoại xong mã (TASK-173), chưa thử SMS trên máy thật (B-38)"],
-  ["Tài khoản","RD-72","Xác minh email, mật khẩu","F-03, 04, 91","ok","Một phần","Email đã nối; quên mật khẩu bằng số TASK-174 (đã viết phiếu)"],
+  ["Tài khoản","RD-72","Xác minh email, mật khẩu","F-03, 04, 91","ok","Một phần","Email đã nối; quên mật khẩu bằng số xong mã (TASK-174), chưa thử SMS trên máy thật (B-38)"],
   ["Tài khoản","RD-36","Trang cá nhân","F-68, 69, 59, 56","ok","Một phần","Ảnh đại diện đã nối (TASK-169 → 171), chưa thử staging (B-22); công tắc Hồ sơ công khai đã nối (TASK-167); Đã lưu: Địa điểm, Lịch trình đã nối (TASK-148), Bài viết, Sự kiện giữ thẻ trống; chuyến đi, bản đồ đã tới, mức ai xem được đã nối (TASK-172), chưa thử staging bằng tài khoản thật (TC-T172-14), chưa thử máy thật (SP-37); xin quyền máy ảnh đã có (TASK-177), chưa thử máy thật (SP-41); thẻ Check-in chờ RD-50 (B-32)"],
   ["Tài khoản","RD-73","Hồ sơ du lịch","F-07","ok","Có","—"],
   ["Tài khoản","RD-05","Thông báo","F-76, 77","part","Có","Hộp thông báo, số chưa đọc ở chuông đã nối (TASK-149, 150); thông báo đẩy: đăng ký máy, chạm mở RD-05 xong mã (TASK-153, 154, chưa thử máy thật), banner TASK-152; Lời mời, Yêu cầu chờ B-19"],
-  ["Tài khoản","RD-39","Cài đặt","F-09, 11, 12, 13, 15, 91, 92","part","Một phần","Quyền thông báo của máy xong mã (TASK-155, chưa thử máy thật); góp ý chờ B-19; số điện thoại TASK-174 (đã viết phiếu); email liên hệ chờ B-39"],
+  ["Tài khoản","RD-39","Cài đặt","F-09, 11, 12, 13, 15, 91, 92","part","Một phần","Quyền thông báo của máy xong mã (TASK-155, chưa thử máy thật); góp ý chờ B-19; số điện thoại dạng che đã nối (TASK-174); email liên hệ chờ B-39"],
   ["Tài khoản","RD-47","Quyền riêng tư","F-10, 71","part","Một phần","Quyền vị trí thật, gỡ công tắc báo trễ nền xong (TASK-160); công tắc báo cáo lỗi chờ Crashlytics"],
   ["Tài khoản","RD-74","Xoá tài khoản","F-08","ok","Một phần","Xoá tài khoản đã nối; số chuyến sẽ xoá đã nối (TASK-176), chưa thử tay (SP-40); chuyển chuyến cho người đi cùng chờ B-41"]
 ];
@@ -64,7 +64,7 @@ export const ROUTE_USE = {
   "POST account/me/contact-email/verification": "RD-39 · F-92",
   "POST account/phone-registrations": "RD-71 · TASK-173",
   "POST account/sessions": "RD-71 · TASK-173",
-  "POST account/phone-password-resets": "RD-72 · TASK-174",
+  "POST account/phone-password-resets": "RD-72",
   "GET trip/destinations": "RD-31",
   "GET trip/trips": "RD-11, 01, 60, 74",
   "POST trip/trips": "RD-31",
@@ -153,7 +153,7 @@ export const ROUTE_USE = {
 export const JOBS = [
   {"id":"J24","lane":"ready","rank":20,"t":"Ảnh bìa ở thẻ địa điểm RD-57","rd":"RD-57","f":"F-25","task":"TASK-142","tst":"Đã viết phiếu","size":"L","rt":["GET itinerary/trips/{tripId}/itinerary"],"d":"place-api v0.4 coverPhoto trong lịch trình. TASK-138 đã code, ảnh CC có ghi công ở RD-06."},
   {"id":"J5","lane":"write","rank":10,"t":"Danh sách theo dõi, tìm theo tên người dùng","rd":"RD-36, 08, 13","f":"F-69","task":"","tst":"Chưa có phiếu","size":"M?","rt":["GET community/profiles/{accountId}/followers","GET community/profiles/{accountId}/following","GET community/profiles/by-username/{username}"],"d":"Hồ sơ, chuyến, theo dõi đã nối ở TASK-111; còn danh sách người theo dõi, đang theo dõi và tra theo username."},
-  {"id":"J7","lane":"write","rank":7,"t":"Chia sẻ chuyến: Xem bài đăng, menu trên bài của mình","rd":"RD-14, 60","f":"F-48","task":"","tst":"Chưa có phiếu","size":"S/M","rt":["GET community/me/shares"],"d":"Menu trên bài của mình cần GET community/me/shares để tra tripId (TASK-050 §11 Q2)."},
+  {"id":"J7","lane":"ready","rank":7,"t":"Chia sẻ chuyến: Xem bài đăng, menu trên bài của mình","rd":"RD-14, 60","f":"F-48","task":"TASK-179","tst":"Đã viết phiếu","size":"L","rt":["GET community/me/shares","GET trip/trips/{tripId}","GET community/trips/{tripId}/share","PUT community/trips/{tripId}/share"],"d":"Xem bài đăng mở RD-10; menu Sửa bài đăng, Ai xem được tra tripId qua GET community/me/shares. Bài của mình ở RD-10 (RD-10k) còn lệch page spec, chưa có phiếu (TASK-179 §11 A1)."},
   {"id":"J10","lane":"write","rank":13,"t":"Đánh giá địa điểm","rd":"RD-06","f":"F-60","task":"","tst":"Chưa có phiếu","size":"M?","rt":["GET community/places/{placeId}/review-summary","GET community/places/{placeId}/reviews","PUT community/places/{placeId}/reviews/me","DELETE community/places/{placeId}/reviews/me","GET community/places/{placeId}/shared-trips"],"d":"RD-06 đã có màn, chưa có phần đánh giá."},
   {"id":"J18","lane":"write","rank":14,"t":"Sự kiện, UI trên dữ liệu mẫu","rd":"RD-25","f":"F-67","task":"","tst":"Chưa có phiếu","size":"L","rt":[],"d":"Kế hoạch 27/12: 2 phiếu, số dự kiến 126, 127."},
   {"id":"J19","lane":"write","rank":15,"t":"Check-in, UI trên dữ liệu mẫu","rd":"RD-50","f":"F-62","task":"","tst":"Chưa có phiếu","size":"L","rt":[],"d":"Kế hoạch 27/12: 3 phiếu, số dự kiến 128 đến 130. Cần image_picker, geolocator, bản đồ."},
@@ -170,7 +170,6 @@ export const JOBS = [
   {"id":"J43","lane":"ready","rank":29,"t":"Ảnh điểm đến ở So sánh phương án, Lịch từng ngày","rd":"RD-62, 63","f":"F-20, 24","task":"TASK-181","tst":"Đã viết phiếu","size":"S","rt":["GET trip/destinations"],"d":"CASC-E-046 (trip-api v0.5). Chờ TASK-180."},
   {"id":"J44","lane":"ready","rank":29,"t":"Ảnh điểm đến ở màn chờ AI","rd":"RD-61","f":"F-19","task":"TASK-182","tst":"Đã viết phiếu","size":"M","rt":["GET trip/destinations"],"d":"CASC-E-046 (trip-api v0.5). Chờ TASK-180. Mỗi bước một ảnh khi nơi có đủ bốn ảnh."},
   {"id":"J35","lane":"write","rank":30,"t":"Số phút từng chặng khi so thứ tự điểm đến","rd":"RD-31","f":"F-18","task":"","tst":"Chưa có phiếu","size":"M?","rt":["GET routing/destination-order"],"d":"CASC-E-045 (route-api v0.3): inputLegs, suggestedLegs; chặng thiếu dữ liệu là null, không hiện 0."},
-  {"id":"J39","lane":"ready","rank":20,"t":"Quên mật khẩu bằng số, số điện thoại ở Cài đặt","rd":"RD-72, 39","f":"F-91","task":"TASK-174","tst":"Đã viết phiếu","size":"L","rt":["POST account/phone-password-resets"],"d":"TASK-173 đã xong mã. Phải xong trước khi đưa đăng nhập bằng số lên production."},
   {"id":"J40","lane":"write","rank":21,"t":"Email liên hệ cho tài khoản số điện thoại","rd":"RD-39","f":"F-92","task":"","tst":"Chưa có phiếu","size":"L","rt":["PUT account/me/contact-email","DELETE account/me/contact-email","POST account/me/contact-email/verification"],"d":"Số dự kiến TASK-175. Phải thử trước trên staging xem đổi email có làm mất phiên không (B-39)."},
 ];
 
