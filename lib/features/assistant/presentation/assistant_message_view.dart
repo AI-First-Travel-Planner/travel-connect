@@ -73,6 +73,7 @@ class AssistantMessageView extends StatelessWidget {
     this.onKeep,
     this.onViewItinerary,
     this.currentVersion,
+    this.onReviewTrip,
   });
 
   final AssistantChatEntry entry;
@@ -95,6 +96,9 @@ class AssistantMessageView extends StatelessWidget {
 
   /// `version` của lịch đang có, để biết đề xuất cũ còn dùng được không; `null` khi chưa đọc xong lịch.
   final int? currentVersion;
+
+  /// "Xem lại thông tin chuyến" (TASK-210); `null` thì câu này không có nút.
+  final VoidCallback? onReviewTrip;
 
   @override
   Widget build(BuildContext context) {
@@ -133,6 +137,17 @@ class AssistantMessageView extends StatelessWidget {
               onApply: () => onApply!(card.proposal),
               onKeep: () => onKeep!(card.proposal),
               onView: () => onViewItinerary!(card.firstChangedDate),
+            ),
+          ],
+          if (onReviewTrip != null) ...[
+            const SizedBox(height: AppSpace.s2),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(minimumSize: const Size(AppSize.touchMin, AppSize.touchMin)),
+                onPressed: onReviewTrip,
+                child: Text(l10n.assistantReviewTrip),
+              ),
             ),
           ],
         ],

@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/assistant_proposal/domain/change_proposal.dart';
+import 'package:travel_connect/core/shared/assistant_proposal/domain/planned_trip.dart';
 import 'package:travel_connect/features/assistant/domain/assistant.dart';
 import 'package:travel_connect/features/assistant/state/assistant_chat_controller.dart';
 
@@ -822,5 +823,36 @@ void main() {
 
       expect((card().status, card().fromHistory), (ProposalCardStatus.open, true));
     });
+  });
+
+  test('TC-T210-4: thông tin chuyến chỉ có ở cuộc hỏi chung', () async {
+    final plan = PlannedTrip(
+      destinations: const [(id: 'd-vt', name: 'Vũng Tàu')],
+      startDate: DateTime(2027, 1, 8),
+      endDate: DateTime(2027, 1, 10),
+      budgetVnd: 5000000,
+    );
+    for (final (tripId, expected) in [(null, plan), ('t1', null)]) {
+      h = _Harness(tripId: tripId);
+      await pumpEventQueue();
+      h.repo.fetchReplies.add(
+        Ok(
+          AssistantReply(
+            id: _replyId,
+            conversationId: 'c1',
+            status: AssistantReplyStatus.completed,
+            text: 'Mình gom đủ rồi.',
+            plannedTrip: plan,
+          ),
+        ),
+      );
+      await h.controller.send('5 triệu');
+      await h.clock.advance(const Duration(seconds: 2));
+
+      final answer = h.state.entries.last as AssistantAnswerEntry;
+      expect(answer.text, 'Mình gom đủ rồi.');
+      expect(answer.plannedTrip, expected);
+      if (tripId == null) h.dispose();
+    }
   });
 }

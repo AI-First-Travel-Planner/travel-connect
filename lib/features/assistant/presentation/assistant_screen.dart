@@ -11,6 +11,7 @@ import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/shared/assistant_proposal/domain/change_proposal.dart';
+import '../../../core/shared/assistant_proposal/domain/planned_trip.dart';
 import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_mascot.dart';
@@ -70,6 +71,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   /// Thanh báo đang có nút gọi lại màn này ("Hoàn tác", "Thử lại").
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _actionBar;
 
+  /// Thông tin chuyến vừa đủ, chưa tự mở RD-31 vì đang bị che (TASK-210 §6 luật 4).
+  PlannedTrip? _pendingPlan;
+
   bool get _forTrip => widget.tripId != null;
 
   AssistantChatController get _controller => ref.read(assistantChatControllerProvider(widget.tripId).notifier);
@@ -92,7 +96,22 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _messenger = ScaffoldMessenger.of(context);
+    // Đang dựng thì chưa được mở màn khác.
+    if (_isOnTop && _pendingPlan != null) WidgetsBinding.instance.addPostFrameCallback((_) => _openPendingPlan());
   }
+
+  /// Không có màn hoặc tấm nào nằm trên, và màn này không đang đóng. Đọc lúc cần: màn đang đóng không được dựng lại.
+  bool get _isOnTop => ModalRoute.isCurrentOf(context) ?? true;
+
+  void _openPendingPlan() {
+    final plan = _pendingPlan;
+    if (plan == null || !mounted || !_isOnTop) return;
+    _pendingPlan = null;
+    FocusManager.instance.primaryFocus?.unfocus();
+    _openPlan(plan);
+  }
+
+  void _openPlan(PlannedTrip plan) => ref.read(communityNavigatorProvider).openPlannedTrip(context, plan);
 
   @override
   void dispose() {
@@ -248,6 +267,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _snack(text);
       }
     }
+    // Câu vừa về đã đủ thông tin chuyến: mở RD-31, một lần cho câu đó (TASK-210 FR-T210-2).
+    if ((previous?.isWaiting ?? false) && !next.isWaiting) {
+      if (next.entries.lastOrNull case AssistantAnswerEntry(plannedTrip: final plan?)) {
+        _pendingPlan = plan;
+        _openPendingPlan();
+      }
+    }
   }
 
   Widget _body(AssistantChatState state, AppLocalizations l10n) {
@@ -290,6 +316,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       onApply: applier == null ? null : _apply,
       onKeep: applier == null ? null : _keep,
       onViewItinerary: applier == null ? null : _viewItinerary,
+      onReviewTrip: _openPlan,
     );
   }
 
@@ -514,6 +541,7 @@ class _Messages extends StatefulWidget {
     required this.onApply,
     required this.onKeep,
     required this.onViewItinerary,
+    required this.onReviewTrip,
   });
 
   final GlobalKey latestQuestion;
@@ -531,6 +559,7 @@ class _Messages extends StatefulWidget {
   final void Function(ChangeProposal proposal)? onApply;
   final void Function(ChangeProposal proposal)? onKeep;
   final void Function(DateTime? firstChangedDate)? onViewItinerary;
+  final void Function(PlannedTrip plan) onReviewTrip;
 
   @override
   State<_Messages> createState() => _MessagesState();
@@ -583,6 +612,9 @@ class _MessagesState extends State<_Messages> {
   Widget build(BuildContext context) {
     final entries = widget.state.entries;
     final lastQuestion = entries.lastIndexWhere((e) => e is AssistantUserEntry);
+    // Nút mở lại chỉ ở câu lên lịch mới nhất: La Cà đang gom lại thì thông tin cũ không còn đúng (TASK-210 §4).
+    final lastPlanning = entries.lastIndexWhere((e) => e is AssistantAnswerEntry && e.isPlanningTrip);
+    final plan = lastPlanning < 0 ? null : (entries[lastPlanning] as AssistantAnswerEntry).plannedTrip;
     return SingleChildScrollView(
       key: const ValueKey('assistant-messages'),
       controller: _scroll,
@@ -608,6 +640,7 @@ class _MessagesState extends State<_Messages> {
                 onKeep: widget.onKeep,
                 onViewItinerary: widget.onViewItinerary,
                 currentVersion: widget.currentVersion,
+                onReviewTrip: i == lastPlanning && plan != null ? () => widget.onReviewTrip(plan) : null,
               ),
             ),
         ],

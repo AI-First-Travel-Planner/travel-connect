@@ -11,6 +11,7 @@ import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/assistant_proposal/domain/change_proposal.dart';
+import 'package:travel_connect/core/shared/assistant_proposal/domain/planned_trip.dart';
 import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/core/widgets/state_view.dart';
 import 'package:travel_connect/features/assistant/domain/assistant.dart';
@@ -116,12 +117,15 @@ AssistantReply _a(
   String? text,
   AssistantReplyStatus status = AssistantReplyStatus.completed,
   ChangeProposal? proposal,
+  PlannedTrip? plan,
 }) => AssistantReply(
   id: id,
   conversationId: 'c1',
   status: status,
   text: status == AssistantReplyStatus.completed ? text ?? 'Trả lời $id' : text,
   proposal: proposal,
+  isPlanningTrip: plan != null,
+  plannedTrip: plan,
 );
 
 /// [count] tin xen kẽ, id `m<from>` trở đi.
@@ -159,6 +163,7 @@ ChangeProposal _proposal({bool expired = false, String name = 'Hồ Xuân Hươn
 
 class _Host {
   final repo = _FakeRepo();
+  final navigator = FakeCommunityNavigator();
   final _timers = <_Timer>[];
   Object? popped;
 
@@ -188,7 +193,7 @@ class _Host {
               },
             ),
           ),
-          communityNavigatorProvider.overrideWithValue(FakeCommunityNavigator()),
+          communityNavigatorProvider.overrideWithValue(navigator),
           proposalClockProvider.overrideWithValue(() => _now),
         ],
         child: MaterialApp(
@@ -363,6 +368,40 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Đổi quán');
     await tester.pump();
     expect(_sendEnabled(tester), isFalse);
+  });
+
+  testWidgets('cuộc theo chuyến: thông tin chuyến trong tin cũ hay câu vừa về đều không mở RD-31, không có nút', (tester) async {
+    final host = _Host();
+    final plan = PlannedTrip(
+      destinations: const [(id: 'd-vt', name: 'Vũng Tàu')],
+      startDate: DateTime(2027, 1, 8),
+      endDate: DateTime(2027, 1, 10),
+      budgetVnd: 5000000,
+    );
+    await host.open(tester, [
+      _page([_q('u1'), _a('r1', plan: plan), _q('u2'), _a('r2', status: AssistantReplyStatus.pending)]),
+    ], settle: false);
+    host.repo.fetchReplies.add(Ok(_a('r2', plan: plan)));
+    await host.poll(tester);
+
+    expect(find.text('Trả lời r1'), findsOneWidget);
+    expect(find.text('Trả lời r2'), findsOneWidget);
+    expect(host.navigator.plans, isEmpty);
+    expect(find.text('Xem lại thông tin chuyến'), findsNothing);
+  });
+
+  testWidgets('đang chờ câu dở mà đọc lại ra trang rỗng thì về màn mới, không lỗi', (tester) async {
+    final host = _Host();
+    await host.open(tester, [
+      _page([_q('u1'), _a('r1', status: AssistantReplyStatus.pending)], hasMore: true),
+      const Err(ApiFailure(code: 'ASSISTANT_MESSAGE_NOT_FOUND')),
+      _page(const []),
+    ], settle: false);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Câu u1'), findsNothing);
+    expect(find.text(_greeting), findsOneWidget);
   });
 
   testWidgets('TC-T208-5: câu lỗi ở giữa không có Thử lại, câu lỗi ở cuối có', (tester) async {

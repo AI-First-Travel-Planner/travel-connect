@@ -7,6 +7,7 @@
 //   --dart-define=STAGING_EDIT_TRIP_ID=<chuyến RIÊNG để ghi thử, lịch ở tương lai, có ngày 2>; cuối ca trả lịch về.
 // TASK-208 · TC-T208-21, 22: đọc lịch sử cuộc theo chuyến (assistant-api v0.6 §2.5). Cần cùng hai biến trên.
 // TASK-124 · TC-T124-20: nối TC-T122-18, trả lịch về bằng thân Hoàn tác `undoProposal`.
+// TASK-210 · TC-T210-13: lên lịch qua chat ở cuộc hỏi chung, câu cuối đủ thông tin chuyến (§3.8).
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/network/api_client.dart';
@@ -126,6 +127,30 @@ void main() {
     skip: _baseUrl.isEmpty || _idToken.isEmpty || _editTripId.isEmpty
         ? 'chưa truyền API_BASE_URL, STAGING_ID_TOKEN hoặc STAGING_EDIT_TRIP_ID'
         : null,
+  );
+
+  test(
+    'TC-T210-13: nhờ lên lịch, nói ngày, nói tiền → đủ thông tin chuyến',
+    () async {
+      final repo = _repo(_idToken);
+      String? conversationId;
+      AssistantReply? reply;
+      for (final text in ['lên lịch Vũng Tàu 3 ngày 2 đêm', 'thứ Sáu tuần sau', '5 triệu']) {
+        final sent = await repo.send(conversationId: conversationId, text: text, idempotencyKey: generateUuidV7());
+        final receipt = (sent as Ok<AssistantSendReceipt>).value;
+        conversationId = receipt.conversationId;
+        reply = await _waitReply(repo, receipt.replyId);
+        expect(reply.status, AssistantReplyStatus.completed, reason: text);
+      }
+
+      final plan = reply!.plannedTrip!;
+      expect(plan.destinations.single.name, contains('Vũng Tàu'));
+      expect(plan.endDate.difference(plan.startDate).inDays, 2);
+      expect(plan.startDate.weekday, DateTime.friday);
+      expect(plan.budgetVnd, 5000000);
+    },
+    timeout: const Timeout(Duration(minutes: 5)),
+    skip: _baseUrl.isEmpty || _idToken.isEmpty ? 'chưa truyền API_BASE_URL hoặc STAGING_ID_TOKEN' : null,
   );
 
   test(

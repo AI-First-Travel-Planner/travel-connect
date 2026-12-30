@@ -2,6 +2,7 @@
 // (assistant-api v0.2 §2.1, §2.2, §3.1, §4).
 // TASK-122 · TC-T122-1, TC-T122-2: đọc `proposal` (§3.4) thành `ChangeProposal`.
 // TASK-208 · TC-T208-1 → TC-T208-3: đọc lịch sử cuộc theo chuyến (assistant-api v0.6 §2.5).
+// TASK-210 · TC-T210-1, TC-T210-2: đọc `tripDraft` (§3.8) thành `PlannedTrip`.
 
 import 'dart:convert';
 
@@ -58,6 +59,7 @@ Map<String, dynamic> _message({
   String? text = 'Cuối năm hợp đi ba nơi này.',
   List<Map<String, dynamic>> places = const [],
   Object? proposal,
+  Object? tripDraft,
   String? unsupportedReason,
 }) => {
   'success': true,
@@ -70,6 +72,7 @@ Map<String, dynamic> _message({
     'text': text,
     'placeSuggestions': places,
     'proposal': proposal,
+    'tripDraft': tripDraft,
     'createdAt': '2026-12-27T07:00:00Z',
     'completedAt': '2026-12-27T07:00:04Z',
     'extra': 'bỏ qua',
@@ -355,6 +358,67 @@ void main() {
       }
     });
   });
+
+  group('thông tin chuyến (TASK-210)', () {
+    Future<AssistantReply> read(Object? tripDraft) async {
+      final (repo, _) = _repo((_) => _json(_message(text: 'Mình gom đủ rồi.', tripDraft: tripDraft)));
+      return ((await repo.fetchReply('m1')) as Ok<AssistantReply>).value;
+    }
+
+    test('TC-T210-1: đủ field thì đọc đúng từng giá trị', () async {
+      final plan = (await read(_tripDraft())).plannedTrip!;
+
+      expect(plan.destinations, [(id: 'd-dn', name: 'Đà Nẵng'), (id: 'd-ha', name: 'Hội An')]);
+      expect((plan.startDate, plan.endDate), (DateTime(2027, 1, 8), DateTime(2027, 1, 10)));
+      expect(plan.budgetVnd, 5000000);
+      expect((plan.departureTime, plan.returnTime), (7 * 60 + 30, 18 * 60));
+      expect(plan.travelerCount, 2);
+      expect(plan.interests, ['food', 'beach']);
+      expect((plan.preferredTransport, plan.intercityTransport), ('motorbike', 'train'));
+    });
+
+    test('TC-T210-1: mục tuỳ chọn chưa nói thì để trống', () async {
+      final plan = (await read(
+        _tripDraft({
+          'departureTime': null,
+          'returnTime': null,
+          'travelerCount': null,
+          'interests': <String>[],
+          'preferredTransport': null,
+          'intercityTransport': null,
+        }),
+      )).plannedTrip!;
+
+      expect((plan.departureTime, plan.returnTime, plan.travelerCount), (null, null, null));
+      expect(plan.interests, isEmpty);
+      expect((plan.preferredTransport, plan.intercityTransport), (null, null));
+    });
+
+    for (final (name, draft) in <(String, Object?)>[
+      ('null', null),
+      ('chưa đủ', _tripDraft({'isReady': false, 'budgetVnd': null, 'missing': ['budgetVnd']})),
+      ('không có nơi đến', _tripDraft({'destinations': <Object>[]})),
+      ('nơi đến thiếu id', _tripDraft({'destinations': [{'name': 'Đà Nẵng'}]})),
+      ('thiếu ngày về', _tripDraft({'endDate': null})),
+      ('ngày không có thật', _tripDraft({'startDate': '2027-02-30', 'endDate': '2027-03-04'})),
+      ('tháng 13', _tripDraft({'startDate': '2027-13-08', 'endDate': '2027-13-10'})),
+      ('tháng 0', _tripDraft({'startDate': '2027-00-10', 'endDate': '2027-00-12'})),
+      ('ngày về trước ngày đi', _tripDraft({'endDate': '2027-01-07'})),
+      ('ngân sách 0', _tripDraft({'budgetVnd': 0})),
+      ('ngân sách là chuỗi', _tripDraft({'budgetVnd': '5000000'})),
+      ('giờ sai dạng', _tripDraft({'departureTime': '25:00'})),
+      ('là mảng', <Object>[]),
+    ]) {
+      test('TC-T210-2: $name thì không có thông tin chuyến, chữ vẫn còn', () async {
+        final reply = await read(draft);
+
+        expect(reply.plannedTrip, isNull);
+        // Có `tripDraft` mà chưa dùng được nghĩa là La Cà đang gom lại; `null` là nói chuyện khác.
+        expect(reply.isPlanningTrip, draft != null);
+        expect(reply.text, 'Mình gom đủ rồi.');
+      });
+    }
+  });
 }
 
 /// Đề xuất mẫu (§3.4): ngày 2 (29/12) Hồ Xuân Hương 08:00 → 09:00; ngày 1 có hoạt động cố định và quán trưa.
@@ -411,4 +475,25 @@ Map<String, dynamic> _proposal({String kind = 'change_time', String startTime = 
     },
   ],
   'cost': {'beforeVnd': 1000000, 'afterVnd': null, 'differenceVnd': null},
+};
+
+/// `TripDraft` §3.8 đủ thông tin; [change] ghi đè từng field.
+Map<String, dynamic> _tripDraft([Map<String, dynamic> change = const {}]) => {
+  'destinations': [
+    {'id': 'd-dn', 'name': 'Đà Nẵng'},
+    {'id': 'd-ha', 'name': 'Hội An'},
+  ],
+  'startDate': '2027-01-08',
+  'endDate': '2027-01-10',
+  'dayCount': 3,
+  'budgetVnd': 5000000,
+  'departureTime': '07:30',
+  'returnTime': '18:00',
+  'travelerCount': 2,
+  'interests': ['food', 'beach'],
+  'preferredTransport': 'motorbike',
+  'intercityTransport': 'train',
+  'missing': <String>[],
+  'isReady': true,
+  ...change,
 };
