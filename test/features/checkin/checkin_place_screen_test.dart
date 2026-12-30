@@ -484,7 +484,15 @@ void main() {
     final rig = _Rig();
     await rig.open(tester, allowed: true, arrange: (l) => l.currentGate = Completer(), settle: false);
     await tester.enterText(find.byType(TextField), 'mì');
-    await tester.pumpWidget(const SizedBox());
+    final navigator = Navigator.of(tester.element(find.byType(CheckinPlaceScreen)));
+    unawaited(
+      navigator.pushReplacement(
+        PageRouteBuilder<void>(transitionDuration: Duration.zero, pageBuilder: (_, _, _) => const Scaffold()),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(find.byType(CheckinPlaceScreen), findsNothing);
     rig.location.currentGate!.complete();
     await tester.pump(const Duration(seconds: 1));
     expect(tester.takeException(), isNull);
