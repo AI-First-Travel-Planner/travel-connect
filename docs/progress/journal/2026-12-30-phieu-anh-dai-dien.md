@@ -10,5 +10,5 @@ Ghi nhận: Sang chốt 30/12/2026 qua bảng hỏi trong phiên:
 
 ## Duyệt phiếu
 Ghi nhận: Sang duyệt 30/12/2026 ("duyệt, commit và mở PR phiếu") ba phiếu TASK-169, 170, 171, gồm việc đổi câu dưới công tắc "Hồ sơ công khai" thành "… chỉ thấy ảnh, tên và tên người dùng." (TASK-169 Q1), vì hồ sơ riêng tư vẫn trả ảnh cho người khác.
-Chưa chốt: sửa ba chỗ test cũ (Type B) ở `test/me_screen_test.dart`, `edit_sheet_test.dart:35`, `test/app/sign_out_test.dart:309`, `:342`.
+Ghi nhận: Sang chốt 30/12/2026 ("đồng ý sửa test cũ, merge PR 235 rồi làm TASK-169") sửa ba chỗ test cũ: `test/me_screen_test.dart` (ca chọn ảnh mẫu), `edit_sheet_test.dart:35`, `test/app/sign_out_test.dart:309`, `:342`. Treo hard rule #3 theo `00-authority` §A, chỉ cho ba chỗ này.
 `/task-review` độc lập lượt một: 169, 170 NEEDS-FIX, 171 PASS; đã sửa. Lượt hai: 169 PASS; 170, 171 chỉ còn một câu ở `MASTER.md` (`Avatar`), đã sửa, người chấm ghi sửa xong là PASS. PR phiếu: travel-spec #235.
