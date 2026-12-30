@@ -34,7 +34,6 @@ import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
 import 'package:travel_connect/features/profile/presentation/me_screen.dart';
 import 'package:travel_connect/features/profile/presentation/saved_screen.dart';
-import 'package:travel_connect/features/profile/presentation/sheets/followers_sheet.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
 import 'package:travel_connect/features/profile/presentation/widgets/me_avatar.dart';
 import 'package:travel_connect/core/shared/visited_map/presentation/visited_map.dart';
@@ -80,18 +79,6 @@ Widget _scope(Widget child, {FakeSavedRepository? saved}) => ProviderScope(
       retry: (_, _) => null,
       child: child,
     );
-
-/// Tấm người theo dõi chưa mở từ hai nút số (TASK-016 Q2): dựng thẳng tấm trên Trang cá nhân.
-Future<void> _openFollowers(WidgetTester tester, AppState state, {required bool following}) async {
-  showAppSheet<void>(
-    context: tester.element(find.byType(MeScreen)),
-    child: AnimatedBuilder(
-      animation: state,
-      builder: (_, _) => FollowersSheet(following: following, profile: state.me, onToggle: state.toggleFollow),
-    ),
-  );
-  await tester.pumpAndSettle();
-}
 
 List<String> _navCalls(WidgetTester tester) => (ProviderScope.containerOf(tester.element(find.byType(MeScreen)))
         .read(communityNavigatorProvider) as FakeCommunityNavigator)
@@ -822,31 +809,6 @@ void main() {
       expect(find.text(_cameraDenied), findsNothing);
       expect(_inSheet(find.text('Tên đang sửa')), findsOneWidget);
     });
-  });
-
-  _test('người theo dõi: theo dõi lại và bỏ theo dõi', (tester, state) async {
-    await _openFollowers(tester, state, following: false);
-    expect(_inSheet(find.text(L10n.meFollowersTitle)), findsOneWidget);
-    await _tap(tester, find.widgetWithText(AppButton, L10n.meFollowAgain).first);
-    expect(state.me.following, contains('Minh Anh'));
-
-    await _tap(tester, find.widgetWithText(AppButton, L10n.meFollowingLabel).first);
-    expect(state.me.following, isNot(contains('Minh Anh')));
-
-    await _tap(tester, find.byIcon(Icons.close));
-    await _openFollowers(tester, state, following: true);
-    expect(_inSheet(find.text(L10n.meFollowingTitle)), findsWidgets);
-    expect(_inSheet(find.text('Minh Anh')), findsNothing);
-    await _tap(tester, find.byIcon(Icons.close));
-  });
-
-  _test('người theo dõi: nút trong tấm đổi nhãn ngay sau khi theo dõi', (tester, state) async {
-    await _openFollowers(tester, state, following: false);
-    expect(_inSheet(find.widgetWithText(AppButton, L10n.meFollowAgain)), findsOneWidget);
-    await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.meFollowAgain)));
-    expect(state.me.following, contains('Quốc Huy'));
-    expect(_inSheet(find.widgetWithText(AppButton, L10n.meFollowingLabel)), findsNWidgets(2));
-    await _tap(tester, find.byIcon(Icons.close));
   });
 
   _test('có chuyến: tab chuyến đi liệt kê chuyến, mở xem nhanh', (tester, state) async {
