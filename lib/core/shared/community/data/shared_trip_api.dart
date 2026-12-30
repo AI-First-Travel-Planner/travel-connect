@@ -6,6 +6,7 @@ import 'dto/community_dto.dart';
 abstract final class SharedTripPaths {
   static const _base = '/api/app/v1/community/shared-trips';
   static String trip(String sharedTripId) => '$_base/${Uri.encodeComponent(sharedTripId)}';
+  static String byLink(String linkToken) => '$_base/by-link/${Uri.encodeComponent(linkToken)}';
   static String copies(String sharedTripId) => '${trip(sharedTripId)}/copies';
 }
 
@@ -20,6 +21,12 @@ class SharedTripApi {
   Future<Result<SharedTripDto>> getSharedTrip(String sharedTripId) => _client.get(
         SharedTripPaths.trip(sharedTripId),
         parse: (data) => SharedTripDto.fromJson(data as Map<String, dynamic>),
+      );
+
+  /// §3.12, TASK-195: chỉ dùng `id`, RD-10 đọc lại chuyến theo mã đó.
+  Future<Result<String>> getIdByLink(String linkToken) => _client.get(
+        SharedTripPaths.byLink(linkToken),
+        parse: (data) => (data as Map<String, dynamic>)['id'] as String,
       );
 
   /// `201` hoặc `200` đều là xong: `tripId` và `isNew` đọc từ `data`, không suy từ mã HTTP (TASK-113 FR-T113-4).

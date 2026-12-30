@@ -2326,6 +2326,12 @@ abstract class AppLocalizations {
   /// **'Chuyến này không còn được chia sẻ'**
   String get sharedTripGone;
 
+  /// RD-10 mở từ link, câu phụ khi link không còn dùng được · TASK-195.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyến này đã đổi link hoặc không còn chia sẻ. Bạn xin người gửi link mới nhé.'**
+  String get sharedTripLinkGoneDetail;
+
   /// RD-10 · TASK-093.
   ///
   /// In vi, this message translates to:
@@ -3519,6 +3525,114 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chưa có ai để nhắn'**
   String get chatNewEmpty;
+
+  /// RD-03 · Nút quay lại của cuộc trò chuyện · TASK-136.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quay lại'**
+  String get chatThreadBack;
+
+  /// RD-03 · Cuộc chưa có tin · TASK-136.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi lời chào để bắt đầu.'**
+  String get chatGreeting;
+
+  /// RD-03 · Dải ngày của tin khác năm hiện tại · TASK-136.
+  ///
+  /// In vi, this message translates to:
+  /// **'{date}, {year}'**
+  String chatDayWithYear(String date, String year);
+
+  /// RD-03 · Đầu danh sách tin khi tải tin cũ lỗi · TASK-136.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tải được tin cũ.'**
+  String get chatOlderFailed;
+
+  /// RD-03 · Dòng nhỏ dưới tin đang gửi · TASK-136.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang gửi'**
+  String get chatSending;
+
+  /// RD-03 · Dòng nhỏ dưới tin chưa gửi được · TASK-136.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa gửi được'**
+  String get chatSendFailed;
+
+  /// RD-03 · Tin chưa gửi được kèm câu của máy chủ · TASK-136.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa gửi được. {reason}'**
+  String chatSendFailedReason(String reason);
+
+  /// RD-03 · Nút dưới tin chưa gửi được · TASK-136.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi lại'**
+  String get chatResend;
+
+  /// RD-03 · Tin đã thu hồi · TASK-136.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tin nhắn đã thu hồi'**
+  String get chatRecalled;
+
+  /// RD-03 · Tin ảnh khi chưa có thẻ ảnh (TASK-198) · TASK-136.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gửi một ảnh'**
+  String get chatSentImage;
+
+  /// RD-03 · Tin gửi nơi khi chưa có thẻ nơi (TASK-198) · TASK-136.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gửi {name}'**
+  String chatSentPlace(String name);
+
+  /// RD-03 · Tin gửi nơi mà nơi không còn · TASK-136.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gửi một địa điểm'**
+  String get chatSentUnknownPlace;
+
+  /// RD-03 · Tin gửi bài khi chưa có thẻ bài (TASK-198) · TASK-136.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gửi một bài viết'**
+  String get chatSentPost;
+
+  /// RD-03 · Loại tin bản này chưa biết · TASK-136.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tin nhắn không hiển thị được ở phiên bản này'**
+  String get chatUnknownKind;
+
+  /// RD-03 · Thay ô nhập khi người kia đã xoá tài khoản · TASK-136.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người này không còn dùng ứng dụng.'**
+  String get chatRecipientGone;
+
+  /// RD-03 · Chữ mờ trong ô nhập · TASK-136.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhắn tin'**
+  String get chatInputHint;
+
+  /// RD-03 · Nhãn nút gửi · TASK-136.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi'**
+  String get chatSend;
+
+  /// RD-03 · Câu trình đọc màn hình của một tin · TASK-136.
+  ///
+  /// In vi, this message translates to:
+  /// **'{name}: {text}, {time}'**
+  String chatMessageLabel(String name, String text, String time);
 
   /// RD-28 · Tên trợ lý trên thanh trên (TASK-121 §4).
   ///

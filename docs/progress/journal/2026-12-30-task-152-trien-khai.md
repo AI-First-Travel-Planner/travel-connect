@@ -10,3 +10,4 @@
 - Review lần 2, 3: APPROVE mã, PASS phần phiếu sửa (travel-spec #255 đã merge). Bọc riêng bước gỡ dòng FCM để lỗi ở đó không làm mất thông báo; bỏ một tệp phiên Kotlin lọt vào commit.
 - Chưa làm: TC-T152-9 trên máy thật Android 13+, nên thử bằng bản release với ít nhất hai đẩy; hình biểu tượng chờ Nhi xem.
 - Kiểm trên `17c33759`: `flutter analyze` sạch; `flutter test --coverage` 4385 đạt, 86 bỏ qua, coverage toàn hệ 94,6%, tạo chuyến đi 96,6%, hồ sơ và xoá tài khoản 96,1%; APK `dev` debug, AAB `prod` release và `check-android.sh` cho cả hai đạt; dashboard `--check` mã 0.
+- Ghi nhận: Sang báo "SP-27 đạt rồi" (30/12/2026) → F-77 đánh dấu xong ở checklist, dashboard RD-05 ghi SP-27 đạt (TASK-152, 153, 154). Máy, phiên bản Android và bản app dùng để thử chưa được nêu. Các bước chi tiết ngoài SP-27 của TC-T152-9 (gửi lặp, hai thông báo cùng lúc, mở lại app sau khi mở nguội bằng thông báo) chưa có kết quả riêng.

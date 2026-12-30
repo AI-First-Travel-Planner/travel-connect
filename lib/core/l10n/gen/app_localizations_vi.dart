@@ -1367,6 +1367,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get sharedTripGone => 'Chuyến này không còn được chia sẻ';
 
   @override
+  String get sharedTripLinkGoneDetail =>
+      'Chuyến này đã đổi link hoặc không còn chia sẻ. Bạn xin người gửi link mới nhé.';
+
+  @override
   String get sharedTripClose => 'Đóng';
 
   @override
@@ -2074,6 +2078,68 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get chatNewEmpty => 'Chưa có ai để nhắn';
+
+  @override
+  String get chatThreadBack => 'Quay lại';
+
+  @override
+  String get chatGreeting => 'Gửi lời chào để bắt đầu.';
+
+  @override
+  String chatDayWithYear(String date, String year) {
+    return '$date, $year';
+  }
+
+  @override
+  String get chatOlderFailed => 'Chưa tải được tin cũ.';
+
+  @override
+  String get chatSending => 'Đang gửi';
+
+  @override
+  String get chatSendFailed => 'Chưa gửi được';
+
+  @override
+  String chatSendFailedReason(String reason) {
+    return 'Chưa gửi được. $reason';
+  }
+
+  @override
+  String get chatResend => 'Gửi lại';
+
+  @override
+  String get chatRecalled => 'Tin nhắn đã thu hồi';
+
+  @override
+  String get chatSentImage => 'Đã gửi một ảnh';
+
+  @override
+  String chatSentPlace(String name) {
+    return 'Đã gửi $name';
+  }
+
+  @override
+  String get chatSentUnknownPlace => 'Đã gửi một địa điểm';
+
+  @override
+  String get chatSentPost => 'Đã gửi một bài viết';
+
+  @override
+  String get chatUnknownKind => 'Tin nhắn không hiển thị được ở phiên bản này';
+
+  @override
+  String get chatRecipientGone => 'Người này không còn dùng ứng dụng.';
+
+  @override
+  String get chatInputHint => 'Nhắn tin';
+
+  @override
+  String get chatSend => 'Gửi';
+
+  @override
+  String chatMessageLabel(String name, String text, String time) {
+    return '$name: $text, $time';
+  }
 
   @override
   String get assistantName => 'La Cà';

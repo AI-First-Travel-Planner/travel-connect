@@ -79,6 +79,9 @@ abstract interface class SharedTripRepository {
   /// `GET /shared-trips/{id}`.
   Future<Result<SharedTripDetail>> fetchSharedTrip(String sharedTripId);
 
+  /// `GET /shared-trips/by-link/{linkToken}`: trả mã chuyến, máy chủ ghi luôn quyền xem cho người gọi.
+  Future<Result<String>> resolveLink(String linkToken);
+
   /// `POST /shared-trips/{id}/copies`; đã chép thì trả chuyến cũ với `isNew = false`.
   Future<Result<({String tripId, bool isNew})>> copyTrip(
     String sharedTripId, {
