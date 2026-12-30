@@ -1,8 +1,10 @@
 // TASK-050 · TC-04, TC-08 → TC-10, TC-12, TC-14: mức Công khai trong tấm Chia sẻ (đăng, sửa, gỡ bài).
+// TASK-179 · TC-T179-3, 4, 12, 14: dòng "Xem bài đăng", bộ đếm bài của mình vừa đổi.
 
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:travel_connect/app/app_state.dart';
@@ -10,12 +12,16 @@ import 'package:travel_connect/bootstrap.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/community/state/community_providers.dart';
+import 'package:travel_connect/core/shared/community/state/shared_post_revision.dart';
 import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/features/share/domain/trip_share.dart';
 import 'package:travel_connect/features/share/presentation/publish_post_screen.dart';
 import 'package:travel_connect/features/share/state/trip_share_controller.dart';
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
+
+import '../../../support/fake_community_navigator.dart';
 
 const _t = '01900000-0000-7000-8000-0000000c0001';
 
@@ -56,6 +62,7 @@ class _FakeShareServer implements TripShareRepository {
     return Ok(
       share = _share(
         level,
+        sharedTripId: share.sharedTripId,
         showDates: showDates,
         showCost: showCost,
         caption: switch (caption) {
@@ -73,8 +80,24 @@ class _FakeShareServer implements TripShareRepository {
 
 class _MockTrips extends Mock implements TripManageRepository {}
 
-TripShare _share(ShareLevel level, {bool showDates = false, bool showCost = false, String? caption}) => TripShare(
+/// Màn bài đăng mở mà chưa đóng.
+class _HangingNavigator extends FakeCommunityNavigator {
+  @override
+  Future<void> openSharedTrip(BuildContext context, String sharedTripId) {
+    calls.add('trip:$sharedTripId');
+    return Completer<void>().future;
+  }
+}
+
+TripShare _share(
+  ShareLevel level, {
+  String? sharedTripId,
+  bool showDates = false,
+  bool showCost = false,
+  String? caption,
+}) => TripShare(
   tripId: _t,
+  sharedTripId: sharedTripId,
   level: level,
   linkUrl: level == ShareLevel.private ? null : 'https://x.test/s/abc',
   showDates: showDates,
@@ -82,23 +105,25 @@ TripShare _share(ShareLevel level, {bool showDates = false, bool showCost = fals
   caption: caption,
 );
 
-const _trip = TripSummary(
+TripSummary _tripWith(ScheduleStatus status) => TripSummary(
   id: _t,
   title: 'Biển Đà Nẵng',
-  destinations: [TripDestinationRef(destinationId: 'd1', name: 'Đà Nẵng', order: 1)],
+  destinations: const [TripDestinationRef(destinationId: 'd1', name: 'Đà Nẵng', order: 1)],
   startDate: '2027-02-01',
   endDate: '2027-02-03',
   calendarDays: 3,
   phase: TripPhase.upcoming,
-  scheduleStatus: ScheduleStatus.saved,
+  scheduleStatus: status,
   myRole: TripRole.owner,
-  membership: TripMembership(status: MembershipStatus.active),
+  membership: const TripMembership(status: MembershipStatus.active),
 );
 
 void main() {
   late _MockTrips trips;
+  late TripSummary trip;
 
   setUp(() {
+    trip = _tripWith(ScheduleStatus.saved);
     trips = _MockTrips();
     when(
       () => trips.fetchTrips(
@@ -107,11 +132,11 @@ void main() {
         offset: any(named: 'offset'),
       ),
     ).thenAnswer(
-      (_) async => const Ok(
+      (_) async => Ok(
         TripListResult(
-          items: [_trip],
-          pagination: (limit: 20, offset: 0, total: 1),
-          counts: (ongoing: 0, upcoming: 1, past: 0),
+          items: [trip],
+          pagination: const (limit: 20, offset: 0, total: 1),
+          counts: const (ongoing: 0, upcoming: 1, past: 0),
         ),
       ),
     );
@@ -126,8 +151,15 @@ void main() {
   ).callCount;
 
   /// Mở tấm từ RD-11, như người dùng.
-  Future<void> openSheet(WidgetTester tester, _FakeShareServer server, {bool enabled = true}) async {
-    tester.view.physicalSize = const Size(1200, 2600);
+  Future<void> openSheet(
+    WidgetTester tester,
+    _FakeShareServer server, {
+    bool enabled = true,
+    FakeCommunityNavigator? navigator,
+    Size size = const Size(1200, 2600),
+    double textScale = 1,
+  }) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -136,10 +168,18 @@ void main() {
           tripShareRepositoryProvider.overrideWithValue(server),
           shareLevelsEnabledProvider.overrideWithValue(enabled),
           tripManageRepositoryProvider.overrideWith((ref, _) => trips),
+          communityNavigatorProvider.overrideWithValue(navigator ?? FakeCommunityNavigator()),
         ],
         child: AppScope(
           state: AppState(),
-          child: MaterialApp(theme: AppTheme.light(), home: const TripsScreen()),
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+              child: child!,
+            ),
+            home: const TripsScreen(),
+          ),
         ),
       ),
     );
@@ -369,5 +409,167 @@ void main() {
     expect(find.text('Ai xem được chuyến đi này?'), findsNothing);
     expect(find.text('Không tìm thấy chuyến đi.'), findsOneWidget);
     expect(reads(), 1);
+  });
+
+  group('TASK-179 · Xem bài đăng', () {
+    const view = 'Xem bài đăng';
+    const hint = 'Trong Khám phá';
+    const edit = 'Sửa bài đăng';
+
+    testWidgets('TC-T179-3: Công khai có cả hai dòng, "Xem bài đăng" đứng ngay trên', (tester) async {
+      await openSheet(tester, _FakeShareServer(_share(ShareLevel.public, sharedTripId: 's1')));
+
+      expect(find.text(view), findsOneWidget);
+      expect(find.text(hint), findsOneWidget);
+      expect(find.text(edit), findsOneWidget);
+      final viewRow = find.widgetWithText(ListTile, view);
+      final editRow = find.widgetWithText(ListTile, edit);
+      expect(tester.getRect(viewRow).bottom, tester.getRect(editRow).top);
+    });
+
+    for (final (name, level, enabled, status) in [
+      ('Chỉ link', ShareLevel.link, true, ScheduleStatus.saved),
+      ('Riêng tư', ShareLevel.private, true, ScheduleStatus.saved),
+      ('Công khai mà cờ tắt', ShareLevel.public, false, ScheduleStatus.saved),
+      ('Công khai mà chuyến không còn lịch trình', ShareLevel.public, true, ScheduleStatus.none),
+    ]) {
+      testWidgets('TC-T179-3: $name thì không có hai dòng', (tester) async {
+        trip = _tripWith(status);
+        await openSheet(tester, _FakeShareServer(_share(level, sharedTripId: 's1')), enabled: enabled);
+
+        expect(find.text('Ai xem được chuyến đi này?'), findsOneWidget);
+        expect(find.text(view), findsNothing);
+        expect(find.text(hint), findsNothing);
+        expect(find.text(edit), findsNothing);
+      });
+    }
+
+    testWidgets('TC-T179-3: máy chủ không trả mã bài thì chỉ ẩn "Xem bài đăng"', (tester) async {
+      await openSheet(tester, _FakeShareServer(_share(ShareLevel.public)));
+
+      expect(find.text(view), findsNothing);
+      expect(find.text(edit), findsOneWidget);
+    });
+
+    testWidgets('TC-T179-4: chạm hai lần liền chỉ mở một lần, đúng mã bài', (tester) async {
+      final navigator = _HangingNavigator();
+      await openSheet(
+        tester,
+        _FakeShareServer(_share(ShareLevel.public, sharedTripId: 's1')),
+        navigator: navigator,
+      );
+
+      await tapText(tester, view);
+      await tapText(tester, view);
+
+      expect(navigator.calls, ['trip:s1']);
+    });
+
+    testWidgets('TC-T179-4: đóng bài rồi thì mở lại được', (tester) async {
+      final navigator = FakeCommunityNavigator();
+      await openSheet(
+        tester,
+        _FakeShareServer(_share(ShareLevel.public, sharedTripId: 's1')),
+        navigator: navigator,
+      );
+
+      await tapText(tester, view);
+      await tapText(tester, view);
+
+      expect(navigator.calls, ['trip:s1', 'trip:s1']);
+    });
+
+    testWidgets('§4: đang ghi thì hai dòng cùng khoá', (tester) async {
+      final server = _FakeShareServer(_share(ShareLevel.public, sharedTripId: 's1'));
+      await openSheet(tester, server);
+      final hold = server.hold = Completer<void>();
+      await tester.tap(find.text('Chỉ link'));
+      await tester.pump();
+
+      for (final row in [view, edit]) {
+        expect(tester.widget<ListTile>(find.widgetWithText(ListTile, row)).onTap, isNull);
+      }
+      hold.complete();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('§6 luật 10: chạm "Sửa bài đăng" hai lần liền chỉ mở một màn', (tester) async {
+      await openSheet(tester, _FakeShareServer(_share(ShareLevel.public, sharedTripId: 's1')));
+
+      await tester.tap(find.text(edit));
+      await tester.tap(find.text(edit));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PublishPostScreen, skipOffstage: false), findsOneWidget);
+    });
+
+    testWidgets('TC-T179-14: chữ 130%, 360×640: tấm Công khai không tràn, dòng từ 48dp', (tester) async {
+      await openSheet(
+        tester,
+        _FakeShareServer(_share(ShareLevel.public, sharedTripId: 's1')),
+        size: const Size(1080, 1920),
+        textScale: 1.3,
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.widgetWithText(ListTile, view)).height, greaterThanOrEqualTo(48));
+    });
+  });
+
+  group('TC-T179-12 · bộ đếm bài của mình vừa đổi', () {
+    int revision(WidgetTester tester) =>
+        ProviderScope.containerOf(tester.element(find.byType(TripsScreen))).read(sharedPostRevisionProvider);
+
+    for (final (name, from, failure, times) in [
+      ('Công khai → Chỉ link: tăng một', ShareLevel.public, null, 1),
+      ('Riêng tư → Chỉ link: không tăng', ShareLevel.private, null, 0),
+      ('Công khai → Chỉ link mà lỗi: không tăng', ShareLevel.public, const ServerFailure(), 0),
+    ]) {
+      testWidgets(name, (tester) async {
+        final server = _FakeShareServer(_share(from))..failure = failure;
+        await openSheet(tester, server);
+        await tapText(tester, 'Chỉ link');
+
+        expect(server.puts, hasLength(1));
+        expect(revision(tester), times);
+      });
+    }
+
+    testWidgets('đăng bài, đổi phần người xem thấy: mỗi lần ghi tăng một', (tester) async {
+      await openSheet(tester, _FakeShareServer(_share(ShareLevel.link)));
+      await tapText(tester, 'Công khai');
+      await tapText(tester, 'Đăng');
+      expect(revision(tester), 1);
+
+      await tapText(tester, 'Người xem thấy gì');
+      await tapText(tester, 'Chi phí');
+      expect(revision(tester), 2);
+    });
+
+    testWidgets('đóng tấm khi PUT còn chờ rồi PUT xong: vẫn tăng một', (tester) async {
+      final server = _FakeShareServer(_share(ShareLevel.public));
+      await openSheet(tester, server);
+      final hold = server.hold = Completer<void>();
+      await tester.tap(find.text('Chỉ link'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Đóng'));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('Ai xem được chuyến đi này?'), findsNothing);
+      expect(revision(tester), 0);
+
+      hold.complete();
+      await tester.pumpAndSettle();
+      expect(revision(tester), 1);
+    });
+
+    testWidgets('Đổi link khác ở mức Công khai: không tăng', (tester) async {
+      await openSheet(tester, _FakeShareServer(_share(ShareLevel.public)));
+      await tapText(tester, 'Đổi link khác');
+
+      expect(find.text('Link cũ không mở được nữa'), findsOneWidget);
+      expect(revision(tester), 0);
+    });
   });
 }

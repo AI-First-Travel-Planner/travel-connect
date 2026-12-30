@@ -21,11 +21,18 @@ late FakeCommunityNavigator _navigator;
 Future<FeedPost> _post(MockCommunityRepository repo, String id) async =>
     (await repo.fetchPost(id) as Ok<FeedPost>).value;
 
-Future<void> _pump(WidgetTester tester, MockCommunityRepository repo, FeedPost post) async {
-  tester.view.physicalSize = const Size(1170, 2532);
+Future<void> _pump(
+  WidgetTester tester,
+  MockCommunityRepository repo,
+  FeedPost post, {
+  bool canEdit = true,
+  Size size = const Size(390, 844),
+  double textScale = 1,
+}) async {
+  tester.view.physicalSize = size * 3;
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  _navigator = FakeCommunityNavigator();
+  _navigator = FakeCommunityNavigator()..canEdit = canEdit;
   await tester.pumpWidget(
     ProviderScope(
       overrides: communityOverrides(repo, _navigator),
@@ -35,6 +42,10 @@ Future<void> _pump(WidgetTester tester, MockCommunityRepository repo, FeedPost p
         locale: const Locale('vi'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
         home: Scaffold(body: SingleChildScrollView(child: PostCard(post: post))),
       ),
     ),
@@ -148,9 +159,94 @@ void main() {
     final repo = _repo();
     await _pump(tester, repo, await _post(repo, 'mine'));
 
-    expect(_button('Tuỳ chọn bài của Bạn'), findsNothing);
+    await _tap(tester, _button('Tuỳ chọn bài của Bạn'));
+    expect(find.text('Ẩn bài này'), findsNothing);
+    expect(find.text('Ẩn bài của Bạn'), findsNothing);
+    expect(find.text('Báo cáo'), findsNothing);
+    await tester.tapAt(const Offset(5, 800));
+    await tester.pumpAndSettle();
     await _tap(tester, find.text('Bạn'));
     expect(_navigator.calls, ['me']);
+  });
+
+  group('TASK-179 · menu trên bài của mình', () {
+    const edit = 'Sửa bài đăng';
+    const audience = 'Ai xem được';
+
+    testWidgets('TC-T179-5: bài chuyến đi của mình có đúng hai mục', (tester) async {
+      final repo = _repo();
+      await _pump(tester, repo, await _post(repo, 'mine'));
+      await _tap(tester, _button('Tuỳ chọn bài của Bạn'));
+
+      expect(find.text(edit), findsOneWidget);
+      expect(find.text(audience), findsOneWidget);
+      expect(find.byIcon(AppIcons.notePencil), findsOneWidget);
+      expect(find.byIcon(AppIcons.eye), findsOneWidget);
+      expect(find.byType(CircleAvatar), findsNWidgets(2));
+    });
+
+    testWidgets('TC-T179-5: cờ tắt thì chỉ còn "Ai xem được"', (tester) async {
+      final repo = _repo();
+      await _pump(tester, repo, await _post(repo, 'mine'), canEdit: false);
+      await _tap(tester, _button('Tuỳ chọn bài của Bạn'));
+
+      expect(find.text(edit), findsNothing);
+      expect(find.text(audience), findsOneWidget);
+    });
+
+    testWidgets('TC-T179-5: bài check-in của mình không có nút', (tester) async {
+      final post = CheckinPost(
+        id: 'x',
+        author: const AuthorRef(accountId: 'me', displayName: 'Bạn'),
+        place: const PostPlace(placeId: 'pl', name: 'Bến đò'),
+        publishedAt: DateTime(2026, 12, 1, 8),
+        isMine: true,
+      );
+      await _pump(tester, _repo(), post);
+
+      expect(find.text('Bến đò'), findsOneWidget);
+      expect(_button('Tuỳ chọn bài của Bạn'), findsNothing);
+    });
+
+    for (final (item, call) in [(edit, 'edit-post:mine'), (audience, 'audience:mine')]) {
+      testWidgets('TC-T179-6: chọn "$item" mở đúng đường, đúng mã bài, một lần', (tester) async {
+        final repo = _repo();
+        await _pump(tester, repo, await _post(repo, 'mine'));
+        await _tap(tester, _button('Tuỳ chọn bài của Bạn'));
+
+        // Chạm hai lần trước khi menu kịp đóng.
+        await tester.tap(find.text(item));
+        await tester.tap(find.text(item));
+        await tester.pumpAndSettle();
+
+        expect(_navigator.calls, [call]);
+        expect(find.byType(PostCard), findsOneWidget);
+      });
+    }
+
+    testWidgets('TC-T179-6: chạm nút ba chấm hai lần liền chỉ mở một menu', (tester) async {
+      final repo = _repo();
+      await _pump(tester, repo, await _post(repo, 'mine'));
+      await tester.tap(_button('Tuỳ chọn bài của Bạn'));
+      await tester.tap(_button('Tuỳ chọn bài của Bạn'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+
+      expect(find.text(audience), findsOneWidget);
+    });
+
+    testWidgets('TC-T179-14: chữ 130%, 360×640: không tràn, nút và mục từ 48dp', (tester) async {
+      final repo = _repo();
+      await _pump(tester, repo, await _post(repo, 'mine'), size: const Size(360, 640), textScale: 1.3);
+      final button = tester.getSize(_button('Tuỳ chọn bài của Bạn'));
+      expect(button.shortestSide, greaterThanOrEqualTo(48));
+      await _tap(tester, _button('Tuỳ chọn bài của Bạn'));
+
+      expect(tester.takeException(), isNull);
+      for (final item in [edit, audience]) {
+        final row = find.ancestor(of: find.text(item), matching: find.byType(InkWell)).first;
+        expect(tester.getSize(row).height, greaterThanOrEqualTo(48));
+      }
+    });
   });
 
   testWidgets('TC-T090-6: dịch t1 rồi xem bản gốc', (tester) async {
