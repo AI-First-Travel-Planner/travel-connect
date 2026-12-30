@@ -5,4 +5,5 @@
 - Ghi nhận: Sang chốt tiếp "1-ok, 2-tức thì, 3-vẫn hiện không ẩn, 4-vẫn để và handoff, 5-ok" → prod giữ màn chờ; tin mới phải đến tức thì; giữ thẻ "Nhóm"; giữ "Hoàn tác" thu hồi, "Xoá cuộc trò chuyện", báo cáo tin và gửi handoff cho Backend; che chữ của tin trong bảng log.
 - Tức thì cần WebSocket ở Backend và ADR-AP ở app nên thành TASK-199. TASK-136 hỏi lại 2 giây một lần trong lúc chờ.
 - Số 195 đã dùng cho phiếu khác, nên chuỗi là 136, 196, 197, 198, 199, 137. Smoke SP-54.
-- Handoff: `docs/progress/cr-drafts/HANDOFF-backend-tro-chuyen-bo-sung.md`, chờ Sang duyệt gửi.
+- Handoff: `docs/progress/cr-drafts/HANDOFF-backend-tro-chuyen-bo-sung.md`.
+- Ghi nhận: Sang chốt "duyệt handoff, tạo issue backend cho anh" → tạo travel-backend #189.

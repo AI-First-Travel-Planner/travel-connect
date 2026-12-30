@@ -1,6 +1,6 @@
 # HANDOFF backend · Trò chuyện, phần còn thiếu (RD-03)
 
-> Trạng thái: chờ Sang duyệt gửi. Đối chiếu `chat-api.md` v0.1, `travel-backend` `origin/main` `67f9fb9` và `/v3/api-docs` của staging ngày 30/12/2026. Nối tiếp travel-backend issue #162. Sang chốt 30/12/2026: tin mới phải đến tức thì; giữ các phần dưới trong app như mockup.
+> Trạng thái: Sang duyệt 30/12/2026, đã gửi ở travel-backend #189. Đối chiếu `chat-api.md` v0.1, `travel-backend` `origin/main` `67f9fb9` và `/v3/api-docs` của staging ngày 30/12/2026. Nối tiếp travel-backend issue #162. Sang chốt 30/12/2026: tin mới phải đến tức thì; giữ các phần dưới trong app như mockup.
 
 12 API nhắn riêng đã đủ để app nối. Còn thiếu các phần sau, xếp theo mức cần.
 

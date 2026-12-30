@@ -220,7 +220,7 @@ export const WAIT = [
   {"t":"tour","k":"domain","rd":"RD-19","f":"F-36","b":"","iss":"","d":""},
   {"t":"ontrip","k":"domain","rd":"RD-66","f":"F-52, 53","b":"","iss":"","d":"Hôm nay trên đường, thời tiết."},
   {"t":"Tìm người theo một phần tên người dùng, tên hiển thị","k":"route","rd":"RD-03","f":"F-65, 69","b":"","iss":"#185","d":"Màn Tìm bạn bè (TASK-187) đang phải gõ đúng cả tên người dùng, ra tối đa một người."},
-  {"t":"chat, realtime","k":"domain","rd":"RD-03","f":"F-72, 73, 89","b":"B-27","iss":"#162","d":"Nhắn riêng đã đủ route (chat-api v0.1). Còn thiếu: WebSocket cho tin tức thì (TASK-199, cần ADR-AP), đẩy tin mới, hoàn tác thu hồi, xoá cuộc, báo cáo tin, nhóm chuyến, bình chọn."},
+  {"t":"chat, realtime","k":"domain","rd":"RD-03","f":"F-72, 73, 89","b":"B-27","iss":"#189","d":"Nhắn riêng đã đủ route (chat-api v0.1). Còn thiếu: WebSocket cho tin tức thì (TASK-199, cần ADR-AP), đẩy tin mới, hoàn tác thu hồi, xoá cuộc, báo cáo tin, nhóm chuyến, bình chọn (#162)."},
   {"t":"search","k":"domain","rd":"RD-04","f":"F-65","b":"","iss":"","d":""},
   {"t":"event","k":"domain","rd":"RD-25","f":"F-67","b":"","iss":"","d":""},
   {"t":"discover-map","k":"domain","rd":"RD-02","f":"F-66","b":"","iss":"","d":""},
