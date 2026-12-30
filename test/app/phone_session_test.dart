@@ -244,6 +244,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, L10n.authCreateAccount));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(PhoneCodeScreen), findsOneWidget);
     await tester.enterText(find.byType(TextField), '123456');
     await tester.pumpAndSettle();

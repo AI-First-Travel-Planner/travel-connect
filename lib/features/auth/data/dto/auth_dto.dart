@@ -47,6 +47,17 @@ abstract class AccountDto with _$AccountDto {
   factory AccountDto.fromJson(Map<String, dynamic> json) => _$AccountDtoFromJson(json);
 }
 
+/// Contract gọi là `SignedInAccount` (§2.11, §2.12); app đã có lớp domain khác mang tên đó.
+@freezed
+abstract class PhoneSignInDto with _$PhoneSignInDto {
+  const factory PhoneSignInDto({
+    required String customToken,
+    required AccountDto account,
+  }) = _PhoneSignInDto;
+
+  factory PhoneSignInDto.fromJson(Map<String, dynamic> json) => _$PhoneSignInDtoFromJson(json);
+}
+
 @freezed
 abstract class EmailVerificationSentDto with _$EmailVerificationSentDto {
   const factory EmailVerificationSentDto({required String sentAt}) = _EmailVerificationSentDto;

@@ -27,6 +27,15 @@ class UnconfiguredIdentityClient implements IdentityClient {
   Future<Result<IdentitySession?>> signInWithGoogle() async => _notConfigured;
 
   @override
+  Future<Result<PhoneCodeTicket>> sendPhoneCode(String phoneNumber) async => _notConfigured;
+
+  @override
+  Future<Result<void>> verifyPhoneCode(String phoneNumber, {String? smsCode}) async => _notConfigured;
+
+  @override
+  Future<Result<void>> signInWithCustomToken(String customToken) async => _notConfigured;
+
+  @override
   Future<Result<void>> deleteCurrentUser() async => _notConfigured;
 
   @override

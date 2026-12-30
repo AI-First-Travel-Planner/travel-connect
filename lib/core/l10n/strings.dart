@@ -342,8 +342,9 @@ abstract final class L10n {
   static const authDisplayName = 'Tên của bạn';
   static const authDisplayNameHint = 'Nhập tên của bạn';
   static const authEmail = 'Email';
-  static const authEmailHint = 'Nhập địa chỉ email';
-  static const authLoginEmailHint = 'Nhập email của bạn';
+  static const authAccount = 'Email hoặc số điện thoại';
+  static const authEmailHint = 'Nhập email hoặc số điện thoại';
+  static const authLoginEmailHint = 'Nhập email hoặc số điện thoại';
   static const authPassword = 'Mật khẩu';
   static const authPasswordHint = 'Nhập mật khẩu';
   static const authShowPassword = 'Hiện mật khẩu';
@@ -358,14 +359,30 @@ abstract final class L10n {
   static const authConsentEnd = '.';
   static const authConsentError = 'Bạn cần xác nhận đủ 18 tuổi và đồng ý điều khoản để tạo tài khoản.';
   static const authDisplayNameRequired = 'Nhập tên của bạn.';
-  static const authEmailRequired = 'Nhập email.';
+  static const authEmailRequired = 'Nhập email hoặc số điện thoại.';
   static const authEmailInvalid = 'Email không đúng định dạng.';
+  static const authPhoneInvalid = 'Số điện thoại không đúng định dạng.';
+  static const authPhoneForeign = 'Hiện chỉ hỗ trợ số điện thoại Việt Nam.';
+  static const authDisplayNameLong = 'Tên tối đa 50 ký tự.';
   static const authPasswordRequired = 'Nhập mật khẩu.';
   static const authPasswordHelper = 'Tối thiểu 8 ký tự.';
   static const authPasswordShort = 'Mật khẩu cần tối thiểu 8 ký tự.';
+  static const authPasswordLong = 'Mật khẩu cần từ 8 đến 128 ký tự.';
   static const authWrongCredentials = 'Email hoặc mật khẩu không đúng.';
   static const authLiveError = 'Chưa thực hiện được. Vui lòng thử lại.';
   static const authEmailSent = 'Đã gửi email xác minh tới';
+
+  // Nhập mã xác minh (RD-71j)
+  static const authCodeTitle = 'Nhập mã xác minh';
+  static String authCodeSentTo(String phone) => 'Mã gồm 6 số đã gửi tới $phone.';
+  static String authCodeVerified(String phone) => 'Đã xác minh số $phone.';
+  static const authCode = 'Mã xác minh';
+  static const authCodeConfirm = 'Xác nhận';
+  static const authCodeIncomplete = 'Nhập đủ 6 số.';
+  static const authCodeResend = 'Gửi lại mã';
+  static String authCodeResendIn(int seconds) => 'Gửi lại mã sau $seconds giây';
+  static const authPhoneCreated = 'Đã tạo tài khoản. Hãy đăng nhập.';
+  static const authPhoneCheckExpired = 'Lần xác minh đã hết hiệu lực. Hãy lấy mã mới.';
 
   // Xác minh email, đặt lại mật khẩu (RD-72)
   static const authCheckInbox = 'Kiểm tra hộp thư của bạn';
@@ -380,6 +397,8 @@ abstract final class L10n {
   static const authResendFailed = 'Không gửi được email. Kiểm tra kết nối rồi thử lại.';
   static const authBackToLogin = 'Về đăng nhập';
   static const authForgotTitle = 'Quên mật khẩu';
+  static const authForgotEmailHint = 'Nhập địa chỉ email';
+  static const authForgotEmailRequired = 'Nhập email.';
   static const authForgotGuide = 'Nhập email của bạn để yêu cầu liên kết đặt lại mật khẩu.';
   static const authSendLink = 'Gửi liên kết';
   static const authLinkSentPrefix = 'Nếu ';

@@ -52,7 +52,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     if (_sending) return;
     final email = _email.text.trim().toLowerCase();
     final formatError = email.isEmpty
-        ? L10n.authEmailRequired
+        ? L10n.authForgotEmailRequired
         : !_emailPattern.hasMatch(email)
             ? L10n.authEmailInvalid
             : null;
@@ -148,7 +148,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       label: L10n.authEmail,
                       controller: _email,
                       icon: Icons.mail_outline,
-                      hint: L10n.authEmailHint,
+                      hint: L10n.authForgotEmailHint,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.done,
                       autofillHints: const [AutofillHints.email],

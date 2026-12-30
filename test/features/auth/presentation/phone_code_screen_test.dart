@@ -4,7 +4,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
@@ -21,8 +20,9 @@ const _offline = 'Không có kết nối mạng. Kiểm tra kết nối rồi th
 
 late MockAuthRepository _repository;
 
-/// Báo tự xác minh cho lần gửi đang hiện trên màn.
-late Completer<void> _auto;
+/// Báo tự xác minh cho lần gửi đang hiện trên màn. Tạo khi dùng lần đầu để nằm trong đồng hồ giả của widget test.
+Completer<void>? _autoOrNull;
+Completer<void> get _auto => _autoOrNull ??= Completer<void>();
 late int _verified;
 late int _after;
 
@@ -92,7 +92,7 @@ Future<void> _enter(WidgetTester tester, String code) async {
 void main() {
   setUp(() {
     _repository = MockAuthRepository();
-    _auto = Completer<void>();
+    _autoOrNull = null;
     _verified = 0;
     _after = 0;
     _afterFailures = [];

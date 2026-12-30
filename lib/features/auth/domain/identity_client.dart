@@ -16,6 +16,28 @@ class IdentitySession {
   final SignInMethod signInMethod;
 }
 
+/// Lần gửi mã SMS đang có của một số. Không mang mã hay khoá phiên của SDK.
+class PhoneCodeTicket {
+  const PhoneCodeTicket({
+    required this.phoneNumber,
+    required this.resendIn,
+    required this.codeSent,
+    required this.autoVerified,
+  });
+
+  final String phoneNumber;
+
+  /// Còn bao lâu nữa mới được gửi lại, tính từ lúc nhận đối tượng này.
+  final Duration resendIn;
+
+  /// `false`: Firebase xác minh ngay mà không gửi SMS, người dùng không có mã để nhập.
+  final bool codeSent;
+
+  /// Xong khi máy tự xác minh được số; lúc đó gọi [IdentityClient.verifyPhoneCode] không kèm mã.
+  /// Có thể không bao giờ xong.
+  final Future<void> autoVerified;
+}
+
 /// Seam bọc IdP (Firebase Auth / Google Sign-In) để toàn bộ feature `auth`
 /// không import thẳng SDK ngoài (rule 03 luật 4).
 abstract interface class IdentityClient {
@@ -28,6 +50,16 @@ abstract interface class IdentityClient {
 
   /// `Ok(null)` khi người dùng huỷ chọn tài khoản Google.
   Future<Result<IdentitySession?>> signInWithGoogle();
+
+  /// Gửi mã SMS tới số dạng `+84…`. Trong 60 giây từ lần gửi trước tới cùng số thì trả lại lần đó, không gửi thêm.
+  Future<Result<PhoneCodeTicket>> sendPhoneCode(String phoneNumber);
+
+  /// Kiểm mã của lần gửi gần nhất tới số này rồi mở phiên danh tính.
+  /// Bỏ trống [smsCode] thì dùng thông tin máy đã tự xác minh.
+  Future<Result<void>> verifyPhoneCode(String phoneNumber, {String? smsCode});
+
+  /// Mở phiên bằng token dùng một lần của máy chủ.
+  Future<Result<void>> signInWithCustomToken(String customToken);
 
   /// Xoá danh tính IdP vừa tạo khi khách bỏ đồng ý hoặc `POST /account/me` lỗi không phục hồi.
   Future<Result<void>> deleteCurrentUser();
