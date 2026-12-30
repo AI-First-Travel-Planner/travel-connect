@@ -17,6 +17,7 @@ import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
 import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/core/shared/notifications/state/notification_inbox_controller.dart';
 import 'package:travel_connect/core/shared/trip_list/data/fake_trip_manage_repository.dart';
@@ -95,6 +96,7 @@ Future<void> _openApp(WidgetTester tester, {required bool planning}) async {
       profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
       avatarOverride,
       communityNavigatorProvider.overrideWithValue(const AppCommunityNavigator()),
+      peopleRepositoryProvider.overrideWithValue(MockCommunityRepository(latency: Duration.zero)),
       travelProfileRepositoryProvider.overrideWithValue(FakeTravelProfileRepository()),
       accountDeletionProvider.overrideWithValue(() async => _closed()),
       plannerRepositoryProvider.overrideWithValue(_Planner()),

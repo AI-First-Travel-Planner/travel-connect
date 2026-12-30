@@ -10,13 +10,15 @@ import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/di/data_overrides.dart' show avatarOverride;
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
-import 'package:travel_connect/core/models/me_content.dart';
 import 'package:travel_connect/core/result/failure.dart';
+import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
+import 'package:travel_connect/core/shared/community/domain/community_models.dart';
+import 'package:travel_connect/core/shared/community/presentation/post_card.dart';
 import 'package:travel_connect/core/widgets/state_view.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
 import 'package:travel_connect/features/profile/domain/my_profile.dart';
 import 'package:travel_connect/features/profile/presentation/me_screen.dart';
-import 'package:travel_connect/features/profile/presentation/widgets/checkin_card.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
 
 import '../../../support/fake_community_navigator.dart';
@@ -34,18 +36,39 @@ const _binh = MyProfile(
   followingCount: 5,
 );
 
+/// Một bài check-in của Bình, ảnh đại diện do máy chủ trả kèm bài.
+class _OwnCheckin extends MockCommunityRepository {
+  _OwnCheckin(this.avatar) : super(latency: Duration.zero);
+
+  final CommunityPhoto? avatar;
+
+  @override
+  Future<Result<CommunityPage<CheckinPost>>> fetchCheckins(String accountId) async => Ok(CommunityPage(
+        items: [
+          CheckinPost(
+            id: 'c1',
+            author: AuthorRef(accountId: accountId, displayName: 'Bình', avatar: avatar),
+            isMine: true,
+            place: const PostPlace(placeId: 'p1', name: 'Cà phê Muối'),
+            publishedAt: DateTime(2026, 12, 1),
+          ),
+        ],
+        total: 1,
+      ));
+}
+
 /// Dựng RD-36 trong `ProviderScope` dùng [repo]. [visible] tắt thì gỡ màn (như rời tab hoặc đăng xuất).
 Future<void> _pump(
   WidgetTester tester,
   FakeProfileRepository repo, {
   ValueNotifier<bool>? visible,
-  AppState? appState,
+  MockCommunityRepository? community,
 }) async {
   tester.view.physicalSize = const Size(1200, 3600);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  final state = appState ?? AppState();
-  if (appState == null) addTearDown(state.dispose);
+  final state = AppState();
+  addTearDown(state.dispose);
   final show = visible ?? ValueNotifier(true);
   await tester.pumpWidget(ProviderScope(
     key: ObjectKey(repo),
@@ -53,7 +76,7 @@ Future<void> _pump(
       profileRepositoryProvider.overrideWithValue(repo),
       avatarOverride,
       legacyTripOverride,
-      ...communityOverrides(FakeFollowRepository(followers: fakePeople(3)), FakeCommunityNavigator()),
+      ...communityOverrides(community ?? FakeFollowRepository(followers: fakePeople(3)), FakeCommunityNavigator()),
     ],
     retry: (_, _) => null,
     child: AppScope(
@@ -223,25 +246,25 @@ void main() {
     expect(find.text('Bình nháp'), findsNothing);
   });
 
+  // Sang cho đổi 31/12/2026 (TASK-189 §11 A1): ảnh lấy từ `author` của bài, trước đó lấy từ hồ sơ.
   testWidgets('TC-T171-4: thẻ check-in của mình hiện ảnh đại diện; chưa có hoặc ảnh lỗi thì chữ tắt', (tester) async {
-    final state = AppState()..checkins.add(Checkin(id: 'c1', place: 'Cà phê Muối', at: DateTime(2026, 12, 1)));
     final photo = find.descendant(
-      of: find.byType(CheckinCard),
+      of: find.byType(PostCard),
       matching: find.byWidgetPredicate(
         (w) => w is Image && w.image is NetworkImage && (w.image as NetworkImage).url == 'https://i.test/A?t',
       ),
     );
-    final initials = find.descendant(of: find.byType(CheckinCard), matching: find.text('B'));
+    final initials = find.descendant(of: find.byType(PostCard), matching: find.text('B'));
 
-    await _pump(tester, FakeProfileRepository(profile: _binh), appState: state);
+    await _pump(tester, FakeProfileRepository(profile: _binh), community: _OwnCheckin(null));
     await tester.pumpAndSettle();
     expect(photo, findsNothing);
     expect(initials, findsOneWidget);
 
     await _pump(
       tester,
-      FakeProfileRepository(profile: _binh.withAvatar(FakeProfileRepository.avatarFor('A'))),
-      appState: state,
+      FakeProfileRepository(profile: _binh),
+      community: _OwnCheckin(const CommunityPhoto.network('https://i.test/A?t')),
     );
     await tester.pumpAndSettle();
     expect(photo, findsOneWidget);
