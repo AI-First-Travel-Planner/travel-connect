@@ -52,5 +52,5 @@
 | Thông báo đẩy FCM ở app | F-77, F-90 · FR-KP-77, FR-NN-90 | Nhắc 30 phút, lời mời, phương án AI xong, hai người cùng sửa | Đã duyệt: ADR-E12, ADR-AP-02 (Sang chốt 28/12/2026), `firebase_messaging`, `flutter_local_notifications` ở bảng trên |
 | WebSocket, tải bù theo `since` | F-89, F-72 · FR-NN-89, FR-KP-72 | Chat và thay đổi chuyến chung đồng bộ tức thì | Chờ ADR-AP |
 | Kho lưu trên máy có mã hoá | F-13 · FR-TK-13 | Chuyến tải trước, hàng đợi thao tác lúc mất mạng | Chờ ADR-AP |
-| Dựng Word, video trên máy | F-50, F-51 · FR-CD-50, 51 | Mẫu visa, nhìn lại chuyến; hộ chiếu không rời máy | PDF đã duyệt (bảng trên) · Word, video chờ ADR-AP |
+| Dựng Word, video trên máy | F-50, F-51 · FR-CD-50, 51 | Mẫu visa, nhìn lại chuyến; hộ chiếu không rời máy | PDF đã duyệt (bảng trên) · Video: ADR-AP-05, `MediaCodec` + `MediaMuxer` của Android, không thêm package (Sang chốt 30/12/2026, TASK-044) · Word chờ ADR-AP |
 | Camera, chọn ảnh, vị trí | F-52, F-57, F-62 · FR-CD-52, 57, FR-KP-62 | Check-in, quét hoá đơn, gợi ý nơi gần, gợi ý trễ giờ; xin quyền đúng lúc, không xin vị trí nền | Đã duyệt: chọn ảnh, chụp qua app máy ảnh (`image_picker`, ADR-AP-03, đã ghim ở TASK-151, xin quyền `CAMERA` ở TASK-177), lưới ảnh trong app (`photo_manager`, TASK-178), vị trí lúc dùng (`geolocator`, bảng trên) · phần còn lại chờ ADR-AP |

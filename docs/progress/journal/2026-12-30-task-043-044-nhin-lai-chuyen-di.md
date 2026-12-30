@@ -24,3 +24,23 @@ Ghi nhận: Sang chốt "dùng MediaCodec cho TASK-044, làm tiếp luôn" → d
 ## TASK-044 · đo thử trước khi viết mã
 - 319 khung 720×1280 (13,3 giây phim) thành MP4 8,3 MB, mở được, đúng màu, đúng độ dài, đã vào `Movies/`. Máy ảo, bản debug: 111 giây; trong đó dựng khung 44, mã hoá 44, chụp nền 20 (13 lần).
 - Chụp nền thưa bằng một bản đồ riêng rộng gấp rưỡi khung rồi dịch, phóng ảnh theo camera, thay cho chụp từng khung.
+
+Ghi nhận: Sang chốt "duyệt cả ba điểm, code TASK-044 luôn" → duyệt chữ ghi công, chữ xin quyền (A3, A4) và bảng đổi AC, TC ở TASK-044 §11; code ngay trên nhánh xếp sau TASK-043, không chờ PR spec merge. `/task-review` TASK-044: lượt ba PASS (`5f1660b`).
+
+## TASK-044 · triển khai
+- Tuỳ chọn phim, tấm xuất, tiến độ, huỷ, lưu, chia sẻ. Khung hình vẽ ngoài màn trên ảnh chụp từ một bản đồ riêng; `VideoExportBridge.kt` mã hoá H.264, lưu `MediaStore`.
+- Test bắt được một lỗi khi viết: bộ mã hoá hỏng trước lúc tấm tiến độ kịp hiện thì tấm không tự đóng.
+- Mở B-44: điều khoản Vietmap về hình bản đồ trong video.
+- Review lượt một: REQUEST CHANGES. Đã sửa: rời app đúng lúc chụp nền thì bỏ ảnh, quay lại chụp lại; giữ màn hình sáng khi dựng; bỏ phương tiện, quãng đường khỏi video (AC-8); test điểm ảnh kiểm mốc trên nền, trước đó vẫn xanh khi nền không được vẽ; khoá "Huỷ" lúc đang lưu; chờ bản đồ đứng yên tính từ sau khi dời camera; trùng tên quá nhiều thì lưu kèm thời điểm.
+- TC-12 tìm chữ tiền bằng số kèm " đ", vì " đ" khớp cả "Đã đến".
+- Smoke của hai phiếu là SP-51, SP-52: số 47, 48 đã thuộc TASK-184, 185.
+- `flutter test test/features/trip_recap/video_export_test.dart test/features/trip_recap/video_export_sheet_test.dart`: 33 ca đạt. `check-android.sh devDebug` đạt trên bản trước các sửa này.
+- Chưa chạy "Xuất video" từ màn RD-15 trên máy (TC-14, SP-52): máy ảo không khởi động nổi vì thiếu RAM.
+- Review lượt hai: REQUEST CHANGES, còn biểu tượng phương tiện dưới chân La Cà trong video. Đã thay bằng ghim; nút quay lại lúc đang lưu không tính là huỷ.
+
+Ghi nhận: Sang chốt "ca 3 ban luon", chọn "Hiện ở cả 3 bản" → nút "Xuất video" hiện ở dev, staging, prod, không thêm cờ ẩn. B-44 vẫn mở, cần Vietmap trả lời trước khi nộp Play.
+- `flutter analyze` toàn bộ bắt được bản giả `FileExportService` ở test TASK-041 thiếu `shareFile`: thêm hàm đó vào `test/features/trip_export/itinerary_table_screen_test.dart` (ngoài §12, do đổi giao diện seam). Build dev debug và `check-android.sh devDebug` đạt với phần Kotlin sau review.
+- `flutter test test/features/trip_recap/video_export_test.dart test/features/trip_recap/video_export_sheet_test.dart`: 34 ca đạt.
+- Review lượt ba: APPROVE (`95e38b8c`). #293 (TASK-043) đã vào `main` ở `bf01d68b`; test toàn bộ của nó 4473 ca đạt, 88 bỏ qua, coverage 94,5%.
+
+Ghi nhận: Sang chốt "merge di khong can test" → merge #294 mà chưa chạy hết test toàn bộ và coverage; treo đoạn "Tạm, trong lúc workflow CI tắt" của rule 05 cho riêng PR này. Lúc dừng, trên `ea8caaad`: `flutter analyze` toàn bộ sạch, 720 ca đầu đạt, chưa hỏng ca nào. Kotlin sau khi gộp TASK-195 (`MainActivity.kt`) chưa build lại. "Xuất video" chưa chạy trọn trong app trên máy nào.

@@ -119,6 +119,7 @@ abstract final class AppIcons {
   static const IconData arrowCounterClockwise = IconData(0xe038, fontFamily: _regular);
   static const IconData sunFill = IconData(0xe472, fontFamily: _fill);
   static const IconData mapPinFill = IconData(0xe316, fontFamily: _fill);
+  static const IconData slidersHorizontal = IconData(0xe434, fontFamily: _regular);
   static const IconData checkCircleFill = IconData(0xe184, fontFamily: _fill);
 
   /// Loại kết quả và nút ở RD-04.

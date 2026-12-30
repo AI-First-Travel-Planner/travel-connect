@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -10,10 +11,12 @@ import '../design_system/tokens/app_dimens.dart';
 import '../design_system/tokens/app_map_colors.dart';
 import '../design_system/tokens/app_typography.dart';
 import '../l10n/l10n_context.dart';
+import '../result/result.dart';
 import '../theme/app_spacing.dart';
 import '../widgets/app_button.dart';
 import 'map_probe.dart';
 import 'map_types.dart';
+import 'map_viewport.dart';
 import 'vietmap_app_map.dart';
 
 export 'map_types.dart';
@@ -31,6 +34,19 @@ abstract interface class AppMapController {
 
   /// Đặt camera ngay, không chuyển động: [center] nằm giữa cả khung bản đồ. Dùng cho phim RD-15 (TASK-043).
   Future<void> moveTo(MapLatLng center, double zoom);
+
+  /// Đặt camera như [moveTo], chờ bản đồ vẽ xong rồi chụp cả vùng bản đồ, không kèm logo (TASK-044). Quá giờ chờ thì
+  /// chụp phần đang có.
+  Future<Result<MapSnapshot>> capture(MapLatLng center, double zoom);
+}
+
+/// Ảnh chụp vùng bản đồ. [viewport] là camera và kích thước dp lúc chụp, để đặt ảnh đúng chỗ ở khung khác.
+class MapSnapshot {
+  const MapSnapshot({required this.image, required this.viewport});
+
+  /// JPEG hoặc PNG.
+  final Uint8List image;
+  final MapViewport viewport;
 }
 
 /// Tham số một lần dựng bản đồ của nhà cung cấp. `AppMap` quyết định lúc nào dựng; bản dựng thật nằm ở
