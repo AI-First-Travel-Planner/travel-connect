@@ -50,9 +50,9 @@ CheckinPost _checkin({String? caption}) => CheckinPost(
     );
 
 /// Mỗi dòng: có phải mục danh sách, và các đoạn (chữ, kiểu); kiểu gồm `b` đậm, `i` nghiêng.
-List<(bool, List<(String, String)>)> _parsed(String story) => [
+List<List<Object>> _parsed(String story) => [
       for (final line in parseStory(story))
-        (line.isBullet, [for (final r in line.runs) (r.text, '${r.bold ? 'b' : ''}${r.italic ? 'i' : ''}')]),
+        [line.isBullet, [for (final r in line.runs) (r.text, '${r.bold ? 'b' : ''}${r.italic ? 'i' : ''}')]],
     ];
 
 String _plain(String story) => parseStory(story).map((l) => l.runs.map((r) => r.text).join()).join('\n');
@@ -350,25 +350,25 @@ void main() {
     test('TC-T188-10: thường, đậm, nghiêng', () {
       const story = 'Mì **rất đậm vị**, *đi sớm*';
       expect(_parsed(story), [
-        (false, [('Mì ', ''), ('rất đậm vị', 'b'), (', ', ''), ('đi sớm', 'i')]),
+        [false, [('Mì ', ''), ('rất đậm vị', 'b'), (', ', ''), ('đi sớm', 'i')]],
       ]);
       expect(_plain(story), 'Mì rất đậm vị, đi sớm');
     });
 
     test('TC-T188-11: dòng danh sách', () {
       expect(_parsed('- Đi sớm\n- Mang nước'), [
-        (true, [('Đi sớm', '')]),
-        (true, [('Mang nước', '')]),
+        [true, [('Đi sớm', '')]],
+        [true, [('Mang nước', '')]],
       ]);
       expect(_parsed('-5 độ'), [
-        (false, [('-5 độ', '')]),
+        [false, [('-5 độ', '')]],
       ]);
     });
 
     test('TC-T188-12: dấu không đủ cặp thì hiện nguyên chữ', () {
       for (final text in ['Giá **50k', '2 * 3 = 6', '2 * 3 * 4', '**', '****', '* *', 'a ** b ** c', 'abc**']) {
         expect(_parsed(text), [
-          (false, [(text, '')]),
+          [false, [(text, '')]],
         ], reason: text);
       }
     });
@@ -385,7 +385,7 @@ void main() {
         ('**a***b*', [('a', 'b'), ('b', 'i')]),
         ('***a** b', [('*', ''), ('a', 'b'), (' b', '')]),
       ]) {
-        expect(_parsed(text), [(false, runs)], reason: text);
+        expect(_parsed(text), [[false, runs]], reason: text);
       }
     });
 

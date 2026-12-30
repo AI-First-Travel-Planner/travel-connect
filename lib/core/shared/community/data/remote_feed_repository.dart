@@ -3,16 +3,15 @@ import '../../../result/result.dart';
 import '../domain/community_models.dart';
 import '../domain/community_repository.dart';
 import 'community_mapper.dart';
+import 'dto/community_dto.dart';
 import 'feed_api.dart';
-import 'shared_trip_api.dart';
 
-/// Bảng tin, mở bài, thích, lưu qua `travel-backend` (community-api v0.1.3, TASK-109).
+/// Bảng tin, mở bài, thích, lưu qua `travel-backend` (community-api v0.3, TASK-109, 188).
 /// Việc staging chưa có thì trả [UnsupportedFailure], không gọi mạng.
 class RemoteFeedRepository implements FeedRepository {
-  RemoteFeedRepository({required this._feed, required this._trips});
+  RemoteFeedRepository({required this._feed});
 
   final FeedApi _feed;
-  final SharedTripApi _trips;
 
   @override
   Future<Result<CommunityPage<FeedPost>>> fetchFeed(
@@ -29,7 +28,7 @@ class RemoteFeedRepository implements FeedRepository {
     if (name == null) return const Err(UnsupportedFailure());
     return switch (await _feed.list(tab: name, destinationId: destinationId, limit: limit, offset: offset)) {
       Ok(:final value) => Ok(CommunityPage(
-          items: [for (final trip in value.items) toFeedPost(trip)],
+          items: [for (final item in value.items) toFeedItem(item)],
           total: value.total,
         )),
       Err(:final failure) => Err(failure),
@@ -39,15 +38,16 @@ class RemoteFeedRepository implements FeedRepository {
   @override
   Future<Result<List<SharedTripPost>>> fetchTripsTo(String destinationId, {int limit = 10}) async =>
       switch (await _feed.list(tab: 'for_you', limit: limit, offset: 0, destinationId: destinationId)) {
-        Ok(:final value) => Ok([for (final trip in value.items) ?_tripPost(toFeedPost(trip))]),
+        Ok(:final value) => Ok([
+            for (final item in value.items)
+              if (item case SharedTripItemDto(:final trip)) SharedTripPost(toSummary(trip)),
+          ]),
         Err(:final failure) => Err(failure),
       };
 
-  static SharedTripPost? _tripPost(FeedPost post) => post is SharedTripPost ? post : null;
-
   @override
-  Future<Result<FeedPost>> fetchPost(String postId) async => switch (await _trips.getSharedTrip(postId)) {
-        Ok(:final value) => Ok(toFeedPost(value.summary)),
+  Future<Result<FeedPost>> fetchPost(String postId) async => switch (await _feed.get(postId)) {
+        Ok(:final value) => Ok(toFeedItem(value)),
         Err(:final failure) => Err(failure),
       };
 
@@ -57,6 +57,10 @@ class RemoteFeedRepository implements FeedRepository {
 
   @override
   Future<Result<bool>> setSaved(String postId, bool saved) => saved ? _feed.save(postId) : _feed.unsave(postId);
+
+  @override
+  Future<Result<bool>> setCheckinSaved(String postId, bool saved) =>
+      saved ? _feed.saveCheckin(postId) : _feed.unsaveCheckin(postId);
 
   @override
   Future<Result<String>> translate(String postId) async => const Err(UnsupportedFailure());

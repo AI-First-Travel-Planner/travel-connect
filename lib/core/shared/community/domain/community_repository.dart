@@ -17,14 +17,17 @@ abstract interface class FeedRepository {
   /// Chuyến công khai có đi qua một điểm đến: `GET /feed?tab=for_you&destinationId=…`, mới trước.
   Future<Result<List<SharedTripPost>>> fetchTripsTo(String destinationId, {int limit = 10});
 
-  /// Chuyến chia sẻ: `GET /shared-trips/{id}`. Bài check-in: chưa có trên staging.
+  /// `GET /posts/{postId}`, nhận mã của cả hai loại bài.
   Future<Result<FeedPost>> fetchPost(String postId);
 
   /// `PUT`, `DELETE /posts/{postId}/like`.
   Future<Result<({bool isLiked, int likeCount})>> setLiked(String postId, bool liked);
 
-  /// `PUT`, `DELETE /me/saved/shared-trips/{id}`; lưu bài check-in chưa có trên staging.
+  /// Lưu chuyến chia sẻ: `PUT`, `DELETE /me/saved/shared-trips/{id}`.
   Future<Result<bool>> setSaved(String postId, bool saved);
+
+  /// Lưu bài check-in: `PUT`, `DELETE /me/saved/check-ins/{postId}`.
+  Future<Result<bool>> setCheckinSaved(String postId, bool saved);
 
   /// Bản dịch tiếng Việt của lời kể. Chưa có trên staging.
   Future<Result<String>> translate(String postId);

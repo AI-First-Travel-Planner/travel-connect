@@ -211,6 +211,9 @@ class MockCommunityRepository
         return Ok(saved);
       });
 
+  @override
+  Future<Result<bool>> setCheckinSaved(String postId, bool saved) => setSaved(postId, saved);
+
   List<_Say> _visibleSays(String postId) {
     final says = _comments[postId] ?? const <_Say>[];
     bool shown(_Say s) => !_blocked.contains(s.who) && !_reportedComments.contains(s.id);

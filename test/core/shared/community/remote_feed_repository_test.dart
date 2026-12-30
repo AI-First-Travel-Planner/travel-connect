@@ -74,7 +74,7 @@ Map<String, Object?> _checkIn(String id) => {
       'id': id,
       'author': {'accountId': 'a2', 'displayName': 'Nam Phong', 'username': 'namphong', 'isFollowing': true},
       'isMine': false,
-      'place': {
+      'place': <String, Object?>{
         'placeId': 'p1',
         'name': 'Mì Quảng Bà Mua',
         'type': 'dining',

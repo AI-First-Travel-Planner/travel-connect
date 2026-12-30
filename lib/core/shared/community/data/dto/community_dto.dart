@@ -3,15 +3,15 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'community_dto.freezed.dart';
 part 'community_dto.g.dart';
 
-// DTO của `community-api.md` v0.1.3, đọc theo schema staging `/v3/api-docs` (26/12). Chỉ khai field có trong contract
+// DTO của `community-api.md` v0.1.3, đọc theo schema staging `/v3/api-docs` (26/12); bài check-in theo v0.3. Chỉ khai field có trong contract
 // mà app dùng; `level`, `saveCount`, `activities[].id`, các field con khác của `costEstimate`, `meals`,
 // `diningPlaceIds` và field lạ bị json_serializable bỏ qua (rule 04).
 
-/// `MediaRef` của `media-api.md` §3.1, chỉ hai URL app dùng; cho phép thiếu để ảnh hỏng không làm hỏng cả danh sách.
+/// `MediaRef` của `media-api.md` §3.1, chỉ mã và hai URL app dùng; cho phép thiếu để ảnh hỏng không làm hỏng cả danh sách.
 /// Không sinh `toString` vì URL ký không được vào nhật ký.
 @Freezed(toStringOverride: false)
 abstract class MediaRefDto with _$MediaRefDto {
-  const factory MediaRefDto({String? url, String? thumbUrl}) = _MediaRefDto;
+  const factory MediaRefDto({String? mediaId, String? url, String? thumbUrl}) = _MediaRefDto;
   factory MediaRefDto.fromJson(Map<String, dynamic> json) => _$MediaRefDtoFromJson(json);
 }
 
@@ -74,6 +74,77 @@ abstract class SharedTripSummaryDto with _$SharedTripSummaryDto {
     required DateTime updatedAt,
   }) = _SharedTripSummaryDto;
   factory SharedTripSummaryDto.fromJson(Map<String, dynamic> json) => _$SharedTripSummaryDtoFromJson(json);
+}
+
+/// `CheckIn.place` §3.14; `type` giữ chuỗi để loại lạ không làm hỏng bài.
+@freezed
+abstract class CheckInPlaceDto with _$CheckInPlaceDto {
+  const factory CheckInPlaceDto({
+    required String placeId,
+    required String name,
+    required String type,
+    String? address,
+    String? destinationName,
+  }) = _CheckInPlaceDto;
+  factory CheckInPlaceDto.fromJson(Map<String, dynamic> json) => _$CheckInPlaceDtoFromJson(json);
+}
+
+/// `FourRatings` §3.15; mặt không chấm là `null`.
+@freezed
+abstract class FourRatingsDto with _$FourRatingsDto {
+  const factory FourRatingsDto({int? food, int? price, int? space, int? service}) = _FourRatingsDto;
+  factory FourRatingsDto.fromJson(Map<String, dynamic> json) => _$FourRatingsDtoFromJson(json);
+}
+
+/// `CheckIn` §3.14; `saveCount`, `updatedAt` không dùng. Không sinh `toString` vì lời kể không được vào nhật ký.
+@Freezed(toStringOverride: false)
+abstract class CheckInDto with _$CheckInDto {
+  const factory CheckInDto({
+    required String id,
+    required ProfileSummaryDto author,
+    required bool isMine,
+    required CheckInPlaceDto place,
+    required List<MediaRefDto> photos,
+    String? story,
+    FourRatingsDto? ratings,
+    int? costVnd,
+    required String visibility,
+    required bool isVerified,
+    required DateTime visitedOn,
+    required int likeCount,
+    required int commentCount,
+    required bool isLiked,
+    required bool isSaved,
+    required int version,
+    required DateTime createdAt,
+  }) = _CheckInDto;
+  factory CheckInDto.fromJson(Map<String, dynamic> json) => _$CheckInDtoFromJson(json);
+}
+
+/// `FeedItem` §3.8: đúng một trong hai.
+sealed class FeedItemDto {
+  const FeedItemDto();
+
+  /// `null` khi `kind` lạ hoặc thiếu phần của loại đó. Sai hình dạng thì ném lỗi.
+  static FeedItemDto? fromJson(Map<String, dynamic> json) => switch (json) {
+        {'kind': 'shared_trip', 'sharedTrip': final Map<String, dynamic> trip} =>
+          SharedTripItemDto(SharedTripSummaryDto.fromJson(trip)),
+        {'kind': 'check_in', 'checkIn': final Map<String, dynamic> checkIn} =>
+          CheckInItemDto(CheckInDto.fromJson(checkIn)),
+        _ => null,
+      };
+}
+
+final class SharedTripItemDto extends FeedItemDto {
+  const SharedTripItemDto(this.trip);
+
+  final SharedTripSummaryDto trip;
+}
+
+final class CheckInItemDto extends FeedItemDto {
+  const CheckInItemDto(this.checkIn);
+
+  final CheckInDto checkIn;
 }
 
 /// Hoạt động trong lịch chia sẻ. Staging chỉ có `placeId`, chưa có `place` như contract §3.4 (ESC-006).

@@ -1582,6 +1582,36 @@ abstract class AppLocalizations {
   /// **'Dịch vụ'**
   String get postMarkService;
 
+  /// RD-09, ngày đi khi khác ngày đăng · TASK-188.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đi ngày {date}'**
+  String postVisitedOn(String date);
+
+  /// RD-09, chi phí của bài check-in · TASK-188.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã chi {amount}'**
+  String postSpent(String amount);
+
+  /// Ai xem được bài check-in · TASK-188.
+  ///
+  /// In vi, this message translates to:
+  /// **'Công khai'**
+  String get postAudiencePublic;
+
+  /// Ai xem được bài check-in · TASK-188.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn bè'**
+  String get postAudienceFollowers;
+
+  /// Ai xem được bài check-in · TASK-188.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ mình tôi'**
+  String get postAudiencePrivate;
+
   /// RD-09 · TASK-091.
   ///
   /// In vi, this message translates to:
