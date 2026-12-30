@@ -15,3 +15,4 @@
 - Ghi nhận: Sang chốt "merge PR #291 cho anh và nhớ tạo issues backend" → tạo travel-backend #185 (tìm theo một phần tên, tên hiển thị), merge PR #291.
 - Ghi nhận: Sang chốt "đồng ý cả hai, ghi vào issue #185 cho anh" → hồ sơ riêng tư chỉ ra khi gõ đúng cả tên người dùng; làm route riêng, không gộp API tìm tổng hợp. Đã ghi vào travel-backend #185 và handoff.
 - Dashboard `--check` báo 20 route mới trên staging (12 trò chuyện, 8 check-in): đã gắn màn RD-03, RD-50, 08, 09, 36, 60; cập nhật B-27, checklist. Chỉ đọc OpenAPI, chưa gọi thử route nào.
+- Ghi nhận: Sang báo "SP-50 đạt rồi" (30/12/2026) sau khi có bản staging 1.0.0+27 → checklist F-69, RD-03 và dashboard ghi SP-50 đạt. Máy và phiên bản Android dùng để thử chưa được nêu. TC-T187-22 vẫn chưa chạy, cần token staging.
