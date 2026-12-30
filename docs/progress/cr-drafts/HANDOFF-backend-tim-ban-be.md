@@ -1,6 +1,6 @@
 # HANDOFF backend · Tìm bạn bè gần đúng (RD-03)
 
-> Trạng thái: Sang giao tạo issue 30/12/2026, đã gửi ở travel-backend #185. Hai điểm ở mục Cần chốt còn mở. Đối chiếu travel-backend `origin/main` `3d649f0` và `/v3/api-docs` của staging ngày 30/12/2026 với `community-api.md` v0.2. App đã có màn Tìm bạn bè (TASK-187), hiện chỉ tìm được khi gõ đủ tên người dùng.
+> Trạng thái: Sang giao tạo issue 30/12/2026, đã gửi ở travel-backend #185. Hai điểm ở mục Đã chốt: Sang chốt 30/12/2026, đã ghi vào issue. Đối chiếu travel-backend `origin/main` `3d649f0` và `/v3/api-docs` của staging ngày 30/12/2026 với `community-api.md` v0.2. App đã có màn Tìm bạn bè (TASK-187), hiện chỉ tìm được khi gõ đủ tên người dùng.
 
 ## Staging chưa có
 
@@ -19,10 +19,10 @@
 | Chặn | Không trả người đã chặn mình và người mình đã chặn (R-12.1, AC-KP-65.4) |
 | Giới hạn lượt gọi | Có, để không dò được danh sách tài khoản; vượt thì `429 COMMON_RATE_LIMITED` |
 
-## Cần chốt
+## Đã chốt (Sang, 30/12/2026)
 
-- Hồ sơ riêng tư có ra khi tìm theo tên hiển thị không. Đề xuất: không, chỉ ra khi gõ đúng tên người dùng như hiện nay, vì hồ sơ mới mặc định riêng tư (AC-KP-68.4).
-- Làm route riêng này hay gộp vào API tìm tổng hợp (`search.md`, RD-04). Đề xuất: route riêng, làm trước được.
+- Hồ sơ riêng tư không ra khi tìm theo tên hiển thị hay theo một phần tên người dùng, chỉ ra khi gõ đúng cả tên người dùng như hiện nay, vì hồ sơ mới mặc định riêng tư (AC-KP-68.4).
+- Làm route riêng, không gộp vào API tìm tổng hợp (`search.md`, RD-04), để làm trước được.
 
 ## Việc phía app khi có API
 
