@@ -15,6 +15,7 @@ import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/trip_list/data/remote_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/data/trip_manage_api.dart';
 import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
+import 'package:travel_connect/features/share/data/remote_my_trip_shares_repository.dart';
 import 'package:travel_connect/features/share/data/remote_trip_share_repository.dart';
 import 'package:travel_connect/features/share/data/trip_share_api.dart';
 import 'package:travel_connect/features/share/domain/trip_share.dart';
@@ -45,12 +46,25 @@ void main() {
 
       expect((result as Err).failure, isA<UnauthenticatedFailure>());
     });
+
+    test('TC-T172-14 · GET /community/me/shares bị từ chối bằng lỗi chưa đăng nhập', () async {
+      final repo = RemoteMyTripSharesRepository(api: TripShareApi(client(null)));
+
+      expect((await repo.fetchLevels() as Err).failure, isA<UnauthenticatedFailure>());
+    });
   });
 
   group(
     'chia sẻ chuyến trên staging, có token',
     skip: _baseUrl.isEmpty || _idToken.isEmpty ? 'chưa truyền API_BASE_URL hoặc STAGING_ID_TOKEN' : null,
     () {
+      test('TC-T172-14 · đọc được mức của mọi chuyến đang chia sẻ, chỉ có link hoặc public', () async {
+        final repo = RemoteMyTripSharesRepository(api: TripShareApi(client(_idToken)));
+
+        final levels = (await repo.fetchLevels() as Ok<Map<String, ShareLevel?>>).value;
+        expect(levels.values, everyElement(anyOf(ShareLevel.link, ShareLevel.public)));
+      });
+
       test('GET → bật link → đổi link → về riêng tư', () async {
         final trips = RemoteTripManageRepository(api: TripManageApi(client(_idToken)));
         final list = ((await trips.fetchTrips(limit: 50)) as Ok<TripListResult>).value.items;
