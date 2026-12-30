@@ -27,7 +27,7 @@
 - [x] **F-12** Chọn loại thông báo · Should · TASK-102 · staging chưa có đủ công tắc (B-19) · quyền máy ở RD-39 (AC-TK-12.2, 12.3): TASK-155 đã viết phiếu, sau TASK-153
 - [ ] **F-13** Dùng khi mất mạng: tải trước, hàng đợi, chọn bản khi xung đột · Should · Chờ ADR-AP (kho lưu cục bộ)
 - [ ] **F-15** Góp ý và báo lỗi · Should · Chờ staging (B-19)
-- [ ] **F-91** Đăng ký, đăng nhập, đặt lại mật khẩu bằng số điện thoại · Should · TASK-173, 174 đã viết phiếu, chưa code · thử máy thật chờ B-38
+- [ ] **F-91** Đăng ký, đăng nhập, đặt lại mật khẩu bằng số điện thoại · Should · đăng ký, đăng nhập xong mã (TASK-173) · đặt lại mật khẩu, số ở Cài đặt TASK-174 đã viết phiếu, chưa code · thử máy thật chờ B-38
 - [ ] **F-92** Email liên hệ cho tài khoản số điện thoại · Should · Chưa có phiếu (số dự kiến TASK-175), chờ B-39
 
 ## 2. Lên lịch bằng AI (FL-16 đến FL-23)
@@ -185,7 +185,7 @@
 | Màn | Tên | Code | API | Ghi chú |
 |---|---|---|---|---|
 | RD-70 | Hướng dẫn lần đầu | [x] | Không cần | Cờ đã xem lưu trên máy |
-| RD-71 | Đăng ký, đăng nhập | [x] | Một phần | Firebase + backend, Google, khoá 15 phút (TASK-011); số điện thoại TASK-173 (đã viết phiếu) |
+| RD-71 | Đăng ký, đăng nhập | [x] | Một phần | Firebase + backend, Google, khoá 15 phút (TASK-011); số điện thoại xong mã (TASK-173), chưa thử SMS trên máy thật (B-38) |
 | RD-72 | Xác minh email, đặt lại mật khẩu | [x] | Một phần | TASK-012, 018; đặt lại bằng số TASK-174 (đã viết phiếu) |
 | RD-36 | Trang cá nhân | [x] | Một phần | Thẻ Chuyến đi, Tất cả và bản đồ đã tới còn đọc danh sách trong bộ nhớ nên luôn rỗng, nối ở TASK-172 (đã viết phiếu); thẻ Check-in chờ RD-50 (B-32). TASK-016; công tắc Hồ sơ công khai TASK-167; ảnh đại diện: TASK-169 đổi, bỏ, TASK-170 Trang chủ và cộng đồng, TASK-171 Thông báo (chưa thử staging, B-22) |
 | RD-73 | Hồ sơ du lịch | [x] | Đủ | TASK-014 |

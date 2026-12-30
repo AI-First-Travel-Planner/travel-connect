@@ -137,7 +137,8 @@ void main() {
       expect(_state(tester), same(before));
     });
 
-    testWidgets('chưa đọc được GET /account/me mà hết phiên thì vẫn so theo số vừa đăng nhập', (tester) async {
+    /// Đăng nhập bằng [_phone] nhưng `GET /account/me` chưa đọc được, hết phiên rồi đăng nhập lại bằng [next].
+    Future<bool> keepsUnread(WidgetTester tester, AuthAccount next) async {
       await _open(tester, launch: LaunchStore(onboarded: true));
       when(() => _repo.signInWithPhone(phoneNumber: any(named: 'phoneNumber'), password: any(named: 'password')))
           .thenAnswer((_) async => Ok(_account(_phone)));
@@ -150,8 +151,16 @@ void main() {
       _addTrip(tester);
       final before = _state(tester);
       await _expire(tester);
-      await _login(tester, _account(_otherPhone));
-      expect(_state(tester), isNot(same(before)));
+      await _login(tester, next);
+      return identical(_state(tester), before);
+    }
+
+    testWidgets('chưa đọc được GET /account/me mà hết phiên: cùng số vừa đăng nhập thì giữ', (tester) async {
+      expect(await keepsUnread(tester, _account(_phone)), isTrue);
+    });
+
+    testWidgets('chưa đọc được GET /account/me mà hết phiên: khác số thì dọn', (tester) async {
+      expect(await keepsUnread(tester, _account(_otherPhone)), isFalse);
     });
 
     testWidgets('sau tài khoản số đăng nhập bằng email thì dọn và không còn nhớ số', (tester) async {

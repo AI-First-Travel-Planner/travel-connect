@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/design_system/tokens/app_colors.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
@@ -233,6 +234,8 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       expect(tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.arrow_back)).onPressed, isNull);
       await tester.binding.handlePopRoute();
+      // Hai nhịp: đủ cho màn trượt hẳn ra nếu nút của máy không bị khoá.
+      await _settle(tester);
       await _settle(tester);
       expect(find.byType(PhoneCodeScreen), findsOneWidget);
 
@@ -329,6 +332,8 @@ void main() {
       expect(find.text('Chưa kiểm được mã. Vui lòng thử lại.'), findsOneWidget);
       expect(_field(tester).enabled, isNot(isFalse));
       expect(_main(tester).onPressed, isNull);
+      expect(_main(tester).style!.backgroundColor!.resolve({WidgetState.disabled}), AppColors.surfaceVariant);
+      expect(_main(tester).style!.foregroundColor!.resolve({WidgetState.disabled}), AppColors.textMuted);
       expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(find.textContaining('Gửi lại mã sau'), findsOneWidget);
     });
@@ -361,6 +366,40 @@ void main() {
       await _settle(tester);
 
       expect(_popped, isTrue);
+    });
+
+    testWidgets('tự đọc được mã lúc đang gửi lại: gửi lại lỗi thì kiểm bằng mã đó', (tester) async {
+      final resend = Completer<Result<PhoneCodeTicket>>();
+      when(() => _repository.sendPhoneCode(_phone)).thenAnswer((_) => resend.future);
+      await _open(tester, ticket: _ticket(seconds: 0));
+      await tester.tap(find.text('Gửi lại mã'));
+      await _settle(tester);
+      _auto.complete();
+      await _settle(tester);
+      verifyNever(() => _repository.verifyPhoneCode(_phone));
+
+      resend.complete(const Err(ApiFailure(code: 'x', messageVi: 'Bạn đã yêu cầu quá nhiều mã.')));
+      await _settle(tester);
+      await _settle(tester);
+      verify(() => _repository.verifyPhoneCode(_phone)).called(1);
+      expect(_popped, isTrue);
+    });
+
+    testWidgets('đã gửi lại xong thì bỏ tin tự xác minh của lần gửi cũ', (tester) async {
+      when(() => _repository.sendPhoneCode(_phone)).thenAnswer((_) async => Ok(PhoneCodeTicket(
+            phoneNumber: _phone,
+            resendIn: const Duration(seconds: 60),
+            codeSent: true,
+            autoVerified: Completer<void>().future,
+          )));
+      await _open(tester, ticket: _ticket(seconds: 0));
+      await tester.tap(find.text('Gửi lại mã'));
+      await _settle(tester);
+      _auto.complete();
+      await _settle(tester);
+
+      verifyNever(() => _repository.verifyPhoneCode(any(), smsCode: any(named: 'smsCode')));
+      expect(find.byType(PhoneCodeScreen), findsOneWidget);
     });
 
     testWidgets('TC-T173-21 · báo về khi màn đang đóng hoặc đã đóng thì bỏ', (tester) async {

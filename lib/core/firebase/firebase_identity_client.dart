@@ -23,6 +23,7 @@ class FirebaseIdentityClient implements IdentityClient {
 
   /// Lần gửi mã gần nhất của từng số. Chỉ nằm trong bộ nhớ.
   final _phoneSends = <String, _PhoneSend>{};
+  final _sending = <String, Future<Result<PhoneCodeTicket>>>{};
 
   static const _resendGap = Duration(seconds: 60);
 
@@ -93,8 +94,14 @@ class FirebaseIdentityClient implements IdentityClient {
     }
   }
 
+  /// Lần gửi tới cùng số đang chờ Firebase trả lời thì dùng chung kết quả, không gửi thêm SMS.
   @override
-  Future<Result<PhoneCodeTicket>> sendPhoneCode(String phoneNumber) async {
+  Future<Result<PhoneCodeTicket>> sendPhoneCode(String phoneNumber) =>
+      _sending[phoneNumber] ??= _sendPhoneCode(phoneNumber).whenComplete(() {
+        _sending.remove(phoneNumber);
+      });
+
+  Future<Result<PhoneCodeTicket>> _sendPhoneCode(String phoneNumber) async {
     final last = _phoneSends[phoneNumber];
     if (last != null) {
       final wait = _resendGap - _now().difference(last.sentAt);

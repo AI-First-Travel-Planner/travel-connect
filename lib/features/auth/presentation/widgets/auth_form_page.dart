@@ -79,15 +79,18 @@ class AuthSubmitButton extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppRadius.md),
-          boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.6), offset: const Offset(0, 8), blurRadius: 18, spreadRadius: -8)],
+          boxShadow: [
+            if (loading || onPressed != null)
+              BoxShadow(color: AppColors.primary.withValues(alpha: 0.6), offset: const Offset(0, 8), blurRadius: 18, spreadRadius: -8),
+          ],
         ),
         child: FilledButton(
           onPressed: loading ? null : onPressed,
           style: FilledButton.styleFrom(
             backgroundColor: AppColors.primary,
             foregroundColor: AppColors.onPrimary,
-            disabledBackgroundColor: AppColors.primary,
-            disabledForegroundColor: AppColors.onPrimary,
+            disabledBackgroundColor: loading ? AppColors.primary : AppColors.surfaceVariant,
+            disabledForegroundColor: loading ? AppColors.onPrimary : AppColors.textMuted,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
             elevation: 0,
             textStyle: AppTypography.body.copyWith(fontWeight: FontWeight.w700),

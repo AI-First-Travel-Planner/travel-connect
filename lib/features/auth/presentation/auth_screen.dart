@@ -336,7 +336,11 @@ class _AuthScreenState extends State<AuthScreen> {
   /// Số đã đúng mã từ lần trước thì mở RD-71j làm thẳng bước tạo, không gửi mã nữa.
   Future<void> _registerPhoneLive(AuthRepository repository, String name, String phone, String password) async {
     if (!mounted || _busy) return;
-    void retry() => _registerPhoneLive(repository, name, phone, password);
+    // Kiểm lại form: người dùng có thể đã sửa số hoặc bỏ tích đồng ý trước khi bấm "Thử lại".
+    void retry() {
+      if (mounted && !_busy) _submitSignup();
+    }
+
     if (_verifiedPhone != phone) await _closePhoneSession();
     if (!mounted) return;
     setState(() => _busy = _locked = true);
@@ -793,10 +797,12 @@ class _AuthScreenState extends State<AuthScreen> {
                     key: const Key('consent'),
                     checked: _consent,
                     invalid: _consentError != null,
-                    onChanged: (value) => setState(() {
-                      _consent = value;
-                      _consentError = null;
-                    }),
+                    onChanged: _locked
+                        ? null
+                        : (value) => setState(() {
+                              _consent = value;
+                              _consentError = null;
+                            }),
                     onTerms: widget.onTerms,
                     onPrivacy: widget.onPrivacy,
                   ),
@@ -1145,7 +1151,9 @@ class _ConsentCheckbox extends StatelessWidget {
 
   final bool checked;
   final bool invalid;
-  final ValueChanged<bool> onChanged;
+
+  /// Trống thì ô bị khoá, liên kết vẫn mở được.
+  final ValueChanged<bool>? onChanged;
   final VoidCallback? onTerms;
   final VoidCallback? onPrivacy;
 
@@ -1158,7 +1166,7 @@ class _ConsentCheckbox extends StatelessWidget {
       decoration: TextDecoration.underline,
     );
     return InkWell(
-      onTap: () => onChanged(!checked),
+      onTap: onChanged == null ? null : () => onChanged!(!checked),
       borderRadius: BorderRadius.circular(AppRadius.md),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),

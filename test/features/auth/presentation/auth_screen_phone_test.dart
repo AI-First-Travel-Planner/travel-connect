@@ -228,6 +228,39 @@ void main() {
       expect(tester.widget<TextField>(find.byType(TextField).at(1)).enabled, isNot(isFalse));
     });
 
+    testWidgets('đang gửi thì không bỏ tích đồng ý được', (tester) async {
+      final pending = Completer<Result<PhoneCodeTicket>>();
+      when(() => _repository.sendPhoneCode(any())).thenAnswer((_) => pending.future);
+      await _open(tester, AuthPage.signup);
+      await _fill(tester);
+      await _tap(tester, _create);
+      await _tap(tester, find.byKey(const Key('consent')));
+      pending.complete(const Err(ApiFailure(code: 'AUTH_PHONE_SEND_FAILED', messageVi: 'Chưa gửi được mã.')));
+      await _settle(tester);
+
+      // Ô vẫn đang tích: bấm lại thì gửi, không báo thiếu đồng ý.
+      await _tap(tester, _create);
+      expect(find.text(L10n.authConsentError), findsNothing);
+      verify(() => _repository.sendPhoneCode(_phone)).called(2);
+    });
+
+    testWidgets('mất mạng rồi sửa form: Thử lại theo form hiện tại, không theo form cũ', (tester) async {
+      when(() => _repository.sendPhoneCode(any())).thenAnswer((_) async => const Err(OfflineFailure()));
+      await _open(tester, AuthPage.signup);
+      await _fill(tester);
+      await _tap(tester, _create);
+      verify(() => _repository.sendPhoneCode(_phone)).called(1);
+
+      await tester.enterText(find.byType(TextField).at(1), '0912345678');
+      await _tap(tester, find.text(L10n.retry));
+      verify(() => _repository.sendPhoneCode('+84912345678')).called(1);
+
+      await _tap(tester, find.byKey(const Key('consent')));
+      await _tap(tester, find.text(L10n.retry));
+      expect(find.text(L10n.authConsentError), findsOneWidget);
+      _neverSent();
+    });
+
     testWidgets('lỗi của số và lỗi chờ hiện dưới ô, lỗi khác hiện dưới nút', (tester) async {
       final errors = [
         const ApiFailure(code: 'AUTH_PHONE_INVALID_NUMBER', messageVi: 'Số điện thoại không đúng định dạng.'),
@@ -308,6 +341,37 @@ void main() {
       expect(_events, ['tài khoản $_phone', 'vào app']);
     });
 
+    testWidgets('TC-T173-24 · Firebase xác minh ngay rồi 503: Thử lại chỉ tạo tài khoản', (tester) async {
+      _registerFailures = [_unavailable];
+      when(() => _repository.sendPhoneCode(any())).thenAnswer((_) async => Ok(PhoneCodeTicket(
+            phoneNumber: _phone,
+            resendIn: const Duration(seconds: 60),
+            codeSent: false,
+            autoVerified: Future<void>.value(),
+          )));
+      await _open(tester, AuthPage.signup);
+      await _fill(tester);
+      await _tap(tester, _create);
+      await _settle(tester);
+      expect(find.text('Đã xác minh số 090 123 4567.'), findsOneWidget);
+      await _tap(tester, find.widgetWithText(FilledButton, 'Thử lại'));
+
+      verify(() => _repository.verifyPhoneCode(_phone)).called(1);
+      expect(_keys, hasLength(2));
+      expect(_keys.toSet(), hasLength(1));
+      expect(_events, ['tài khoản $_phone', 'vào app']);
+    });
+
+    testWidgets('rời RD-71j thì ẩn snackbar của màn đó', (tester) async {
+      _registerFailures = [const OfflineFailure()];
+      await _registerWithCode(tester);
+      expect(find.byType(SnackBar), findsOneWidget);
+      await _tap(tester, find.byIcon(Icons.arrow_back).last);
+      await _settle(tester);
+      expect(find.byType(PhoneCodeScreen), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
     testWidgets('quay ra từ trạng thái đã xác minh rồi vào lại: không gửi mã, khoá theo nội dung', (tester) async {
       _registerFailures = [_unavailable, _unavailable];
       await _registerWithCode(tester);
@@ -335,17 +399,22 @@ void main() {
       expect(_events, isEmpty);
     });
 
-    testWidgets('TC-T173-14 · trước đó có lần không rõ kết quả thì báo đã tạo', (tester) async {
-      _registerFailures = [
-        _unavailable,
-        const ApiFailure(code: 'ACCOUNT_PHONE_ALREADY_REGISTERED', messageVi: 'Số này đã có tài khoản.'),
-      ];
-      await _registerWithCode(tester);
-      await _tap(tester, find.widgetWithText(FilledButton, 'Thử lại'));
+    for (final (label, unclear) in [
+      ('503', _unavailable),
+      ('đang xử lý', const ApiFailure(code: 'COMMON_IDEMPOTENCY_IN_PROGRESS', messageVi: 'Yêu cầu đang được xử lý.')),
+    ]) {
+      testWidgets('TC-T173-14 · trước đó có lần không rõ kết quả ($label) thì báo đã tạo', (tester) async {
+        _registerFailures = [
+          unclear,
+          const ApiFailure(code: 'ACCOUNT_PHONE_ALREADY_REGISTERED', messageVi: 'Số này đã có tài khoản.'),
+        ];
+        await _registerWithCode(tester);
+        await _tap(tester, find.widgetWithText(FilledButton, 'Thử lại'));
 
-      expect(find.text(_created), findsOneWidget);
-      expect(_textAt(tester, 0), '090 123 4567');
-    });
+        expect(find.text(_created), findsOneWidget);
+        expect(_textAt(tester, 0), '090 123 4567');
+      });
+    }
 
     testWidgets('TC-T173-25 · tạo xong mà không mở được phiên: về Đăng nhập, không gọi lại', (tester) async {
       _registerFailures = [const ApiFailure(code: 'AUTH_PHONE_SESSION_NOT_OPENED', messageVi: _created)];
@@ -423,6 +492,12 @@ void main() {
       await _settle(tester);
       verify(() => _repository.closeLocalSession()).called(1);
       verify(() => _repository.sendPhoneCode('+84912345678')).called(1);
+
+      // Cùng tên và mật khẩu nhưng là tài khoản khác: khoá mới.
+      await tester.enterText(find.byType(TextField), '123456');
+      await _settle(tester);
+      expect(_keys, hasLength(2));
+      expect(_keys[1], isNot(_keys[0]));
     });
 
     testWidgets('đổi sang email: đóng xong mới tạo tài khoản email', (tester) async {

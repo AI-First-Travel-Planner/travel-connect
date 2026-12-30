@@ -439,6 +439,29 @@ void main() {
         expect(requests, hasLength(2));
       });
 
+      test('lần gửi đang chờ Firebase trả lời thì không gửi thêm, cả hai nhận cùng kết quả', () async {
+        await send();
+        later(61);
+        answer = (_) {};
+        final first = client.sendPhoneCode(phone);
+        await pumpEventQueue();
+        final second = client.sendPhoneCode(phone);
+        await pumpEventQueue();
+        expect(requests, hasLength(2));
+
+        requests.last.codeSent('phien-2', 102);
+        expect(await first, isA<Ok<PhoneCodeTicket>>());
+        expect(await second, isA<Ok<PhoneCodeTicket>>());
+
+        // Xong lần đó, hết 60 giây thì gửi được lần mới.
+        later(61);
+        final third = client.sendPhoneCode(phone);
+        await pumpEventQueue();
+        expect(requests, hasLength(3));
+        requests.last.failed(FirebaseAuthException(code: 'too-many-requests'));
+        expect(await third, isA<Err<PhoneCodeTicket>>());
+      });
+
       test('gửi lỗi thì không tính 60 giây; gửi lại lỗi thì mã cũ còn dùng được', () async {
         final sent = answer;
         answer = (request) => request.failed(FirebaseAuthException(code: 'network-request-failed'));
