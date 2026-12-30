@@ -277,8 +277,8 @@ class _Entry {
 
 /// Danh sách tin, tin mới ở dưới. Cuộn từ dưới lên nên trang tin cũ nối vào đầu không làm nhảy chỗ đang đọc.
 ///
-/// Chia hai phần quanh một mốc: phần đã có lúc rời cuối, và phần tới sau. Phần tới sau mọc xuống dưới mốc nên cũng
-/// không đẩy chỗ đang đọc. Khi đang ở cuối thì mốc là tin mới nhất, mọi tin nằm ở phần đầu.
+/// Chia hai phần: phần đã có lúc rời cuối, và phần tới sau. Phần tới sau mọc xuống dưới nên cũng không đẩy chỗ đang
+/// đọc, kể cả tin phải nằm trên tin chưa gửi được; về tới cuối thì xếp lại đúng thứ tự.
 class _MessageList extends StatefulWidget {
   const _MessageList({
     super.key,
@@ -306,17 +306,36 @@ class _MessageListState extends State<_MessageList> {
   final _center = GlobalKey();
   final _newest = GlobalKey();
 
-  /// Tin mới nhất lúc mở; tin đến sau đó mới được đọc lên.
-  late final int _openedAt;
-
   bool _atEnd = true;
-  String? _pivot;
+
+  /// Các dòng đã có và `seq` cũ nhất ở lần dựng cuối cùng còn ở cuối.
+  Set<String> _known = const {};
+  int _oldest = 0;
+
+  /// Tin của người kia trong lượt mới nhất, để trình đọc màn hình đọc lên.
+  Set<String> _fresh = const {};
 
   @override
   void initState() {
     super.initState();
-    _openedAt = widget.state.messages.lastOrNull?.seq ?? 0;
+    _fresh = _arrived(const []);
     _scroll.addListener(_onScroll);
+  }
+
+  @override
+  void didUpdateWidget(_MessageList old) {
+    super.didUpdateWidget(old);
+    if (identical(old.state.messages, widget.state.messages)) return;
+    final arrived = _arrived(old.state.messages);
+    if (arrived.isNotEmpty) _fresh = arrived;
+  }
+
+  Set<String> _arrived(List<ThreadMessage> before) {
+    final old = {for (final m in before) m.id};
+    return {
+      for (final m in widget.state.messages)
+        if (!m.isMine && m.seq > widget.state.openedAt && !old.contains(m.id)) m.id,
+    };
   }
 
   @override
@@ -367,13 +386,19 @@ class _MessageListState extends State<_MessageList> {
 
   @override
   Widget build(BuildContext context) {
-    final entries = [
+    final sorted = [
       for (final m in widget.state.messages) _Entry.message(m),
       for (final p in widget.state.pending) _Entry.pending(p),
     ];
-    if (_atEnd) _pivot = entries.last.key;
-    final pivot = entries.indexWhere((e) => e.key == _pivot);
-    final split = pivot < 0 ? entries.length : pivot + 1;
+    // Toàn tin lạ là vừa tải lại cả trang: không còn chỗ đọc nào để giữ.
+    if (_atEnd || !sorted.any((e) => _known.contains(e.key))) {
+      _known = {for (final e in sorted) e.key};
+      _oldest = widget.state.messages.firstOrNull?.seq ?? 0;
+    }
+    bool isAbove(_Entry e) => _known.contains(e.key) || (e.message != null && e.message!.seq < _oldest);
+    final above = sorted.where(isAbove);
+    final split = above.length;
+    final entries = [...above, ...sorted.where((e) => !isAbove(e))];
     WidgetsBinding.instance.addPostFrameCallback((_) => _afterLayout());
     return NotificationListener<ScrollMetricsNotification>(
       onNotification: (_) {
@@ -445,7 +470,8 @@ class _MessageListState extends State<_MessageList> {
     final below = i == entries.length - 1 ? null : entries[i + 1];
     final newDay = above == null || !above.isSameDay(entry);
     final sameRun = !newDay && above.mine == entry.mine;
-    final isNewest = i == widget.state.messages.length - 1;
+    final message = entry.message;
+    final isNewest = message != null && message.id == widget.state.messages.last.id;
     return Column(
       key: ValueKey(entry.key),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -470,7 +496,7 @@ class _MessageListState extends State<_MessageList> {
             context,
             entry,
             lastOfRun: below == null || below.mine != entry.mine || !below.isSameDay(entry),
-            announce: isNewest && !entry.mine && entry.message!.seq > _openedAt,
+            announce: _fresh.contains(message?.id),
           ),
         ),
         if (entry.pending case final p?)

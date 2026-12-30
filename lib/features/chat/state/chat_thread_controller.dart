@@ -89,6 +89,7 @@ class ChatThreadState {
     this.olderFailure,
     this.failure,
     this.recipientGone = false,
+    this.openedAt = 0,
   });
 
   final ThreadPhase phase;
@@ -111,6 +112,9 @@ class ChatThreadState {
   /// Vừa biết người kia đã xoá tài khoản.
   final bool recipientGone;
 
+  /// `seq` mới nhất lúc mở cuộc; tin có `seq` lớn hơn là tin đến trong lúc đang xem.
+  final int openedAt;
+
   bool get canSend => !recipientGone && (thread?.canSend ?? false);
 
   ChatThreadState _copy({
@@ -131,6 +135,7 @@ class ChatThreadState {
         olderFailure: olderFailure == null ? this.olderFailure : olderFailure(),
         failure: failure,
         recipientGone: recipientGone ?? this.recipientGone,
+        openedAt: openedAt,
       );
 }
 
@@ -254,6 +259,8 @@ class ChatThreadController extends Notifier<ChatThreadState> {
 
   /// Màn báo `seq` của tin máy chủ mới nhất nếu đang nhìn thấy nó, không thì `null`.
   void newestVisible(int? seq) {
+    // Màn báo mỗi lần dựng, cuộn; lần trước hỏng thì chờ lượt hỏi sau báo lại.
+    if (seq == _visibleSeq) return;
     _visibleSeq = seq;
     unawaited(_markRead());
   }
@@ -449,6 +456,7 @@ class ChatThreadController extends Notifier<ChatThreadState> {
       pending: _unconfirmed(page.messages),
       hasMore: page.hasMore,
       recipientGone: state.recipientGone,
+      openedAt: state.phase == ThreadPhase.ready ? state.openedAt : last,
     );
   }
 
