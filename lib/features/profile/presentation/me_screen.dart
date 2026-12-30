@@ -111,9 +111,8 @@ class _MeScreenState extends ConsumerState<MeScreen> {
     final checkinPage = accountId == null ? null : ref.watch(personCheckinsProvider(accountId));
     final checkinPart = checkinPage ?? profile;
     final checkinsFailure = checkinPart.isLoading ? null : checkinPart.error;
-    // Như phần chuyến: lỗi thì không dùng danh sách cũ, đổi phiên thì không giữ bài của người trước.
-    final checkins =
-        checkinPage == null || checkinPage.hasError || checkinPage.isReloading ? null : checkinPage.value;
+    // Như phần chuyến: lỗi thì không dùng danh sách cũ. Đổi tài khoản thì đổi mã nên không giữ bài của người trước.
+    final checkins = checkinPage == null || checkinPage.hasError ? null : checkinPage.value;
     final cities = visitedCities(checkins?.items ?? const [], visited);
     final avatar = ref.watch(avatarControllerProvider);
     ref.listen(avatarControllerProvider, _onAvatar);

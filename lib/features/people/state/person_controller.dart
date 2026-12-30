@@ -51,11 +51,14 @@ int? followerCountNow(PersonProfile profile, {required bool following}) {
   return loaded == null ? null : loaded + (following ? 1 : 0) - (profile.isFollowing ? 1 : 0);
 }
 
-/// Tổng lượt thích lúc tải, cộng phần mình vừa thích hoặc bỏ thích trong phiên.
+/// Tổng lượt thích lúc tải, cộng phần mình vừa thích hoặc bỏ thích trong phiên. Máy chủ chỉ đếm bài công khai
+/// (community-api §3.1) nên bài check-in mức khác không cộng.
 int? likeCountNow(PersonProfile profile, List<FeedPost> posts, CommunityInteractions interactions) {
   final loaded = profile.likeCount;
   if (loaded == null) return null;
-  return posts.fold<int>(loaded, (sum, p) => sum + interactions.likeCount(p) - p.likeCount);
+  return posts
+      .where((p) => p is! CheckinPost || p.visibility == null || p.visibility == PostVisibility.public)
+      .fold<int>(loaded, (sum, p) => sum + interactions.likeCount(p) - p.likeCount);
 }
 
 /// Bài hiện trên trang, mới trước. Ẩn cả người chỉ tác động bảng tin nên không lọc ở đây.

@@ -10,7 +10,8 @@ import 'shared_post_revision.dart';
 final personCheckinsProvider = FutureProvider.autoDispose.family<CommunityPage<CheckinPost>, String>(
   (ref, accountId) async {
     ref.listen(sharedPostRevisionProvider, (_, _) => ref.invalidateSelf());
-    return switch (await ref.watch(peopleRepositoryProvider).fetchCheckins(accountId)) {
+    // `read`: hết phiên thì repository ra bản mới lúc màn còn đang đóng, theo dõi là gọi máy chủ khi phiên đã đóng (BUG-041).
+    return switch (await ref.read(peopleRepositoryProvider).fetchCheckins(accountId)) {
       Ok(:final value) => value,
       Err(:final failure) => throw failure,
     };
