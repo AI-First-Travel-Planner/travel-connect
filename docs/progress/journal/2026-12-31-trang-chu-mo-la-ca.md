@@ -20,6 +20,7 @@
 - `home_compose_to_trip_test.dart`: bỏ các ca kiểm đích RD-31 của nút (TC-02 đến TC-06, "Một mình", TC-14, TC-21, câu báo khi có snackbar khác). Các ca tạo chuyến mở thẳng RD-31 với cùng nháp; bỏ phần kiểm ô kể trống hay còn chữ, vì ô kể không còn nối với việc tạo chuyến.
 - `test/widget_test.dart`: "Gõ câu thì bật nút lên lịch" đổi đích từ RD-31 sang RD-28.
 - Kiểm: `flutter test` `test/features/trip_create`, `test/features/assistant`, `widget_test`, `trip_create_widget_test`, `itinerary_flow_test`: 541 xanh; sau khi dọn import và hàm test thừa chạy lại ba file đã sửa: 35 xanh. `flutter analyze` sạch. Dashboard `--check` mã 0. Chưa đo coverage, chưa thử với staging hay máy thật.
+- Ghi nhận: Sang chốt "merge 324 luon" → merge PR #324 khi chưa chạy test toàn bộ, chưa đo coverage, chưa review; treo đoạn tạm của rule 05 cho PR này.
 
 ## Để lại
 
