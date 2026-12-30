@@ -44,7 +44,7 @@ export const SCREENS = [
   ["Tài khoản","RD-05","Thông báo","F-76, 77","part","Có","Hộp thông báo, số chưa đọc ở chuông đã nối (TASK-149, 150); thông báo đẩy: đăng ký máy, chạm mở RD-05 xong mã (TASK-153, 154, chưa thử máy thật), banner TASK-152; Lời mời, Yêu cầu chờ B-19"],
   ["Tài khoản","RD-39","Cài đặt","F-09, 11, 12, 13, 15, 91, 92","part","Một phần","Góp ý chờ B-19; số điện thoại TASK-174 (đã viết phiếu); email liên hệ chờ B-39"],
   ["Tài khoản","RD-47","Quyền riêng tư","F-10, 71","part","Một phần","Quyền vị trí thật, gỡ công tắc báo trễ nền xong (TASK-160); công tắc báo cáo lỗi chờ Crashlytics"],
-  ["Tài khoản","RD-74","Xoá tài khoản","F-08","ok","Một phần","Xoá tài khoản đã nối; số chuyến sẽ xoá chưa đọc GET trip/trips, đang ghi \"Mọi chuyến đi\": TASK-176 (đã viết phiếu)"]
+  ["Tài khoản","RD-74","Xoá tài khoản","F-08","ok","Một phần","Xoá tài khoản đã nối; số chuyến sẽ xoá đã nối (TASK-176), chưa thử tay (SP-40); chuyển chuyến cho người đi cùng chờ B-41"]
 ];
 
 /** "METHOD đường dẫn không tiền tố" → màn, phiếu dùng route đó. */
@@ -66,7 +66,7 @@ export const ROUTE_USE = {
   "POST account/sessions": "RD-71 · TASK-173",
   "POST account/phone-password-resets": "RD-72 · TASK-174",
   "GET trip/destinations": "RD-31",
-  "GET trip/trips": "RD-11, 01, 60",
+  "GET trip/trips": "RD-11, 01, 60, 74",
   "POST trip/trips": "RD-31",
   "GET trip/trips/{tripId}": "RD-31, 11",
   "PATCH trip/trips/{tripId}": "RD-31",
@@ -172,12 +172,12 @@ export const JOBS = [
   {"id":"J35","lane":"write","rank":30,"t":"Số phút từng chặng khi so thứ tự điểm đến","rd":"RD-31","f":"F-18","task":"","tst":"Chưa có phiếu","size":"M?","rt":["GET routing/destination-order"],"d":"CASC-E-045 (route-api v0.3): inputLegs, suggestedLegs; chặng thiếu dữ liệu là null, không hiện 0."},
   {"id":"J16","lane":"ready","rank":19,"t":"Đăng ký, đăng nhập bằng số điện thoại","rd":"RD-71","f":"F-91","task":"TASK-173","tst":"Đã viết phiếu","size":"L","rt":["POST account/phone-registrations","POST account/sessions"],"d":"Sang chốt 30/12, chain CH-173-so-dien-thoai, làm lần lượt. Code không chờ gì; thử trên máy thật chờ bật SMS ở Firebase (B-38)."},
   {"id":"J39","lane":"ready","rank":20,"t":"Quên mật khẩu bằng số, số điện thoại ở Cài đặt","rd":"RD-72, 39","f":"F-91","task":"TASK-174","tst":"Đã viết phiếu","size":"L","rt":["POST account/phone-password-resets"],"d":"Sau TASK-173. Phải xong trước khi đưa đăng nhập bằng số lên production."},
-  {"id":"J40","lane":"write","rank":21,"t":"Email liên hệ cho tài khoản số điện thoại","rd":"RD-39","f":"F-92","task":"","tst":"Chưa có phiếu","size":"L","rt":["PUT account/me/contact-email","DELETE account/me/contact-email","POST account/me/contact-email/verification"],"d":"Số dự kiến TASK-175. Phải thử trước trên staging xem đổi email có làm mất phiên không (B-39)."},
-  {"id":"J41","lane":"ready","rank":31,"t":"Số chuyến sẽ xoá ở màn Xoá tài khoản","rd":"RD-74","f":"F-08","task":"TASK-176","tst":"Đã viết phiếu","size":"L","rt":["GET trip/trips"],"d":"Màn đang đếm danh sách trong bộ nhớ, luôn rỗng, nên ghi câu dự phòng \"Mọi chuyến đi\". Đọc pagination.total từ máy chủ; không đếm được hoặc bằng 0 thì giữ câu đó. Cỡ L vì chạm xoá tài khoản."}
+  {"id":"J40","lane":"write","rank":21,"t":"Email liên hệ cho tài khoản số điện thoại","rd":"RD-39","f":"F-92","task":"","tst":"Chưa có phiếu","size":"L","rt":["PUT account/me/contact-email","DELETE account/me/contact-email","POST account/me/contact-email/verification"],"d":"Số dự kiến TASK-175. Phải thử trước trên staging xem đổi email có làm mất phiên không (B-39)."}
 ];
 
 /** k: route · field · domain. b: mã BLOCKERS, iss: issue travel-backend. */
 export const WAIT = [
+  {"t":"Chuyến đi nhóm, GET account/me/deletion-preview","k":"route","rd":"RD-74","f":"F-08","b":"B-41","iss":"","d":"AC-TK-08.1: chuyển chuyến cho người đi cùng khi xoá tài khoản. Khi có thì RD-74 đổi nguồn đếm số chuyến (TASK-176)."},
   {"t":"Bảng tin tab=nearby theo toạ độ, distanceMeters, tên nơi đang ở","k":"route","rd":"RD-60","f":"F-61","b":"B-29","iss":"","d":"Chờ CR-018 và issue travel-backend. ADR-AP-04 vị trí đã duyệt. Chặn TASK-162."},
   {"t":"POST …/itinerary/activities","k":"route","rd":"RD-18","f":"F-30","b":"B-20","iss":"#117","d":"Thêm nơi tự nhập. App đã code (TASK-033). OpenAPI staging có route từ 30/12, chờ chạy ca staging TC-26."},
   {"t":"POST trip/trips/from-narrative","k":"route","rd":"RD-01","f":"F-16","b":"B-14","iss":"#116","d":"Kể một câu rồi lên lịch (Must)."},

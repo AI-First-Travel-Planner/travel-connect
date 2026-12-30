@@ -5,6 +5,7 @@
 
 | ID | Nhãn | Ngày | Vấn đề | Chặn | Chủ | Trạng thái |
 |---|---|---|---|---|---|---|
+| B-41 | EXT | 30/12 | Backend chưa có chuyến đi nhóm và `GET /account/me/deletion-preview`. Khi có, `total` ở RD-74 có thể gồm chuyến của người khác: phải đổi nguồn đếm | "Chuyển cho người đi cùng" ở RD-74 (AC-TK-08.1) | Sang + Backend | Mở · TASK-176 §11 A3 |
 | B-40 | EXT | 30/12 | Quyền xem ảnh (TASK-178) phải khai lý do trên Play Console, Play có thể từ chối. Bị từ chối thì gỡ TASK-178, giữ trình chọn ảnh Android | Bản có TASK-178 lên Play | Sang | Mở · Sang chốt 30/12, journal `2026-12-30-quyen-may-anh-thu-vien.md` |
 | B-39 | EXT | 30/12 | Đổi email liên hệ có thể làm Firebase huỷ phiên: trang Firebase ghi vậy, phiếu Backend TASK-045 ghi ngược lại, chưa ai thử. Cần B-38 trước | Viết TASK-175 (F-92) | Sang + Backend | Mở · journal `2026-12-30-phieu-so-dien-thoai.md` |
 | B-38 | EXT | 30/12 | Chưa rõ Firebase đã bật gửi SMS cho Việt Nam. Cách kiểm và bật: `HUONG-DAN-FIREBASE-SMS.md` | Thử máy thật SP-38, SP-39 (TASK-173, 174) | Sang | Mở · không chặn code |
