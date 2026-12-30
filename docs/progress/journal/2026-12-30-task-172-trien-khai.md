@@ -36,3 +36,8 @@
 - Review: phiếu PASS, mã APPROVE (`da545b15..4275991b`). Còn một trường hợp không bắt được, không chặn: giữa hai trang vừa có chuyến về riêng tư vừa có chuyến khác được chia sẻ thì mức chỉ cũ đi tới lần đọc sau.
 - Phải merge PR phiếu travel-spec #240 và ghim lại `specs/` trước khi merge PR #249.
 - Đã merge travel-spec #240 (`2c9bf3b`) theo lời Sang, ghim lại `specs/` vào commit đó.
+
+## Sau khi merge (#249, `b8b4fee0`)
+
+- Chạy lại `test/staging/community_share_staging_test.dart` với staging: 2 ca không token đạt, 2 ca cần token bỏ qua.
+- Ghi checklist, dashboard: RD-36 còn thiếu bước thử nào; màn Xoá tài khoản (RD-74) không hiện sai số, chỉ ghi câu dự phòng "Mọi chuyến đi" vì danh sách trong bộ nhớ luôn rỗng, thêm việc J41.
