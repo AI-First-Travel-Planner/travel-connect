@@ -7,3 +7,7 @@
 - Kiểm ở `d361db2e`: `flutter test -j 2` cho `test/features/profile`, `test/core/{media,shared/media,l10n,di}`, `test/android`, `me_screen`, `settings_screen`, `privacy_delete`: 495 ca đạt. `flutter analyze` sạch; build APK dev debug và `check-android.sh devDebug` đạt; manifest gộp chỉ thêm `CAMERA`, hai `uses-feature` máy ảnh giữ `required="false"` (TC-T177-11).
 - Review: APPROVE cả hai lượt. Lượt một nêu hai điểm nhẹ, đã sửa kèm ca test: màn khác đè lên lúc đọc quyền làm dòng "Chụp ảnh" không bấm lại được; thiếu ca cuộn xa. Lượt hai xem `1b58de9f..d361db2e`.
 - Chưa làm: SP-41 trên máy thật (Android 8 và 15 hoặc 16), đối chiếu hình thật với mockup. Coverage chưa đo, `CI` đang tắt.
+
+## Thử tay
+
+- Ghi nhận: Sang báo 30/12/2026 "SP-41 đạt rồi" (các bước ở `TEST_PLAN.md`). SP-41 yêu cầu thử cả Android 8 và Android 15 hoặc 16; máy, phiên bản Android và bản app đã dùng chưa ghi lại.
