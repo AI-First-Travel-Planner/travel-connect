@@ -192,6 +192,8 @@ class RemoteAuthRepository implements AuthRepository {
       await _identity.idToken(forceRefresh: true);
       result = await _api.getMe();
     }
+    // Đọc được tài khoản thì lần xoá trước chưa thành (BUG-043).
+    if (result is Ok) _deletionUnclear = false;
     return switch (result) {
       Ok(value: final dto) => Ok(dto.toDomain()),
       Err(failure: final failure) => Err(failure),
