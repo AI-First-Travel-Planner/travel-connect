@@ -171,7 +171,6 @@ export const JOBS = [
   {"id":"J34","lane":"write","rank":29,"t":"Ảnh điểm đến từ máy chủ","rd":"RD-31, 61, 62, 63","f":"F-17","task":"","tst":"Chưa có phiếu","size":"M?","rt":["GET trip/destinations"],"d":"CASC-E-046 (trip-api v0.5): photos, coverPhoto. Phải hiện tác giả, giấy phép; photos rỗng thì giữ ảnh đóng gói. Staging có field từ 30/12, chưa kiểm dữ liệu."},
   {"id":"J35","lane":"write","rank":30,"t":"Số phút từng chặng khi so thứ tự điểm đến","rd":"RD-31","f":"F-18","task":"","tst":"Chưa có phiếu","size":"M?","rt":["GET routing/destination-order"],"d":"CASC-E-045 (route-api v0.3): inputLegs, suggestedLegs; chặng thiếu dữ liệu là null, không hiện 0."},
   {"id":"J40","lane":"write","rank":21,"t":"Email liên hệ cho tài khoản số điện thoại","rd":"RD-39","f":"F-92","task":"","tst":"Chưa có phiếu","size":"L","rt":["PUT account/me/contact-email","DELETE account/me/contact-email","POST account/me/contact-email/verification"],"d":"Số dự kiến TASK-175. Phải thử trước trên staging xem đổi email có làm mất phiên không (B-39)."},
-  {"id":"J41","lane":"ready","rank":31,"t":"Số chuyến sẽ xoá ở màn Xoá tài khoản","rd":"RD-74","f":"F-08","task":"TASK-176","tst":"Đã viết phiếu","size":"L","rt":["GET trip/trips"],"d":"Màn đang đếm danh sách trong bộ nhớ, luôn rỗng, nên ghi câu dự phòng \"Mọi chuyến đi\". Đọc pagination.total từ máy chủ; không đếm được hoặc bằng 0 thì giữ câu đó. Cỡ L vì chạm xoá tài khoản."}
 ];
 
 /** k: route · field · domain. b: mã BLOCKERS, iss: issue travel-backend. */
