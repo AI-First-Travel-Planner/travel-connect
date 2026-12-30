@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RD-36h Đổi, bỏ ảnh đại diện</title>
+<link rel="stylesheet" href="design-system/tokens.css">
+<link rel="stylesheet" href="design-system/motion.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:40px;background:#DDE5EE;font-family:var(--type-family);color:var(--color-text-primary)}
+h1{font-size:28px;line-height:1.25;margin:0 0 6px}h2{font-size:20px;line-height:1.4;margin:48px 0 4px}
+.lead{margin:0;max-width:68ch;color:var(--color-text-secondary);line-height:1.5}
+.board{display:flex;flex-wrap:wrap;gap:32px;margin-top:24px}
+figure{margin:0;width:360px;max-width:100%}
+figcaption{margin-bottom:12px;font-size:14px;line-height:20px;color:var(--color-text-secondary);min-height:64px}
+figcaption b{display:block;font-size:16px;line-height:24px;color:var(--color-text-primary)}
+/* Khung máy 360 x 780dp */
+.ph{--fs:1;position:relative;width:360px;height:780px;border-radius:36px;overflow:hidden;background:var(--color-background);isolation:isolate;box-shadow:0 18px 50px rgba(13,48,100,.18)}
+.ph svg.i{width:1em;height:1em;display:block;flex:none}
+.bar{height:36px;padding:0 24px;display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600}
+.bar i{width:20px;height:10px;border:1.5px solid;border-radius:3px;position:relative}.bar i:after{content:"";position:absolute;inset:1px 6px 1px 1px;background:currentColor;border-radius:1px}
+button{font-family:inherit;color:inherit}
+button:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
+.ib{width:48px;height:48px;flex:none;border:0;border-radius:50%;background:none;display:grid;place-items:center;font-size:24px;cursor:pointer}
+.btn{font:600 calc(15px*var(--fs))/1.4 var(--type-family);min-height:52px;width:100%;border:0;border-radius:16px;padding:12px 16px;cursor:pointer;display:flex;gap:8px;align-items:center;justify-content:center}
+.btn .i{font-size:20px}
+.pri{background:var(--color-primary);color:#fff}.ton{background:var(--color-primary-container);color:var(--color-on-primary-container)}
+.btn:disabled{background:var(--color-surface-variant);color:var(--color-text-muted);cursor:default}
+.btn.busy{background:var(--color-primary);color:#fff}
+.spin{width:20px;height:20px;border-radius:50%;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+
+/* Tấm Sửa hồ sơ, theo bản app đang chạy */
+.behind{position:absolute;inset:36px 0 auto;padding:12px 20px}
+.behind b{display:block;font-size:26px;line-height:1.2}.behind span{font-size:15px;color:var(--color-text-secondary)}
+.dim{position:absolute;inset:0;background:rgba(15,33,55,.5)}
+.sheet{position:absolute;inset:auto 0 0;max-height:724px;overflow-y:auto;background:#fff;border-radius:24px 24px 0 0;padding:12px 20px 20px;scrollbar-width:none}
+.sheet::-webkit-scrollbar{display:none}
+.hd{display:flex;align-items:center;justify-content:space-between;margin-right:-12px}
+.hd h3{margin:0;font-size:calc(16px*var(--fs));line-height:1.5;font-weight:700}
+.av{position:relative;width:88px;height:88px;margin:0 auto;border-radius:50%;background:var(--color-surface-variant);color:var(--color-primary);display:grid;place-items:center;font-size:48px}
+.av span{position:absolute;right:-4px;bottom:-2px;width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:20px;box-shadow:0 2px 8px rgba(15,33,55,.12)}
+.lb{display:block;margin:12px 0 6px 4px;font-size:calc(14px*var(--fs));line-height:1.43;font-weight:600;color:var(--color-text-secondary)}
+.in{background:var(--color-surface-variant);border-radius:16px;padding:14px 16px;font-size:calc(16px*var(--fs));line-height:1.5}
+.in i{font-style:normal;color:var(--color-text-secondary)}
+.tip{margin:6px 0 0 4px;font-size:calc(14px*var(--fs));line-height:1.43;color:var(--color-text-secondary)}
+.err{color:var(--color-error);font-weight:600}
+/* Hàng công tắc: bấm cả hàng */
+.pub{width:100%;margin:16px 0;padding:12px 16px;border:0;border-radius:16px;background:var(--color-surface-variant);display:flex;align-items:center;gap:16px;text-align:left;cursor:pointer}
+.pub>span:first-child{flex:1;min-width:0}
+.pub b{display:block;font-size:calc(16px*var(--fs));line-height:1.5;font-weight:600}
+.pub small{display:block;margin-top:2px;font-size:calc(14px*var(--fs));line-height:1.43;color:var(--color-text-secondary)}
+.pub:disabled{cursor:default}
+.sw{position:relative;flex:none;width:52px;height:32px;border-radius:16px;border:2px solid var(--color-border);background:#fff;transition:background .15s,border-color .15s}
+.sw:after{content:"";position:absolute;left:6px;top:6px;width:16px;height:16px;border-radius:50%;background:var(--color-border);transition:transform .15s,background .15s}
+[aria-checked=true] .sw{background:var(--color-primary);border-color:var(--color-primary)}
+[aria-checked=true] .sw:after{transform:translateX(20px) scale(1.5);background:#fff}
+.sheet>.tip.err{margin:0 0 12px 4px}
+.snack{position:absolute;left:16px;right:16px;bottom:20px;min-height:52px;padding:14px 16px;border-radius:16px;background:var(--color-text-primary);color:#fff;font-size:14px;line-height:20px;display:flex;align-items:center}
+
+
+.scr{position:absolute;inset:36px 0 0;padding:4px 0 0}
+.tp{display:flex;align-items:center;padding:8px 8px 0 20px}.tp div{flex:1;min-width:0}.tp b{display:block;font-size:calc(22px*var(--fs));line-height:1.3}.tp span{font-size:calc(15px*var(--fs));line-height:1.45;color:var(--color-text-secondary)}
+.id{display:flex;align-items:center;gap:18px;padding:16px 20px 0}.id p{margin:0;font-size:calc(16px*var(--fs));line-height:1.5}
+.me{position:relative;flex:none;width:100px;height:100px;padding:0;border:0;border-radius:50%;background:var(--color-surface-variant);color:var(--color-primary);display:grid;place-items:center;font-size:56px;cursor:pointer}
+.me i{position:absolute;inset:0;border-radius:50%;background-size:cover;background-position:center}
+.me u{position:absolute;right:-6px;bottom:-4px;width:40px;height:40px;border-radius:50%;background:#fff;color:var(--color-primary);display:grid;place-items:center;font-size:20px;box-shadow:0 2px 8px rgba(15,33,55,.12)}
+.me.up i{opacity:.45}.me.up:before{content:"";position:absolute;inset:-5px;border-radius:50%;border:4px solid var(--color-primary-container);border-top-color:var(--color-primary);animation:spin .9s linear infinite}
+.msg{display:flex;align-items:center;gap:8px;margin:14px 20px 0;font-size:calc(14px*var(--fs));line-height:1.43;color:var(--color-text-secondary)}
+.msg .i{font-size:20px}.msg span{flex:1}.msg.bad{color:var(--color-error);font-weight:600}
+.msg button{min-height:48px;padding:0 8px;border:0;background:none;font:700 calc(14px*var(--fs))/1.43 var(--type-family);color:var(--color-primary);cursor:pointer}
+.cnt{display:flex;gap:20px;padding:12px 20px 0;font-size:calc(15px*var(--fs));color:var(--color-text-secondary)}.cnt b{color:var(--color-text-primary)}
+.pad{padding:14px 20px 0}
+.rw{width:100%;min-height:60px;padding:8px 0;border:0;background:none;display:flex;align-items:center;gap:16px;text-align:left;font:600 calc(16px*var(--fs))/1.5 var(--type-family);cursor:pointer}
+.rw .ic{width:44px;height:44px;flex:none;border-radius:16px;display:grid;place-items:center;font-size:24px;background:var(--color-primary-container);color:var(--color-primary)}
+.nt{margin:8px 0 0;font-size:calc(14px*var(--fs));line-height:1.43;color:var(--color-text-secondary)}
+.snack{justify-content:space-between;gap:12px;padding:4px 8px 4px 16px;min-height:56px;z-index:3}.snack button{min-height:48px;padding:0 12px;border:0;background:none;font:700 14px/20px var(--type-family);color:var(--color-ai);cursor:pointer}
+@media(max-width:480px){body{padding:24px 12px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<h1>RD-36h Đổi, bỏ ảnh đại diện</h1>
+<p class="lead">Bấm thử ở máy đầu tiên: chạm ảnh, chọn một dòng, rồi thử "Hoàn tác". Tấm cũ là lưới ảnh trong máy. App không xin quyền đọc ảnh nên không vẽ được lưới đó, thay bằng nút mở thư viện và máy ảnh của điện thoại.</p>
+<div class="board" id="live"></div>
+<h2>Các trạng thái</h2>
+<p class="lead">Lỗi nằm ngay dưới ảnh và ở lại tới khi bạn xử lý. Ảnh cũ giữ nguyên cho tới khi máy chủ nhận ảnh mới.</p>
+<div class="board" id="states"></div>
+<script src="icons.js"></script>
+<script>
+const I = n => `<svg class="i" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${(PH[n] || PH.x)[0]}</svg>`;
+const bar = '<div class="bar" aria-hidden="true"><span>09:30</span><i></i></div>';
+const pic = p => p ? `<i style="background-image:url(photos/${p}.jpg)"></i>` : I('user');
+const row = (ic, t, act) => `<button type="button" class="rw" data-a="${act}"><span class="ic">${I(ic)}</span>${t}</button>`;
+const MSG = {
+  off: ['Không có kết nối mạng. Kiểm tra kết nối rồi thử lại.', 'Thử lại', 'retry'],
+  bad: ['Ảnh này không phù hợp quy tắc cộng đồng.', 'Chọn ảnh khác', 'open'],
+  big: ['Ảnh quá 10 MB. Hãy chọn ảnh nhỏ hơn.', 'Chọn ảnh khác', 'open']
+};
+const me = ({ p = null, up = false, sheet = false, err = '', snack = '', fs = 1 } = {}) => `<div class="ph" style="--fs:${fs}">${bar}<div class="scr">
+<div class="tp"><div><b>Hoài An</b><span>@hoaian</span></div><button type="button" class="ib" aria-label="Đã lưu">${I('bookmark-simple')}</button><button type="button" class="ib" aria-label="Cài đặt">${I('gear')}</button></div>
+<div class="id"><button type="button" class="me ${up ? 'up' : ''}" data-a="${up ? 'stop' : 'open'}" aria-label="${up ? 'Dừng tải ảnh' : 'Đổi ảnh đại diện'}">${pic(p)}<u>${I(up ? 'x' : 'camera')}</u></button><p>Thích biển, cà phê và những con đường vắng.</p></div>
+${up ? '<p class="msg" role="status"><span>Đang tải ảnh lên</span></p>' : ''}
+${err ? `<div class="msg bad" role="alert">${I('warning-circle')}<span>${MSG[err][0]}</span><button type="button" data-a="${MSG[err][2]}">${MSG[err][1]}</button></div>` : ''}
+<div class="cnt"><span><b>2</b> người theo dõi</span><span><b>2</b> đang theo dõi</span></div>
+<div class="pad"><button type="button" class="btn ton">${I('pencil-simple')}Sửa hồ sơ</button></div></div>
+${snack ? `<div class="snack" role="status"><span>${snack}</span><button type="button" data-a="undo">Hoàn tác</button></div>` : ''}
+${sheet ? `<div class="dim" data-a="shut"></div><div class="sheet"><div class="hd"><h3>Ảnh đại diện</h3><button type="button" class="ib" aria-label="Đóng" data-a="shut">${I('x')}</button></div>
+${row('images', 'Chọn từ thư viện', 'lib')}${row('camera', 'Chụp ảnh', 'cam')}${p ? row('user', 'Dùng hình mặc định', 'none') : ''}
+<p class="nt">Mọi người đều thấy ảnh này, kể cả khi hồ sơ riêng tư.</p></div>` : ''}</div>`;
+const edit = () => `<div class="ph">${bar}<div class="behind"><b>Hoài An</b><span>@hoaian</span></div><div class="dim"></div>
+<div class="sheet"><div class="hd"><h3>Sửa hồ sơ</h3><button type="button" class="ib" aria-label="Đóng">${I('x')}</button></div>
+<div style="display:grid;place-items:center;padding:6px 0"><span class="me">${pic('mykhe')}<u>${I('camera')}</u></span></div>
+<p class="tip" style="text-align:center;margin:8px 0 0">Ảnh đổi ngay, không cần bấm Lưu.</p>
+<span class="lb">Tên hiển thị</span><div class="in">Hoài An</div><span class="lb">Tên người dùng</span><div class="in"><i>@</i>hoaian</div>
+<span class="lb">Giới thiệu ngắn</span><div class="in">Thích biển, cà phê và những con đường vắng.</div>
+<div style="height:16px"></div><button type="button" class="btn pri">Lưu</button></div></div>`;
+const fig = (t, d, h, id = '') => `<figure><figcaption><b>${t}</b>${d}</figcaption><div id="${id}">${h}</div></figure>`;
+const $ = id => document.getElementById(id);
+$('live').innerHTML = fig('Bấm thử', 'Chạm ảnh để mở tấm chọn. Đang tải thì nút máy ảnh thành nút dừng.', '', 'me')
+  + fig('Tấm chọn, đang có ảnh', 'Ba dòng. Chưa có ảnh thì không có dòng "Dùng hình mặc định".', me({ p: 'mykhe', sheet: true }))
+  + fig('Trong tấm Sửa hồ sơ', 'Chạm ảnh mở cùng tấm chọn. Ảnh lưu riêng với tên và giới thiệu.', edit());
+$('states').innerHTML = [
+  ['Đang tải ảnh lên', 'Ảnh mới hiện mờ, có vòng chờ. Dừng thì về ảnh cũ.', { p: 'dalat', up: true }],
+  ['Đã đổi', 'Chỉ báo sau khi máy chủ nhận. Hoàn tác gắn lại ảnh trước.', { p: 'dalat', snack: 'Đã đổi ảnh đại diện' }],
+  ['Đã bỏ ảnh', 'Về hình mặc định, vẫn hoàn tác được.', { snack: 'Đã về hình mặc định' }],
+  ['Mất mạng', 'Ảnh cũ giữ nguyên. Thử lại không phải chọn lại ảnh.', { p: 'mykhe', err: 'off' }],
+  ['Ảnh không được duyệt', 'Phải chọn ảnh khác, không có nút Thử lại.', { p: 'mykhe', err: 'bad' }],
+  ['Cỡ chữ hệ thống 130%', 'Câu lỗi xuống dòng, nút không bị cắt.', { p: 'mykhe', err: 'big', fs: 1.3 }]
+].map(([t, d, o]) => fig(t, d, me(o))).join('');
+document.querySelectorAll('figure:not(:first-child) button, #states button').forEach(b => { b.tabIndex = -1; b.style.pointerEvents = 'none'; });
+/* Máy bấm thử */
+let now = null, was = null, job = 0;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const draw = o => { $('me').innerHTML = me({ p: now, ...o }); };
+const put = async p => {
+  const id = ++job; draw({ p, up: true }); await wait(1600); if (id !== job) return;
+  was = now; now = p; draw({ snack: 'Đã đổi ảnh đại diện' }); await wait(5000); if (id === job) draw();
+};
+draw();
+$('me').addEventListener('click', e => {
+  const act = e.target.closest('[data-a]')?.dataset.a;
+  if (act === 'open') { job++; draw({ sheet: true }); }
+  else if (act === 'shut') draw();
+  else if (act === 'stop') { job++; draw(); }
+  else if (act === 'lib') put(now === 'dalat' ? 'mykhe' : 'dalat');
+  else if (act === 'cam') put('hoian');
+  else if (act === 'none') { const id = ++job; was = now; now = null; draw({ snack: 'Đã về hình mặc định' }); wait(5000).then(() => id === job && draw()); }
+  else if (act === 'undo') { job++; now = was; draw(); }
+});
+</script>
+</body>
+</html>
