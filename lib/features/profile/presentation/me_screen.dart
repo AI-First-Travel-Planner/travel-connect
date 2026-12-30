@@ -97,7 +97,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
     final tripList = ref.watch(_tripsProvider);
     // Lần đọc gần nhất lỗi thì không dùng danh sách cũ; đổi phiên (`isReloading`) thì không giữ chuyến của người trước.
     final tripsFailure = tripList.isLoading ? null : tripList.error;
-    final trips = tripsFailure != null || tripList.isReloading ? null : tripList.value?.items;
+    final trips = tripList.hasError || tripList.isReloading ? null : tripList.value?.items;
     final shares = ref.watch(myTripSharesProvider);
     final levels = shares.isLoading || shares.hasError ? null : shares.value;
     final visited = [

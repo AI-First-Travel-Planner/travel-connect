@@ -6,3 +6,16 @@
 - Quay về từ một chuyến thì đọc lại cả mức xem, vì tấm RD-14 cũng mở được từ lịch trình.
 - Test cũ: đổi 3 ca, xoá 2 ca ở `test/me_screen_test.dart` theo phiếu §10.1. `bug_036_saved_open_explore_test.dart` có trong §12 nhưng đã gắn sẵn nguồn chuyến giả nên không sửa.
 - Còn lại: số chuyến ở màn Xoá tài khoản vẫn đọc danh sách trong bộ nhớ, cần việc riêng (phiếu §11 A6). `meEmptyCheckinBody`, `meCheckin` trong `strings.dart` tạm không ai dùng, giữ cho F-62.
+
+## Kiểm
+
+- Trước review (`7304f98e`): `flutter test` cho `me_screen`, `settings_screen`, `test/features/{profile,share,trips}`, `test/app`, `test/core/di`, `test/core/shared/{community,trip_list}` và các test luồng liên quan: 913 đạt, 4 bỏ qua. `flutter analyze` sạch; build APK `dev` debug và `check-android.sh devDebug` đạt.
+- Staging thật: 2 ca không cần token đạt, 2 ca cần token bỏ qua, nên TC-T172-14 phần có token chưa chạy. SP-37 (thử tay máy thật) chưa làm. Coverage chưa đo, `CI` đang tắt.
+- Sau khi sửa theo review: `flutter test -j 2 test/me_screen_test.dart test/settings_screen_test.dart test/features/profile test/features/share test/app`: 596 đạt. `flutter analyze` sạch. Chạy test cùng lúc với `flutter analyze` thì tiến trình test sập vì hết bộ nhớ ("did not complete"), chạy riêng thì đạt.
+
+## Review lần 1: REQUEST CHANGES
+
+- Đã sửa: đọc lỗi rồi bấm Thử lại thì `trips` lấy lại danh sách cũ, kể cả của tài khoản trước (AC-11). Giờ còn lỗi thì không dùng danh sách cũ, màn hiện đang tải.
+- Đã thêm test: B đọc lỗi rồi Thử lại; ẩn mức cũ trong lúc đọc lại; quay về từ chuyến thì hiện mức mới; đang tải ở cả hai thẻ; B có chuyến mà mức còn chờ thì không mượn mức của A.
+- Để lại: đăng xuất khi Trang cá nhân còn mở thì gọi thừa một `GET me/shares`; bản đồ lớn giữ danh sách lúc mở, xoá chuyến từ đó thì ghim còn tới khi đóng bản đồ.
+- Chờ Sang chốt: trang rỗng khi chưa đủ `total` thì dừng và trả danh sách thiếu (phiếu §6 luật 4, TC-T172-1), nên chuyến bị sót ghi "Riêng tư" dù có thể đang công khai. Chỉ gặp khi có trên 50 chuyến đang chia sẻ. Đề xuất: coi là lỗi đọc để ẩn mức; phải sửa phiếu trước.
