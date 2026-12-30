@@ -54,7 +54,7 @@ class RemotePeopleRepository implements PeopleRepository {
 }
 
 /// Tên trống thì "Người dùng"; `profileVisibility` khác `public` (kể cả vắng) là riêng tư, chọn phía an toàn (§6.3).
-/// Số đếm giữ `null`, không đổi thành 0 (rule 04). Staging chưa có ảnh đại diện (§11 A3).
+/// Số đếm giữ `null`, không đổi thành 0 (rule 04). Hồ sơ riêng tư vẫn có ảnh; bị chặn thì máy chủ trả `null` (TASK-170).
 PersonProfile _toProfile(PersonProfileDto dto) {
   final name = dto.displayName?.trim();
   return PersonProfile(
@@ -71,5 +71,6 @@ PersonProfile _toProfile(PersonProfileDto dto) {
     isFollowedBy: dto.isFollowedBy,
     isBlocked: dto.isBlocked,
     isAuthorHidden: dto.isAuthorHidden,
+    avatar: toPhoto(dto.avatar, large: true),
   );
 }

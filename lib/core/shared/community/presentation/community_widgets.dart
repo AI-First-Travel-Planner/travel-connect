@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../design_system/tokens/app_colors.dart';
+import '../../../design_system/tokens/app_icons.dart';
 import '../../../design_system/tokens/app_typography.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../../result/failure.dart';
@@ -28,7 +29,7 @@ class CommunityImage extends StatelessWidget {
   }
 }
 
-/// Ảnh đại diện tròn; chưa có ảnh thì hiện chữ tắt của tên.
+/// Ảnh đại diện tròn; chưa có ảnh hoặc ảnh không tải được thì hiện chữ tắt của tên, chưa có tên thì icon người.
 class CommunityAvatar extends StatelessWidget {
   const CommunityAvatar({super.key, required this.name, this.photo, this.size = 40});
 
@@ -40,27 +41,32 @@ class CommunityAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
     final initials = words.take(2).map((w) => w.characters.first.toUpperCase()).join();
+    final fallback = Center(
+      // Chữ tắt phóng theo cỡ ảnh, không theo cỡ chữ hệ thống.
+      child: SizedBox(
+        height: size / 2,
+        child: FittedBox(
+          child: initials.isEmpty
+              ? Icon(AppIcons.navMe, color: AppColors.onPrimaryContainer)
+              : Text(
+                  initials,
+                  textScaler: TextScaler.noScaling,
+                  style: AppTypography.label.copyWith(color: AppColors.onPrimaryContainer),
+                ),
+        ),
+      ),
+    );
     return ExcludeSemantics(
       child: Container(
         width: size,
         height: size,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(color: AppColors.primaryContainer, shape: BoxShape.circle),
-        child: photo != null
-            ? CommunityImage(photo: photo!)
-            : Center(
-                // Chữ tắt phóng theo cỡ ảnh, không theo cỡ chữ hệ thống.
-                child: SizedBox(
-                  height: size / 2,
-                  child: FittedBox(
-                    child: Text(
-                      initials,
-                      textScaler: TextScaler.noScaling,
-                      style: AppTypography.label.copyWith(color: AppColors.onPrimaryContainer),
-                    ),
-                  ),
-                ),
-              ),
+        child: switch (photo) {
+          CommunityPhoto(:final url?) => Image.network(url, fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback),
+          final sample? => CommunityImage(photo: sample),
+          null => fallback,
+        },
       ),
     );
   }

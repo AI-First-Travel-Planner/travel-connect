@@ -341,6 +341,7 @@ class _CommentComposerState extends ConsumerState<CommentComposer> {
     final provider = commentsProvider(widget.post.id);
     final (replyingTo, isSending) = ref.watch(provider.select((s) => (s.replyingTo, s.isSending)));
     final name = ref.watch(accountDisplayNameProvider);
+    final photo = ref.watch(accountAvatarProvider);
     OutlineInputBorder border(BorderSide side) =>
         OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.lg), borderSide: side);
 
@@ -378,8 +379,8 @@ class _CommentComposerState extends ConsumerState<CommentComposer> {
                 ),
               Row(
                 children: [
-                  if (name != null)
-                    CommunityAvatar(name: name)
+                  if (name != null || photo != null)
+                    CommunityAvatar(name: name ?? '', photo: photo)
                   else
                     ExcludeSemantics(
                       child: CircleAvatar(

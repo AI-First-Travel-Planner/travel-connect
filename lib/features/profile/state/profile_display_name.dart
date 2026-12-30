@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/shared/community/domain/community_models.dart';
 import 'my_profile_controller.dart';
 
 /// Tên hiển thị lấy từ hồ sơ đọc ở máy chủ, cùng nguồn với tab Tài khoản và Cài đặt.
@@ -10,4 +11,10 @@ import 'my_profile_controller.dart';
 final profileDisplayNameProvider = Provider.autoDispose<String?>((ref) {
   final name = ref.watch(myProfileControllerProvider).value?.displayName?.trim();
   return name == null || name.isEmpty ? null : name;
+});
+
+/// Ảnh đại diện nhỏ của mình, cùng nguồn với tên. Gắn vào `accountAvatarProvider` (TASK-170).
+final profileAvatarProvider = Provider.autoDispose<CommunityPhoto?>((ref) {
+  final url = ref.watch(myProfileControllerProvider.select((profile) => profile.value?.avatar?.thumbUrl));
+  return url == null ? null : CommunityPhoto.network(url);
 });

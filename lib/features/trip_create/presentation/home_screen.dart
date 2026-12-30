@@ -264,6 +264,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           Consumer(
             builder: (context, ref, _) => _Header(
               name: ref.watch(accountDisplayNameProvider),
+              photoUrl: ref.watch(accountAvatarProvider)?.url,
               onAccount: () => _navTo(4),
               onBell: _openNotices,
               // Số máy chủ cộng dòng tính trên máy (nhắc lịch); hai nguồn không trùng nhau (TASK-150 §6.3).
@@ -325,16 +326,20 @@ const double _composerOverlap = 72;
 const double _headerBottomGap = 96;
 
 class _Header extends StatelessWidget {
-  const _Header({required this.onAccount, required this.onBell, this.name, this.unread = 0});
+  const _Header({required this.onAccount, required this.onBell, this.name, this.photoUrl, this.unread = 0});
 
   /// Tên hiển thị; `null` khi chưa có (đang tải, lỗi, chưa đặt tên).
   final String? name;
+
+  /// Ảnh đại diện; `null` hoặc tải lỗi thì hiện icon người (TASK-170).
+  final String? photoUrl;
   final VoidCallback onAccount;
   final VoidCallback onBell;
   final int unread;
 
   @override
   Widget build(BuildContext context) {
+    final placeholder = Icon(Icons.person, size: 24, color: AppColors.textPrimary);
     // Nền xanh kéo xuống thêm [_composerOverlap] dưới ô của header (Clip.none) để thẻ nhập đè lên nền.
     // Thẻ nằm trong bố cục thật ngay dưới header nên nhận chạm cả thẻ; dịch bằng Transform thì phần
     // lên trên nằm ngoài vùng chạm (BUG-010).
@@ -381,7 +386,18 @@ class _Header extends StatelessWidget {
                                 shape: BoxShape.circle,
                                 border: Border.all(color: AppColors.onPrimary, width: 2),
                               ),
-                              child: Icon(Icons.person, size: 24, color: AppColors.textPrimary),
+                              child: switch (photoUrl) {
+                                null => placeholder,
+                                final url => ClipOval(
+                                  child: Image.network(
+                                    url,
+                                    fit: BoxFit.cover,
+                                    gaplessPlayback: true,
+                                    excludeFromSemantics: true,
+                                    errorBuilder: (_, _, _) => placeholder,
+                                  ),
+                                ),
+                              },
                             ),
                             const SizedBox(width: 10),
                             Flexible(

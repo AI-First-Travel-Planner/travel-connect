@@ -12,7 +12,14 @@ AuthorRef toAuthor(ProfileSummaryDto dto) {
     displayName: name == null || name.isEmpty ? L10n.meUnnamed : name,
     username: dto.username,
     isFollowing: dto.isFollowing,
+    avatar: toPhoto(dto.avatar),
   );
+}
+
+/// Ảnh theo cỡ chỗ hiện: nhỏ (≤ 56dp) dùng `thumbUrl`, [large] dùng `url`; thiếu một URL thì lấy URL còn lại (TASK-170).
+CommunityPhoto? toPhoto(MediaRefDto? dto, {bool large = false}) {
+  final url = large ? dto?.url ?? dto?.thumbUrl : dto?.thumbUrl ?? dto?.url;
+  return url == null ? null : CommunityPhoto.network(url);
 }
 
 /// Contract chỉ có ba loại; loại khác tính vào `other`.

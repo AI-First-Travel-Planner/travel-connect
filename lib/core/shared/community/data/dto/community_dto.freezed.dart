@@ -14,9 +14,273 @@ part of 'community_dto.dart';
 T _$identity<T>(T value) => value;
 
 /// @nodoc
+mixin _$MediaRefDto {
+
+ String? get url; String? get thumbUrl;
+/// Create a copy of MediaRefDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$MediaRefDtoCopyWith<MediaRefDto> get copyWith => _$MediaRefDtoCopyWithImpl<MediaRefDto>(this as MediaRefDto, _$identity);
+
+  /// Serializes this MediaRefDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as MediaRefDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MediaRefDto&&(identical(other.url, _this.url) || other.url == _this.url)&&(identical(other.thumbUrl, _this.thumbUrl) || other.thumbUrl == _this.thumbUrl));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as MediaRefDto;
+  return Object.hash(runtimeType,_this.url,_this.thumbUrl);
+}
+
+
+
+}
+
+/// @nodoc
+abstract mixin class $MediaRefDtoCopyWith<$Res>  {
+  factory $MediaRefDtoCopyWith(MediaRefDto value, $Res Function(MediaRefDto) _then) = _$MediaRefDtoCopyWithImpl;
+@useResult
+$Res call({
+ String? url, String? thumbUrl
+});
+
+
+
+
+}
+/// @nodoc
+class _$MediaRefDtoCopyWithImpl<$Res>
+    implements $MediaRefDtoCopyWith<$Res> {
+  _$MediaRefDtoCopyWithImpl(this._self, this._then);
+
+  final MediaRefDto _self;
+  final $Res Function(MediaRefDto) _then;
+
+/// Create a copy of MediaRefDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? url = freezed,Object? thumbUrl = freezed,}) {
+  return _then(MediaRefDto(
+url: freezed == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
+as String?,thumbUrl: freezed == thumbUrl ? _self.thumbUrl : thumbUrl // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [MediaRefDto].
+extension MediaRefDtoPatterns on MediaRefDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _MediaRefDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _MediaRefDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _MediaRefDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _MediaRefDto():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _MediaRefDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _MediaRefDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? url,  String? thumbUrl)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _MediaRefDto() when $default != null:
+return $default(_that.url,_that.thumbUrl);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? url,  String? thumbUrl)  $default,) {final _that = this;
+switch (_that) {
+case _MediaRefDto():
+return $default(_that.url,_that.thumbUrl);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? url,  String? thumbUrl)?  $default,) {final _that = this;
+switch (_that) {
+case _MediaRefDto() when $default != null:
+return $default(_that.url,_that.thumbUrl);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _MediaRefDto implements MediaRefDto {
+  const _MediaRefDto({this.url, this.thumbUrl});
+  factory _MediaRefDto.fromJson(Map<String, dynamic> json) => _$MediaRefDtoFromJson(json);
+
+@override final  String? url;
+@override final  String? thumbUrl;
+
+/// Create a copy of MediaRefDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$MediaRefDtoCopyWith<_MediaRefDto> get copyWith => __$MediaRefDtoCopyWithImpl<_MediaRefDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$MediaRefDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MediaRefDto&&(identical(other.url, url) || other.url == url)&&(identical(other.thumbUrl, thumbUrl) || other.thumbUrl == thumbUrl));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,url,thumbUrl);
+}
+
+
+
+}
+
+/// @nodoc
+abstract mixin class _$MediaRefDtoCopyWith<$Res> implements $MediaRefDtoCopyWith<$Res> {
+  factory _$MediaRefDtoCopyWith(_MediaRefDto value, $Res Function(_MediaRefDto) _then) = __$MediaRefDtoCopyWithImpl;
+@override @useResult
+$Res call({
+ String? url, String? thumbUrl
+});
+
+
+
+
+}
+/// @nodoc
+class __$MediaRefDtoCopyWithImpl<$Res>
+    implements _$MediaRefDtoCopyWith<$Res> {
+  __$MediaRefDtoCopyWithImpl(this._self, this._then);
+
+  final _MediaRefDto _self;
+  final $Res Function(_MediaRefDto) _then;
+
+/// Create a copy of MediaRefDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? url = freezed,Object? thumbUrl = freezed,}) {
+  return _then(_MediaRefDto(
+url: freezed == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
+as String?,thumbUrl: freezed == thumbUrl ? _self.thumbUrl : thumbUrl // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
 mixin _$ProfileSummaryDto {
 
- String get accountId; String? get displayName; String? get username; bool get isFollowing;
+ String get accountId; String? get displayName; String? get username; MediaRefDto? get avatar; bool get isFollowing;
 /// Create a copy of ProfileSummaryDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +294,20 @@ $ProfileSummaryDtoCopyWith<ProfileSummaryDto> get copyWith => _$ProfileSummaryDt
 @override
 bool operator ==(Object other) {
   final _this = this as ProfileSummaryDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProfileSummaryDto&&(identical(other.accountId, _this.accountId) || other.accountId == _this.accountId)&&(identical(other.displayName, _this.displayName) || other.displayName == _this.displayName)&&(identical(other.username, _this.username) || other.username == _this.username)&&(identical(other.isFollowing, _this.isFollowing) || other.isFollowing == _this.isFollowing));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProfileSummaryDto&&(identical(other.accountId, _this.accountId) || other.accountId == _this.accountId)&&(identical(other.displayName, _this.displayName) || other.displayName == _this.displayName)&&(identical(other.username, _this.username) || other.username == _this.username)&&(identical(other.avatar, _this.avatar) || other.avatar == _this.avatar)&&(identical(other.isFollowing, _this.isFollowing) || other.isFollowing == _this.isFollowing));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ProfileSummaryDto;
-  return Object.hash(runtimeType,_this.accountId,_this.displayName,_this.username,_this.isFollowing);
+  return Object.hash(runtimeType,_this.accountId,_this.displayName,_this.username,_this.avatar,_this.isFollowing);
 }
 
 @override
 String toString() {
   final _this = this as ProfileSummaryDto;
-  return 'ProfileSummaryDto(accountId: ${_this.accountId}, displayName: ${_this.displayName}, username: ${_this.username}, isFollowing: ${_this.isFollowing})';
+  return 'ProfileSummaryDto(accountId: ${_this.accountId}, displayName: ${_this.displayName}, username: ${_this.username}, avatar: ${_this.avatar}, isFollowing: ${_this.isFollowing})';
 }
 
 
@@ -54,11 +318,11 @@ abstract mixin class $ProfileSummaryDtoCopyWith<$Res>  {
   factory $ProfileSummaryDtoCopyWith(ProfileSummaryDto value, $Res Function(ProfileSummaryDto) _then) = _$ProfileSummaryDtoCopyWithImpl;
 @useResult
 $Res call({
- String accountId, String? displayName, String? username, bool isFollowing
+ String accountId, String? displayName, String? username, MediaRefDto? avatar, bool isFollowing
 });
 
 
-
+$MediaRefDtoCopyWith<$Res>? get avatar;
 
 }
 /// @nodoc
@@ -71,16 +335,29 @@ class _$ProfileSummaryDtoCopyWithImpl<$Res>
 
 /// Create a copy of ProfileSummaryDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? accountId = null,Object? displayName = freezed,Object? username = freezed,Object? isFollowing = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? accountId = null,Object? displayName = freezed,Object? username = freezed,Object? avatar = freezed,Object? isFollowing = null,}) {
   return _then(ProfileSummaryDto(
 accountId: null == accountId ? _self.accountId : accountId // ignore: cast_nullable_to_non_nullable
 as String,displayName: freezed == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
 as String?,username: freezed == username ? _self.username : username // ignore: cast_nullable_to_non_nullable
-as String?,isFollowing: null == isFollowing ? _self.isFollowing : isFollowing // ignore: cast_nullable_to_non_nullable
+as String?,avatar: freezed == avatar ? _self.avatar : avatar // ignore: cast_nullable_to_non_nullable
+as MediaRefDto?,isFollowing: null == isFollowing ? _self.isFollowing : isFollowing // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
+/// Create a copy of ProfileSummaryDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$MediaRefDtoCopyWith<$Res>? get avatar {
+    if (_self.avatar == null) {
+    return null;
+  }
 
+  return $MediaRefDtoCopyWith<$Res>(_self.avatar!, (value) {
+    return _then(_self.copyWith(avatar: value));
+  });
+}
 }
 
 
@@ -162,10 +439,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String accountId,  String? displayName,  String? username,  bool isFollowing)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String accountId,  String? displayName,  String? username,  MediaRefDto? avatar,  bool isFollowing)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ProfileSummaryDto() when $default != null:
-return $default(_that.accountId,_that.displayName,_that.username,_that.isFollowing);case _:
+return $default(_that.accountId,_that.displayName,_that.username,_that.avatar,_that.isFollowing);case _:
   return orElse();
 
 }
@@ -183,10 +460,10 @@ return $default(_that.accountId,_that.displayName,_that.username,_that.isFollowi
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String accountId,  String? displayName,  String? username,  bool isFollowing)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String accountId,  String? displayName,  String? username,  MediaRefDto? avatar,  bool isFollowing)  $default,) {final _that = this;
 switch (_that) {
 case _ProfileSummaryDto():
-return $default(_that.accountId,_that.displayName,_that.username,_that.isFollowing);case _:
+return $default(_that.accountId,_that.displayName,_that.username,_that.avatar,_that.isFollowing);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -203,10 +480,10 @@ return $default(_that.accountId,_that.displayName,_that.username,_that.isFollowi
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String accountId,  String? displayName,  String? username,  bool isFollowing)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String accountId,  String? displayName,  String? username,  MediaRefDto? avatar,  bool isFollowing)?  $default,) {final _that = this;
 switch (_that) {
 case _ProfileSummaryDto() when $default != null:
-return $default(_that.accountId,_that.displayName,_that.username,_that.isFollowing);case _:
+return $default(_that.accountId,_that.displayName,_that.username,_that.avatar,_that.isFollowing);case _:
   return null;
 
 }
@@ -218,12 +495,13 @@ return $default(_that.accountId,_that.displayName,_that.username,_that.isFollowi
 @JsonSerializable()
 
 class _ProfileSummaryDto implements ProfileSummaryDto {
-  const _ProfileSummaryDto({required this.accountId, this.displayName, this.username, this.isFollowing = false});
+  const _ProfileSummaryDto({required this.accountId, this.displayName, this.username, this.avatar, this.isFollowing = false});
   factory _ProfileSummaryDto.fromJson(Map<String, dynamic> json) => _$ProfileSummaryDtoFromJson(json);
 
 @override final  String accountId;
 @override final  String? displayName;
 @override final  String? username;
+@override final  MediaRefDto? avatar;
 @override@JsonKey() final  bool isFollowing;
 
 /// Create a copy of ProfileSummaryDto
@@ -239,18 +517,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProfileSummaryDto&&(identical(other.accountId, accountId) || other.accountId == accountId)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.username, username) || other.username == username)&&(identical(other.isFollowing, isFollowing) || other.isFollowing == isFollowing));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProfileSummaryDto&&(identical(other.accountId, accountId) || other.accountId == accountId)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.username, username) || other.username == username)&&(identical(other.avatar, avatar) || other.avatar == avatar)&&(identical(other.isFollowing, isFollowing) || other.isFollowing == isFollowing));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,accountId,displayName,username,isFollowing);
+    return Object.hash(runtimeType,accountId,displayName,username,avatar,isFollowing);
 }
 
 @override
 String toString() {
-    return 'ProfileSummaryDto(accountId: $accountId, displayName: $displayName, username: $username, isFollowing: $isFollowing)';
+    return 'ProfileSummaryDto(accountId: $accountId, displayName: $displayName, username: $username, avatar: $avatar, isFollowing: $isFollowing)';
 }
 
 
@@ -261,11 +539,11 @@ abstract mixin class _$ProfileSummaryDtoCopyWith<$Res> implements $ProfileSummar
   factory _$ProfileSummaryDtoCopyWith(_ProfileSummaryDto value, $Res Function(_ProfileSummaryDto) _then) = __$ProfileSummaryDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String accountId, String? displayName, String? username, bool isFollowing
+ String accountId, String? displayName, String? username, MediaRefDto? avatar, bool isFollowing
 });
 
 
-
+@override $MediaRefDtoCopyWith<$Res>? get avatar;
 
 }
 /// @nodoc
@@ -278,17 +556,30 @@ class __$ProfileSummaryDtoCopyWithImpl<$Res>
 
 /// Create a copy of ProfileSummaryDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? accountId = null,Object? displayName = freezed,Object? username = freezed,Object? isFollowing = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? accountId = null,Object? displayName = freezed,Object? username = freezed,Object? avatar = freezed,Object? isFollowing = null,}) {
   return _then(_ProfileSummaryDto(
 accountId: null == accountId ? _self.accountId : accountId // ignore: cast_nullable_to_non_nullable
 as String,displayName: freezed == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
 as String?,username: freezed == username ? _self.username : username // ignore: cast_nullable_to_non_nullable
-as String?,isFollowing: null == isFollowing ? _self.isFollowing : isFollowing // ignore: cast_nullable_to_non_nullable
+as String?,avatar: freezed == avatar ? _self.avatar : avatar // ignore: cast_nullable_to_non_nullable
+as MediaRefDto?,isFollowing: null == isFollowing ? _self.isFollowing : isFollowing // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
 
+/// Create a copy of ProfileSummaryDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$MediaRefDtoCopyWith<$Res>? get avatar {
+    if (_self.avatar == null) {
+    return null;
+  }
 
+  return $MediaRefDtoCopyWith<$Res>(_self.avatar!, (value) {
+    return _then(_self.copyWith(avatar: value));
+  });
+}
 }
 
 

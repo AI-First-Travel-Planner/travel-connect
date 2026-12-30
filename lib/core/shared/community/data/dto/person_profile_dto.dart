@@ -1,5 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'community_dto.dart';
+
 part 'person_profile_dto.freezed.dart';
 part 'person_profile_dto.g.dart';
 
@@ -18,6 +20,7 @@ abstract class PersonProfileDto with _$PersonProfileDto {
     int? followerCount,
     int? followingCount,
     int? likeCount,
+    MediaRefDto? avatar,
     @Default(false) bool isMe,
     @Default(false) bool isFollowing,
     @Default(false) bool isFollowedBy,

@@ -6,11 +6,22 @@ part of 'community_dto.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
+_MediaRefDto _$MediaRefDtoFromJson(Map<String, dynamic> json) => _MediaRefDto(
+  url: json['url'] as String?,
+  thumbUrl: json['thumbUrl'] as String?,
+);
+
+Map<String, dynamic> _$MediaRefDtoToJson(_MediaRefDto instance) =>
+    <String, dynamic>{'url': instance.url, 'thumbUrl': instance.thumbUrl};
+
 _ProfileSummaryDto _$ProfileSummaryDtoFromJson(Map<String, dynamic> json) =>
     _ProfileSummaryDto(
       accountId: json['accountId'] as String,
       displayName: json['displayName'] as String?,
       username: json['username'] as String?,
+      avatar: json['avatar'] == null
+          ? null
+          : MediaRefDto.fromJson(json['avatar'] as Map<String, dynamic>),
       isFollowing: json['isFollowing'] as bool? ?? false,
     );
 
@@ -19,6 +30,7 @@ Map<String, dynamic> _$ProfileSummaryDtoToJson(_ProfileSummaryDto instance) =>
       'accountId': instance.accountId,
       'displayName': instance.displayName,
       'username': instance.username,
+      'avatar': instance.avatar,
       'isFollowing': instance.isFollowing,
     };
 

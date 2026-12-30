@@ -7,6 +7,14 @@ part 'community_dto.g.dart';
 // mà app dùng; `level`, `saveCount`, `activities[].id`, các field con khác của `costEstimate`, `meals`,
 // `diningPlaceIds` và field lạ bị json_serializable bỏ qua (rule 04).
 
+/// `MediaRef` của `media-api.md` §3.1, chỉ hai URL app dùng; cho phép thiếu để ảnh hỏng không làm hỏng cả danh sách.
+/// Không sinh `toString` vì URL ký không được vào nhật ký.
+@Freezed(toStringOverride: false)
+abstract class MediaRefDto with _$MediaRefDto {
+  const factory MediaRefDto({String? url, String? thumbUrl}) = _MediaRefDto;
+  factory MediaRefDto.fromJson(Map<String, dynamic> json) => _$MediaRefDtoFromJson(json);
+}
+
 /// `ProfileSummary` §3.2: người đăng bài, người bình luận.
 @freezed
 abstract class ProfileSummaryDto with _$ProfileSummaryDto {
@@ -14,6 +22,7 @@ abstract class ProfileSummaryDto with _$ProfileSummaryDto {
     required String accountId,
     String? displayName,
     String? username,
+    MediaRefDto? avatar,
     @Default(false) bool isFollowing,
   }) = _ProfileSummaryDto;
   factory ProfileSummaryDto.fromJson(Map<String, dynamic> json) => _$ProfileSummaryDtoFromJson(json);
