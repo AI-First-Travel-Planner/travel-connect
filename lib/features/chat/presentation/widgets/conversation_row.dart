@@ -60,7 +60,7 @@ class ChatRow extends StatelessWidget {
       button: true,
       label: [
         '$title${titleTail ?? ''}',
-        subtitle,
+        if (subtitle.isNotEmpty) subtitle,
         ?time,
         if (unread) l10n.chatUnreadLabel(count) else if (muted) l10n.chatMuted,
       ].join(', '),
@@ -179,7 +179,6 @@ class ConversationRow extends ConsumerWidget {
     if (conversation.kind == ConversationKind.tripGroup) return _said(context, last.senderName, last.preview);
     return last.isMine ? l10n.chatSaid(l10n.chatMe, last.preview) : last.preview;
   }
-
 }
 
 /// Dòng "La Cà · {điểm đến}, {ngày đi}" của một chuyến đã có lịch (TASK-209 §4).

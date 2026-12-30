@@ -95,12 +95,14 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> with SingleTick
   }
 
   /// Danh sách người và các dòng La Cà theo chuyến; hỏng cả hai thì trả một lỗi, để chỉ báo một câu (TASK-209 §4).
+  /// Phần chuyến hỏng ở thẻ không có các dòng này thì không báo.
   Future<Failure?> _refreshLists() async {
     final (people, trips) = await (
       ref.read(chatListControllerProvider.notifier).refresh(),
       ref.read(tripAssistantControllerProvider.notifier).refresh(),
     ).wait;
-    return people ?? trips;
+    if (people != null || !mounted) return people;
+    return ref.read(chatListControllerProvider).tab == ChatTab.all ? trips : null;
   }
 
   Future<void> _refresh() async {
@@ -113,6 +115,8 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> with SingleTick
     // Hết phiên thì trạng thái về thẻ đầu, hàng thẻ đi theo.
     ref.listen(chatListControllerProvider.select((s) => s.tab), (_, tab) => _tabs.index = tab.index);
     final state = ref.watch(chatListControllerProvider);
+    // Giữ các dòng La Cà theo chuyến khi khối đó bị gỡ lúc tìm hoặc đổi thẻ (TASK-209 §6 quy tắc 3).
+    ref.listen(tripAssistantControllerProvider, (_, _) {});
     return PopScope(
       canPop: !_searching,
       onPopInvokedWithResult: (didPop, _) {
