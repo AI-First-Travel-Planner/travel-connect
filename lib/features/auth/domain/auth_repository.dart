@@ -36,7 +36,8 @@ abstract interface class AuthRepository {
   /// Gửi mã SMS, xem [PhoneCodeTicket].
   Future<Result<PhoneCodeTicket>> sendPhoneCode(String phoneNumber);
 
-  /// Kiểm mã SMS; đúng thì có phiên danh tính tạm, chỉ đủ để gọi [registerWithPhone].
+  /// Kiểm mã SMS; đúng thì có phiên danh tính tạm, chỉ đủ để gọi
+  /// [registerWithPhone] hoặc [resetPasswordWithPhone].
   /// Bỏ trống [smsCode] thì dùng thông tin máy đã tự xác minh.
   Future<Result<void>> verifyPhoneCode(String phoneNumber, {String? smsCode});
 
@@ -51,6 +52,10 @@ abstract interface class AuthRepository {
 
   /// Đăng nhập bằng số `+84…` và mật khẩu (`POST /api/app/v1/account/sessions`) rồi mở phiên. Không gửi SMS.
   Future<Result<AuthAccount>> signInWithPhone({required String phoneNumber, required String password});
+
+  /// Đặt mật khẩu mới cho số vừa xác minh (`POST /api/app/v1/account/phone-password-resets`) rồi mở phiên.
+  /// Máy chủ thu hồi mọi phiên cũ. Đã đổi mà không mở được phiên thì trả `Err(ApiFailure)` mã [phoneSessionNotOpened].
+  Future<Result<AuthAccount>> resetPasswordWithPhone({required String newPassword, required String idempotencyKey});
 
   /// Mã nội bộ của app, không phải mã lỗi của contract.
   static const phoneSessionNotOpened = 'AUTH_PHONE_SESSION_NOT_OPENED';

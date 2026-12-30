@@ -1,4 +1,4 @@
-// TASK-173 · TC-T173-18, 19, 30: phiên của tài khoản số trong app. Số chỉ nằm trong bộ nhớ, không ghi xuống máy.
+// TASK-173 · TC-T173-18, 19, 30 và TASK-174: phiên của tài khoản số trong app. Số chỉ nằm trong bộ nhớ, không ghi xuống máy.
 
 import 'dart:async';
 
@@ -18,6 +18,8 @@ import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/features/auth/domain/auth_models.dart';
 import 'package:travel_connect/features/auth/domain/identity_client.dart';
+import 'package:travel_connect/features/auth/presentation/forgot_password_screen.dart';
+import 'package:travel_connect/features/auth/presentation/new_password_screen.dart';
 import 'package:travel_connect/features/auth/presentation/phone_code_screen.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
 import 'package:travel_connect/features/profile/data/fake_travel_profile_repository.dart';
@@ -65,10 +67,11 @@ Future<void> _open(WidgetTester tester, {LaunchStore? launch, LaunchPersistence?
   await tester.pumpAndSettle();
 }
 
-Future<void> _login(WidgetTester tester, AuthAccount account) async {
+/// [me] là kết quả `GET /account/me` sau khi đăng nhập, mặc định đọc được [account].
+Future<void> _login(WidgetTester tester, AuthAccount account, {Result<AuthAccount>? me}) async {
   when(() => _repo.signInWithPhone(phoneNumber: any(named: 'phoneNumber'), password: any(named: 'password')))
       .thenAnswer((_) async => Ok(account));
-  when(() => _repo.fetchAccount()).thenAnswer((_) async => Ok(account));
+  when(() => _repo.fetchAccount()).thenAnswer((_) async => me ?? Ok(account));
   if (find.text(L10n.authWelcomeTitle).evaluate().isNotEmpty) {
     await tester.tap(find.text(L10n.authLogin));
     await tester.pumpAndSettle();
@@ -216,6 +219,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.settings_outlined));
       await tester.pumpAndSettle();
       expect(find.byType(SettingsScreen), findsOneWidget);
+      expect(find.text('090•••4567'), findsOneWidget, reason: 'AC-T174-7');
       hidden();
       final row = find.text(L10n.settingsDeleteAccount);
       await tester.scrollUntilVisible(row, 200, scrollable: find.byType(Scrollable).last);
@@ -225,6 +229,18 @@ void main() {
       expect(find.byType(AccountDeleteScreen), findsOneWidget);
       hidden();
     });
+  });
+
+  testWidgets('TC-T174-14 · vừa đăng nhập bằng số, GET /account/me lỗi: Cài đặt vẫn có số dạng che', (tester) async {
+    await _open(tester, launch: LaunchStore(onboarded: true));
+    await _login(tester, _account(_phone), me: const Err(ServerFailure()));
+    await tester.tap(find.text(L10n.navMe));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pumpAndSettle();
+
+    expect(find.text('090•••4567'), findsOneWidget);
+    expect(find.text('Đăng nhập bằng số điện thoại'), findsOneWidget);
   });
 
   testWidgets('TC-T173-30 · đăng ký bằng số xong: ở Trang chủ, không còn RD-71j', (tester) async {
@@ -261,5 +277,130 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.byType(PhoneCodeScreen, skipOffstage: false), findsNothing);
     expect(tester.state<NavigatorState>(find.byType(Navigator).first).canPop(), isFalse);
+  });
+
+  group('TASK-174 · quên mật khẩu bằng số', () {
+    late List<Failure> failures;
+
+    Future<void> settle(WidgetTester tester) async {
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+    }
+
+    /// Từ Đăng nhập, gõ số rồi đi tới RD-72j và bấm lưu.
+    Future<void> reset(WidgetTester tester) async {
+      when(() => _repo.sendPhoneCode(_phone)).thenAnswer((_) async => Ok(PhoneCodeTicket(
+            phoneNumber: _phone,
+            resendIn: const Duration(seconds: 60),
+            codeSent: true,
+            autoVerified: Completer<void>().future,
+          )));
+      when(() => _repo.verifyPhoneCode(_phone, smsCode: any(named: 'smsCode'))).thenAnswer((_) async => const Ok(null));
+      when(() => _repo.resetPasswordWithPhone(
+            newPassword: any(named: 'newPassword'),
+            idempotencyKey: any(named: 'idempotencyKey'),
+          )).thenAnswer((_) async => failures.isEmpty ? Ok(_account(_phone)) : Err(failures.removeAt(0)));
+      await tester.enterText(find.byType(TextField).at(0), '0901234567');
+      await tester.tap(find.text(L10n.authForgot));
+      await settle(tester);
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '0901234567', reason: 'TC-T174-10');
+      await tester.tap(find.text('Tiếp tục'));
+      await settle(tester);
+      await tester.enterText(find.byType(TextField), '123456');
+      await settle(tester);
+      await tester.enterText(find.byType(TextField).at(0), 'dulich2027');
+      await tester.enterText(find.byType(TextField).at(1), 'dulich2027');
+      await tester.tap(find.text('Lưu mật khẩu mới'));
+      await settle(tester);
+    }
+
+    Future<void> openLogin(WidgetTester tester) async {
+      await _open(tester, launch: LaunchStore(onboarded: true));
+      await tester.tap(find.text(L10n.authLogin));
+      await tester.pumpAndSettle();
+    }
+
+    setUp(() => failures = []);
+
+    testWidgets('TC-T174-5, 10, 15 · lưu xong: Trang chủ, có câu báo, không còn màn nào phía sau', (tester) async {
+      when(() => _repo.fetchAccount()).thenAnswer((_) async => Ok(_account(_phone)));
+      await openLogin(tester);
+      await reset(tester);
+
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.text('Đã đặt mật khẩu mới'), findsOneWidget);
+      for (final screen in [ForgotPasswordScreen, PhoneCodeScreen, NewPasswordScreen]) {
+        expect(find.byType(screen, skipOffstage: false), findsNothing);
+      }
+      expect(tester.state<NavigatorState>(find.byType(Navigator).first).canPop(), isFalse);
+      verify(() => _repo.fetchAccount()).called(1);
+    });
+
+    testWidgets('BUG-042 · lưu lần đầu mất mạng, bấm lưu lại thì được: Trang chủ chỉ còn câu báo đã đặt', (tester) async {
+      when(() => _repo.fetchAccount()).thenAnswer((_) async => Ok(_account(_phone)));
+      failures = [const OfflineFailure()];
+      await openLogin(tester);
+      await reset(tester);
+      expect(find.text(L10n.retry), findsOneWidget);
+      await tester.tap(find.text('Lưu mật khẩu mới'));
+      await settle(tester);
+
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.text('Đã đặt mật khẩu mới'), findsOneWidget);
+      expect(find.text(L10n.retry), findsNothing);
+    });
+
+    testWidgets('TC-T174-7 · mất mạng rồi 401: Đăng nhập có sẵn số, báo dùng mật khẩu mới', (tester) async {
+      failures = [const OfflineFailure(), const UnauthenticatedFailure(code: 'AUTH_SESSION_REVOKED')];
+      await openLogin(tester);
+      await reset(tester);
+      await tester.tap(find.text(L10n.retry));
+      await settle(tester);
+
+      const notice = 'Hãy đăng nhập bằng mật khẩu mới. Nếu chưa được, đặt lại lần nữa.';
+      expect(find.text(notice), findsOneWidget);
+      expect(find.byType(ForgotPasswordScreen, skipOffstage: false), findsNothing);
+      expect(tester.widget<TextField>(find.byType(TextField).at(0)).controller!.text, '090 123 4567');
+      expect(find.widgetWithText(FilledButton, L10n.authLogin), findsOneWidget);
+
+      // Đăng nhập được rồi thì câu này không quay lại ở lần hết phiên sau.
+      await _login(tester, _account(_phone));
+      await _expire(tester);
+      expect(find.text(notice), findsNothing);
+    });
+
+    for (final (label, leave) in <(String, Future<void> Function(WidgetTester))>[
+      ('nút quay lại', (tester) => tester.tap(find.byIcon(Icons.arrow_back).last)),
+      ('Về đăng nhập', (tester) => tester.tap(find.text(L10n.authBackToLogin))),
+      ('nút của máy', (tester) => tester.binding.handlePopRoute()),
+    ]) {
+      testWidgets('gửi mã mất mạng rồi rời Quên mật khẩu bằng $label: câu báo không theo ra ngoài', (tester) async {
+        when(() => _repo.sendPhoneCode(_phone)).thenAnswer((_) async => const Err(OfflineFailure()));
+        await openLogin(tester);
+        await tester.enterText(find.byType(TextField).at(0), '0901234567');
+        await tester.tap(find.text(L10n.authForgot));
+        await settle(tester);
+        await tester.tap(find.text('Tiếp tục'));
+        await settle(tester);
+        expect(find.text(L10n.retry), findsOneWidget);
+
+        await leave(tester);
+        await settle(tester);
+        expect(find.byType(ForgotPasswordScreen), findsNothing);
+        expect(find.text(L10n.retry), findsNothing);
+      });
+    }
+
+    testWidgets('hết phiên rồi đặt lại mật khẩu đúng số đó: giữ dữ liệu trong máy', (tester) async {
+      await _open(tester, launch: LaunchStore(onboarded: true));
+      await _login(tester, _account(_phone));
+      _addTrip(tester);
+      final before = _state(tester);
+      await _expire(tester);
+      await reset(tester);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(_state(tester), same(before));
+    });
   });
 }
