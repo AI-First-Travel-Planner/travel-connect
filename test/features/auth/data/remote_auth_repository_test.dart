@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:travel_connect/core/debug_log/logger/debug_log_redactor.dart';
 import 'package:travel_connect/core/network/api_client.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
@@ -517,6 +518,138 @@ void main() {
       final account = (result as Ok<AuthAccount>).value;
       expect(account.signInMethods, [SignInMethod.unknown]);
       expect(account.emailVerification, EmailVerificationStatus.unknown);
+    });
+  });
+
+  group('TASK-173 · số điện thoại (account-api §2.11, §2.12)', () {
+    const phone = '+84901234567';
+    const signedIn = 'custom-token-1';
+    final account = {
+      ..._accountJson(email: null, signInMethods: const ['phone_password'], emailVerification: 'not_required'),
+      'phoneNumber': phone,
+    };
+    ResponseBody signedInBody(int status) => _json(
+          {
+            'success': true,
+            'data': {'customToken': signedIn, 'account': account},
+          },
+          status: status,
+        );
+    ResponseBody errorBody(String code, int status) => _json(
+          {
+            'success': false,
+            'error': {'code': code, 'messageVi': 'Câu của $code'},
+          },
+          status: status,
+        );
+    Future<Result<AuthAccount>> register(RemoteAuthRepository repository, {String key = _key}) =>
+        repository.registerWithPhone(
+          displayName: '  Nguyễn An  ',
+          password: 'MatKhau#2026',
+          termsVersion: '2026-12-19',
+          idempotencyKey: key,
+        );
+
+    setUp(() => when(() => identity.signInWithCustomToken(any())).thenAnswer((_) async => const Ok(null)));
+
+    test('TC-T173-3 · đăng ký gửi đúng 4 trường, không có số; mở phiên bằng customToken', () async {
+      final adapter = _RecordingAdapter((_, _) => signedInBody(201));
+
+      final created = (await register(repo(adapter)) as Ok<AuthAccount>).value;
+
+      final req = adapter.requests.single;
+      expect(req.path, '/api/app/v1/account/phone-registrations');
+      expect(req.method, 'POST');
+      expect(req.headers['Authorization'], 'Bearer id-token-1');
+      expect(req.data, {
+        'password': 'MatKhau#2026',
+        'displayName': 'Nguyễn An',
+        'consent': {'accepted': true, 'termsVersion': '2026-12-19'},
+      });
+      verify(() => identity.signInWithCustomToken(signedIn)).called(1);
+      expect(created.phoneNumber, phone);
+      expect(created.email, isNull);
+      expect(created.signInMethods, [SignInMethod.phonePassword]);
+    });
+
+    test('TC-T173-4 · 503 rồi 201 với cùng khoá truyền vào', () async {
+      final adapter = _RecordingAdapter(
+        (_, index) => index == 0 ? errorBody('COMMON_SERVICE_UNAVAILABLE', 503) : signedInBody(201),
+      );
+      final repository = repo(adapter);
+
+      expect((await register(repository, key: 'khoa-1') as Err).failure, isA<ServerFailure>());
+      verifyNever(() => identity.signInWithCustomToken(any()));
+      expect(await register(repository, key: 'khoa-1'), isA<Ok<AuthAccount>>());
+
+      expect(adapter.requests.map((r) => r.headers['Idempotency-Key']), ['khoa-1', 'khoa-1']);
+    });
+
+    test('TC-T173-25 · 201 mà không mở được phiên thì trả mã riêng, kể cả khi mất mạng', () async {
+      for (final failure in const <Failure>[OfflineFailure(), ApiFailure(code: 'AUTH_IDENTITY_UNKNOWN')]) {
+        when(() => identity.signInWithCustomToken(any())).thenAnswer((_) async => Err(failure));
+
+        final result = await register(repo(_RecordingAdapter((_, _) => signedInBody(201))));
+
+        expect((result as Err).failure, isA<ApiFailure>().having((f) => f.code, 'code', 'AUTH_PHONE_SESSION_NOT_OPENED'));
+      }
+    });
+
+    test('TC-T173-5 · đăng nhập không có Idempotency-Key, không gọi đăng nhập email', () async {
+      final adapter = _RecordingAdapter((_, _) => signedInBody(200));
+
+      final result = await repo(adapter).signInWithPhone(phoneNumber: phone, password: 'MatKhau#2026');
+
+      expect((result as Ok<AuthAccount>).value.phoneNumber, phone);
+      final req = adapter.requests.single;
+      expect(req.path, '/api/app/v1/account/sessions');
+      expect(req.data, {'phoneNumber': phone, 'password': 'MatKhau#2026'});
+      expect(req.headers.containsKey('Idempotency-Key'), isFalse);
+      verify(() => identity.signInWithCustomToken(signedIn)).called(1);
+      verifyNever(() => identity.signInWithEmail(any(), any()));
+    });
+
+    const refused = {'AUTH_INVALID_CREDENTIALS': 401, 'AUTH_SIGN_IN_LOCKED': 429};
+    refused.forEach((code, status) {
+      test('TC-T173-6 · $status $code là lỗi nghiệp vụ, không phải hết phiên', () async {
+        final adapter = _RecordingAdapter((_, _) => errorBody(code, status));
+
+        final result = await repo(adapter).signInWithPhone(phoneNumber: phone, password: 'sai');
+
+        expect((result as Err).failure, isA<ApiFailure>().having((f) => f.code, 'code', code));
+        verifyNever(() => identity.signInWithCustomToken(any()));
+      });
+    });
+
+    test('gửi mã và kiểm mã đi thẳng qua seam danh tính', () async {
+      final ticket = PhoneCodeTicket(
+        phoneNumber: phone,
+        resendIn: const Duration(seconds: 60),
+        codeSent: true,
+        autoVerified: Completer<void>().future,
+      );
+      when(() => identity.sendPhoneCode(phone)).thenAnswer((_) async => Ok(ticket));
+      when(() => identity.verifyPhoneCode(phone, smsCode: '123456')).thenAnswer((_) async => const Ok(null));
+      final repository = repo(_RecordingAdapter((_, _) => fail('không gọi máy chủ')));
+
+      expect((await repository.sendPhoneCode(phone) as Ok).value, same(ticket));
+      expect(await repository.verifyPhoneCode(phone, smsCode: '123456'), isA<Ok<void>>());
+    });
+
+    test('TC-T173-27 · bộ che log không để lộ số, mật khẩu, customToken', () async {
+      final adapter = _RecordingAdapter((_, _) => signedInBody(200));
+      await repo(adapter).signInWithPhone(phoneNumber: phone, password: 'MatKhau#2026');
+      await register(repo(adapter));
+      const redactor = DebugLogRedactor();
+      final logged = [
+        for (final req in adapter.requests) redactor.body(req.data, isRequest: true),
+        redactor.body(jsonEncode({'customToken': signedIn, 'account': account}), isRequest: false),
+      ].join('\n');
+
+      expect(logged, contains('displayName'));
+      expect(logged, isNot(contains('901234567')));
+      expect(logged, isNot(contains('MatKhau#2026')));
+      expect(logged, isNot(contains(signedIn)));
     });
   });
 }

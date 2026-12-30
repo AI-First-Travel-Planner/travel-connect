@@ -56,3 +56,9 @@ Ghi nhận: Sang duyệt 30/12/2026 ("duyệt, sửa ADR-AP-03 và viết hai ph
 Ghi nhận: Sang duyệt 30/12/2026 ("duyệt, commit và mở hai PR"): hai phiếu, phần sửa ADR-AP-03 và ADR-E10. Hai PR: travel-spec trước, travel-connect ghim `specs/` sau khi PR spec merge.
 
 30/12/2026: travel-spec #242 đã merge, ghim `specs/` từ `d05db75` lên `bd883f8`. `build.mjs --check` mã 0.
+
+## Chấm TASK-178 lượt ba (30/12/2026)
+- NEEDS-FIX, không có lỗi chặn: phiếu ghi ảnh nhỏ "chỉ ở bộ nhớ", thực tế `photo_manager` lưu tạm trong cache của app. Kèm ba góp ý nhỏ về ca kiểm và chạm đúp.
+- Sang yêu cầu sửa cả bốn điểm: travel-spec #243, đã merge. Người chấm ghi sửa đúng cách đã nêu là đủ PASS, không chấm lại.
+- Ghim `specs/` từ `bd883f8` lên `b3bde0d`.
+- Khi code TASK-178: phiếu đang đúng trần 24 file, phải sửa thêm file (vd `proguard-rules.pro`) thì dừng, báo Sang.

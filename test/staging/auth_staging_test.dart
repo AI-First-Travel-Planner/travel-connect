@@ -51,5 +51,11 @@ void main() {
 
       expect(result, isA<Err>());
     });
+
+    test('TC-T173-20 · đăng nhập bằng số sai dạng trả 422 ACCOUNT_PHONE_NOT_SUPPORTED', () async {
+      final result = await api.signInWithPhone(phoneNumber: '123', password: 'khong-dung-1');
+
+      expect((result as Err).failure, isA<ApiFailure>().having((f) => f.code, 'code', 'ACCOUNT_PHONE_NOT_SUPPORTED'));
+    });
   });
 }

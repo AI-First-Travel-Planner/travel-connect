@@ -640,7 +640,7 @@ as String,
 @override
 @pragma('vm:prefer-inline')
 $AuthConsentDtoCopyWith<$Res> get consent {
-
+  
   return $AuthConsentDtoCopyWith<$Res>(_self.consent, (value) {
     return _then(_self.copyWith(consent: value));
   });
@@ -875,9 +875,300 @@ as String,
 @override
 @pragma('vm:prefer-inline')
 $AuthConsentDtoCopyWith<$Res> get consent {
-
+  
   return $AuthConsentDtoCopyWith<$Res>(_self.consent, (value) {
     return _then(_self.copyWith(consent: value));
+  });
+}
+}
+
+
+/// @nodoc
+mixin _$PhoneSignInDto {
+
+ String get customToken; AccountDto get account;
+/// Create a copy of PhoneSignInDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PhoneSignInDtoCopyWith<PhoneSignInDto> get copyWith => _$PhoneSignInDtoCopyWithImpl<PhoneSignInDto>(this as PhoneSignInDto, _$identity);
+
+  /// Serializes this PhoneSignInDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as PhoneSignInDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PhoneSignInDto&&(identical(other.customToken, _this.customToken) || other.customToken == _this.customToken)&&(identical(other.account, _this.account) || other.account == _this.account));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as PhoneSignInDto;
+  return Object.hash(runtimeType,_this.customToken,_this.account);
+}
+
+@override
+String toString() {
+  final _this = this as PhoneSignInDto;
+  return 'PhoneSignInDto(customToken: ${_this.customToken}, account: ${_this.account})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PhoneSignInDtoCopyWith<$Res>  {
+  factory $PhoneSignInDtoCopyWith(PhoneSignInDto value, $Res Function(PhoneSignInDto) _then) = _$PhoneSignInDtoCopyWithImpl;
+@useResult
+$Res call({
+ String customToken, AccountDto account
+});
+
+
+$AccountDtoCopyWith<$Res> get account;
+
+}
+/// @nodoc
+class _$PhoneSignInDtoCopyWithImpl<$Res>
+    implements $PhoneSignInDtoCopyWith<$Res> {
+  _$PhoneSignInDtoCopyWithImpl(this._self, this._then);
+
+  final PhoneSignInDto _self;
+  final $Res Function(PhoneSignInDto) _then;
+
+/// Create a copy of PhoneSignInDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? customToken = null,Object? account = null,}) {
+  return _then(PhoneSignInDto(
+customToken: null == customToken ? _self.customToken : customToken // ignore: cast_nullable_to_non_nullable
+as String,account: null == account ? _self.account : account // ignore: cast_nullable_to_non_nullable
+as AccountDto,
+  ));
+}
+/// Create a copy of PhoneSignInDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$AccountDtoCopyWith<$Res> get account {
+  
+  return $AccountDtoCopyWith<$Res>(_self.account, (value) {
+    return _then(_self.copyWith(account: value));
+  });
+}
+}
+
+
+/// Adds pattern-matching-related methods to [PhoneSignInDto].
+extension PhoneSignInDtoPatterns on PhoneSignInDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _PhoneSignInDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _PhoneSignInDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _PhoneSignInDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _PhoneSignInDto():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _PhoneSignInDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _PhoneSignInDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String customToken,  AccountDto account)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _PhoneSignInDto() when $default != null:
+return $default(_that.customToken,_that.account);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String customToken,  AccountDto account)  $default,) {final _that = this;
+switch (_that) {
+case _PhoneSignInDto():
+return $default(_that.customToken,_that.account);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String customToken,  AccountDto account)?  $default,) {final _that = this;
+switch (_that) {
+case _PhoneSignInDto() when $default != null:
+return $default(_that.customToken,_that.account);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _PhoneSignInDto implements PhoneSignInDto {
+  const _PhoneSignInDto({required this.customToken, required this.account});
+  factory _PhoneSignInDto.fromJson(Map<String, dynamic> json) => _$PhoneSignInDtoFromJson(json);
+
+@override final  String customToken;
+@override final  AccountDto account;
+
+/// Create a copy of PhoneSignInDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$PhoneSignInDtoCopyWith<_PhoneSignInDto> get copyWith => __$PhoneSignInDtoCopyWithImpl<_PhoneSignInDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$PhoneSignInDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PhoneSignInDto&&(identical(other.customToken, customToken) || other.customToken == customToken)&&(identical(other.account, account) || other.account == account));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,customToken,account);
+}
+
+@override
+String toString() {
+    return 'PhoneSignInDto(customToken: $customToken, account: $account)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$PhoneSignInDtoCopyWith<$Res> implements $PhoneSignInDtoCopyWith<$Res> {
+  factory _$PhoneSignInDtoCopyWith(_PhoneSignInDto value, $Res Function(_PhoneSignInDto) _then) = __$PhoneSignInDtoCopyWithImpl;
+@override @useResult
+$Res call({
+ String customToken, AccountDto account
+});
+
+
+@override $AccountDtoCopyWith<$Res> get account;
+
+}
+/// @nodoc
+class __$PhoneSignInDtoCopyWithImpl<$Res>
+    implements _$PhoneSignInDtoCopyWith<$Res> {
+  __$PhoneSignInDtoCopyWithImpl(this._self, this._then);
+
+  final _PhoneSignInDto _self;
+  final $Res Function(_PhoneSignInDto) _then;
+
+/// Create a copy of PhoneSignInDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? customToken = null,Object? account = null,}) {
+  return _then(_PhoneSignInDto(
+customToken: null == customToken ? _self.customToken : customToken // ignore: cast_nullable_to_non_nullable
+as String,account: null == account ? _self.account : account // ignore: cast_nullable_to_non_nullable
+as AccountDto,
+  ));
+}
+
+/// Create a copy of PhoneSignInDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$AccountDtoCopyWith<$Res> get account {
+  
+  return $AccountDtoCopyWith<$Res>(_self.account, (value) {
+    return _then(_self.copyWith(account: value));
   });
 }
 }

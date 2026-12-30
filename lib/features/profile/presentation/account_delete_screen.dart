@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/app.dart' show AppTripSource;
 import '../../../app/app_state.dart';
 import '../../../app/launch_store.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
@@ -12,6 +13,7 @@ import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../state/account_deletion.dart';
+import '../state/account_trip_count.dart';
 
 /// Xoá tài khoản (RD-74 a–d): nói rõ dữ liệu bị xoá, xác nhận hai bước, gọi
 /// `DELETE /api/app/v1/account/me` (account-api §2.9), xoá xong đóng phiên về màn chào.
@@ -28,6 +30,9 @@ class _AccountDeleteScreenState extends ConsumerState<AccountDeleteScreen> {
   /// Đang gửi lại từ nút Thử lại (lần đầu gửi trong hộp thoại).
   bool _retrying = false;
   Failure? _failure;
+
+  /// Giữ nguyên trong một lần mở màn: đóng phiên thay `AppState` cũng không đếm lại.
+  late final _tripCount = accountTripCountProvider(AppTripSource.of(AppScope.read(context)));
 
   /// Đang xoá thì app không tự đọc tài khoản hay báo hết phiên (TASK-015).
   Future<Result<DateTime?>> _delete() {
@@ -82,9 +87,8 @@ class _AccountDeleteScreenState extends ConsumerState<AccountDeleteScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = AppScope.of(context);
     final email = LaunchScope.maybeOf(context)?.store.email;
-    final trips = state.trips.length;
+    final trips = ref.watch(_tripCount).value ?? 0;
     final failure = _failure;
     final screen = Scaffold(
       backgroundColor: AppColors.background,
