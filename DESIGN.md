@@ -429,6 +429,7 @@ Dùng ở chỗ mời hành động hoặc màn chờ AI (vd `bando` khi AI đan
 - Một La Cà mỗi màn. Không đặt La Cà cạnh thông tin cần đọc kỹ (bảng chi phí, form) — chỉ ở trạng thái và lời mời.
 - La Cà là hình trang trí: `aria-hidden`, chữ bên cạnh phải tự đủ nghĩa (trừ tư thế `lc` có nhãn riêng).
 - Không đổi màu, không bỏ nón lá, không vẽ lại theo kiểu khác.
+- Chuyển động (Sang chốt 30/12/2026, bản chạy thử `spikes/design/la-ca-chuyen-dong.html`): nút La Cà nổi và hình mở đầu màn trợ lý nhún liên tục; chờ AI thì lặp tới khi có kết quả; chỗ khác diễn một lượt rồi đứng yên.
 - Tôn trọng "giảm chuyển động": La Cà đứng yên (`still`).
 
 ## Layout
