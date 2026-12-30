@@ -327,11 +327,11 @@ Success metrics: nguồn chưa có chỉ tiêu nghiệm thu đo được, nên k
   - AC-AI-16.1 — Given ô kể trống When ở Trang chủ Then nút "Lên lịch với AI" mờ, không bấm được.
   - AC-AI-16.2 — Given chạm một thẻ ý tưởng Then câu kể, số ngày, số người điền theo thẻ, trang cuộn lên ô kể; chưa gửi gì.
   - AC-AI-16.3 — Given đang chọn một mục trong bảng chọn When chạm lại đúng mục đó Then bỏ chọn, ô trở về nhãn mặc định ("Mấy ngày" · "Mấy người" · "Ngân sách").
-  - AC-AI-16.4 — Given còn lượt When bấm "Lên lịch với AI" Then trừ một lượt, tạo chuyến, mở RD-61; ô kể và ba lựa chọn về trống. Tạm thời (Sang chốt 24/12, theo staging chưa có `from-narrative`, B-14): mở RD-31 điền sẵn nơi đến và số người, báo phần kể thêm chưa gửi được cho AI; chuyến và lượt AI tạo khi gửi ở RD-31, lúc đó ô kể và ba lựa chọn mới về trống.
+  - AC-AI-16.4 — Given còn lượt When bấm "Lên lịch với AI" Then trừ một lượt, tạo chuyến, mở RD-61; ô kể và ba lựa chọn về trống. Tạm thời (Sang chốt 31/12, thay câu chốt 24/12; staging chưa có `from-narrative`, B-14): mở RD-28 hỏi chung và gửi ngay câu kể kèm số ngày, số người, ngân sách đã chọn; chưa tạo chuyến, chưa tạo lượt lên lịch. Máy chủ nhận câu thì ô kể và ba lựa chọn về trống; gửi không được thì giữ nguyên.
   - AC-AI-16.5 — Given chuyến khác đang có lượt chạy When bấm Then vẫn tạo chuyến mới và chạy lượt mới như AC-AI-16.4: mỗi chuyến chỉ một lượt chạy một lúc, các chuyến khác nhau không chặn nhau (R-03.1; Sang chốt 23/12, theo staging; bản trước: một lượt mỗi người).
   - AC-AI-16.6 — Bỏ 23/12 (Sang chốt): không có hạn mức AI theo ngày, bỏ RD-01u.
-  - AC-AI-16.7 — Given chưa chọn số người When gửi Then hỏi số người một lần như RD-31m; bỏ qua thì chi phí ghi "tạm tính 1 người" (R-03.2). Tạm thời: số người để trống ở RD-31, không hỏi riêng (Sang chốt 24/12, theo staging).
-  - AC-AI-16.8 — Given câu kể không nhận ra điểm đến nào ở Việt Nam When gửi Then AI tự chọn điểm đến hợp với câu kể; mỗi phương án ghi rõ điểm đến đã chọn, chuyến lấy điểm đến của phương án được chọn. (Sang chốt OQ-16 ngày 15/12) Tạm thời: mở RD-31 với nơi đến trống để người dùng chọn (Sang chốt 24/12, theo staging).
+  - AC-AI-16.7 — Given chưa chọn số người When gửi Then hỏi số người một lần như RD-31m; bỏ qua thì chi phí ghi "tạm tính 1 người" (R-03.2). Tạm thời: không hỏi số người, câu gửi La Cà chỉ có phần đã chọn (Sang chốt 31/12).
+  - AC-AI-16.8 — Given câu kể không nhận ra điểm đến nào ở Việt Nam When gửi Then AI tự chọn điểm đến hợp với câu kể; mỗi phương án ghi rõ điểm đến đã chọn, chuyến lấy điểm đến của phương án được chọn. (Sang chốt OQ-16 ngày 15/12) Tạm thời: câu kể vẫn gửi cho La Cà ở RD-28 (Sang chốt 31/12).
 - **Business rules áp dụng:** R-03.1, R-03.2, R-03.3.
 - **Phụ thuộc:** E-04; FR-AI-19.
 - **Priority:** Must · SOW.

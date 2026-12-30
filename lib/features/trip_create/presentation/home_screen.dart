@@ -8,7 +8,6 @@ import '../../../app/shell/ask_la_ca_button.dart';
 import '../../../core/di/account_display_name.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/l10n/l10n_context.dart';
-import '../../../core/models/models.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -21,6 +20,7 @@ import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/shared/trip_list/domain/trip_manage.dart';
 import '../../../core/shared/notifications/state/unread_count_controller.dart';
 import '../../../core/shared/trip_list/state/trip_list_controller.dart';
+import '../../assistant/presentation/assistant_screen.dart';
 import '../../explore/presentation/explore_screen.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
@@ -28,7 +28,6 @@ import '../../itinerary_options/presentation/planning_screen.dart';
 import '../../notifications/presentation/notifications_screen.dart';
 import '../../profile/presentation/me_screen.dart';
 import '../../trips/presentation/trips_screen.dart';
-import '../state/trip_submit_controller.dart';
 import 'trip_info_screen.dart';
 
 /// Màn của một chuyến trong danh sách máy chủ. Lượt AI mới đang chạy hoặc chờ chọn mà không có trong phiên: vẫn mở lịch
@@ -76,8 +75,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _onTop = onTop;
   }
 
-  /// Khác `null` khi RD-31 mở từ câu kể còn trong ngăn: nghe tín hiệu tạo chuyến và chặn mở màn thứ hai.
-  ProviderSubscription<TripSubmitState>? _composing;
+  /// RD-28 mở từ câu kể còn trong ngăn: chặn mở màn thứ hai (phím Enter lặp).
+  bool _asking = false;
 
   /// App trở lại màn hình thì hỏi lại số chưa đọc (TASK-150 FR-T150-5, contract §2.4). Trang chủ nằm dưới mọi màn
   /// trong phiên nên chỉ nghe ở đây, không thêm vào `app.dart` để khỏi gọi trùng.
@@ -112,7 +111,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   void dispose() {
     _lifecycle.dispose();
-    _composing?.close();
     _text.dispose();
     _textFocus.dispose();
     _scroll.dispose();
@@ -141,34 +139,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
   }
 
-  /// Chỉ số người là số thật mới điền; "Nhóm bạn", "Cả nhà" không đoán.
-  int? _peopleFromChip() => switch (_people) {
-    'Một mình' => 1,
-    '2 người' => 2,
-    _ => null,
-  };
+  /// Câu gửi La Cà: câu kể, rồi các lựa chọn đã bấm.
+  String _question(String prompt) {
+    final picks = [
+      if (_days.isNotEmpty) _days,
+      if (_people.isNotEmpty) _people,
+      if (_budget.isNotEmpty) L10n.homeBudgetPicked(_budget),
+    ].map((pick) => pick.toLowerCase()).join(', ');
+    if (picks.isEmpty) return prompt;
+    return RegExp(r'[.,;:!?…]$').hasMatch(prompt) ? '$prompt $picks' : '$prompt, $picks';
+  }
 
-  /// Máy chủ chưa nhận câu kể (B-14): mở RD-31 điền sẵn, chưa tạo chuyến hay lượt AI (Sang chốt 24/12).
+  /// Máy chủ chưa nhận câu kể để tạo chuyến (B-14): mở RD-28 và gửi ngay câu đó cho La Cà (Sang chốt 31/12).
+  /// Ô kể chỉ xoá khi máy chủ nhận câu; gửi không được mà quay lại thì còn nguyên.
   Future<void> _plan() async {
     final prompt = _text.text.trim();
-    if (prompt.isEmpty || _composing != null) return;
-    final draft = TripDraft.fromPrompt(prompt: prompt, people: _peopleFromChip());
-    // Xoá ô kể theo tín hiệu tạo chuyến, không theo việc màn đóng: quay lại khi chưa tạo thì câu kể còn nguyên.
-    _composing = ProviderScope.containerOf(context, listen: false).listen<TripSubmitState>(
-      tripSubmitControllerProvider,
-      (_, next) {
-        if (next is TripSubmitCreated) _clearComposer();
-      },
+    if (prompt.isEmpty || _asking) return;
+    _asking = true;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AssistantScreen(firstMessage: _question(prompt), onFirstMessageSent: _clearComposer),
+      ),
     );
-    final closed = Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => TripInfoScreen(initialDraft: draft)));
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(draft.destinations.isEmpty ? L10n.homePromptUnknown : L10n.homePromptFilled)),
-      );
-    await closed;
-    _composing?.close();
-    _composing = null;
+    _asking = false;
   }
 
   void _clearComposer() {

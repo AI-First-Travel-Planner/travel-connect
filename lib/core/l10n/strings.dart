@@ -37,12 +37,14 @@ abstract final class L10n {
   static const homeDays = 'Mấy ngày';
   static const homePeople = 'Mấy người';
   static const homeBudget = 'Ngân sách';
+
+  /// Mức ngân sách đã chọn, ghép vào câu gửi La Cà.
+  static String homeBudgetPicked(String level) => '$homeBudget $level';
+
   static const homeMyTrips = 'Chuyến của bạn';
   static const homeSeeTrips = 'Chuyến đi của tôi';
   static const homeTripSaved = 'Đã lưu lịch trình';
   static const homeIdeas = 'Thử một ý tưởng';
-  static const homePromptFilled = 'Mình đã điền nơi đến. Phần kể thêm chưa gửi được cho AI.';
-  static const homePromptUnknown = 'Mình chưa nhận ra nơi đến, bạn chọn giúp nhé. Phần kể thêm chưa gửi được cho AI.';
 
   // Thông tin chuyến (RD-31)
   static const infoNewTrip = 'Chuyến đi mới';
