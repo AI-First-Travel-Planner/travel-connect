@@ -378,4 +378,41 @@ void main() {
     expect(ys[0], lessThan(ys[1]));
     expect(ys[1], lessThan(ys[2]));
   });
+
+  testWidgets('TC-T171-3: dòng có ảnh người gửi; ảnh lỗi hoặc dòng hệ thống thì hiện icon theo loại', (tester) async {
+    final base = sampleNotification('n1');
+    final rig = _Rig(
+      items: [
+        AppNotification(
+          id: base.id,
+          type: base.type,
+          title: base.title,
+          body: base.body,
+          target: base.target,
+          actorPhotoUrl: 'https://i.test/ha',
+          createdAt: base.createdAt,
+        ),
+        sampleNotification('n2', type: 'plan.job.completed', title: 'Đã có 3 phương án'),
+      ],
+    );
+    await rig.pump(tester);
+    final photo = find.byWidgetPredicate(
+      (w) => w is Image && w.image is NetworkImage && (w.image as NetworkImage).url == 'https://i.test/ha',
+    );
+    Finder iconIn(String title) => find.descendant(
+      of: find.ancestor(of: find.text(title), matching: find.byType(InkWell)).first,
+      matching: find.byType(Icon),
+    );
+
+    expect(photo, findsOneWidget);
+    expect(tester.getSize(photo), const Size(52, 52));
+    // Test không có mạng nên ảnh tải lỗi: còn icon theo loại, dòng vẫn chạm được.
+    expect(iconIn('Hà'), findsOneWidget);
+    expect(iconIn('Đã có 3 phương án'), findsOneWidget);
+    expect(find.descendant(of: photo, matching: find.byType(Icon)), findsOneWidget);
+    await tester.tap(find.text('Hà'));
+    await tester.pumpAndSettle();
+    expect(rig.repo.markReadIds, ['n1']);
+    expect(photo, findsOneWidget);
+  });
 }

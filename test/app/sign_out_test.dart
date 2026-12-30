@@ -13,6 +13,7 @@ import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/app/launch_persistence.dart';
 import 'package:travel_connect/app/launch_store.dart';
 import 'package:travel_connect/app/offline_state.dart';
+import 'package:travel_connect/core/di/data_overrides.dart' show avatarOverride;
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/result/failure.dart';
@@ -34,6 +35,7 @@ import 'package:travel_connect/features/itinerary_options/presentation/options_s
 import 'package:travel_connect/features/itinerary_options/state/plan_job_controller.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
 import 'package:travel_connect/features/profile/data/fake_travel_profile_repository.dart';
+import 'package:travel_connect/features/profile/domain/my_profile.dart';
 import 'package:travel_connect/features/profile/presentation/account_delete_screen.dart';
 import 'package:travel_connect/features/profile/presentation/settings_screen.dart';
 import 'package:travel_connect/features/profile/state/account_deletion.dart';
@@ -62,6 +64,7 @@ late FakePushClient _push;
 late FakePushDeviceRepository _devices;
 late List<String> _log;
 late FakeNotificationRepository _inbox;
+late FakeProfileRepository _profiles;
 
 AuthAccount _account(String? email, {String? id}) => AuthAccount(
       id: id ?? 'acc-$email',
@@ -140,7 +143,8 @@ Future<void> _open(WidgetTester tester, {LaunchPersistence? persistence, Size? s
   await tester.pumpWidget(ProviderScope(
     overrides: [
       legacyTripOverride,
-      profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
+      profileRepositoryProvider.overrideWithValue(_profiles),
+      avatarOverride,
       travelProfileRepositoryProvider.overrideWithValue(FakeTravelProfileRepository()),
       plannerRepositoryProvider.overrideWithValue(_planner),
       itineraryRepositoryProvider.overrideWithValue(_itineraries),
@@ -237,6 +241,7 @@ void main() {
     _push = FakePushClient(log: _log);
     _devices = FakePushDeviceRepository(log: _log);
     _inbox = FakeNotificationRepository();
+    _profiles = FakeProfileRepository();
     when(() => _repo.fetchLegal()).thenAnswer((_) async => const Ok(testLegal));
     when(() => _repo.fetchAccount()).thenAnswer((_) async => Ok(_account(_a)));
     _stubRefresh(() async => Ok(_account(_a)));
@@ -306,7 +311,6 @@ void main() {
       final before = _state(tester);
       before
         ..addTrip(_draft())
-        ..changeMePhoto('hoianst')
         ..finishPlanning(_planning(before));
       final container = _container(tester);
       container.read(unclearSavesProvider(_tripId).notifier).add(_unclear());
@@ -339,11 +343,32 @@ void main() {
       expect(after, isNot(same(before)));
       expect(after.trips, isEmpty);
       expect(after.results, isNull);
-      expect(after.me.photo, isNot('hoianst'));
       expect(find.text(_jobReady), findsNothing);
       expect(container.read(unclearSavesProvider(_tripId)), isEmpty);
       expect(container.read(itineraryNoticeProvider(_tripId)).unclear, isNull);
       expect(container.read(recentPlaceSearchesProvider(_tripId)), isEmpty);
+    });
+
+    testWidgets('TC-T171-5: ảnh đại diện của A không hiện ở phiên B, kể cả khi hồ sơ B còn đang tải', (tester) async {
+      final photoOfA = find.byWidgetPredicate(
+        (w) => w is Image && w.image is NetworkImage && (w.image as NetworkImage).url == 'https://i.test/A?t',
+      );
+      _profiles.profile = FakeProfileRepository.demo.withAvatar(FakeProfileRepository.avatarFor('A'));
+      await _open(tester);
+      expect(photoOfA, findsOneWidget);
+
+      await _openSettings(tester);
+      await _signOut(tester);
+      await tester.pumpAndSettle();
+      final gate = Completer<void>();
+      _profiles
+        ..profile = const MyProfile(accountId: 'acc-b', displayName: 'Bình')
+        ..fetchGate = gate;
+      await _login(tester, _b);
+      expect(photoOfA, findsNothing);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(photoOfA, findsNothing);
     });
 
     testWidgets('đọc tài khoản và gửi lại email của A về muộn: không ghi vào phiên B', (tester) async {

@@ -7,13 +7,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/di/data_overrides.dart' show avatarOverride;
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
+import 'package:travel_connect/core/models/me_content.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/widgets/state_view.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
 import 'package:travel_connect/features/profile/domain/my_profile.dart';
 import 'package:travel_connect/features/profile/presentation/me_screen.dart';
+import 'package:travel_connect/features/profile/presentation/widgets/checkin_card.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
@@ -28,15 +31,21 @@ const _binh = MyProfile(
 );
 
 /// Dựng RD-36 trong `ProviderScope` dùng [repo]. [visible] tắt thì gỡ màn (như rời tab hoặc đăng xuất).
-Future<void> _pump(WidgetTester tester, FakeProfileRepository repo, {ValueNotifier<bool>? visible}) async {
+Future<void> _pump(
+  WidgetTester tester,
+  FakeProfileRepository repo, {
+  ValueNotifier<bool>? visible,
+  AppState? appState,
+}) async {
   tester.view.physicalSize = const Size(1200, 3600);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  final state = AppState();
-  addTearDown(state.dispose);
+  final state = appState ?? AppState();
+  if (appState == null) addTearDown(state.dispose);
   final show = visible ?? ValueNotifier(true);
   await tester.pumpWidget(ProviderScope(
-    overrides: [profileRepositoryProvider.overrideWithValue(repo)],
+    key: ObjectKey(repo),
+    overrides: [profileRepositoryProvider.overrideWithValue(repo), avatarOverride],
     retry: (_, _) => null,
     child: AppScope(
       state: state,
@@ -199,5 +208,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.descendant(of: find.byType(BottomSheet), matching: find.text('Chi')), findsOneWidget);
     expect(find.text('Bình nháp'), findsNothing);
+  });
+
+  testWidgets('TC-T171-4: thẻ check-in của mình hiện ảnh đại diện; chưa có hoặc ảnh lỗi thì chữ tắt', (tester) async {
+    final state = AppState()..checkins.add(Checkin(id: 'c1', place: 'Cà phê Muối', at: DateTime(2026, 12, 1)));
+    final photo = find.descendant(
+      of: find.byType(CheckinCard),
+      matching: find.byWidgetPredicate(
+        (w) => w is Image && w.image is NetworkImage && (w.image as NetworkImage).url == 'https://i.test/A?t',
+      ),
+    );
+    final initials = find.descendant(of: find.byType(CheckinCard), matching: find.text('B'));
+
+    await _pump(tester, FakeProfileRepository(profile: _binh), appState: state);
+    await tester.pumpAndSettle();
+    expect(photo, findsNothing);
+    expect(initials, findsOneWidget);
+
+    await _pump(
+      tester,
+      FakeProfileRepository(profile: _binh.withAvatar(FakeProfileRepository.avatarFor('A'))),
+      appState: state,
+    );
+    await tester.pumpAndSettle();
+    expect(photo, findsOneWidget);
+    expect(initials, findsOneWidget);
   });
 }
