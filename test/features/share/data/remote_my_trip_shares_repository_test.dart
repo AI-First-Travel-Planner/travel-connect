@@ -1,4 +1,5 @@
 // TASK-172 · TC-T172-1, TC-T172-2: mức ai xem được của mọi chuyến, `GET /community/me/shares` (community-api v0.2 §2.5).
+// TASK-179 · TC-T179-1, TC-T179-2: tra mã chuyến theo mã bài, cùng route.
 
 import 'dart:convert';
 
@@ -128,6 +129,65 @@ void main() {
           ? _json(_page([_row(1)], offset: 0, total: 2))
           : throw DioException(requestOptions: o, type: DioExceptionType.connectionError));
       expect((await repo.fetchLevels() as Err).failure, isA<OfflineFailure>());
+    });
+  });
+
+  group('TASK-179 · tra mã chuyến theo mã bài', () {
+    /// 51 chuyến, trang 50.
+    void build51() => build((o) {
+      final offset = offsetOf(o);
+      return _json(_page([for (var i = offset; i < 51 && i < offset + 50; i++) _row(i)], offset: offset, total: 51));
+    });
+
+    Future<String?> find(String id) async => (await repo.findTripId(id) as Ok<String?>).value;
+
+    test('TC-T179-1: có ở trang đầu thì dừng sau một lời gọi', () async {
+      build51();
+      expect(await find('s7'), 't7');
+      expect(adapter.requests.map(offsetOf), [0]);
+      expect('${adapter.requests.single.queryParameters['limit']}', '50');
+    });
+
+    test('TC-T179-1: có ở trang hai', () async {
+      build51();
+      expect(await find('s50'), 't50');
+      expect(adapter.requests.map(offsetOf), [0, 50]);
+    });
+
+    test('TC-T179-1: đọc đủ mà không có: không còn chuyến, không phải lỗi', () async {
+      build51();
+      expect(await find('s99'), isNull);
+      expect(adapter.requests.map(offsetOf), [0, 50]);
+
+      build((_) => _json(_page([], offset: 0, total: 0)));
+      expect(await find('s1'), isNull);
+      expect(adapter.requests, hasLength(1));
+    });
+
+    final first50 = [for (var i = 0; i < 50; i++) _row(i)];
+    for (final (name, secondPage, secondTotal) in [
+      ('total đổi giữa hai trang', [_row(50)], 52),
+      ('trang hai rỗng khi chưa đủ', <Object?>[], 51),
+      ('dòng trùng nên thiếu một chuyến', [_row(49)], 51),
+    ]) {
+      test('TC-T179-2: không thấy bài và $name: ServerFailure, không lặp', () async {
+        build((o) => offsetOf(o) == 0
+            ? _json(_page(first50, offset: 0, total: 51))
+            : _json(_page(secondPage, offset: 50, total: secondTotal)));
+
+        expect((await repo.findTripId('s99') as Err).failure, isA<ServerFailure>());
+        expect(adapter.requests, hasLength(2));
+      });
+    }
+
+    test('TC-T179-2: thân thiếu sharedTripId: ServerFailure', () async {
+      build((_) => _json(_page([{'tripId': 't1', 'level': 'link'}], offset: 0, total: 1)));
+      expect((await repo.findTripId('s1') as Err).failure, isA<ServerFailure>());
+    });
+
+    test('TC-T179-2: mất mạng: OfflineFailure', () async {
+      build((o) => throw DioException(requestOptions: o, type: DioExceptionType.connectionError));
+      expect((await repo.findTripId('s1') as Err).failure, isA<OfflineFailure>());
     });
   });
 }

@@ -75,6 +75,9 @@ class _Shares implements MyTripSharesRepository {
     if (failure case final f?) return Err(f);
     return Ok(levels);
   }
+
+  @override
+  Future<Result<String?>> findTripId(String sharedTripId) async => const Ok(null);
 }
 
 class _MockShare extends Mock implements TripShareRepository {}
