@@ -54,16 +54,16 @@ class _CheckinPlaceScreenState extends ConsumerState<CheckinPlaceScreen> {
     _controller.setText('');
   }
 
-  void _pick(CheckinPlace place) {
+  Future<void> _pick(CheckinPlace place) async {
     // Quay lại từ bước 3 thì không tự bật bàn phím.
     FocusManager.instance.primaryFocus?.unfocus();
-    widget.onPick(place, ref.read(checkinPlacesControllerProvider).location);
+    final picked = await _controller.pick(place);
+    if (picked != null && mounted) widget.onPick(picked.place, picked.location);
   }
 
   Future<void> _useLocation() async {
     if (ref.read(checkinPlacesControllerProvider).locationStatus == CheckinLocationStatus.unreadable) {
-      _controller.readLocationAgain();
-      return;
+      return _explain(_controller.readLocationAgain());
     }
     // Đóng tấm rồi mới xin, để hộp của Android không nằm đè lên tấm.
     final isAgreed = await showAppSheet<bool>(context: context, child: const _LocationSheet());
@@ -140,8 +140,8 @@ class _CheckinPlaceScreenState extends ConsumerState<CheckinPlaceScreen> {
                 keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + AppSpace.s5),
                 children: switch (state.results) {
-                  null => [_locationLine(state), _suggestions(state.suggestions)],
-                  final results => [_results(results, state.query)],
+                  null => [_locationLine(state), _suggestions(state)],
+                  final results => [_results(results, state)],
                 },
               ),
             ),
@@ -174,9 +174,12 @@ class _CheckinPlaceScreenState extends ConsumerState<CheckinPlaceScreen> {
     };
   }
 
-  Widget _suggestions(AsyncValue<CheckinSuggestions> suggestions) {
+  Widget _row(CheckinPlace place, CheckinPlacesState state) =>
+      _PlaceRow(place: place, isWaiting: place.id == state.pickingId, onTap: () => _pick(place));
+
+  Widget _suggestions(CheckinPlacesState state) {
     final l10n = context.l10n;
-    return switch (suggestions) {
+    return switch (state.suggestions) {
       AsyncData(:final value) when value.today.isEmpty && value.nearby.isEmpty => StateView.empty(
         message: l10n.checkinNoSuggestions,
       ),
@@ -189,7 +192,7 @@ class _CheckinPlaceScreenState extends ConsumerState<CheckinPlaceScreen> {
                 padding: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s4, AppSize.layoutGutter, AppSpace.s1),
                 child: Semantics(header: true, child: Text(title, style: AppTypography.titleSm)),
               ),
-              for (final place in places) _PlaceRow(place: place, onTap: () => _pick(place)),
+              for (final place in places) _row(place, state),
             ],
         ],
       ),
@@ -198,11 +201,11 @@ class _CheckinPlaceScreenState extends ConsumerState<CheckinPlaceScreen> {
     };
   }
 
-  Widget _results(AsyncValue<List<CheckinPlace>> results, String query) {
+  Widget _results(AsyncValue<List<CheckinPlace>> results, CheckinPlacesState state) {
     final l10n = context.l10n;
     return switch (results) {
       AsyncData(value: []) => StateView.empty(
-        message: l10n.checkinNoResults(query),
+        message: l10n.checkinNoResults(state.query),
         detail: l10n.checkinNoResultsHint,
       ),
       AsyncData(:final value) => Semantics(
@@ -212,7 +215,7 @@ class _CheckinPlaceScreenState extends ConsumerState<CheckinPlaceScreen> {
         label: l10n.checkinResultCount(value.length),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [for (final place in value) _PlaceRow(place: place, onTap: () => _pick(place))],
+          children: [for (final place in value) _row(place, state)],
         ),
       ),
       AsyncError(:final error) => StateView.failure(error, onRetry: _controller.retrySearch),
@@ -304,9 +307,12 @@ class _LocationLine extends StatelessWidget {
 
 /// Một nơi: icon loại, tên, địa chỉ, khoảng cách. Thiếu địa chỉ thì ghi tên thành phố.
 class _PlaceRow extends StatelessWidget {
-  const _PlaceRow({required this.place, required this.onTap});
+  const _PlaceRow({required this.place, required this.isWaiting, required this.onTap});
 
   final CheckinPlace place;
+
+  /// Đã bấm, đang đợi đọc xong vị trí.
+  final bool isWaiting;
   final VoidCallback onTap;
 
   @override
@@ -321,6 +327,7 @@ class _PlaceRow extends StatelessWidget {
       container: true,
       button: true,
       label: [place.name, address, if (distance != null) context.l10n.checkinDistanceAway(distance)].join(', '),
+      value: isWaiting ? context.l10n.stateLoading : null,
       onTap: onTap,
       excludeSemantics: true,
       child: InkWell(
@@ -355,7 +362,10 @@ class _PlaceRow extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (distance != null) ...[const SizedBox(width: AppSpace.s2), Text(distance, style: secondary)],
+                if (isWaiting) ...[
+                  const SizedBox(width: AppSpace.s2),
+                  const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                ] else if (distance != null) ...[const SizedBox(width: AppSpace.s2), Text(distance, style: secondary)],
               ],
             ),
           ),

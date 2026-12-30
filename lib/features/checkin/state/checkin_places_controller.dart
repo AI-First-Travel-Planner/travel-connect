@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/location/location_consent.dart';
 import '../../../core/location/location_service.dart';
 import '../../../core/result/result.dart';
 import '../domain/checkin_repository.dart';
@@ -9,6 +10,9 @@ import '../domain/checkin_repository.dart';
 final checkinRepositoryProvider = Provider<CheckinRepository>(
   (ref) => throw UnimplementedError('Gắn CheckinRepository ở data_overrides.dart'),
 );
+
+/// Giờ hiện tại; test ghi đè.
+final checkinClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
 /// [unreadable]: có quyền mà không đọc được toạ độ.
 enum CheckinLocationStatus { checking, off, unreadable, approximate, precise }
@@ -19,6 +23,7 @@ class CheckinPlacesState {
     this.locationStatus = CheckinLocationStatus.checking,
     this.location,
     this.needsSettings = false,
+    this.pickingId,
     this.suggestions = const AsyncLoading(),
     this.results,
   });
@@ -32,6 +37,9 @@ class CheckinPlacesState {
 
   /// Đã xin nâng mức mà vẫn gần đúng: Android có thể không hỏi nữa, phải vào Cài đặt.
   final bool needsSettings;
+
+  /// Nơi đã bấm trong lúc còn đọc vị trí, đang đợi để sang bước 3.
+  final String? pickingId;
   final AsyncValue<CheckinSuggestions> suggestions;
 
   /// `null`: chưa đủ chữ để tìm, hiện gợi ý. Đang tải gồm cả lúc chờ dừng gõ.
@@ -41,6 +49,7 @@ class CheckinPlacesState {
     CheckinLocationStatus? locationStatus,
     GeoPoint? Function()? location,
     bool? needsSettings,
+    String? Function()? pickingId,
     AsyncValue<CheckinSuggestions>? suggestions,
     AsyncValue<List<CheckinPlace>>? results,
   }) => CheckinPlacesState(
@@ -48,6 +57,7 @@ class CheckinPlacesState {
     locationStatus: locationStatus ?? this.locationStatus,
     location: location == null ? this.location : location(),
     needsSettings: needsSettings ?? this.needsSettings,
+    pickingId: pickingId == null ? this.pickingId : pickingId(),
     suggestions: suggestions ?? this.suggestions,
     results: results ?? this.results,
   );
@@ -64,13 +74,24 @@ class CheckinPlacesController extends Notifier<CheckinPlacesState> {
   static const _typingPause = Duration(milliseconds: 300);
   static const _minQueryLength = 2;
 
+  /// Toạ độ cũ hơn mức này thì đọc lại khi app hiện lại: người dùng có thể đã sang nơi khác.
+  static const _locationMaxAge = Duration(minutes: 2);
+
   late CheckinRepository _repository;
   late LocationService _location;
+  DateTime Function() get _now => ref.read(checkinClockProvider);
   Timer? _debounce;
 
-  /// Tăng mỗi lần tải lại gợi ý, mỗi lần đổi chữ hoặc tìm, để kết quả cũ về muộn bị bỏ.
+  /// Tăng mỗi lần đọc vị trí, tải gợi ý, đổi chữ hoặc tìm, chọn nơi, để kết quả cũ về muộn bị bỏ. Hết phiên cũng tăng:
+  /// Riverpod giữ nguyên đối tượng này qua các lần dựng lại nên `ref.mounted` không chặn được việc của phiên trước.
+  int _read = 0;
   int _load = 0;
   int _search = 0;
+  int _pick = 0;
+
+  /// Có giá trị khi còn đang đọc vị trí hoặc tải lại theo vị trí mới.
+  Completer<void>? _reading;
+  late DateTime _readAt;
 
   /// Mức vị trí mà gợi ý đang theo; `null` khi chưa đọc lần nào.
   CheckinLocationStatus? _level;
@@ -81,10 +102,18 @@ class CheckinPlacesController extends Notifier<CheckinPlacesState> {
     _repository = ref.watch(checkinRepositoryProvider);
     _location = ref.watch(locationServiceProvider);
     ref.onDispose(() => _debounce?.cancel());
+    // "Ngừng dùng vị trí" ở Quyền riêng tư có hiệu lực ngay (§6.2).
+    ref.listen(locationConsentProvider, (_, _) => unawaited(_syncLocation()));
+    _read++;
     _load++;
     _search++;
+    _pick++;
     _level = null;
-    Future.microtask(_syncLocation);
+    _requesting = false;
+    _reading = Completer<void>();
+    Future.microtask(() {
+      if (ref.mounted) unawaited(_syncLocation());
+    });
     return const CheckinPlacesState();
   }
 
@@ -108,18 +137,43 @@ class CheckinPlacesController extends Notifier<CheckinPlacesState> {
 
   /// Xin nâng từ gần đúng lên chính xác. Người dùng từ chối nâng thì vẫn dùng mức gần đúng.
   Future<LocationAccess?> requestPrecise() async {
+    if (_requesting) return null;
     final access = await requestLocation();
     if (!ref.mounted || _level != CheckinLocationStatus.approximate) return access;
     state = state._with(needsSettings: true);
     return null;
   }
 
-  /// Đọc lại vị trí khi lần trước không đọc được.
-  void readLocationAgain() => unawaited(_syncLocation(force: true));
+  /// Đọc lại vị trí khi lần trước không đọc được. Trả như [requestLocation], không mở hộp quyền.
+  Future<LocationAccess?> readLocationAgain() async {
+    final access = await _syncLocation(force: true);
+    return access == LocationAccess.granted ? null : access;
+  }
+
+  /// Nơi vừa bấm, kèm khoảng cách và toạ độ mới nhất: còn đang đọc vị trí thì đợi, kẻo bài mất phần xác thực vị trí.
+  /// `null` khi trong lúc đợi người dùng đã bấm nơi khác hoặc sửa chữ, hay nơi đó không còn trong danh sách.
+  Future<({CheckinPlace place, GeoPoint? location})?> pick(CheckinPlace place) async {
+    final pick = ++_pick;
+    var picked = place;
+    if (_reading case final reading?) {
+      state = state._with(pickingId: () => place.id);
+      await reading.future;
+      if (!ref.mounted || pick != _pick) return null;
+      state = state._with(pickingId: () => null);
+      final places = switch (state.results) {
+        null => [...?state.suggestions.value?.today, ...?state.suggestions.value?.nearby],
+        final results => results.value ?? const <CheckinPlace>[],
+      };
+      final index = places.indexWhere((candidate) => candidate.id == place.id);
+      if (index < 0) return null;
+      picked = places[index];
+    }
+    return (place: picked, location: state.location);
+  }
 
   Future<bool> openSettings() => _location.openAppSettings();
 
-  void retrySuggestions() => unawaited(_loadSuggestions(++_load));
+  void retrySuggestions() => unawaited(_loadSuggestions());
 
   void retrySearch() => unawaited(_runSearch());
 
@@ -129,6 +183,7 @@ class CheckinPlacesController extends Notifier<CheckinPlacesState> {
     if (query == state.query) return;
     _debounce?.cancel();
     _search++;
+    _pick++;
     final canSearch = query.length >= _minQueryLength;
     state = CheckinPlacesState(
       query: query,
@@ -141,51 +196,69 @@ class CheckinPlacesController extends Notifier<CheckinPlacesState> {
     if (canSearch) _debounce = Timer(_typingPause, retrySearch);
   }
 
-  /// Đọc quyền và mức, chỉ tải lại khi có gì đổi: hộp quyền đóng và app hiện lại thường đến cùng lúc.
-  Future<void> _syncLocation({bool force = false}) async {
-    if (!ref.mounted) return;
-    final location = _location;
-    final level = await location.check() != LocationAccess.granted
+  /// Đọc quyền và mức, chỉ tải lại khi có gì đổi: hộp quyền đóng, cờ "cho dùng vị trí" bật và app hiện lại thường đến
+  /// cùng lúc.
+  Future<LocationAccess> _syncLocation({bool force = false}) async {
+    final access = await _location.check();
+    final level = access != LocationAccess.granted
         ? CheckinLocationStatus.off
-        : await location.isPrecise()
+        : await _location.isPrecise()
         ? CheckinLocationStatus.precise
         : CheckinLocationStatus.approximate;
-    if (!ref.mounted || (level == _level && !force)) return;
-    _level = level;
-    unawaited(_reload(level));
+    if (!ref.mounted) return access;
+    if (level != _level || force) {
+      _level = level;
+      unawaited(_readLocation(level));
+    } else if (level != CheckinLocationStatus.off && _now().difference(_readAt) >= _locationMaxAge) {
+      unawaited(_readLocation(level, quiet: true));
+    }
+    return access;
   }
 
-  Future<void> _reload(CheckinLocationStatus level) async {
-    final load = ++_load;
+  /// Đọc vị trí rồi tải lại theo vị trí mới. [quiet]: giữ những gì đang hiện trong lúc đọc.
+  Future<void> _readLocation(CheckinLocationStatus level, {bool quiet = false}) async {
+    final read = ++_read;
+    final reading = _reading ??= Completer<void>();
     final before = state.location;
     final isOff = level == CheckinLocationStatus.off;
-    state = state._with(
-      locationStatus: isOff ? level : CheckinLocationStatus.checking,
-      needsSettings: false,
-      suggestions: const AsyncLoading(),
-    );
+    _readAt = _now();
+    if (!quiet) {
+      _load++;
+      state = state._with(
+        locationStatus: isOff ? level : CheckinLocationStatus.checking,
+        needsSettings: false,
+        suggestions: const AsyncLoading(),
+      );
+    }
     final point = isOff ? null : await _location.current(precision: LocationPrecision.high);
-    if (!ref.mounted || load != _load) return;
+    if (!ref.mounted || read != _read) return;
     state = state._with(
       locationStatus: point == null && !isOff ? CheckinLocationStatus.unreadable : level,
       location: () => point,
     );
     // Kết quả đang có tính theo vị trí cũ. Chữ còn đang gõ thì lượt tìm sắp tới tự dùng vị trí mới.
     final hasMoved = (point?.lat, point?.lng) != (before?.lat, before?.lng);
-    if (hasMoved && state.results != null && !(_debounce?.isActive ?? false)) unawaited(_runSearch(quiet: true));
-    await _loadSuggestions(load);
+    final searching = hasMoved && state.results != null && !(_debounce?.isActive ?? false)
+        ? _runSearch(quiet: true)
+        : null;
+    final loading = _loadSuggestions(quiet: quiet);
+    await (state.results == null ? loading : searching);
+    if (!ref.mounted || read != _read) return;
+    _reading = null;
+    reading.complete();
   }
 
-  Future<void> _loadSuggestions(int load) async {
-    state = state._with(suggestions: const AsyncLoading());
+  /// [quiet]: giữ danh sách đang hiện trong lúc tải lại, và cả khi tải lại bị lỗi.
+  Future<void> _loadSuggestions({bool quiet = false}) async {
+    final load = ++_load;
+    if (!quiet || state.suggestions is! AsyncData) state = state._with(suggestions: const AsyncLoading());
     final result = await _repository.suggestPlaces(near: state.location);
     if (!ref.mounted || load != _load) return;
-    state = state._with(
-      suggestions: switch (result) {
-        Ok(:final value) => AsyncData(_withoutRepeats(value)),
-        Err(:final failure) => AsyncError(failure, StackTrace.current),
-      },
-    );
+    if (result case Ok(:final value)) {
+      state = state._with(suggestions: AsyncData(_withoutRepeats(value)));
+    } else if (result case Err(:final failure) when !quiet || state.suggestions is! AsyncData) {
+      state = state._with(suggestions: AsyncError(failure, StackTrace.current));
+    }
   }
 
   static CheckinSuggestions _withoutRepeats(CheckinSuggestions all) {

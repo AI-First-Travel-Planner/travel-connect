@@ -11,6 +11,7 @@ import 'package:travel_connect/core/location/location_consent.dart';
 import 'package:travel_connect/core/location/location_service.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/core/widgets/skeleton.dart';
 import 'package:travel_connect/features/checkin/domain/checkin_photo.dart';
 import 'package:travel_connect/features/checkin/domain/checkin_repository.dart';
@@ -37,7 +38,23 @@ const _offline = 'Không có kết nối mạng. Kiểm tra kết nối rồi th
 const _serverError = 'Đã có lỗi xảy ra. Vui lòng thử lại.';
 const _retry = 'Thử lại';
 
+/// Mỗi phiên một bản, như `data_overrides.dart`.
+class _SessionRepository implements CheckinRepository {
+  _SessionRepository(this._repo);
+
+  final FakeCheckinRepository _repo;
+
+  @override
+  Future<Result<CheckinSuggestions>> suggestPlaces({GeoPoint? near}) => _repo.suggestPlaces(near: near);
+
+  @override
+  Future<Result<List<CheckinPlace>>> searchPlaces(String query, {GeoPoint? near}) =>
+      _repo.searchPlaces(query, near: near);
+}
+
 class _Rig {
+  DateTime now = DateTime(2026, 12, 31, 9);
+  late final ProviderContainer container;
   final repo = FakeCheckinRepository()
     ..suggestions = (near) => CheckinSuggestions(
       today: [checkinPlace('t1', name: 'Bảo tàng Chăm')],
@@ -59,9 +76,13 @@ class _Rig {
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    final container = ProviderContainer(
+    container = ProviderContainer(
       overrides: [
-        checkinRepositoryProvider.overrideWithValue(repo),
+        checkinRepositoryProvider.overrideWith((ref) {
+          ref.watch(communitySessionProvider);
+          return _SessionRepository(repo);
+        }),
+        checkinClockProvider.overrideWithValue(() => now),
         locationServiceProvider.overrideWith((ref) => FakeLocationService(ref, point: _here)),
       ],
       retry: (_, _) => null,
@@ -280,6 +301,33 @@ void main() {
       expect(rig.repo.suggested, hasLength(2));
     });
 
+    testWidgets('bấm hai lần trước khi hộp quyền hiện: xin một lần, chưa đổi thành Mở Cài đặt', (tester) async {
+      final rig = _Rig();
+      await rig.open(tester, allowed: true, arrange: (l) => l.precise = false);
+      rig.location.requestGate = Completer();
+      await _tap(tester, _usePrecise);
+      await _tap(tester, _usePrecise);
+      expect(rig.location.requests, 1);
+      expect(find.text(_settings), findsNothing);
+    });
+
+    testWidgets('không đọc được, rồi máy tắt định vị: bấm chip thì báo ngay', (tester) async {
+      final rig = _Rig();
+      await rig.open(tester, allowed: true, arrange: (l) => l.point = null);
+      rig.location.access = LocationAccess.serviceDisabled;
+      await _tap(tester, _use);
+      expect(find.text(_serviceOff), findsOneWidget);
+    });
+
+    testWidgets('ngừng dùng vị trí ở nơi khác trong app: bỏ Gần bạn, hiện lại chip', (tester) async {
+      final rig = _Rig();
+      await rig.open(tester, allowed: true);
+      rig.container.read(locationConsentProvider.notifier).set(false);
+      await tester.pumpAndSettle();
+      expect(find.text(_nearby), findsNothing);
+      expect(find.text(_use), findsOneWidget);
+    });
+
     for (final (name, access, text, hasSettings) in [
       ('từ chối', LocationAccess.denied, _notAllowed, false),
       ('từ chối hẳn', LocationAccess.deniedForever, _notAllowed, true),
@@ -361,6 +409,29 @@ void main() {
       rig.location.currentGate!.complete();
       await tester.pumpAndSettle();
       expect([for (final s in rig.repo.searched) s.near], [null, _here]);
+    });
+
+    testWidgets('vị trí về lúc đang chờ dừng gõ: chỉ tìm một lần, đã có vị trí', (tester) async {
+      final rig = _Rig();
+      await rig.open(tester, allowed: true, arrange: (l) => l.currentGate = Completer(), settle: false);
+      await tester.enterText(find.byType(TextField), 'mì');
+      await tester.pump(const Duration(milliseconds: 100));
+      rig.location.currentGate!.complete();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+      expect([for (final s in rig.repo.searched) s.near], [_here]);
+    });
+
+    testWidgets('tìm lại vì có vị trí mà lỗi thì giữ kết quả đang hiện', (tester) async {
+      final rig = _Rig();
+      rig.repo.found['mì'] = [checkinPlace('m', name: 'Mì Quảng')];
+      await rig.open(tester, allowed: true, arrange: (l) => l.currentGate = Completer(), settle: false);
+      await _type(tester, 'mì');
+      rig.repo.searchReplies.add(const Err(ServerFailure()));
+      rig.location.currentGate!.complete();
+      await tester.pumpAndSettle();
+      expect(rig.repo.searched, hasLength(2));
+      expect(find.text('Mì Quảng'), findsOneWidget);
     });
 
     testWidgets('TC-T191-15: không có kết quả', (tester) async {
@@ -448,6 +519,145 @@ void main() {
     expect(find.text('Mì Quảng'), findsOneWidget);
     expect(rig.repo.searched, hasLength(1));
     expect(rig.repo.suggested, hasLength(1));
+  });
+
+  group('chọn nơi lúc còn đang đọc vị trí', () {
+    Future<_Rig> pickWhileReading(WidgetTester tester) async {
+      final rig = _Rig();
+      rig.repo.found['mì'] = [checkinPlace('m', name: 'Mì Quảng')];
+      await rig.open(tester, allowed: true, arrange: (l) => l.currentGate = Completer(), settle: false);
+      await _type(tester, 'mì');
+      await tester.tap(find.text('Mì Quảng'));
+      await tester.pump();
+      expect(rig.picked, isEmpty);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      rig.repo.found['mì'] = [checkinPlace('m', name: 'Mì Quảng', distanceMeters: 420)];
+      return rig;
+    }
+
+    testWidgets('đợi đọc xong rồi mới sang bước 3, có khoảng cách và toạ độ', (tester) async {
+      final rig = await pickWhileReading(tester);
+      rig.location.currentGate!.complete();
+      await tester.pumpAndSettle();
+      expect((rig.picked.single.place.distanceMeters, rig.picked.single.location), (420, _here));
+      Navigator.pop(tester.element(find.text('bước 3')));
+      await tester.pumpAndSettle();
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+
+    testWidgets('không đọc được thì vẫn sang bước 3', (tester) async {
+      final rig = await pickWhileReading(tester);
+      rig.location
+        ..point = null
+        ..currentGate!.complete();
+      await tester.pumpAndSettle();
+      expect((rig.picked.single.place.id, rig.picked.single.location), ('m', null));
+    });
+
+    testWidgets('sửa chữ thì thôi, không tự sang bước 3', (tester) async {
+      final rig = await pickWhileReading(tester);
+      await _type(tester, 'bún');
+      rig.location.currentGate!.complete();
+      await tester.pumpAndSettle();
+      expect(rig.picked, isEmpty);
+    });
+  });
+
+  group('app hiện lại', () {
+    testWidgets('toạ độ đọc đã quá 2 phút thì đọc lại êm; chưa tới thì thôi', (tester) async {
+      final rig = _Rig();
+      await rig.open(tester, allowed: true);
+      rig.now = rig.now.add(const Duration(seconds: 119));
+      await _resume(tester);
+      expect(rig.location.reads, hasLength(1));
+
+      const there = GeoPoint(16.08, 108.23);
+      rig.now = rig.now.add(const Duration(seconds: 1));
+      rig.location
+        ..point = there
+        ..currentGate = Completer();
+      await _resume(tester);
+      expect(rig.location.reads, hasLength(2));
+      expect(find.text('Mì Quảng Bà Mua'), findsOneWidget, reason: 'danh sách đang có vẫn hiện');
+      rig.location.currentGate!.complete();
+      await tester.pumpAndSettle();
+      expect(rig.repo.suggested, [_here, there]);
+      await _tap(tester, 'Mì Quảng Bà Mua');
+      expect(rig.picked.single.location, there);
+    });
+
+    testWidgets('đọc lại êm mà tải gợi ý lỗi thì giữ danh sách cũ', (tester) async {
+      final rig = _Rig();
+      await rig.open(tester, allowed: true);
+      rig.now = rig.now.add(const Duration(minutes: 3));
+      rig.repo.suggestReplies.add(const Err(OfflineFailure()));
+      await _resume(tester);
+      expect(rig.repo.suggested, hasLength(2));
+      expect(find.text('Mì Quảng Bà Mua'), findsOneWidget);
+      expect(find.text(_offline), findsNothing);
+    });
+
+    testWidgets('hộp quyền bị huỷ, plugin không trả lời: xin lại được', (tester) async {
+      final rig = _Rig();
+      await rig.open(tester, arrange: (l) => l.requestGate = Completer());
+      await _allow(tester);
+      await _resume(tester);
+      rig.location.requestGate = null;
+      await _allow(tester);
+      expect(rig.location.requests, 2);
+      expect(find.text(_nearby), findsOneWidget);
+    });
+  });
+
+  group('hết phiên', () {
+    testWidgets('đang chờ dừng gõ: ô chữ trống, không gửi chữ đã gõ', (tester) async {
+      final rig = _Rig();
+      await rig.open(tester);
+      await tester.enterText(find.byType(TextField), 'mì');
+      rig.container.invalidate(communitySessionProvider);
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+      expect(rig.repo.searched, isEmpty);
+      expect(find.text(_today), findsOneWidget);
+    });
+
+    testWidgets('đang tìm: kết quả của người trước về sau bị bỏ', (tester) async {
+      final rig = _Rig();
+      rig.repo.found['mì'] = [checkinPlace('m', name: 'Mì Quảng')];
+      rig.repo.searchGates['mì'] = Completer();
+      await rig.open(tester);
+      await _type(tester, 'mì');
+      rig.container.invalidate(communitySessionProvider);
+      await tester.pumpAndSettle();
+      rig.repo.searchGates['mì']!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Mì Quảng'), findsNothing);
+      expect(find.text(_today), findsOneWidget);
+    });
+
+    testWidgets('đang đọc vị trí: toạ độ đọc cho người trước bị bỏ', (tester) async {
+      final rig = _Rig();
+      final old = Completer<void>();
+      await rig.open(tester, allowed: true, arrange: (l) => l.currentGate = old, settle: false);
+      rig.location.currentGate = Completer();
+      rig.container.invalidate(communitySessionProvider);
+      await tester.pump();
+      await tester.pump();
+      old.complete();
+      await tester.pump();
+      await tester.pump();
+      expect(rig.repo.suggested, isEmpty);
+      rig.location.currentGate!.complete();
+      await tester.pumpAndSettle();
+      expect(rig.repo.suggested, [_here]);
+    });
+  });
+
+  testWidgets('tấm giải thích ở 360 × 640, chữ 130%: không tràn', (tester) async {
+    await _Rig().open(tester, size: const Size(360, 640), textScale: 1.3);
+    await _tap(tester, _use);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Tiếp tục'), findsOneWidget);
   });
 
   testWidgets('TC-T191-17: 360 × 640, chữ 130%, tên dài', (tester) async {
