@@ -34,7 +34,7 @@ export const SCREENS = [
   ["Khám phá, cộng đồng","RD-10","Chuyến được chia sẻ","F-64","part","Có","Xem chuyến, tên nơi, chép chuyến rồi mở lịch (TASK-113), ẩn, báo cáo (TASK-112) đã nối; Nhờ AI chỉnh báo bản sau; lượt dùng, lượt xem, chỗ nghỉ, ảnh chờ backend"],
   ["Khám phá, cộng đồng","RD-50","Check-in","F-62","no","Chưa","UI trên dữ liệu mẫu (kế hoạch 27/12), chưa có phiếu"],
   ["Khám phá, cộng đồng","RD-08","Trang người khác","F-69, 70, 71","part","Có","Hồ sơ, chuyến, theo dõi (TASK-111), ẩn, chặn, báo cáo (TASK-112) đã nối; bản đồ thành phố đã tới (TASK-168) xong; chuyến đi cùng, mời chờ backend"],
-  ["Khám phá, cộng đồng","RD-03","Cộng đồng, trò chuyện","F-69, 72, 73","mock","Một phần","Danh sách, tìm, nhắn tin mới trên dữ liệu mẫu ở dev, staging (TASK-135); prod giữ màn chờ. Tìm bạn bè theo tên người dùng nối staging ở cả ba bản (TASK-187), chưa thử bằng tài khoản thật (SP-50). Màn cuộc trò chuyện, nhóm: 136, 137. Nối thật chờ B-27"],
+  ["Khám phá, cộng đồng","RD-03","Cộng đồng, trò chuyện","F-69, 72, 73","mock","Một phần","Danh sách, tìm, nhắn tin mới trên dữ liệu mẫu ở dev, staging (TASK-135); prod giữ màn chờ. Tìm bạn bè theo tên người dùng nối staging ở cả ba bản (TASK-187), SP-50 đạt trên máy thật 30/12. Màn cuộc trò chuyện, nhóm: 136, 137. Nối thật chờ B-27"],
   ["Khám phá, cộng đồng","RD-42","Đóng góp địa điểm","F-74","no","Chưa","UI trên dữ liệu mẫu (kế hoạch 27/12); gửi thật chờ B-19"],
   ["Tài khoản","RD-70","Hướng dẫn lần đầu","F-06","na","—","—"],
   ["Tài khoản","RD-71","Đăng ký, đăng nhập","F-01, 02, 05, 91","ok","Một phần","Email, Google đã nối; số điện thoại xong mã (TASK-173), chưa thử SMS trên máy thật (B-38)"],
