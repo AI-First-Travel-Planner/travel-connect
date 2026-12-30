@@ -29,3 +29,8 @@
 - Ảnh cũ còn đặt lại được trong 24 giờ: chỉ thử ngay sau khi đổi.
 - Ảnh bị từ chối vì nội dung (`MEDIA_REJECTED`).
 - B-37 còn chờ SP-33.
+
+## Đóng B-22
+
+- Ghi nhận: Sang chốt 30/12/2026 "SP-35 đạt rồi, đóng B-22 đi". Bản mới nhất đã gửi để thử là 1.0.0+26 (`4c0d9a96`); bản, máy và phiên bản Android đã dùng chưa ghi lại.
+- Chưa có kết quả: SP-36, bước nhìn ảnh người gửi ở SP-34, SP-41, SP-42. Các mục này không giữ B-22.
