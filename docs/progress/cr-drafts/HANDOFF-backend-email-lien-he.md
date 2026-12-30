@@ -1,11 +1,11 @@
 # HANDOFF backend · Email liên hệ của tài khoản số (RD-39)
 
-> Trạng thái: **chờ Sang duyệt**. Chưa tạo issue ở travel-backend.
+> Trạng thái: **Sang duyệt đường A 30/12/2026** · travel-backend issue #172.
 > Nguồn: FR-TK-92 (Should), AC-TK-92.2, AC-TK-92.5 · `account-api.md` v1.2 §2.14, §2.15 · ADR-E06 sửa 16/12/2026 P4 · Backend TASK-045.
 > Thử trên staging với Firebase thật ngày 30/12/2026, bằng số thử và email đuôi `example.com`.
 
 ## Tóm tắt
-Thêm hoặc gỡ email liên hệ làm Firebase huỷ phiên đang dùng. Thư xác minh lần đầu cũng không gửi được, vì Backend gửi bằng chính token vừa bị huỷ. Cần sửa Backend và contract §2.14, §2.15 trước khi app nối.
+Thêm hoặc gỡ email liên hệ làm Firebase huỷ phiên đang dùng. Thư xác minh lần đầu cũng không gửi được, vì Backend gửi bằng chính token vừa bị huỷ. Cần sửa Backend và contract §2.14 trước khi app nối.
 
 ## Đã đo
 
@@ -24,7 +24,7 @@ Chạy hai lượt; ba dòng gửi thư (`sendOobCode` và gửi lại) chỉ đ
 ## Nguyên nhân
 `FirebaseIdentityProvider.updateEmail` gọi `updateUser(...).setEmail(...)`. Firebase huỷ mọi refresh token khi email đổi. Sau đó `ContactEmailService.send(idToken)` dùng ID token của request, cấp trước lúc đổi, nên `sendOobCode` luôn bị từ chối.
 
-## Đề xuất (đường A)
+## Cần sửa (đường A)
 
 ### 1. §2.14 trả thêm `customToken`
 `PUT` và `DELETE` trả `200`:
@@ -46,16 +46,19 @@ Backend đổi `customToken` lấy ID token mới (REST `accounts:signInWithCust
 ### 3. §2.15 giữ nguyên
 Chạy đúng khi app đã có phiên mới.
 
-## Đường khác, không đề xuất
+## Đường khác, không chọn
 
 | Đường | Vì sao không chọn |
 |---|---|
 | B. Không đổi email ở Firebase, Backend tự gửi thư và tự làm liên kết xác minh | Giữ được phiên, nhưng cần dịch vụ gửi thư, mẫu thư, trang xác minh riêng và sửa ADR-E06 P4 |
 | C. Không sửa gì, app bắt đăng nhập lại sau khi đổi email | Trái AC-TK-92.5; thư lần đầu vẫn không gửi được |
 
-## Cần Sang quyết
-1. Chọn đường A hay B. Đề xuất A.
-2. Đổi email làm mất phiên ở **mọi máy khác** của tài khoản (theo tài liệu Firebase, chưa thử với hai máy). Đường A chỉ giữ được máy đang thao tác. Đề xuất chấp nhận, vì đổi email là việc hiếm; app báo trước ở màn thêm email.
+## Đã chốt (Sang, 30/12/2026)
+Đường A: đổi email xong thì trả `customToken` để app mở lại phiên.
+
+Hệ quả của đường A: chỉ giữ được phiên ở máy đang thao tác. Theo tài liệu Firebase, các máy khác của tài khoản phải đăng nhập lại; chưa thử với hai máy. App báo trước điều này ở màn thêm email.
+
+Backend thấy điểm nào không làm được thì báo ở issue trước khi ký contract.
 
 ## Backend xong khi
 - [ ] Tài khoản số thêm email: `200`, có `customToken`, `verificationEmailSent = true`, thư tới hộp thư thật.

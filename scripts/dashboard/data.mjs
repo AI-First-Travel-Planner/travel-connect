@@ -173,7 +173,7 @@ export const JOBS = [
 
 /** k: route · field · domain. b: mã BLOCKERS, iss: issue travel-backend. */
 export const WAIT = [
-  {"t":"Email liên hệ: customToken sau khi đổi, thư xác minh lần đầu","k":"field","rd":"RD-39","f":"F-92","b":"B-39","iss":"","d":"Đổi email làm Firebase huỷ phiên; PUT trả 503 dù email đã lưu. Chờ Sang duyệt handoff. Chặn TASK-175."},
+  {"t":"Email liên hệ: customToken sau khi đổi, thư xác minh lần đầu","k":"field","rd":"RD-39","f":"F-92","b":"B-39","iss":"#172","d":"Đổi email làm Firebase huỷ phiên; PUT trả 503 dù email đã lưu. Sang duyệt đường trả customToken. Chặn TASK-175."},
   {"t":"Chuyến đi nhóm, GET account/me/deletion-preview","k":"route","rd":"RD-74","f":"F-08","b":"B-41","iss":"","d":"AC-TK-08.1: chuyển chuyến cho người đi cùng khi xoá tài khoản. Khi có thì RD-74 đổi nguồn đếm số chuyến (TASK-176)."},
   {"t":"Bảng tin tab=nearby theo toạ độ, distanceMeters, tên nơi đang ở","k":"route","rd":"RD-60","f":"F-61","b":"B-29","iss":"","d":"Chờ CR-018 và issue travel-backend. ADR-AP-04 vị trí đã duyệt. Chặn TASK-162."},
   {"t":"POST …/itinerary/activities","k":"route","rd":"RD-18","f":"F-30","b":"B-20","iss":"#117","d":"Thêm nơi tự nhập. App đã code (TASK-033). OpenAPI staging có route từ 30/12, chờ chạy ca staging TC-26."},
