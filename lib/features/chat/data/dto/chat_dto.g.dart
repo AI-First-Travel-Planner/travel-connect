@@ -9,19 +9,81 @@ part of 'chat_dto.dart';
 _ConversationDto _$ConversationDtoFromJson(Map<String, dynamic> json) =>
     _ConversationDto(
       id: json['id'] as String,
+      kind: json['kind'] as String,
       title: json['title'] as String,
       participants: (json['participants'] as List<dynamic>)
           .map((e) => ProfileSummaryDto.fromJson(e as Map<String, dynamic>))
           .toList(),
+      lastMessage: json['lastMessage'] == null
+          ? null
+          : LastMessageDto.fromJson(
+              json['lastMessage'] as Map<String, dynamic>,
+            ),
+      unreadCount: (json['unreadCount'] as num).toInt(),
+      isMuted: json['isMuted'] as bool,
       canSend: json['canSend'] as bool,
     );
 
 Map<String, dynamic> _$ConversationDtoToJson(_ConversationDto instance) =>
     <String, dynamic>{
       'id': instance.id,
+      'kind': instance.kind,
       'title': instance.title,
       'participants': instance.participants,
+      'lastMessage': instance.lastMessage,
+      'unreadCount': instance.unreadCount,
+      'isMuted': instance.isMuted,
       'canSend': instance.canSend,
+    };
+
+_LastMessageDto _$LastMessageDtoFromJson(Map<String, dynamic> json) =>
+    _LastMessageDto(
+      preview: json['preview'] as String,
+      isMine: json['isMine'] as bool,
+      createdAt: DateTime.parse(json['createdAt'] as String),
+    );
+
+Map<String, dynamic> _$LastMessageDtoToJson(_LastMessageDto instance) =>
+    <String, dynamic>{
+      'preview': instance.preview,
+      'isMine': instance.isMine,
+      'createdAt': instance.createdAt.toIso8601String(),
+    };
+
+_MessageHitDto _$MessageHitDtoFromJson(Map<String, dynamic> json) =>
+    _MessageHitDto(
+      conversationId: json['conversationId'] as String,
+      conversationTitle: json['conversationTitle'] as String,
+      messageId: json['messageId'] as String,
+      preview: json['preview'] as String,
+      isMine: json['isMine'] as bool,
+      createdAt: DateTime.parse(json['createdAt'] as String),
+    );
+
+Map<String, dynamic> _$MessageHitDtoToJson(_MessageHitDto instance) =>
+    <String, dynamic>{
+      'conversationId': instance.conversationId,
+      'conversationTitle': instance.conversationTitle,
+      'messageId': instance.messageId,
+      'preview': instance.preview,
+      'isMine': instance.isMine,
+      'createdAt': instance.createdAt.toIso8601String(),
+    };
+
+_ChatSearchDto _$ChatSearchDtoFromJson(Map<String, dynamic> json) =>
+    _ChatSearchDto(
+      conversations: (json['conversations'] as List<dynamic>)
+          .map((e) => ConversationDto.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      messages: (json['messages'] as List<dynamic>)
+          .map((e) => MessageHitDto.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+
+Map<String, dynamic> _$ChatSearchDtoToJson(_ChatSearchDto instance) =>
+    <String, dynamic>{
+      'conversations': instance.conversations,
+      'messages': instance.messages,
     };
 
 _ChatPlaceDto _$ChatPlaceDtoFromJson(Map<String, dynamic> json) =>

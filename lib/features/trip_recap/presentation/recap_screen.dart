@@ -19,8 +19,13 @@ import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/async_state_view.dart';
 import '../domain/film_timeline.dart';
 import '../domain/recap_film.dart';
+import '../domain/video_export.dart';
 import '../state/recap_controller.dart';
+import '../state/video_export_controller.dart';
 import 'film_frame.dart';
+import 'film_options_sheet.dart';
+import 'frame_renderer.dart';
+import 'video_export_sheet.dart';
 
 /// Chỗ chừa cho thẻ nơi khi bản đồ chưa lên, để câu báo và nút "Thử lại" không bị thẻ che.
 const double _cardRoom = 232;
@@ -39,14 +44,25 @@ const _osmName = 'openstreetmap';
 
 const double _emptyMascot = 132;
 
-/// RD-15 · Nhìn lại chuyến đi: phim ngắn trên bản đồ, La Cà đi qua các nơi của lịch đã lưu (TASK-043).
-class RecapScreen extends ConsumerWidget {
+/// RD-15 · Nhìn lại chuyến đi: phim ngắn trên bản đồ, La Cà đi qua các nơi của lịch đã lưu (TASK-043); chọn tốc độ,
+/// ngày và xuất video (TASK-044).
+class RecapScreen extends ConsumerStatefulWidget {
   const RecapScreen({super.key, required this.trip});
 
   final TripSummary trip;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RecapScreen> createState() => _RecapScreenState();
+}
+
+class _RecapScreenState extends ConsumerState<RecapScreen> {
+  /// Nút ở thanh trên mở tuỳ chọn của phim đang chạy trong thân màn.
+  final _player = GlobalKey<_PlayerState>();
+
+  @override
+  Widget build(BuildContext context) {
+    final trip = widget.trip;
+    final l = context.l10n;
     final provider = recapControllerProvider(trip.id);
     ref.listen(provider, (_, next) {
       if (!next.isLoading && _isGone(next.error)) _closeGone(context);
@@ -54,7 +70,17 @@ class RecapScreen extends ConsumerWidget {
     final value = ref.watch(provider);
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: Text(context.l10n.recapTitle)),
+      appBar: AppBar(
+        title: Text(l.recapTitle),
+        actions: [
+          if (value.value case final film? when !film.isEmpty)
+            AppIconButton(
+              icon: AppIcons.slidersHorizontal,
+              label: l.recapOptions,
+              onPressed: () => _player.currentState?.openOptions(),
+            ),
+        ],
+      ),
       body: SafeArea(
         top: false,
         child: _isGone(value.error)
@@ -63,7 +89,7 @@ class RecapScreen extends ConsumerWidget {
                 value: value,
                 isEmpty: (_) => false,
                 onRetry: ref.read(provider.notifier).reload,
-                data: (film) => film.isEmpty ? const _Empty() : _Player(film: film, trip: trip),
+                data: (film) => film.isEmpty ? const _Empty() : _Player(key: _player, film: film, trip: trip),
               ),
       ),
     );
@@ -133,19 +159,26 @@ class _Empty extends StatelessWidget {
   }
 }
 
-class _Player extends StatefulWidget {
-  const _Player({required this.film, required this.trip});
+class _Player extends ConsumerStatefulWidget {
+  const _Player({super.key, required this.film, required this.trip});
 
   final RecapFilm film;
   final TripSummary trip;
 
   @override
-  State<_Player> createState() => _PlayerState();
+  ConsumerState<_Player> createState() => _PlayerState();
 }
 
-class _PlayerState extends State<_Player> with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final Ticker _ticker = createTicker(_onTick);
   late FilmTimeline _timeline = buildFilmTimeline(widget.film);
+
+  /// Tuỳ chọn phim (RD-15e). Rời màn là về mặc định.
+  FilmSpeed _speed = FilmSpeed.normal;
+  int? _dayNumber;
+
+  /// Bản đồ riêng của lượt xuất video; chỉ có khi đang dựng.
+  ({Size size, Completer<AppMapController> ready})? _capture;
 
   /// Thời điểm trong phim, giây. Chỉ các phần nghe giá trị này dựng lại theo từng khung hình.
   final ValueNotifier<double> _time = ValueNotifier(0);
@@ -184,8 +217,13 @@ class _PlayerState extends State<_Player> with SingleTickerProviderStateMixin, W
   void didUpdateWidget(_Player old) {
     super.didUpdateWidget(old);
     if (old.film == widget.film) return;
+    _dayNumber = null;
+    _rebuildFilm();
+  }
+
+  void _rebuildFilm() {
     _ticker.stop();
-    _timeline = buildFilmTimeline(widget.film);
+    _timeline = buildFilmTimeline(widget.film, dayNumber: _dayNumber);
     _time.value = 0;
     _syncCamera();
   }
@@ -204,7 +242,7 @@ class _PlayerState extends State<_Player> with SingleTickerProviderStateMixin, W
   }
 
   void _onTick(Duration elapsed) {
-    final at = _startedAt + elapsed.inMicroseconds / Duration.microsecondsPerSecond;
+    final at = _startedAt + elapsed.inMicroseconds / Duration.microsecondsPerSecond * _speed.factor;
     if (at < _timeline.total) {
       _time.value = at;
       return;
@@ -233,6 +271,68 @@ class _PlayerState extends State<_Player> with SingleTickerProviderStateMixin, W
     _time.value = at;
   }
 
+  /// Mở tấm nào cũng dừng phim trước, và coi như người dùng đã tự điều khiển.
+  void _hold() {
+    _autoPlayDone = true;
+    _pause();
+  }
+
+  Future<void> openOptions() async {
+    _hold();
+    final scope = await showFilmOptionsSheet(
+      context,
+      speed: _speed,
+      onSpeed: (speed) => setState(() => _speed = speed),
+      dayNumber: _dayNumber,
+      days: [for (final d in widget.film.days) d.dayNumber],
+    );
+    if (scope == null || !mounted) return;
+    setState(() {
+      _dayNumber = scope.dayNumber;
+      _rebuildFilm();
+    });
+  }
+
+  Future<void> _export() async {
+    _hold();
+    final l = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    final length = _mmss(_timeline.total / _speed.factor);
+    final shape = await showVideoExportSheet(context, subtitle: '$length · ${filmScopeLabel(l, _dayNumber)}');
+    if (shape == null || !mounted) return;
+
+    final ready = Completer<AppMapController>();
+    setState(() => _capture = (size: shape.mapSize, ready: ready));
+    final spec = VideoSpec(shape: shape, speed: _speed, filmSeconds: _timeline.total);
+    final run = ref
+        .read(videoExportControllerProvider.notifier)
+        .make(
+          spec: spec,
+          fileName: videoFileName(_cityName(_timeline.stops.first)),
+          frames: ref.read(videoFrameSourceProvider)((
+            view: View.of(context),
+            theme: Theme.of(context),
+            timeline: _timeline,
+            spec: spec,
+            cityOf: _cityOf,
+            map: ready.future,
+          )),
+        );
+    unawaited(showVideoProgressSheet(context, length: length));
+    final outcome = await run;
+    if (!mounted) return;
+    setState(() => _capture = null);
+    final message = switch (outcome) {
+      VideoExportOutcome.made => null,
+      VideoExportOutcome.cancelled => l.recapCancelled,
+      VideoExportOutcome.failed => l.stateErrorMessage,
+    };
+    if (message == null) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   void _onMapReady(AppMapController controller) {
     setState(() => _map = controller);
     _syncCamera();
@@ -258,17 +358,19 @@ class _PlayerState extends State<_Player> with SingleTickerProviderStateMixin, W
     }
   }
 
-  String _cityOf(FilmFrame frame) {
-    final id = frame.stop.day.destinationId;
-    return widget.trip.destinations?.where((d) => d.destinationId == id).firstOrNull?.name ??
-        widget.trip.title ??
-        context.l10n.notDetermined;
-  }
+  /// Tên thành phố của ngày, không có thì tên chuyến.
+  String? _cityName(FilmStop stop) =>
+      widget.trip.destinations?.where((d) => d.destinationId == stop.day.destinationId).firstOrNull?.name ??
+      widget.trip.title;
+
+  String _cityOf(FilmFrame frame) => _cityName(frame.stop) ?? context.l10n.notDetermined;
 
   @override
   Widget build(BuildContext context) {
     final textScale = (MediaQuery.textScalerOf(context).scale(16) / 16).clamp(1.0, 2.0);
     final ready = _map != null;
+    // Giữ lượt xuất và tệp tạm để chia sẻ tới lúc rời màn.
+    ref.listen(videoExportControllerProvider, (_, _) {});
     final fromOsm = widget.film.days
         .expand((d) => d.moves)
         .any((m) => m.sourceName?.toLowerCase().contains(_osmName) ?? false);
@@ -282,7 +384,9 @@ class _PlayerState extends State<_Player> with SingleTickerProviderStateMixin, W
               child: Stack(
                 fit: StackFit.expand,
                 children: [
+                  if (_capture case final capture?) _captureMap(capture.size, capture.ready),
                   ExcludeSemantics(
+                    key: const ValueKey('recap-map'),
                     // Lúc lỗi thì giữ, để đọc và bấm được "Thử lại" của bản đồ.
                     excluding: ready,
                     child: LayoutBuilder(
@@ -328,10 +432,42 @@ class _PlayerState extends State<_Player> with SingleTickerProviderStateMixin, W
             ),
           const SizedBox(height: AppSpace.s2),
           ValueListenableBuilder(valueListenable: _time, builder: (_, at, _) => _controls(at)),
+          const SizedBox(height: AppSpace.s1),
+          // Video phải có bản đồ (AC-10).
+          AppButton(
+            label: context.l10n.recapExport,
+            icon: AppIcons.filmSlate,
+            block: true,
+            onPressed: ready && _capture == null ? _export : null,
+          ),
         ],
       ),
     );
   }
+
+  /// Nằm dưới bản đồ của phim, người dùng không thấy và không chạm được. Lớn hơn khung phim nên phải tràn ra ngoài.
+  Widget _captureMap(Size size, Completer<AppMapController> ready) => IgnorePointer(
+    key: const ValueKey('recap-capture-map'),
+    child: ExcludeSemantics(
+      child: OverflowBox(
+        minWidth: size.width,
+        maxWidth: size.width,
+        minHeight: size.height,
+        maxHeight: size.height,
+        child: AppMap(
+          pins: const [],
+          routes: const [],
+          insets: MapInsets.zero,
+          onPinTap: (_) {},
+          onReady: (controller) {
+            if (!ready.isCompleted) ready.complete(controller);
+          },
+          dark: Theme.of(context).brightness == Brightness.dark,
+          interactive: false,
+        ),
+      ),
+    ),
+  );
 
   Widget _controls(double at) {
     final l = context.l10n;

@@ -4624,6 +4624,162 @@ abstract class AppLocalizations {
   /// **'Chụp một tấm để dùng làm ảnh đại diện.'**
   String get avatarGridEmptyHint;
 
+  /// Lưới ảnh chọn nhiều · Dòng dưới tên tấm · TASK-190.
+  ///
+  /// In vi, this message translates to:
+  /// **'Còn chọn được {count} ảnh'**
+  String photoGridRemaining(int count);
+
+  /// Lưới ảnh chọn nhiều · Nút trả ảnh, chưa chọn thì bị khoá · TASK-190.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count, plural, =0{Thêm ảnh} other{Thêm {count} ảnh}}'**
+  String photoGridAdd(int count);
+
+  /// Lưới ảnh chọn nhiều · Nhãn ô đang chọn cho trình đọc màn hình · TASK-190.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh {number}, đã chọn, thứ {order}'**
+  String photoGridItemChosen(int number, int order);
+
+  /// RD-50 bước 1 · Chưa có ảnh · TASK-190.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm ít nhất một ảnh nơi bạn đang ở'**
+  String get checkinPhotosEmpty;
+
+  /// RD-50 bước 1 · Nút mở lưới ảnh hoặc trình chọn của Android · TASK-190.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn ảnh có sẵn'**
+  String get checkinPickExisting;
+
+  /// RD-50 bước 1 · Nhãn ô "+" và tên tấm chọn cách thêm · TASK-190.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm ảnh'**
+  String get checkinAddPhoto;
+
+  /// RD-50 bước 1 · Dưới ảnh đang xem · TASK-190.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh {index}/{total}'**
+  String checkinPhotoPosition(int index, int total);
+
+  /// RD-50 bước 1 · Khi đã đủ ảnh · TASK-190.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đủ 6 ảnh cho một bài'**
+  String get checkinPhotosFull;
+
+  /// RD-50 bước 1 · Khi chọn quá số ảnh · TASK-190.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mỗi bài tối đa 6 ảnh.'**
+  String get checkinPhotosMax;
+
+  /// RD-50 bước 1 · Nút bỏ ảnh đang xem · TASK-190.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá ảnh này'**
+  String get checkinPhotoRemove;
+
+  /// RD-50 bước 1 · Snackbar kèm Hoàn tác · TASK-190.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xoá ảnh'**
+  String get checkinPhotoRemoved;
+
+  /// RD-50 bước 1 · Nút sang bước 2 · TASK-190.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếp ({count})'**
+  String checkinPhotosNext(int count);
+
+  /// RD-50 · Trạng thái trong nhãn ảnh nhỏ · TASK-190.
+  ///
+  /// In vi, this message translates to:
+  /// **'đang chuẩn bị'**
+  String get checkinPhotoPreparing;
+
+  /// RD-50 · Trạng thái trong nhãn ảnh nhỏ · TASK-190.
+  ///
+  /// In vi, this message translates to:
+  /// **'đang tải lên'**
+  String get checkinPhotoUploading;
+
+  /// RD-50 · Trạng thái trong nhãn ảnh nhỏ · TASK-190.
+  ///
+  /// In vi, this message translates to:
+  /// **'đang kiểm tra'**
+  String get checkinPhotoChecking;
+
+  /// RD-50 · Trạng thái trong nhãn ảnh nhỏ · TASK-190.
+  ///
+  /// In vi, this message translates to:
+  /// **'chưa tải được'**
+  String get checkinPhotoFailed;
+
+  /// RD-50 · Ảnh đang xem, trong nhãn ảnh nhỏ · TASK-190.
+  ///
+  /// In vi, this message translates to:
+  /// **'đang xem'**
+  String get checkinPhotoViewing;
+
+  /// RD-50 · Lỗi MEDIA_UPLOAD_MISSING · TASK-190.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa nhận được ảnh. Hãy tải lại.'**
+  String get checkinUploadNotReceived;
+
+  /// RD-50 · Lỗi máy chủ hoặc kho ảnh · TASK-190.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh chưa tải lên được.'**
+  String get checkinUploadFailed;
+
+  /// RD-50 · Mất mạng khi tải ảnh · TASK-190.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có mạng. Ảnh chưa tải lên.'**
+  String get checkinUploadOffline;
+
+  /// RD-50 · Kiểm nội dung quá lâu · TASK-190.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh chưa kiểm tra xong. Hãy thử lại.'**
+  String get checkinCheckTimeout;
+
+  /// RD-50n · Tên hộp thoại khi đóng giữa chừng · TASK-190.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ những gì bạn đã nhập?'**
+  String get checkinDiscardTitle;
+
+  /// RD-50n · Câu trong hộp thoại · TASK-190.
+  ///
+  /// In vi, this message translates to:
+  /// **'Những gì bạn vừa nhập sẽ không lấy lại được.'**
+  String get checkinDiscardBody;
+
+  /// RD-50n · Nút ở lại · TASK-190.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ở lại'**
+  String get checkinDiscardStay;
+
+  /// RD-50n · Nút đóng và bỏ · TASK-190.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ'**
+  String get checkinDiscardLeave;
+
+  /// RD-50f · Câu dưới trạng thái rỗng của lưới ảnh · TASK-190.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chụp một tấm để thêm vào bài check-in.'**
+  String get checkinGridEmptyHint;
+
   /// RD-15 · Tên màn; RD-11d · dòng mở màn · TASK-043.
   ///
   /// In vi, this message translates to:
@@ -4701,6 +4857,162 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Mở tab Lịch trình để thêm địa điểm có vị trí.'**
   String get recapOpenItineraryHint;
+
+  /// RD-15e · Nút ở thanh trên và tên tấm · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tuỳ chọn phim'**
+  String get recapOptions;
+
+  /// RD-15e · Nhóm tốc độ phim · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tốc độ'**
+  String get recapSpeed;
+
+  /// RD-15e · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chậm'**
+  String get recapSpeedSlow;
+
+  /// RD-15e · Tốc độ mặc định · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vừa'**
+  String get recapSpeedNormal;
+
+  /// RD-15e · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhanh'**
+  String get recapSpeedFast;
+
+  /// RD-15e · Nhóm chọn ngày · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem'**
+  String get recapScope;
+
+  /// RD-15e, 15f · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cả chuyến'**
+  String get recapWholeTrip;
+
+  /// RD-15 · Nút chính; RD-15f · tên tấm · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất video'**
+  String get recapExport;
+
+  /// RD-15f · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khung hình'**
+  String get recapFrame;
+
+  /// RD-15f · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dọc 9:16'**
+  String get recapPortrait;
+
+  /// RD-15f · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vuông 1:1'**
+  String get recapSquare;
+
+  /// RD-15f · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Video gồm bản đồ, tên các nơi và giờ đến. Không gồm chi phí và người đi cùng.'**
+  String get recapExportNote;
+
+  /// RD-15f · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo video'**
+  String get recapMake;
+
+  /// RD-15g · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tạo video'**
+  String get recapMaking;
+
+  /// RD-15g · Nhãn thanh tiến độ cho trình đọc màn hình · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiến độ tạo video'**
+  String get recapProgressLabel;
+
+  /// RD-15g · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữ ứng dụng mở trong lúc tạo, khoảng {length}.'**
+  String recapMakingHint(String length);
+
+  /// RD-15g · Snackbar sau khi huỷ · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã huỷ tạo video.'**
+  String get recapCancelled;
+
+  /// RD-15h · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tạo video'**
+  String get recapMade;
+
+  /// RD-15h · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu \"{file}\" vào Thư viện ảnh.'**
+  String recapSaved(String file);
+
+  /// RD-15h · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chia sẻ'**
+  String get recapShare;
+
+  /// RD-15h · Snackbar · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã mở bảng chia sẻ của điện thoại.'**
+  String get recapShared;
+
+  /// RD-15h · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xong'**
+  String get recapDone;
+
+  /// Tấm giải thích quyền, chỉ Android 8, 9 · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cho phép lưu video'**
+  String get recapSaveTitle;
+
+  /// Tấm giải thích quyền, chỉ Android 8, 9 · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Travel Connect cần quyền này để lưu video vào Thư viện ảnh.'**
+  String get recapSaveBody;
+
+  /// Câu khi bị từ chối quyền, chỉ Android 8, 9 · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có quyền lưu video vào Thư viện ảnh.'**
+  String get recapSaveDenied;
+
+  /// Dòng ghi công trong khung video (ADR-E05 S8) · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'© Vietmap · © OpenStreetMap contributors'**
+  String get recapMapCredit;
 }
 
 class _AppLocalizationsDelegate
