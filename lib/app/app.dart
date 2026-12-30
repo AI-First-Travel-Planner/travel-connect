@@ -218,6 +218,8 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     // Phản hồi đọc thông báo về lúc RD-05 đang đóng có thể đặt lại số của tài khoản cũ sau khi [_endSession] đã dọn
     // (TASK-150 AC-T150-7). Lúc này chưa ai nghe provider nên dọn thêm không gọi thừa; Trang chủ dựng lên mới đọc.
     ProviderScope.containerOf(context, listen: false).invalidate(unreadCountControllerProvider);
+    // Câu mất mạng của lần đăng nhập trước có nút "Thử lại" nên không tự tắt, sẽ theo vào Trang chủ (BUG-042).
+    _messengerKey.currentState?.clearSnackBars();
     _signInAgainPhone = null;
     _go(_Stage.home, signedIn: true);
   }

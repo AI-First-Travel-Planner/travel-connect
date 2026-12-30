@@ -337,6 +337,20 @@ void main() {
       verify(() => _repo.fetchAccount()).called(1);
     });
 
+    testWidgets('BUG-042 · lưu lần đầu mất mạng, bấm lưu lại thì được: Trang chủ chỉ còn câu báo đã đặt', (tester) async {
+      when(() => _repo.fetchAccount()).thenAnswer((_) async => Ok(_account(_phone)));
+      failures = [const OfflineFailure()];
+      await openLogin(tester);
+      await reset(tester);
+      expect(find.text(L10n.retry), findsOneWidget);
+      await tester.tap(find.text('Lưu mật khẩu mới'));
+      await settle(tester);
+
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.text('Đã đặt mật khẩu mới'), findsOneWidget);
+      expect(find.text(L10n.retry), findsNothing);
+    });
+
     testWidgets('TC-T174-7 · mất mạng rồi 401: Đăng nhập có sẵn số, báo dùng mật khẩu mới', (tester) async {
       failures = [const OfflineFailure(), const UnauthenticatedFailure(code: 'AUTH_SESSION_REVOKED')];
       await openLogin(tester);
