@@ -376,12 +376,6 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Ai xem được chuyến, đổi từ thẻ chuyến ở Trang cá nhân (RD-36).
-  void setTripPrivacy(Trip trip, TripPrivacy see) {
-    trip.see = see;
-    notifyListeners();
-  }
-
   /// Lượt lên lịch đang chạy (mỗi lúc một lượt, như prototype).
   PlanningJob? running;
 
@@ -472,7 +466,6 @@ class AppState extends ChangeNotifier {
       budget: draft.budget ?? trip.budget,
       people: draft.people ?? trip.people,
       planName: trip.planName,
-      see: trip.see,
       days: trip.days,
     );
     notifyListeners();

@@ -565,6 +565,7 @@ void main() {
     expect(button.height, greaterThanOrEqualTo(48));
     expect(button.width, greaterThanOrEqualTo(48));
 
+    await tester.scrollUntilVisible(_tab(L10n.meTabCheckin), -200, scrollable: find.byType(Scrollable).first);
     await _tap(tester, _tab(L10n.meTabCheckin));
     expect(tester.takeException(), isNull);
   });

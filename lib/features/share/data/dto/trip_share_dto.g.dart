@@ -31,3 +31,12 @@ Map<String, dynamic> _$TripShareDtoToJson(_TripShareDto instance) =>
       'publishedAt': instance.publishedAt,
       'updatedAt': instance.updatedAt,
     };
+
+_MyTripShareDto _$MyTripShareDtoFromJson(Map<String, dynamic> json) =>
+    _MyTripShareDto(
+      tripId: json['tripId'] as String,
+      level: json['level'] as String,
+    );
+
+Map<String, dynamic> _$MyTripShareDtoToJson(_MyTripShareDto instance) =>
+    <String, dynamic>{'tripId': instance.tripId, 'level': instance.level};

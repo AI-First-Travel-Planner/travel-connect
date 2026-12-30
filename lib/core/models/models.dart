@@ -300,9 +300,6 @@ class PlanOption {
       .toList();
 }
 
-/// Ai xem được một chuyến (`SEE14` của prototype, màn chia sẻ RD-14).
-enum TripPrivacy { me, link, all }
-
 /// Chuyến đã lưu.
 class Trip {
   Trip({
@@ -313,7 +310,6 @@ class Trip {
     this.budget,
     this.people,
     this.planName,
-    this.see = TripPrivacy.me,
     List<PlanDay>? days,
   }) : days = days ?? [];
 
@@ -325,8 +321,6 @@ class Trip {
   int? people;
   String? planName;
 
-  /// Ai xem được chuyến; mặc định riêng tư như prototype.
-  TripPrivacy see;
   final List<PlanDay> days;
 
   /// Tên điểm đến theo `id` của máy chủ; nơi không có `id` thì không có ở đây.

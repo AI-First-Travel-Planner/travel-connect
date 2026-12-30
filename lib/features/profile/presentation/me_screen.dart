@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../app/app.dart' show AppTripSource;
 import '../../../../app/app_state.dart';
 import '../../../../app/shell/app_tab_bar.dart';
 import '../../../../app/shell/ask_la_ca_button.dart';
@@ -12,7 +13,9 @@ import '../../../../core/di/account_display_name.dart';
 import '../../../../core/l10n/l10n_context.dart';
 import '../../../../core/l10n/strings.dart';
 import '../../../../core/models/me_content.dart';
-import '../../../../core/models/models.dart';
+import '../../../../core/shared/community/state/community_providers.dart';
+import '../../../../core/shared/trip_list/domain/trip_manage.dart';
+import '../../../../core/shared/trip_list/state/trip_list_controller.dart';
 import '../../../../core/shared/visited_map/domain/visited_city.dart';
 import '../../../../core/shared/visited_map/presentation/big_map_screen.dart';
 import '../../../../core/shared/visited_map/presentation/visited_map.dart';
@@ -20,8 +23,9 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_mascot.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../../core/widgets/state_view.dart';
-import '../../itinerary/presentation/itinerary_screen.dart';
-import '../../trip_create/presentation/trip_info_screen.dart';
+import '../../share/domain/trip_share.dart';
+import '../../share/presentation/share_trip_sheet.dart';
+import '../../share/state/my_trip_shares_provider.dart';
 import '../domain/my_profile.dart';
 import '../state/avatar_controller.dart';
 import '../state/my_profile_controller.dart';
@@ -30,7 +34,6 @@ import 'settings_screen.dart';
 import 'sheets/city_sheet.dart';
 import 'sheets/edit_sheet.dart';
 import 'sheets/photo_sheet.dart';
-import 'sheets/privacy_sheet.dart';
 import 'widgets/checkin_card.dart';
 import 'widgets/me_avatar.dart';
 import 'widgets/trip_card.dart';
@@ -42,7 +45,7 @@ import 'widgets/trip_card.dart';
 /// sơ, chọn ảnh đại diện và thành phố mở ngay trên màn này.
 ///
 /// Tên, tên người dùng, giới thiệu, số theo dõi, ảnh đại diện đọc từ máy chủ (`community-api.md`
-/// v0.2, TASK-016, 169). Check-in, chuyến trên trang vẫn từ [AppState].
+/// v0.2, TASK-016, 169); chuyến đi và mức ai xem được cũng vậy (TASK-172). Check-in chờ F-62, vẫn từ [AppState].
 /// Prototype: `spikes/design/man-36.js` (`SCREEN.me`).
 class MeScreen extends ConsumerStatefulWidget {
   const MeScreen({super.key, this.showNav = true});
@@ -63,6 +66,19 @@ class _MeScreenState extends ConsumerState<MeScreen> {
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _avatarSnack;
   ScaffoldMessengerState? _messenger;
 
+  late final _tripsProvider = tripListControllerProvider(AppTripSource.of(AppScope.read(context)));
+
+  @override
+  void initState() {
+    super.initState();
+    // Trang chủ nằm dưới đang giữ danh sách cũ: mở trang thì đọc lại. Đang dựng cây nên đợi hết khung hình.
+    if (ref.read(_tripsProvider.exists)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ref.invalidate(_tripsProvider);
+      });
+    }
+  }
+
   @override
   void dispose() {
     // Cây widget đang khoá, chưa ẩn ngay được (bật trình đọc màn hình thì ẩn là dựng lại).
@@ -78,8 +94,17 @@ class _MeScreenState extends ConsumerState<MeScreen> {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final checkins = state.checkins;
-    final trips = state.trips.reversed.toList();
-    final cities = visitedCities(state);
+    final tripList = ref.watch(_tripsProvider);
+    // Lần đọc gần nhất lỗi thì không dùng danh sách cũ; đổi phiên (`isReloading`) thì không giữ chuyến của người trước.
+    final tripsFailure = tripList.isLoading ? null : tripList.error;
+    final trips = tripsFailure != null || tripList.isReloading ? null : tripList.value?.items;
+    final shares = ref.watch(myTripSharesProvider);
+    final levels = shares.isLoading || shares.hasError ? null : shares.value;
+    final visited = [
+      for (final t in trips ?? const <TripSummary>[])
+        if (t.phase == TripPhase.ongoing || t.phase == TripPhase.past) t,
+    ];
+    final cities = visitedCities(checkins, visited);
     final profile = ref.watch(myProfileControllerProvider);
     final avatar = ref.watch(avatarControllerProvider);
     ref.listen(avatarControllerProvider, _onAvatar);
@@ -122,8 +147,8 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                 ),
                 child: VisitedMap(
                   cities: cities,
-                  onOpenBig: () => _openBigMap(context, cities),
-                  onCity: (group) => _openCity(context, group, state),
+                  onOpenBig: () => _openBigMap(context, cities, visited),
+                  onCity: (group) => _openCity(context, group, visited),
                 ),
               ),
             ),
@@ -132,27 +157,25 @@ class _MeScreenState extends ConsumerState<MeScreen> {
         _Tabs(
           index: _tab,
           checkins: checkins.length,
-          trips: trips.length,
+          trips: trips?.length ?? 0,
           onSelect: (i) => setState(() => _tab = i),
         ),
         _Body(
           tab: _tab,
           checkins: checkins,
           trips: trips,
+          tripsFailure: tripsFailure,
+          onRetryTrips: () => ref.invalidate(_tripsProvider),
+          levels: levels,
           avatarUrl: ref.watch(accountAvatarProvider)?.url,
           name: name ?? L10n.meUnnamed,
           liked: _liked,
           saved: _savedPosts,
           onLike: (c) => setState(() => _liked.contains(c.id) ? _liked.remove(c.id) : _liked.add(c.id)),
           onSave: (c) => setState(() => _savedPosts.contains(c.id) ? _savedPosts.remove(c.id) : _savedPosts.add(c.id)),
-          onOpenTrip: (trip) => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => ItineraryScreen(trip: trip)),
-          ),
-          onPrivacy: (trip) => _openPrivacy(context, trip),
-          onCreateTrip: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const TripInfoScreen()),
-          ),
-          onCheckin: () => Navigator.of(context).pop(),
+          onOpenTrip: _openTrip,
+          onPrivacy: _openShare,
+          onCreateTrip: () => _leaveThenReload(ref.read(communityNavigatorProvider).openCreateTrip(context)),
         ),
       ],
     );
@@ -176,15 +199,15 @@ class _MeScreenState extends ConsumerState<MeScreen> {
     );
   }
 
-  /// Thành phố đã tới: điểm đến của các chuyến và thành phố của bài check-in,
-  /// theo thứ tự gần đây (như `been36` của prototype).
-  static List<VisitedCity> visitedCities(AppState state) {
+  /// Thành phố đã tới: nơi của bài check-in, rồi điểm đến của [visited] (chuyến đang đi, đã đi). Nơi không có toạ độ thì
+  /// bỏ qua (AC-KP-68.3); "TP.HCM" và "Hồ Chí Minh" là một, ghi theo tên gặp trước.
+  static List<VisitedCity> visitedCities(List<Checkin> checkins, List<TripSummary> visited) {
     final map = <String, VisitedCity>{};
     void add(String name, String? photo) {
       final spot = DestinationCatalog.find(name);
       if (spot == null || !spot.hasCoords) return;
       map.putIfAbsent(
-        name,
+        spot.name,
         () => VisitedCity(
           name: name,
           lat: spot.lat!,
@@ -194,16 +217,19 @@ class _MeScreenState extends ConsumerState<MeScreen> {
       );
     }
 
-    for (final checkin in state.checkins) {
+    for (final checkin in checkins) {
       if (checkin.city != null) add(checkin.city!, checkin.photo);
     }
-    for (final trip in state.trips.reversed) {
-      for (final d in trip.destinations) {
+    for (final trip in visited) {
+      for (final d in trip.destinations ?? const <TripDestinationRef>[]) {
         add(d.name, null);
       }
     }
     return map.values.toList();
   }
+
+  /// Khớp thành phố theo tên trong danh mục, như [visitedCities].
+  static String _cityKey(String name) => DestinationCatalog.find(name)?.name ?? name;
 
   void _notBuilt(BuildContext context) {
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.meNotBuilt)));
@@ -312,39 +338,55 @@ class _MeScreenState extends ConsumerState<MeScreen> {
     _avatarSnack = null;
   }
 
-  Future<void> _openCity(BuildContext context, List<VisitedCity> group, AppState state) async {
-    final names = group.map((c) => c.name).toSet();
+  Future<void> _openCity(BuildContext context, List<VisitedCity> group, List<TripSummary> visited) async {
+    final keys = {for (final c in group) _cityKey(c.name)};
     await showAppSheet<void>(
       context: context,
       child: CitySheet(
         cities: group,
-        trips: state.trips.where((t) => t.destinations.any((d) => names.contains(d.name))).toList(),
-        checkins: state.checkins.where((c) => c.city != null && names.contains(c.city)).toList(),
+        trips: [
+          for (final t in visited)
+            if (t.destinations?.any((d) => keys.contains(_cityKey(d.name))) ?? false) t,
+        ],
+        checkins: [
+          for (final c in AppScope.read(context).checkins)
+            if (c.city != null && keys.contains(_cityKey(c.city!))) c,
+        ],
         onOpenTrip: (trip) {
           Navigator.of(context).pop();
-          Navigator.of(context).push(MaterialPageRoute(builder: (_) => ItineraryScreen(trip: trip)));
+          _openTrip(trip);
         },
       ),
     );
   }
 
-  Future<void> _openPrivacy(BuildContext context, Trip trip) async {
-    final state = AppScope.read(context);
-    await showAppSheet<void>(
-      context: context,
-      child: PrivacySheet(
-        current: trip.see,
-        city: trip.title,
-        onPick: (see) => state.setTripPrivacy(trip, see),
-      ),
-    );
+  void _openTrip(TripSummary trip) =>
+      _leaveThenReload(ref.read(communityNavigatorProvider).openTripSummary(context, trip));
+
+  /// Màn vừa mở có thể sửa, xoá, tạo chuyến hoặc đổi mức xem: quay về thì đọc lại.
+  Future<void> _leaveThenReload(Future<void> closed) async {
+    await closed;
+    if (!mounted) return;
+    ref
+      ..invalidate(_tripsProvider)
+      ..invalidate(myTripSharesProvider);
   }
 
-  void _openBigMap(BuildContext context, List<VisitedCity> cities) {
+  /// Tấm Chia sẻ chuyến đi (RD-14).
+  Future<void> _openShare(TripSummary trip) async {
+    final exit = await showShareTripSheet(context, trip);
+    if (!mounted) return;
+    ref.invalidate(myTripSharesProvider);
+    if (exit != ShareSheetExit.tripGone) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.tripNotFound)));
+    ref.invalidate(_tripsProvider);
+  }
+
+  void _openBigMap(BuildContext context, List<VisitedCity> cities, List<TripSummary> visited) {
     Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => BigMapScreen(
         cities: cities,
-        onCity: (group) => _openCity(context, group, AppScope.read(context)),
+        onCity: (group) => _openCity(context, group, visited),
       ),
     ));
   }
@@ -532,6 +574,9 @@ class _Body extends StatelessWidget {
     required this.tab,
     required this.checkins,
     required this.trips,
+    required this.tripsFailure,
+    required this.onRetryTrips,
+    required this.levels,
     required this.avatarUrl,
     required this.name,
     required this.liked,
@@ -541,12 +586,19 @@ class _Body extends StatelessWidget {
     required this.onOpenTrip,
     required this.onPrivacy,
     required this.onCreateTrip,
-    required this.onCheckin,
   });
 
   final int tab;
   final List<Checkin> checkins;
-  final List<Trip> trips;
+
+  /// `null` khi chưa đọc được: đang tải, hoặc lỗi thì có [tripsFailure].
+  final List<TripSummary>? trips;
+  final Object? tripsFailure;
+  final VoidCallback onRetryTrips;
+
+  /// Mức xem theo mã chuyến; `null` khi chưa đọc được.
+  final Map<String, ShareLevel?>? levels;
+
   /// Ảnh đại diện nhỏ của mình trên thẻ check-in.
   final String? avatarUrl;
 
@@ -556,10 +608,15 @@ class _Body extends StatelessWidget {
   final Set<String> saved;
   final ValueChanged<Checkin> onLike;
   final ValueChanged<Checkin> onSave;
-  final ValueChanged<Trip> onOpenTrip;
-  final ValueChanged<Trip> onPrivacy;
+  final ValueChanged<TripSummary> onOpenTrip;
+  final ValueChanged<TripSummary> onPrivacy;
   final VoidCallback onCreateTrip;
-  final VoidCallback onCheckin;
+
+  /// Chuyến không có trong danh sách chia sẻ là Riêng tư; `null` là chưa biết.
+  ShareLevel? _levelOf(String tripId) => switch (levels) {
+    null => null,
+    final known => known.containsKey(tripId) ? known[tripId] : ShareLevel.private,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -576,31 +633,68 @@ class _Body extends StatelessWidget {
           onSave: () => onSave(c),
         ),
     ];
-    final tripCards = [
-      for (final t in trips) TripCard(trip: t, onOpen: () => onOpenTrip(t), onPrivacy: () => onPrivacy(t)),
+    if (tab == 1 && checkinCards.isEmpty) return const _CheckinSoon();
+    final failure = tripsFailure;
+    final tripRows = [
+      if (failure != null)
+        StateView.failure(failure, onRetry: onRetryTrips)
+      else if (trips == null)
+        const StateView.loading()
+      else
+        for (final t in trips!)
+          TripCard(
+            key: ValueKey(t.id),
+            trip: t,
+            level: _levelOf(t.id),
+            onOpen: () => onOpenTrip(t),
+            onPrivacy: () => onPrivacy(t),
+          ),
     ];
     final list = switch (tab) {
       1 => checkinCards,
-      2 => tripCards,
-      _ => [...checkinCards, ...tripCards],
+      2 => tripRows,
+      _ => [...checkinCards, ...tripRows],
     };
     if (list.isEmpty) {
-      final (title, body) = switch (tab) {
-        1 => (L10n.meEmptyCheckinTitle, L10n.meEmptyCheckinBody),
-        2 => (L10n.meEmptyTripsTitle, L10n.meEmptyTripsBody),
-        _ => (L10n.meEmptyAllTitle, L10n.meEmptyAllBody),
-      };
       return _Empty(
-        title: title,
-        body: body,
-        action: tab == 2 ? L10n.homePlan : L10n.meCheckin,
-        icon: tab == 2 ? Icons.auto_awesome : Icons.photo_camera_outlined,
-        onTap: tab == 2 ? onCreateTrip : onCheckin,
+        title: tab == 2 ? L10n.meEmptyTripsTitle : L10n.meEmptyAllTitle,
+        body: L10n.meEmptyTripsBody,
+        action: L10n.homePlan,
+        icon: Icons.auto_awesome,
+        onTap: onCreateTrip,
       );
     }
     return Padding(
       padding: const EdgeInsets.only(top: AppSpace.s2),
       child: Column(children: list),
+    );
+  }
+}
+
+/// Thẻ Check-in khi chưa có bài: chức năng làm ở F-62 nên ghi "Sắp có", không có nút (cùng kiểu thẻ chưa có ở RD-63).
+class _CheckinSoon extends StatelessWidget {
+  const _CheckinSoon();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(32, 36, 32, 0),
+      child: Column(
+        children: [
+          Icon(Icons.photo_camera_outlined, size: 48, color: AppColors.textMuted),
+          const SizedBox(height: AppSpace.s3),
+          Text(L10n.meEmptyCheckinTitle, textAlign: TextAlign.center, style: AppTypography.titleMd),
+          const SizedBox(height: AppSpace.s3),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s3, vertical: AppSpace.s1),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceVariant,
+              borderRadius: BorderRadius.circular(AppMetrics.pill),
+            ),
+            child: Text(context.l10n.quickSoon, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+          ),
+        ],
+      ),
     );
   }
 }
