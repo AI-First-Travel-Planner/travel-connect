@@ -11,4 +11,6 @@
 - Review lần 1 (`a9cac86a`, `ac04b657`): REQUEST CHANGES, hai điểm bắt buộc.
   - Màn viết mở từ bản cũ lúc lệnh sửa còn chạy, xoá rồi Hoàn tác thì ghi đè bản mới. Sửa: khoá sao và nút sửa trên RD-06 tới khi lệnh xong; test đỏ `ac4e06bb`.
   - Nhật ký gỡ lỗi dev, staging chưa che `content`, `displayName`: `BUG-045`, test đỏ `98715b23`. Ghi nhận: Sang chốt "review xong thì sửa các điểm bắt buộc rồi mở PR" → sửa trong nhánh này, treo danh sách file §12 cho `debug_log_redactor.dart` và test của nó.
+- Kiểm lại trên `167fa655` (đã gộp `main` có TASK-136, 195): `flutter analyze` sạch; `flutter test test/core/debug_log test/features/place test/core/di` và 7 file test của màn mở RD-06: 480 ca đạt.
+- Review: APPROVE (lần 2, `167fa655`). Ghi chú để TASK-185, 186: làm mờ năm sao lúc bị khoá.
 - Để lại, không chặn: màn ngang có bàn phím ở RD-06k có thể tràn (thử lúc làm SP-47); đoạn tìm `Scaffold` trên cùng còn lặp với `community_widgets.dart`.
