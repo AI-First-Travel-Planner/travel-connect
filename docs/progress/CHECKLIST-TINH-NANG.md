@@ -28,7 +28,7 @@
 - [ ] **F-13** Dùng khi mất mạng: tải trước, hàng đợi, chọn bản khi xung đột · Should · Chờ ADR-AP (kho lưu cục bộ)
 - [ ] **F-15** Góp ý và báo lỗi · Should · Chờ staging (B-19)
 - [ ] **F-91** Đăng ký, đăng nhập, đặt lại mật khẩu bằng số điện thoại · Should · đăng ký, đăng nhập (TASK-173), đặt lại mật khẩu, số ở Cài đặt (TASK-174) xong mã · thử máy thật chờ B-38
-- [ ] **F-92** Email liên hệ cho tài khoản số điện thoại · Should · Chưa có phiếu (số dự kiến TASK-175), chờ B-39
+- [ ] **F-92** Email liên hệ cho tài khoản số điện thoại · Should · Chưa có phiếu (số dự kiến TASK-175), chờ Backend sửa §2.14 (B-39)
 
 ## 2. Lên lịch bằng AI (FL-16 đến FL-23)
 
