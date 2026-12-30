@@ -1,0 +1,463 @@
+// TASK-211 · TC-T211-6 → 14, 16 → 22: thanh Tạo chuyến ở cuộc hỏi chung với La Cà.
+
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
+import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
+import 'package:travel_connect/core/result/failure.dart';
+import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/assistant_proposal/domain/partial_trip.dart';
+import 'package:travel_connect/core/shared/assistant_proposal/domain/planned_trip.dart';
+import 'package:travel_connect/core/shared/community/state/community_providers.dart';
+import 'package:travel_connect/core/widgets/app_button.dart';
+import 'package:travel_connect/core/widgets/place_image.dart';
+import 'package:travel_connect/features/assistant/domain/assistant.dart';
+import 'package:travel_connect/features/assistant/presentation/assistant_screen.dart';
+import 'package:travel_connect/features/assistant/presentation/create_trip_bar.dart';
+import 'package:travel_connect/features/assistant/state/assistant_chat_controller.dart';
+
+import '../../support/fake_community_navigator.dart';
+
+const _daLat = (id: 'd-dl', name: 'Đà Lạt');
+const _vungTau = (id: 'd-vt', name: 'Vũng Tàu');
+
+final _plan = PlannedTrip(
+  destinations: const [(id: 'd-dl', name: 'Đà Lạt')],
+  startDate: DateTime(2027, 1, 8),
+  endDate: DateTime(2027, 1, 10),
+  budgetVnd: 5000000,
+);
+
+Result<AssistantReply> _reply({
+  AssistantReplyStatus status = AssistantReplyStatus.completed,
+  String? text = 'Trả lời.',
+  PartialTrip? partial,
+  PlannedTrip? plan,
+  bool planning = false,
+}) => Ok(
+  AssistantReply(
+    id: 'r1',
+    conversationId: 'c1',
+    status: status,
+    text: text,
+    partialTrip: partial,
+    plannedTrip: plan,
+    isPlanningTrip: planning || partial != null || plan != null,
+  ),
+);
+
+const _quota = ApiFailure(code: 'ASSISTANT_QUOTA_EXCEEDED', messageVi: 'Hết lượt hôm nay.', statusCode: 429);
+
+class _Repo implements AssistantRepository {
+  final sendReplies = <Result<AssistantSendReceipt>>[];
+  final fetchReplies = <Result<AssistantReply>>[];
+
+  /// Khác `null` thì `POST` bị giữ tới khi hoàn tất.
+  Completer<void>? gate;
+
+  @override
+  Future<Result<AssistantSendReceipt>> send({
+    String? conversationId,
+    String? tripId,
+    required String text,
+    required String idempotencyKey,
+  }) async {
+    await gate?.future;
+    return sendReplies.isNotEmpty
+      ? sendReplies.removeAt(0)
+      : const Ok(AssistantSendReceipt(conversationId: 'c1', userMessageId: 'u1', replyId: 'r1'));
+  }
+
+  @override
+  Future<Result<AssistantReply>> fetchReply(String messageId) async => fetchReplies.removeAt(0);
+
+  @override
+  Future<Result<AssistantHistory>> fetchHistory(String tripId, {String? before}) async =>
+      const Err(ApiFailure(code: 'ITINERARY_NOT_FOUND', statusCode: 404));
+}
+
+/// Hẹn giờ chỉ chạy khi [fire].
+class _Timers {
+  final _pending = <_Timer>[];
+
+  Timer create(Duration d, void Function() run) {
+    final timer = _Timer(run);
+    _pending.add(timer);
+    return timer;
+  }
+
+  void fire() {
+    final due = _pending.where((t) => t.isActive).toList();
+    _pending.clear();
+    for (final timer in due) {
+      timer.run();
+    }
+  }
+}
+
+class _Timer implements Timer {
+  _Timer(this.run);
+
+  final void Function() run;
+
+  @override
+  bool isActive = true;
+
+  @override
+  void cancel() => isActive = false;
+
+  @override
+  int get tick => 0;
+}
+
+/// Mở một màn thật, để kiểm bấm liên tiếp và quay lại.
+class _PushingNavigator extends FakeCommunityNavigator {
+  @override
+  Future<void> openPartialTrip(BuildContext context, PartialTrip trip) async {
+    await super.openPartialTrip(context, trip);
+    if (!context.mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('RD-31'))));
+  }
+}
+
+class _Host {
+  _Host(this.tester, {FakeCommunityNavigator? navigator}) : navigator = navigator ?? FakeCommunityNavigator();
+
+  final WidgetTester tester;
+  final repo = _Repo();
+  final timers = _Timers();
+  final FakeCommunityNavigator navigator;
+
+  Future<void> pump({Widget screen = const AssistantScreen(), Size size = const Size(390, 844), double scale = 1}) async {
+    tester.view.physicalSize = size * 3;
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          assistantRepositoryProvider.overrideWithValue(repo),
+          assistantClockProvider.overrideWithValue(
+            AssistantClock(now: () => DateTime.utc(2026, 12, 31, 3), createTimer: timers.create),
+          ),
+          communityNavigatorProvider.overrideWithValue(navigator),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          locale: const Locale('vi'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+            child: child!,
+          ),
+          home: screen,
+        ),
+      ),
+    );
+    await tester.pump();
+  }
+
+  /// Gửi một câu; chưa có câu trả lời.
+  Future<void> send(String text) async {
+    await tester.enterText(find.byType(TextField), text);
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('assistant-send')));
+    await settle();
+  }
+
+  /// Câu trả lời của nhịp hỏi kế tiếp.
+  Future<void> answer(Result<AssistantReply> reply) async {
+    repo.fetchReplies.add(reply);
+    timers.fire();
+    await settle();
+  }
+
+  Future<void> ask(String text, Result<AssistantReply> reply) async {
+    await send(text);
+    await answer(reply);
+  }
+
+  /// Không dùng `pumpAndSettle`: La Cà và ba chấm chuyển động liên tục lúc chờ.
+  Future<void> settle() async {
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+}
+
+final _bar = find.byType(CreateTripBar);
+final _again = find.text('Xem lại thông tin chuyến');
+final _button = find.descendant(of: _bar, matching: find.byType(AppButton));
+
+Finder _inBar(String text) => find.descendant(of: _bar, matching: find.text(text));
+bool _enabled(WidgetTester tester) => tester.widget<AppButton>(_button).onPressed != null;
+
+void main() {
+  testWidgets('TC-T211-6: chưa hỏi, đang chờ câu đầu thì không có thanh; có câu trả lời thì hiện', (tester) async {
+    final host = _Host(tester);
+    await host.pump();
+    expect(_bar, findsNothing);
+    await host.send('Lên lịch Đà Lạt, 2 người');
+    expect(_bar, findsNothing);
+    await host.answer(_reply());
+
+    expect(_inBar('Đà Lạt'), findsOneWidget);
+    expect(_inBar('2 người'), findsOneWidget);
+    expect(_inBar('Tạo chuyến'), findsOneWidget);
+    expect(tester.widget<PlaceImage>(find.descendant(of: _bar, matching: find.byType(PlaceImage))).name, 'dalat');
+    await tester.tap(_button);
+    await host.settle();
+    expect(host.navigator.calls, ['partial-trip']);
+    expect(host.navigator.partials.single.destinations.single.name, 'Đà Lạt');
+    expect(host.navigator.partials.single.travelerCount, 2);
+  });
+
+  testWidgets('TC-T211-7: theo tripDraft gần nhất, null thì giữ bản trước', (tester) async {
+    final host = _Host(tester);
+    await host.pump();
+    // Câu kể nhắc Huế: đã có `tripDraft` thì không đọc câu kể nữa.
+    await host.ask('Huế hay Đà Lạt', _reply(partial: const PartialTrip(destinations: [_daLat])));
+    expect(_inBar('Đà Lạt'), findsOneWidget);
+    await host.ask('Ở đó lạnh không', _reply());
+    expect(_inBar('Đà Lạt'), findsOneWidget);
+    await host.ask('Đổi nơi', _reply(partial: const PartialTrip(destinations: [_vungTau], travelerCount: 4)));
+    expect(_inBar('Vũng Tàu'), findsOneWidget);
+    expect(_inBar('4 người'), findsOneWidget);
+    expect(_inBar('Đà Lạt'), findsNothing);
+  });
+
+  for (final status in [AssistantReplyStatus.failed, AssistantReplyStatus.unsupported]) {
+    testWidgets('TC-T211-8: câu trả lời ${status.name} thì thanh lấy từ câu người dùng', (tester) async {
+      final host = _Host(tester);
+      await host.pump();
+      await host.ask('Đà Lạt, một mình', _reply(status: status, text: 'Mình chưa làm được.'));
+      expect(_inBar('Đà Lạt'), findsOneWidget);
+      expect(_inBar('1 người'), findsOneWidget);
+      expect(_enabled(tester), isTrue);
+    });
+  }
+
+  testWidgets('TC-T211-8: hết lượt ngay câu đầu thì đọc câu còn trong ô nhập', (tester) async {
+    final host = _Host(tester);
+    host.repo.sendReplies.add(const Err(_quota));
+    await host.pump();
+    await host.send('Đà Lạt, 2 người');
+
+    expect(find.byType(TextField), findsNothing);
+    expect(_inBar('Đà Lạt'), findsOneWidget);
+    await tester.tap(_button);
+    await host.settle();
+    expect(host.navigator.partials.single.travelerCount, 2);
+  });
+
+  testWidgets('TC-T211-9: chưa nhắc nơi nào vẫn bấm được', (tester) async {
+    final host = _Host(tester);
+    await host.pump();
+    await host.ask('đi biển cho mát', _reply());
+    expect(_inBar('Chưa có nơi đến'), findsOneWidget);
+    expect(_inBar('Chọn ở bước sau'), findsOneWidget);
+    await tester.tap(_button);
+    await host.settle();
+    expect(host.navigator.partials.single.destinations, isEmpty);
+  });
+
+  testWidgets('TC-T211-10, 18: đủ thông tin thì nhường nút Xem lại; gom lại chưa đủ thì thanh hiện', (tester) async {
+    final host = _Host(tester);
+    await host.pump();
+    await host.ask('Lên lịch Đà Lạt', _reply(plan: _plan, partial: const PartialTrip(destinations: [_daLat])));
+    expect(_again, findsOneWidget);
+    expect(_bar, findsNothing);
+
+    await host.ask('Đổi sang Vũng Tàu', _reply(partial: const PartialTrip(destinations: [_vungTau])));
+    expect(_again, findsNothing);
+    expect(_inBar('Vũng Tàu'), findsOneWidget);
+  });
+
+  testWidgets('TC-T211-18: có nút Xem lại mà hết lượt thì vẫn không có thanh', (tester) async {
+    final host = _Host(tester);
+    await host.pump();
+    await host.ask('Lên lịch Đà Lạt', _reply(plan: _plan, partial: const PartialTrip(destinations: [_daLat])));
+    host.repo.sendReplies.add(const Err(_quota));
+    await host.send('Hỏi thêm');
+    expect(find.byType(TextField), findsNothing);
+    expect(_again, findsOneWidget);
+    expect(_bar, findsNothing);
+  });
+
+  testWidgets('TC-T211-11: mở bàn phím thì ẩn, đóng thì hiện lại', (tester) async {
+    final host = _Host(tester);
+    await host.pump();
+    await host.ask('Đà Lạt', _reply());
+    tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+    await host.settle();
+    expect(_bar, findsNothing);
+    tester.view.viewInsets = FakeViewPadding.zero;
+    await host.settle();
+    expect(_bar, findsOneWidget);
+  });
+
+  testWidgets('TC-T211-12: cuộc theo chuyến không có thanh', (tester) async {
+    final host = _Host(tester);
+    await host.pump(screen: const AssistantScreen(tripId: 't1', destinationName: 'Đà Lạt'));
+    await host.settle();
+    await host.ask('Đà Lạt có gì', _reply(partial: const PartialTrip(destinations: [_daLat])));
+    expect(find.text('Trả lời.'), findsOneWidget);
+    expect(_bar, findsNothing);
+  });
+
+  testWidgets('TC-T211-13: Enter hai lần liền chỉ mở một màn; quay lại thì cuộc trò chuyện còn', (tester) async {
+    final host = _Host(tester, navigator: _PushingNavigator());
+    await host.pump();
+    await host.ask('Đà Lạt', _reply());
+    Focus.of(tester.element(_inBar('Tạo chuyến'))).requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await host.settle();
+    expect(host.navigator.partials, hasLength(1));
+
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await host.settle();
+    expect(find.text('Trả lời.'), findsOneWidget);
+    expect(_inBar('Đà Lạt'), findsOneWidget);
+  });
+
+  for (final scale in [1.0, 1.3]) {
+    testWidgets('TC-T211-14: khung 360×640, chữ $scale, ba nơi đến không tràn', (tester) async {
+      final host = _Host(tester);
+      await host.pump(size: const Size(360, 640), scale: scale);
+      await host.ask('Huế rồi Đà Nẵng, Hội An, 4 người', _reply());
+
+      expect(tester.takeException(), isNull);
+      final names = _inBar('Huế, Đà Nẵng, Hội An');
+      expect(names, findsOneWidget);
+      expect(tester.getSize(_button).height, greaterThanOrEqualTo(48));
+      final below = tester.getRect(_button).top >= tester.getRect(names).bottom;
+      expect(below, scale > 1.2);
+      if (below) expect(tester.getSize(_button).width, greaterThan(tester.getSize(_bar).width * 0.8));
+    });
+  }
+
+  testWidgets('TC-T211-16: nút đọc kèm tên nơi đến, chưa có nơi thì chỉ đọc Tạo chuyến', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final host = _Host(tester);
+    await host.pump();
+    await host.ask('đi chơi', _reply());
+    expect(find.bySemanticsLabel('Tạo chuyến'), findsOneWidget);
+    await host.ask('Đà Lạt', _reply());
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Tạo chuyến Đà Lạt')),
+      isSemantics(isButton: true, hasEnabledState: true, isEnabled: true, hasTapAction: true),
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('TC-T211-17: đang chờ câu sau thì thanh còn, nút mờ', (tester) async {
+    final host = _Host(tester);
+    await host.pump();
+    await host.ask('Đà Lạt', _reply());
+    await host.send('Ăn gì ngon');
+    expect(_inBar('Đà Lạt'), findsOneWidget);
+    expect(_enabled(tester), isFalse);
+    await tester.tap(_button, warnIfMissed: false);
+    await host.settle();
+    expect(host.navigator.calls, isEmpty);
+    await host.answer(_reply());
+    expect(_enabled(tester), isTrue);
+  });
+
+  testWidgets('TC-T211-17: đang gửi, chưa có 202 thì nút mờ; gửi mất mạng thì bấm lại được', (tester) async {
+    final host = _Host(tester);
+    await host.pump();
+    await host.ask('Đà Lạt', _reply());
+    final gate = host.repo.gate = Completer<void>();
+    host.repo.sendReplies.add(const Err(OfflineFailure()));
+    await host.send('Ăn gì ngon');
+    expect(_enabled(tester), isFalse);
+    gate.complete();
+    await host.settle();
+    expect(_enabled(tester), isTrue);
+  });
+
+  testWidgets('TC-T211-17: thử lại câu lỗi thì thanh không biến mất', (tester) async {
+    final host = _Host(tester);
+    await host.pump();
+    await host.ask('Đà Lạt', _reply(status: AssistantReplyStatus.failed));
+    await tester.tap(find.text('Thử lại'));
+    await host.settle();
+    expect(_bar, findsOneWidget);
+    expect(_enabled(tester), isFalse);
+    await host.answer(_reply());
+    expect(_enabled(tester), isTrue);
+  });
+
+  testWidgets('TC-T211-19: mất mạng khi gửi câu đầu thì không có thanh, câu còn trong ô nhập', (tester) async {
+    final host = _Host(tester);
+    host.repo.sendReplies.add(const Err(OfflineFailure()));
+    await host.pump();
+    await host.send('Đà Lạt');
+    expect(_bar, findsNothing);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Đà Lạt');
+  });
+
+  testWidgets('TC-T211-20: hết lượt ở câu sau thì thanh giữ thông tin, nằm trên khối hết lượt', (tester) async {
+    final host = _Host(tester);
+    await host.pump();
+    await host.ask('Lên lịch', _reply(partial: const PartialTrip(destinations: [_daLat])));
+    host.repo.sendReplies.add(const Err(_quota));
+    await host.send('Vũng Tàu thì sao');
+
+    expect(_inBar('Đà Lạt'), findsOneWidget);
+    expect(_enabled(tester), isTrue);
+    expect(
+      tester.getRect(_bar).bottom,
+      lessThanOrEqualTo(tester.getRect(find.textContaining('Hết lượt hôm nay.')).top),
+    );
+  });
+
+  testWidgets('TC-T211-20: hết lượt ở câu sau, La Cà chưa gom gì thì đọc câu còn trong ô nhập', (tester) async {
+    final host = _Host(tester);
+    await host.pump();
+    await host.ask('Đà Lạt, 2 người', _reply());
+    host.repo.sendReplies.add(const Err(_quota));
+    await host.send('Thôi đi Vũng Tàu');
+    expect(_inBar('Vũng Tàu'), findsOneWidget);
+    expect(_inBar('2 người'), findsOneWidget);
+  });
+
+  testWidgets('TC-T211-21: nơi không có ảnh sẵn thì hiện biểu tượng ghim', (tester) async {
+    final host = _Host(tester);
+    await host.pump();
+    await host.ask('Sa Pa', _reply());
+    expect(_inBar('Sa Pa'), findsOneWidget);
+    expect(find.descendant(of: _bar, matching: find.byType(PlaceImage)), findsNothing);
+    expect(find.descendant(of: _bar, matching: find.byIcon(AppIcons.mapPin)), findsOneWidget);
+  });
+
+  testWidgets('TC-T211-22: bản đủ thông tin rồi bản sai dạng thì hết nút Xem lại, thanh theo bản đủ', (tester) async {
+    final host = _Host(tester);
+    await host.pump();
+    await host.ask('Lên lịch', _reply(plan: _plan, partial: const PartialTrip(destinations: [_daLat])));
+    await host.ask('Đổi ngày', _reply(planning: true));
+    expect(_again, findsNothing);
+    expect(_inBar('Đà Lạt'), findsOneWidget);
+  });
+
+  testWidgets('bỏ con trỏ khỏi ô nhập trước khi mở màn tạo chuyến', (tester) async {
+    final host = _Host(tester);
+    await host.pump();
+    await host.ask('Đà Lạt', _reply());
+    await tester.showKeyboard(find.byType(TextField));
+    await tester.pump();
+    expect(tester.testTextInput.isVisible, isTrue);
+    await tester.tap(_button);
+    await host.settle();
+    expect(tester.testTextInput.isVisible, isFalse);
+    await SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+  });
+}

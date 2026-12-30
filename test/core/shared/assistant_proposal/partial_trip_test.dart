@@ -1,0 +1,26 @@
+// TASK-211 · TC-T211-4: đọc nơi đến, số người từ câu người dùng khi La Cà chưa gom gì.
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:travel_connect/core/shared/assistant_proposal/domain/partial_trip.dart';
+
+void main() {
+  for (final (messages, places, people) in <(List<String>, List<String>, int?)>[
+    (['Lên lịch Đà Lạt, 2 người', 'Thôi đi Vũng Tàu'], ['Vũng Tàu'], 2),
+    (['Huế rồi Đà Nẵng, một mình'], ['Huế', 'Đà Nẵng'], 1),
+    (['Một mình đi Sa Pa'], ['Sa Pa'], 1),
+    (['đi biển cho mát'], [], null),
+    (['đoàn 45 người'], [], null),
+    (['2 người', 'đoàn 45 người'], [], 2),
+    (['0 người', '120 người'], [], null),
+    (['20 người đi Lý Sơn'], ['Lý Sơn'], 20),
+    ([], [], null),
+  ]) {
+    test('TC-T211-4: $messages', () {
+      final trip = PartialTrip.fromWords(messages);
+      expect([for (final d in trip.destinations) d.name], places);
+      expect(trip.destinations.every((d) => d.id == null), isTrue);
+      expect(trip.travelerCount, people);
+      expect((trip.startDate, trip.endDate, trip.budgetVnd), (null, null, null));
+    });
+  }
+}

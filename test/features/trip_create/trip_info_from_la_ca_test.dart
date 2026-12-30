@@ -1,4 +1,5 @@
 // TASK-210 · TC-T210-3, 8 → 12: RD-31 điền sẵn từ La Cà, hình La Cà và bong bóng nhắc.
+// TASK-211 · TC-T211-5, 15: RD-31 mở từ thanh Tạo chuyến với phần đã có.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +11,7 @@ import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/assistant_proposal/domain/partial_trip.dart';
 import 'package:travel_connect/core/shared/assistant_proposal/domain/planned_trip.dart';
 import 'package:travel_connect/core/shared/destinations/state/destination_catalog_provider.dart';
 import 'package:travel_connect/core/utils/format.dart' show money;
@@ -210,6 +212,62 @@ void main() {
     await tester.drag(find.byType(ListView).first, const Offset(0, -3000), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(tester.getRect(find.text(L10n.transport)).bottom, lessThanOrEqualTo(mascot.top));
+  });
+
+  test('TC-T211-5: phần đã gom sang nháp RD-31 đúng từng giá trị', () {
+    final draft = draftFromPartialTrip(
+      PartialTrip(
+        destinations: const [_daNang, _hoiAn],
+        startDate: DateTime(2027, 1, 8),
+        endDate: DateTime(2027, 1, 10),
+        budgetVnd: 5000000,
+        departureTime: 7 * 60 + 30,
+        returnTime: 18 * 60,
+        travelerCount: 2,
+        interests: const ['food', 'karaoke', 'beach'],
+        preferredTransport: 'motorbike',
+        intercityTransport: 'train',
+      ),
+    );
+
+    expect([for (final d in draft.destinations) (d.id, d.name)], [('d-dn', 'Đà Nẵng'), ('d-ha', 'Hội An')]);
+    expect((draft.start, draft.end, draft.budget), (DateTime(2027, 1, 8), DateTime(2027, 1, 10), 5000000));
+    expect((draft.goTime, draft.backTime, draft.people), (7 * 60 + 30, 18 * 60, 2));
+    expect((draft.likes, draft.near, draft.far), ({0, 2}, {1}, {1}));
+  });
+
+  test('TC-T211-5: chỉ có nơi đến, không có id thì các mục còn lại trống', () {
+    final draft = draftFromPartialTrip(const PartialTrip(destinations: [(id: null, name: 'Đà Lạt')]));
+
+    expect([for (final d in draft.destinations) (d.id, d.name)], [(null, 'Đà Lạt')]);
+    expect((draft.start, draft.end, draft.budget, draft.people), (null, null, null, null));
+    expect((draft.goTime, draft.backTime), (null, null));
+    expect([...draft.likes, ...draft.near, ...draft.far], isEmpty);
+  });
+
+  testWidgets('TC-T211-15: mở từ thanh có nơi đến, số người, không La Cà nhắc, chưa gọi mạng, quay lại không hỏi', (
+    tester,
+  ) async {
+    final create = await _open(
+      tester,
+      (context) => const AppCommunityNavigator().openPartialTrip(
+        context,
+        const PartialTrip(destinations: [(id: null, name: 'Đà Lạt')], travelerCount: 2),
+      ),
+    );
+
+    expect(find.text(L10n.infoNewTrip), findsOneWidget);
+    for (final text in ['Đà Lạt', '2 người', L10n.chooseDates, L10n.enterAmount]) {
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
+    expect(find.text(_hint), findsNothing);
+    expect(_mascot, findsNothing);
+    expect(tester.widget<AppButton>(find.widgetWithText(AppButton, L10n.homePlan)).onPressed, isNull);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('gốc'), findsOneWidget);
+    expect(create.calls, 0);
   });
 
   testWidgets('TC-T210-11: chuyến mới hoặc nháp từ RD-01 thì không có La Cà', (tester) async {
