@@ -253,6 +253,19 @@ void _expectVisible(WidgetTester tester, Finder finder) {
   expect(rect.bottom, lessThanOrEqualTo(view.bottom + 1));
 }
 
+/// Bàn phím trượt tới [height] qua vài khung hình như trên máy; [onFrame] chạy sau mỗi khung.
+Future<void> _keyboard(WidgetTester tester, double height, {void Function()? onFrame}) async {
+  final from = tester.view.viewInsets.bottom / 3;
+  for (var i = 1; i <= 6; i++) {
+    tester.view.viewInsets = FakeViewPadding(bottom: (from + (height - from) * i / 6) * 3);
+    await tester.pump(const Duration(milliseconds: 16));
+    onFrame?.call();
+  }
+  await tester.pump();
+}
+
+double _toEnd(WidgetTester tester) => _position(tester).maxScrollExtent - _position(tester).pixels;
+
 void main() {
   testWidgets('TC-T208-12: mở ra ở tin mới nhất; lời chào nằm trên cùng', (tester) async {
     final host = _Host();
@@ -447,6 +460,122 @@ void main() {
     await tester.pumpAndSettle();
 
     _expectVisible(tester, find.text('Câu vừa gõ'));
+  });
+
+  group('BUG-047: bàn phím', () {
+    for (final (count, last) in [(20, 'Câu m20'), (4, 'Câu m4')]) {
+      testWidgets('AC 1, 3: cuộc $count tin đang ở cuối thì tin mới nhất luôn thấy trọn, đóng lại về chỗ cũ', (
+        tester,
+      ) async {
+        final host = _Host();
+        await host.open(tester, [_page(_run(1, count))]);
+        final before = _position(tester).pixels;
+        void check() => _expectVisible(tester, find.text(last));
+
+        await _keyboard(tester, 300, onFrame: check);
+        expect(_toEnd(tester), closeTo(0, 1));
+        await _keyboard(tester, 0, onFrame: check);
+
+        expect(_position(tester).pixels, closeTo(before, 1));
+      });
+    }
+
+    for (final (name, up) in [('giữa cuộc', 600.0), ('đầu cuộc', double.infinity)]) {
+      testWidgets('AC 2, 3: đang đọc tin cũ ở $name thì dòng sát mép dưới đứng yên trên bàn phím, đóng lại về chỗ cũ', (
+        tester,
+      ) async {
+        final host = _Host();
+        await host.open(tester, [_page(_run(1, 40))]);
+        final p = _position(tester);
+        p.jumpTo((p.maxScrollExtent - up).clamp(0, p.maxScrollExtent));
+        await tester.pumpAndSettle();
+        final (before, toEnd) = (p.pixels, _toEnd(tester));
+        void check() => expect(_toEnd(tester), closeTo(toEnd, 1));
+
+        await _keyboard(tester, 300, onFrame: check);
+        await _keyboard(tester, 0, onFrame: check);
+
+        expect(p.pixels, closeTo(before, 1));
+      });
+    }
+
+    testWidgets('AC 4: ô nhập giãn bốn dòng rồi co lại thì tin mới nhất vẫn thấy trọn', (tester) async {
+      final host = _Host();
+      await host.open(tester, [_page(_run(1, 20))]);
+      final height = tester.getSize(_list).height;
+
+      await tester.enterText(find.byType(TextField), 'a\nb\nc\nd');
+      await tester.pumpAndSettle();
+      expect(tester.getSize(_list).height, lessThan(height));
+      expect(_toEnd(tester), closeTo(0, 1), reason: 'thấy trọn cả bong bóng');
+
+      await tester.enterText(find.byType(TextField), '');
+      await tester.pumpAndSettle();
+      expect(_toEnd(tester), closeTo(0, 1));
+    });
+
+    testWidgets('AC 5: tin cũ về lúc bàn phím đang mở thì tin đang thấy đứng yên; đóng lại vẫn đúng chỗ', (
+      tester,
+    ) async {
+      final host = _Host();
+      final older = Completer<Result<AssistantHistory>>();
+      await host.open(tester, [_page(_run(31, 30), hasMore: true), older.future]);
+      _position(tester).jumpTo(100);
+      await tester.pump();
+      await tester.pump();
+      final closed = tester.getTopLeft(find.text('Câu m36')).dy;
+      await _keyboard(tester, 300);
+      final open = tester.getTopLeft(find.text('Câu m36')).dy;
+
+      older.complete(_page(_run(1, 30)));
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.text('Câu m36')).dy, closeTo(open, 1));
+
+      await _keyboard(tester, 0);
+      expect(tester.getTopLeft(find.text('Câu m36')).dy, closeTo(closed, 1));
+    });
+
+    for (final (name, from, to) in [('mở', 0.0, 300.0), ('đóng', 300.0, 0.0)]) {
+      testWidgets('AC 6: bàn phím $name giữa lúc đang cuộn tới câu vừa gửi thì vẫn tới đúng câu đó', (tester) async {
+        final host = _Host();
+        await host.open(tester, [_page(_run(1, 20))]);
+        await _keyboard(tester, from);
+        await tester.enterText(find.byType(TextField), 'Câu vừa gõ');
+        await tester.pump();
+        _position(tester).jumpTo(0);
+        await tester.pump();
+        await tester.tap(find.byKey(const ValueKey('assistant-send')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 80));
+
+        await _keyboard(tester, to);
+        await tester.pump(const Duration(milliseconds: 400));
+
+        _expectVisible(tester, find.text('Câu vừa gõ'));
+        expect(_toEnd(tester), closeTo(0, 1), reason: 'câu mới chưa có trả lời nên cuộn hết cỡ');
+      });
+    }
+
+    testWidgets('hỏi xong, có câu trả lời dài rồi mới đóng bàn phím thì thấy thêm phần dưới, câu hỏi đứng yên', (
+      tester,
+    ) async {
+      final host = _Host();
+      await host.open(tester, [_page(_run(1, 20))]);
+      await _keyboard(tester, 300);
+      await tester.enterText(find.byType(TextField), 'Câu vừa gõ');
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('assistant-send')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      host.repo.fetchReplies.add(Ok(_a('sr1', text: List.filled(60, 'Dòng trả lời dài.').join('\n'))));
+      await host.poll(tester);
+      final question = tester.getTopLeft(find.text('Câu vừa gõ')).dy;
+
+      await _keyboard(tester, 0);
+
+      expect(tester.getTopLeft(find.text('Câu vừa gõ')).dy, closeTo(question, 1));
+    });
   });
 
   testWidgets('gửi câu mới thì cuộn câu đó lên; nạp tin cũ không cuộn', (tester) async {

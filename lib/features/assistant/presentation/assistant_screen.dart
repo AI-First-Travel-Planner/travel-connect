@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -39,6 +41,7 @@ class AssistantScreen extends ConsumerStatefulWidget {
     this.tripId,
     this.destinationName,
     this.applier,
+    this.onViewItinerary,
     this.firstMessage,
     this.onFirstMessageSent,
   });
@@ -50,6 +53,9 @@ class AssistantScreen extends ConsumerStatefulWidget {
 
   /// Cổng áp đề xuất vào lịch, RD-63 truyền khi mở cuộc theo chuyến. `null` thì không hiện thẻ đề xuất.
   final ProposalApplier? applier;
+
+  /// Việc của "Xem lịch trình" khi RD-63 không nằm dưới màn này (TASK-209); `null` thì đóng màn, trả ngày.
+  final VoidCallback? onViewItinerary;
 
   /// Câu gửi ngay khi mở màn, từ ô kể ở Trang chủ. Gửi không được thì câu nằm lại trong ô nhập.
   final String? firstMessage;
@@ -263,7 +269,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   void _keep(ChangeProposal proposal) => _controller.keepProposal(proposal);
 
   /// "Xem lịch trình": về RD-63, mang theo ngày có thay đổi đầu tiên (FR-T122-6).
-  void _viewItinerary(DateTime? firstChangedDate) => Navigator.of(context).pop(firstChangedDate);
+  void _viewItinerary(DateTime? firstChangedDate) {
+    final open = widget.onViewItinerary;
+    open == null ? Navigator.of(context).pop(firstChangedDate) : open();
+  }
 
   void _snack(String text) => ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
@@ -525,6 +534,9 @@ class _ChatScrollController extends ScrollController {
 
   void release() => _toEnd = null;
 
+  /// Vùng tin đổi chiều cao giữa lúc [isDriven]: đích cũ đã lệch.
+  VoidCallback? onTargetMoved;
+
   /// Đang chạy hoạt ảnh cuộn tới một chỗ đã tính từ trước.
   bool get isDriven => hasClients && (position as _ChatScrollPosition).isDriven;
 
@@ -541,12 +553,47 @@ class _ChatScrollPosition extends ScrollPositionWithSingleContext {
 
   bool get isDriven => activity is DrivenScrollActivity;
 
+  /// Phần tin đã được nâng lên vì vùng tin thấp đi (bàn phím mở, ô nhập giãn dòng). Vùng tin cao lại thì hạ đúng phần
+  /// này; người dùng đã cuộn hoặc gửi câu thì thôi, để đóng bàn phím là thấy thêm phần dưới (BUG-047).
+  double _lifted = 0;
+
+  /// Flutter kéo [pixels] về trong giới hạn mới trước khi báo chiều cao mới; nhớ lại để không bù hai lần.
+  double _clipped = 0;
+
+  @override
+  void correctBy(double correction) {
+    _clipped += correction;
+    super.correctBy(correction);
+  }
+
+  @override
+  bool applyViewportDimension(double viewportDimension) {
+    if (hasPixels && hasViewportDimension && viewportDimension != this.viewportDimension) {
+      if (isDriven) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _controller.onTargetMoved?.call());
+      } else {
+        final shorter = this.viewportDimension - viewportDimension;
+        final lift = shorter > 0 ? shorter : -math.min(_lifted, -shorter);
+        _lifted += lift;
+        correctPixels(pixels - _clipped + lift);
+      }
+    }
+    _clipped = 0;
+    return super.applyViewportDimension(viewportDimension);
+  }
+
   @override
   bool applyContentDimensions(double minScrollExtent, double maxScrollExtent) {
-    if (_controller._toEnd case final toEnd?) {
-      correctPixels((maxScrollExtent - toEnd).clamp(minScrollExtent, maxScrollExtent));
-    }
+    final wanted = _controller._toEnd == null ? pixels : maxScrollExtent - _controller._toEnd!;
+    final inRange = wanted.clamp(minScrollExtent, maxScrollExtent);
+    if (inRange != pixels) correctPixels(inRange);
     return super.applyContentDimensions(minScrollExtent, maxScrollExtent);
+  }
+
+  @override
+  void beginActivity(ScrollActivity? newActivity) {
+    if (newActivity?.isScrolling ?? false) _lifted = 0;
+    super.beginActivity(newActivity);
   }
 }
 
@@ -595,7 +642,9 @@ class _MessagesState extends State<_Messages> {
   @override
   void initState() {
     super.initState();
-    _scroll.addListener(_loadNearTop);
+    _scroll
+      ..addListener(_loadNearTop)
+      ..onTargetMoved = _rescroll;
     WidgetsBinding.instance.addPostFrameCallback((_) => _afterLayout());
   }
 
@@ -622,8 +671,12 @@ class _MessagesState extends State<_Messages> {
     if (!mounted) return;
     _scroll.release();
     // Đang cuộn tới câu vừa gửi mà phía trên đổi chiều cao: đích cũ đã lệch, cuộn lại tới đúng câu đó.
-    if (topChanged && _scroll.isDriven) _scrollToQuestion(widget.latestQuestion);
+    if (topChanged) _rescroll();
     _loadNearTop();
+  }
+
+  void _rescroll() {
+    if (mounted && _scroll.isDriven) _scrollToQuestion(widget.latestQuestion);
   }
 
   /// Gần đầu, kể cả khi tin chưa lấp đầy vùng tin, thì tải tiếp.
