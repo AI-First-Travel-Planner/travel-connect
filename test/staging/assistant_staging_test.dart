@@ -5,6 +5,7 @@
 // Chỉ kiểm hình dạng trả lời: staging có thể chạy AI thật hoặc `INTEGRATION_AI=mock` (§11 A8).
 // TASK-122 · TC-T122-18: nhờ sửa lịch ở cuộc theo chuyến rồi áp đề xuất bằng `PUT` kèm `validUntil`. Cần thêm
 //   --dart-define=STAGING_EDIT_TRIP_ID=<chuyến RIÊNG để ghi thử, lịch ở tương lai, có ngày 2>; cuối ca trả lịch về.
+// TASK-208 · TC-T208-21, 22: đọc lịch sử cuộc theo chuyến (assistant-api v0.6 §2.5). Cần cùng hai biến trên.
 // TASK-124 · TC-T124-20: nối TC-T122-18, trả lịch về bằng thân Hoàn tác `undoProposal`.
 
 import 'package:flutter_test/flutter_test.dart';
@@ -65,6 +66,8 @@ void main() {
     final send = await repo.send(text: 'Gợi ý nơi đi cuối tuần', idempotencyKey: generateUuidV7());
     expect((send as Err).failure, isA<UnauthenticatedFailure>());
     expect(((await repo.fetchReply(generateUuidV7())) as Err).failure, isA<UnauthenticatedFailure>());
+    // TC-T208-21
+    expect(((await repo.fetchHistory(generateUuidV7())) as Err).failure, isA<UnauthenticatedFailure>());
   }, skip: _baseUrl.isEmpty ? 'chưa truyền API_BASE_URL' : null);
 
   test(
@@ -99,6 +102,30 @@ void main() {
     },
     timeout: const Timeout(Duration(minutes: 3)),
     skip: _baseUrl.isEmpty || _idToken.isEmpty ? 'chưa truyền API_BASE_URL hoặc STAGING_ID_TOKEN' : null,
+  );
+
+  test(
+    'TC-T208-22: gửi một câu ở cuộc theo chuyến rồi đọc lịch sử → hai tin cuối là câu đó và câu trả lời',
+    () async {
+      final repo = _repo(_idToken);
+      const question = 'Ngày 2 có gì vui?';
+
+      final receipt = ((await repo.send(tripId: _editTripId, text: question, idempotencyKey: generateUuidV7()))
+              as Ok<AssistantSendReceipt>)
+          .value;
+      final reply = await _waitReply(repo, receipt.replyId);
+      final history = ((await repo.fetchHistory(_editTripId)) as Ok<AssistantHistory>).value;
+
+      expect(history.conversationId, receipt.conversationId);
+      expect(history.greeting, isNotEmpty);
+      final [asked, answered] = history.messages.sublist(history.messages.length - 2);
+      expect((asked.id, (asked as AssistantQuestion).text), (receipt.userMessageId, question));
+      expect((answered.id, (answered as AssistantReply).status), (receipt.replyId, reply.status));
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+    skip: _baseUrl.isEmpty || _idToken.isEmpty || _editTripId.isEmpty
+        ? 'chưa truyền API_BASE_URL, STAGING_ID_TOKEN hoặc STAGING_EDIT_TRIP_ID'
+        : null,
   );
 
   test(
