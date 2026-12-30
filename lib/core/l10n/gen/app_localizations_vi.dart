@@ -2605,4 +2605,49 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get cameraDenied => 'Chưa có quyền dùng máy ảnh.';
+
+  @override
+  String get photosPermissionTitle => 'Cho phép xem ảnh';
+
+  @override
+  String get photosPermissionBody =>
+      'Travel Connect cần quyền xem ảnh để hiện ảnh trong máy ngay tại đây. Chỉ ảnh bạn chọn mới được tải lên.';
+
+  @override
+  String get photosPermissionSkip => 'Chọn ảnh mà không cấp quyền';
+
+  @override
+  String get photoGridTitle => 'Chọn ảnh';
+
+  @override
+  String get photoGridLoading => 'Đang tải ảnh trong máy';
+
+  @override
+  String photoGridItem(int number) {
+    return 'Ảnh $number';
+  }
+
+  @override
+  String photoGridLimited(int count) {
+    return 'Bạn đang cho app xem $count ảnh.';
+  }
+
+  @override
+  String get photoGridSelectMore => 'Chọn thêm';
+
+  @override
+  String get photoGridEmptyTitle => 'Chưa có ảnh nào trong máy';
+
+  @override
+  String get photoGridErrorTitle => 'Không đọc được ảnh trong máy';
+
+  @override
+  String get photoGridErrorHint =>
+      'Thử lại, hoặc chọn bằng trình chọn ảnh của điện thoại.';
+
+  @override
+  String get photoGridOpenPicker => 'Mở trình chọn ảnh';
+
+  @override
+  String get avatarGridEmptyHint => 'Chụp một tấm để dùng làm ảnh đại diện.';
 }

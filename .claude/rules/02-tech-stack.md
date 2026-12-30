@@ -41,4 +41,5 @@
 ## Dependency
 - Danh sách duyệt, pin, license: `docs/tech-stack-deps.md`. Package ngoài danh sách: không thêm (hard rule #5).
 - Chọn ảnh, chụp qua ứng dụng máy ảnh: `image_picker` + `flutter_image_compress` (ADR-AP-03, TASK-151), chỉ qua `lib/core/media/`; tải lên bằng `mediaUploadControllerProvider`. Chụp cần quyền `CAMERA` (TASK-177): gọi `hasCameraPermission()` trước, chưa có thì mở `showCameraPermissionSheet` rồi mới `pick(camera)`.
+- Lưới ảnh trong app: `photo_manager` (ADR-AP-03 sửa 30/12/2026, TASK-178), chỉ import ở `lib/core/media/photo_library.dart`. Đọc `PhotoLibrary.access()` trước: chưa hỏi thì `showPhotosPermissionSheet`, bị từ chối thì `pick(gallery)`, được phép thì `showPhotoGridSheet`; ảnh chọn được đưa cho `uploadFile`. Bản có quyền ảnh chỉ lên Play sau khi khai lý do (B-40).
 - Hạng mục cần package/kiến trúc mới (WebSocket, kho mã hoá, Word/video, camera trong app): chờ ADR-AP, xem cuối file đó.

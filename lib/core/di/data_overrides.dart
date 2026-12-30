@@ -65,6 +65,7 @@ import '../location/geolocator_location_service.dart';
 import '../location/location_service.dart';
 import '../media/image_sanitizer.dart';
 import '../media/image_source_client.dart';
+import '../media/photo_library.dart';
 import '../mock/fixture_loader.dart';
 import '../network/api_client.dart';
 import '../network/api_interceptors.dart';
@@ -358,9 +359,10 @@ final _savedOverride = savedRepositoryProvider.overrideWith((ref) {
 /// Vị trí lúc dùng app ở mọi bản (TASK-160, ADR-AP-04).
 final _locationOverride = locationServiceProvider.overrideWith(GeolocatorLocationService.new);
 
-/// Chọn, làm sạch và tải ảnh ở mọi bản (TASK-151, media-api v0.1.1, ADR-AP-03). Chưa màn nào dùng.
+/// Chọn, làm sạch và tải ảnh ở mọi bản (TASK-151, 178, media-api v0.1.1, ADR-AP-03).
 final _mediaOverrides = <Override>[
   imageSourceClientProvider.overrideWith((ref) => DeviceImageSourceClient()),
+  photoLibraryProvider.overrideWith((ref) => DevicePhotoLibrary()),
   imageSanitizerProvider.overrideWithValue(const DeviceImageSanitizer()),
   mediaRepositoryProvider.overrideWith((ref) {
     final uploader = DirectUploader();

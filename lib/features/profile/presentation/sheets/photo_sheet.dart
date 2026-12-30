@@ -8,12 +8,14 @@ import '../../../../core/design_system/tokens/app_typography.dart';
 import '../../../../core/l10n/l10n_context.dart';
 import '../../../../core/l10n/strings.dart';
 import '../../../../core/media/image_source_client.dart';
+import '../../../../core/media/photo_library.dart';
 import '../../../../core/shared/media/presentation/media_permission_sheet.dart';
+import '../../../../core/shared/media/presentation/photo_grid_sheet.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../state/avatar_controller.dart';
 import '../../state/my_profile_controller.dart';
 
-enum _Choice { library, camera, explainCamera, useDefault }
+enum _Choice { grid, explainPhotos, systemPicker, camera, explainCamera, useDefault }
 
 /// Mở tấm "Ảnh đại diện" (RD-36h) rồi làm việc đã chọn. Đang bận với ảnh thì không mở.
 Future<void> showPhotoSheet(BuildContext context, WidgetRef ref) async {
@@ -23,15 +25,16 @@ Future<void> showPhotoSheet(BuildContext context, WidgetRef ref) async {
   final hasPhoto = ref.read(myProfileControllerProvider).value?.avatar != null;
   final choice = await showAppSheet<_Choice>(context: context, child: _PhotoSheet(hasPhoto: hasPhoto));
   switch (choice) {
-    case _Choice.library:
+    case _Choice.grid:
+      if (context.mounted) await _pickFromGrid(context, ref);
+    case _Choice.explainPhotos:
+      if (context.mounted) await _explainPhotos(context, ref);
+    case _Choice.systemPicker:
       await avatar.pick(ImageOrigin.gallery);
     case _Choice.camera:
       await avatar.pick(ImageOrigin.camera);
     case _Choice.explainCamera:
-      if (!context.mounted) return;
-      final answer = await showCameraPermissionSheet(context);
-      if (answer == PermissionAnswer.proceed) await avatar.pick(ImageOrigin.camera);
-      if (answer == PermissionAnswer.later && context.mounted) await showPhotoSheet(context, ref);
+      if (context.mounted) await _explainCamera(context, ref);
     case _Choice.useDefault:
       await avatar.remove();
     case null:
@@ -39,7 +42,57 @@ Future<void> showPhotoSheet(BuildContext context, WidgetRef ref) async {
   }
 }
 
-/// App không xin quyền đọc ảnh nên không hiện lưới ảnh trong máy; thư viện và máy ảnh là của điện thoại (ADR-AP-03).
+Future<void> _explainCamera(BuildContext context, WidgetRef ref) async {
+  final avatar = ref.read(avatarControllerProvider.notifier);
+  final answer = await showCameraPermissionSheet(context);
+  if (answer == PermissionAnswer.proceed) return avatar.pick(ImageOrigin.camera);
+  if (!context.mounted) return;
+  if (answer == PermissionAnswer.later) await showPhotoSheet(context, ref);
+}
+
+Future<void> _explainPhotos(BuildContext context, WidgetRef ref) async {
+  final avatar = ref.read(avatarControllerProvider.notifier);
+  final library = ref.read(photoLibraryProvider);
+  final answer = await showPhotosPermissionSheet(context);
+  switch (answer) {
+    case PermissionAnswer.proceed:
+      final access = await library.request();
+      if (!context.mounted) return;
+      if (access.canRead) {
+        await _pickFromGrid(context, ref);
+      } else {
+        await avatar.pick(ImageOrigin.gallery);
+      }
+    case PermissionAnswer.later:
+      await avatar.pick(ImageOrigin.gallery);
+    case null:
+      break;
+  }
+}
+
+Future<void> _pickFromGrid(BuildContext context, WidgetRef ref) async {
+  final avatar = ref.read(avatarControllerProvider.notifier);
+  final cache = ref.read(photoCacheProvider);
+  final result = await showPhotoGridSheet(context, emptyHint: context.l10n.avatarGridEmptyHint);
+  switch (result) {
+    case PhotoGridPicked(:final path):
+      if (!await avatar.upload(path)) {
+        cache
+          ..clear()
+          ..release();
+      }
+    case PhotoGridCamera(hasPermission: true):
+      await avatar.pick(ImageOrigin.camera);
+    case PhotoGridCamera(hasPermission: false):
+      if (context.mounted) await _explainCamera(context, ref);
+    case PhotoGridSystemPicker():
+      await avatar.pick(ImageOrigin.gallery);
+    case null:
+      break;
+  }
+}
+
+/// Lưới ảnh chỉ hiện khi đã cho quyền xem ảnh; từ chối thì dùng trình chọn ảnh của Android (ADR-AP-03).
 class _PhotoSheet extends ConsumerStatefulWidget {
   const _PhotoSheet({required this.hasPhoto});
 
@@ -50,17 +103,30 @@ class _PhotoSheet extends ConsumerStatefulWidget {
 }
 
 class _PhotoSheetState extends ConsumerState<_PhotoSheet> {
-  bool _checkingCamera = false;
+  bool _checking = false;
 
   /// Đọc quyền khi tấm còn mở, để chạm đúp không mở hai tấm; tấm đã đóng trước khi đọc xong thì thôi.
-  Future<void> _chooseCamera() async {
-    if (_checkingCamera) return;
-    _checkingCamera = true;
-    final granted = await ref.read(imageSourceClientProvider).hasCameraPermission();
-    _checkingCamera = false;
+  Future<void> _choose(Future<_Choice> Function() readPermission) async {
+    if (_checking) return;
+    _checking = true;
+    final choice = await readPermission();
+    _checking = false;
     if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
-    Navigator.pop(context, granted ? _Choice.camera : _Choice.explainCamera);
+    Navigator.pop(context, choice);
   }
+
+  Future<void> _chooseCamera() => _choose(() async {
+    final granted = await ref.read(imageSourceClientProvider).hasCameraPermission();
+    return granted ? _Choice.camera : _Choice.explainCamera;
+  });
+
+  Future<void> _chooseLibrary() => _choose(
+    () async => switch (await ref.read(photoLibraryProvider).access()) {
+      PhotoAccess.notAsked => _Choice.explainPhotos,
+      PhotoAccess.denied => _Choice.systemPicker,
+      PhotoAccess.limited || PhotoAccess.all => _Choice.grid,
+    },
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +147,7 @@ class _PhotoSheetState extends ConsumerState<_PhotoSheet> {
               ),
             ],
           ),
-          _row(AppIcons.image, l10n.avatarPickLibrary, () => Navigator.pop(context, _Choice.library)),
+          _row(AppIcons.image, l10n.avatarPickLibrary, _chooseLibrary),
           _row(AppIcons.camera, l10n.avatarPickCamera, _chooseCamera),
           if (widget.hasPhoto)
             _row(AppIcons.navMe, l10n.avatarUseDefault, () => Navigator.pop(context, _Choice.useDefault)),

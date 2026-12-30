@@ -71,6 +71,8 @@ dependencies:
   image_picker_platform_interface: 2.11.2
   # Mã hoá lại thành JPEG, bỏ EXIF và GPS (TASK-151, ADR-AP-03). Chỉ import ở lib/core/media/image_sanitizer.dart. Ghim bản cụ thể, không dùng ^.
   flutter_image_compress: 2.5.2
+  # Đọc ảnh trong máy cho lưới ảnh (TASK-178, ADR-AP-03 sửa 30/12/2026). Chỉ import ở lib/core/media/photo_library.dart. Ghim bản cụ thể, không dùng ^.
+  photo_manager: 3.13.0
 
 dev_dependencies:
   flutter_test:

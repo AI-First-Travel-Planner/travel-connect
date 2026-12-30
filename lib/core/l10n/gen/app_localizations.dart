@@ -4425,6 +4425,84 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chưa có quyền dùng máy ảnh.'**
   String get cameraDenied;
+
+  /// RD-36h · Tên tấm giải thích trước hộp xin quyền của Android · TASK-178.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cho phép xem ảnh'**
+  String get photosPermissionTitle;
+
+  /// RD-36h · Câu giải thích quyền xem ảnh · TASK-178.
+  ///
+  /// In vi, this message translates to:
+  /// **'Travel Connect cần quyền xem ảnh để hiện ảnh trong máy ngay tại đây. Chỉ ảnh bạn chọn mới được tải lên.'**
+  String get photosPermissionBody;
+
+  /// RD-36h · Nút mở trình chọn ảnh của Android · TASK-178.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn ảnh mà không cấp quyền'**
+  String get photosPermissionSkip;
+
+  /// Lưới ảnh · Tên tấm · TASK-178.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn ảnh'**
+  String get photoGridTitle;
+
+  /// Lưới ảnh · Nhãn cho trình đọc màn hình khi đang tải · TASK-178.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tải ảnh trong máy'**
+  String get photoGridLoading;
+
+  /// Lưới ảnh · Nhãn từng ô cho trình đọc màn hình · TASK-178.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh {number}'**
+  String photoGridItem(int number);
+
+  /// Lưới ảnh · Người dùng chỉ cho xem một số ảnh · TASK-178.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đang cho app xem {count} ảnh.'**
+  String photoGridLimited(int count);
+
+  /// Lưới ảnh · Nút mở hộp chọn thêm ảnh của Android · TASK-178.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn thêm'**
+  String get photoGridSelectMore;
+
+  /// Lưới ảnh · Trạng thái rỗng · TASK-178.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có ảnh nào trong máy'**
+  String get photoGridEmptyTitle;
+
+  /// Lưới ảnh · Trạng thái lỗi · TASK-178.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không đọc được ảnh trong máy'**
+  String get photoGridErrorTitle;
+
+  /// Lưới ảnh · Câu dưới trạng thái lỗi · TASK-178.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thử lại, hoặc chọn bằng trình chọn ảnh của điện thoại.'**
+  String get photoGridErrorHint;
+
+  /// Lưới ảnh · Nút ở trạng thái lỗi · TASK-178.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở trình chọn ảnh'**
+  String get photoGridOpenPicker;
+
+  /// RD-36h · Câu dưới trạng thái rỗng của lưới ảnh · TASK-178.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chụp một tấm để dùng làm ảnh đại diện.'**
+  String get avatarGridEmptyHint;
 }
 
 class _AppLocalizationsDelegate
