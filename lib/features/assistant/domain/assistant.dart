@@ -1,5 +1,6 @@
 import '../../../core/result/result.dart';
 import '../../../core/shared/assistant_proposal/domain/change_proposal.dart';
+import '../../../core/shared/assistant_proposal/domain/planned_trip.dart';
 
 /// Trạng thái câu trả lời của La Cà (assistant-api v0.2 §3.1). Giá trị lạ coi như [failed] (TASK-121 §5).
 enum AssistantReplyStatus {
@@ -62,6 +63,8 @@ class AssistantReply {
     this.text,
     this.placeSuggestions = const [],
     this.proposal,
+    this.isPlanningTrip = false,
+    this.plannedTrip,
   });
 
   final String id;
@@ -73,6 +76,12 @@ class AssistantReply {
 
   /// Đề xuất sửa lịch, chỉ ở cuộc theo chuyến (§3.1). Đọc thiếu thì `null` (TASK-122 FR-T122-1).
   final ChangeProposal? proposal;
+
+  /// Câu này nói chuyện lên lịch (`tripDraft` có mặt), kể cả khi La Cà còn đang hỏi thêm.
+  final bool isPlanningTrip;
+
+  /// Thông tin chuyến đã gom đủ (§3.8); chưa đủ hoặc đọc sai dạng thì `null` (TASK-210 §6 luật 1).
+  final PlannedTrip? plannedTrip;
 }
 
 /// `202` của `POST /assistant/messages`. `quota` không đọc (Sang chốt 27/12: không hiện lượt).

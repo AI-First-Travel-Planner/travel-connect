@@ -43,6 +43,7 @@ import 'trip_date_sheet.dart';
 import 'trip_people_sheet.dart';
 import 'trip_sheet_frame.dart';
 import 'trip_time_sheet.dart';
+import 'widgets/la_ca_prefilled_hint.dart';
 
 /// Tổng thời gian di chuyển để hiện: bội 15 phút gần nhất, số lớn hơn 0 thì ít nhất 15 phút.
 /// `null` là chưa biết, không hiện 0 (BR-01).
@@ -55,10 +56,13 @@ String travelTimeText(int? minutes) {
 /// Thông tin chuyến (RD-31): điểm đến theo thứ tự, ngày đi và về, ngân sách;
 /// phần không bắt buộc để riêng. Dùng cho cả chuyến mới và chuyến đã có.
 class TripInfoScreen extends StatefulWidget {
-  const TripInfoScreen({super.key, this.existingTrip, this.initialDraft}) : tripId = null;
+  const TripInfoScreen({super.key, this.existingTrip, this.initialDraft, this.fromLaCa = false}) : tripId = null;
 
   /// Sửa chuyến trên máy chủ (TASK-026): đọc theo [tripId], "Lưu thay đổi" gửi `PATCH`.
-  const TripInfoScreen.server({super.key, required String this.tripId}) : existingTrip = null, initialDraft = null;
+  const TripInfoScreen.server({super.key, required String this.tripId})
+    : existingTrip = null,
+      initialDraft = null,
+      fromLaCa = false;
 
   final String? tripId;
 
@@ -67,6 +71,9 @@ class TripInfoScreen extends StatefulWidget {
 
   /// Nháp mở sẵn cho chuyến mới, vd nơi nhận ra từ câu kể ở RD-01 (chưa có `id` của danh mục).
   final TripDraft? initialDraft;
+
+  /// [initialDraft] do La Cà gom qua chat: hiện La Cà nhắc xem lại (TASK-210).
+  final bool fromLaCa;
 
   @override
   State<TripInfoScreen> createState() => _TripInfoScreenState();
@@ -717,8 +724,10 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
     final scaffold = Scaffold(
       backgroundColor: AppColors.background,
       appBar: appBar,
+      floatingActionButton: widget.fromLaCa ? const LaCaPrefilledHint() : null,
+      floatingActionButtonAnimator: FloatingActionButtonAnimator.noAnimation,
       body: ListView(
-        padding: const EdgeInsets.only(bottom: AppSpace.s5),
+        padding: EdgeInsets.only(bottom: AppSpace.s5 + (widget.fromLaCa ? LaCaPrefilledHint.clearance : 0)),
         children: [
           _DestinationRail(destinations: d.destinations, onTap: _openWhere),
           if (_isServer && _loaded!.hasItinerary && (patch?.changesSchedule ?? false))
