@@ -13,7 +13,7 @@
 | 5 | **Báo cáo một tin** | AC-KP-71.3, AC-QT-80.2, R-12.2: quản trị chỉ thấy đúng tin bị báo. `POST /community/reports` mới có `account`, `post`, `comment` | Thêm `targetType = chat_message` (CQ-CH-03). Báo xong thì tin ẩn với người báo; người gửi không biết ai báo |
 | 6 | **Tìm trong một cuộc** | Mockup có nút "Tìm trong cuộc này". §2.10 chỉ tìm trên mọi cuộc | Thêm `conversationId` tuỳ chọn vào `GET /chat/search` |
 | 7 | **Nhóm chuyến** | Sang chốt giữ thẻ "Nhóm" ở danh sách | Như `chat-api.md` §1.2, chờ "đi cùng nhau" |
-| 8 | **Người kia ở tin tìm được** (thêm 31/12/2026, chưa gửi vào #189) | `MessageHit` (§3.4) chỉ có mã và tên cuộc. Tin thuộc cuộc chưa tải thì app chỉ hiện ảnh chữ tắt, chưa biết còn nhắn được không, chưa biết người đó có đang bị chặn không (TASK-196 §11 A5) | Thêm `participants` và `canSend` như `Conversation` vào `MessageHit`; thêm trường nên không phá contract |
+| 8 | **Người kia ở tin tìm được** (thêm 31/12/2026, Sang duyệt, đã gửi ở bình luận của #189) | `MessageHit` (§3.4) chỉ có mã và tên cuộc. Tin thuộc cuộc chưa tải thì app chỉ hiện ảnh chữ tắt, chưa biết còn nhắn được không, chưa biết người đó có đang bị chặn không (TASK-196 §11 A5) | Thêm `participants` và `canSend` như `Conversation` vào `MessageHit`; thêm trường nên không phá contract |
 
 ## Cần chốt
 
