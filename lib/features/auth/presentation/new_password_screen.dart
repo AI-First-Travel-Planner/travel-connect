@@ -147,7 +147,10 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
           top: false,
           child: AuthFormPage(
             hero: const AuthHero(title: L10n.authPasswordResetTitle),
-            onBack: _leave,
+            // `backLocked` chỉ có tác dụng từ khung hình sau.
+            onBack: () {
+              if (!_busy) _leave();
+            },
             backLocked: _busy,
             fields: [
               Text(

@@ -243,6 +243,19 @@ void main() {
     }
   });
 
+  testWidgets('chạm quay lại hai lần trong một khung hình: chỉ đóng màn này, đóng phiên một lần', (tester) async {
+    final closing = Completer<Result<void>>();
+    when(() => _repository.closeLocalSession()).thenAnswer((_) => closing.future);
+    await _open(tester);
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    closing.complete(const Ok(null));
+    await tester.pumpAndSettle();
+
+    expect(find.text('mở'), findsOneWidget);
+    verify(() => _repository.closeLocalSession()).called(1);
+  });
+
   testWidgets('đang lưu: nút quay, ô và lối quay lại khoá, kể cả nút của máy', (tester) async {
     final pending = Completer<Result<AuthAccount>>();
     when(() => _repository.resetPasswordWithPhone(

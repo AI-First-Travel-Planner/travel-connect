@@ -170,6 +170,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // "Thử lại" của màn này không tự tắt và không còn tác dụng khi màn đã đóng.
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      },
+      child: _page(context),
+    );
+  }
+
+  Widget _page(BuildContext context) {
     if (_sent) {
       return AuthStatusPage(
         onBack: widget.onLogin,
