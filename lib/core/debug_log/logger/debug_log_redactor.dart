@@ -69,7 +69,7 @@ class DebugLogRedactor {
     'preview',
     // Từ khoá tìm trong trò chuyện (chat-api §1.4, TASK-196). Che luôn từ khoá tìm địa điểm, điểm đến.
     'q',
-    // Lời đánh giá, bình luận và tên người viết (community-api §3.2, §3.6, §3.10, BUG-045).
+    // Lời đánh giá, bình luận và tên người viết (community-api §3.2, §3.6, §3.10, BUG-046).
     'content',
     'displayname',
   };

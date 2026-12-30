@@ -114,7 +114,7 @@ void main() {
     expect(redactor.body(FormData.fromMap({'a': 1}), isRequest: true), '<FormData>');
   });
 
-  test('BUG-045 che lời đánh giá, bình luận và tên người viết ở hai chiều, giữ số sao', () {
+  test('BUG-046 che lời đánh giá, bình luận và tên người viết ở hai chiều, giữ số sao', () {
     final response = redactor.body(
       '{"success":true,"data":{"stars":4,"content":"Đi với Minh Anh, rất vui","author":{"accountId":"a1",'
       '"displayName":"Hoài An"}}}',
@@ -129,7 +129,7 @@ void main() {
     expect(response, contains('"accountId": "a1"'));
   });
 
-  test('BUG-045 chữ tự do: che trọn câu có dấu phẩy; content-type vẫn đọc được', () {
+  test('BUG-046 chữ tự do: che trọn câu có dấu phẩy; content-type vẫn đọc được', () {
     expect(redactor.text('content: Đi với Minh Anh, rất vui'), 'content: ***');
     expect(redactor.text('displayName: Hoài An'), 'displayName: ***');
     expect(redactor.headers({'content-type': 'application/json'}), {'content-type': 'application/json'});
