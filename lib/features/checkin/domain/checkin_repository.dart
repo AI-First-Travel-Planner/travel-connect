@@ -12,6 +12,7 @@ class CheckinPlace {
     required this.destinationName,
     this.address,
     this.distanceMeters,
+    this.isDistanceKnown = true,
   });
 
   final String id;
@@ -22,6 +23,19 @@ class CheckinPlace {
 
   /// Máy chủ tính; `null` khi không gửi vị trí hoặc nơi thiếu toạ độ.
   final int? distanceMeters;
+
+  /// `false`: chưa hỏi được máy chủ theo toạ độ đang có, khác với nơi thiếu toạ độ.
+  final bool isDistanceKnown;
+
+  /// Toạ độ vừa đổi: khoảng cách đã đo không còn đúng.
+  CheckinPlace withoutDistance() => CheckinPlace(
+    id: id,
+    name: name,
+    type: type,
+    destinationName: destinationName,
+    address: address,
+    isDistanceKnown: false,
+  );
 }
 
 /// [today]: nơi trong lịch trình hôm nay. [nearby]: nơi trong 2 km quanh vị trí đã gửi.
@@ -30,6 +44,11 @@ class CheckinSuggestions {
 
   final List<CheckinPlace> today;
   final List<CheckinPlace> nearby;
+
+  CheckinSuggestions withoutDistances() => CheckinSuggestions(
+    today: [for (final place in today) place.withoutDistance()],
+    nearby: [for (final place in nearby) place.withoutDistance()],
+  );
 }
 
 abstract interface class CheckinRepository {

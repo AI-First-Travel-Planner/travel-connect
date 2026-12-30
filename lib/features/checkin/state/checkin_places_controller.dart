@@ -77,6 +77,9 @@ class CheckinPlacesController extends Notifier<CheckinPlacesState> {
   /// Toạ độ cũ hơn mức này thì đọc lại khi app hiện lại: người dùng có thể đã sang nơi khác.
   static const _locationMaxAge = Duration(minutes: 2);
 
+  /// Có toạ độ rồi thì đợi danh sách tối đa chừng này; quá thì vẫn cho chọn nơi, chưa biết khoảng cách.
+  static const _reloadWait = Duration(seconds: 5);
+
   late CheckinRepository _repository;
   late LocationService _location;
   DateTime Function() get _now => ref.read(checkinClockProvider);
@@ -92,6 +95,7 @@ class CheckinPlacesController extends Notifier<CheckinPlacesState> {
   /// Có giá trị khi còn đang đọc vị trí ([_isLocating]) hoặc tải lại danh sách theo vị trí mới.
   Completer<void>? _reading;
   bool _isLocating = false;
+  Timer? _reloadLimit;
   late DateTime _readAt;
 
   /// Mức vị trí mà gợi ý đang theo; `null` khi chưa đọc lần nào.
@@ -102,7 +106,10 @@ class CheckinPlacesController extends Notifier<CheckinPlacesState> {
   CheckinPlacesState build() {
     _repository = ref.watch(checkinRepositoryProvider);
     _location = ref.watch(locationServiceProvider);
-    ref.onDispose(() => _debounce?.cancel());
+    ref.onDispose(() {
+      _debounce?.cancel();
+      _reloadLimit?.cancel();
+    });
     // "Ngừng dùng vị trí" ở Quyền riêng tư có hiệu lực ngay (§6.2).
     ref.listen(locationConsentProvider, (_, _) => unawaited(_syncLocation()));
     _read++;
@@ -134,10 +141,12 @@ class CheckinPlacesController extends Notifier<CheckinPlacesState> {
 
   void _startReading() {
     _isLocating = true;
+    _reloadLimit?.cancel();
     _reading ??= Completer<void>();
   }
 
   void _finishReading() {
+    _reloadLimit?.cancel();
     _reading?.complete();
     _reading = null;
   }
@@ -185,13 +194,7 @@ class CheckinPlacesController extends Notifier<CheckinPlacesState> {
       picked = places.firstWhere(
         (candidate) => candidate.id == place.id,
         // Nơi rời danh sách theo vị trí mới: khoảng cách cũ không còn đúng.
-        orElse: () => CheckinPlace(
-          id: place.id,
-          name: place.name,
-          type: place.type,
-          destinationName: place.destinationName,
-          address: place.address,
-        ),
+        orElse: place.withoutDistance,
       );
     }
     return (place: picked, location: state.location);
@@ -210,9 +213,9 @@ class CheckinPlacesController extends Notifier<CheckinPlacesState> {
     _debounce?.cancel();
     _search++;
     _pick++;
-    // Đã có toạ độ thì lượt tìm sắp tới tự dùng, không cần đợi lượt tải của chữ cũ.
-    if (!_isLocating) _finishReading();
     final canSearch = query.length >= _minQueryLength;
+    // Đã có toạ độ thì lượt tìm sắp tới tự dùng, không cần đợi lượt tải của chữ cũ. Về lại gợi ý thì vẫn đợi.
+    if (!_isLocating && canSearch) _finishReading();
     state = CheckinPlacesState(
       query: query,
       locationStatus: state.locationStatus,
@@ -265,15 +268,38 @@ class CheckinPlacesController extends Notifier<CheckinPlacesState> {
       locationStatus: point == null && !isOff ? CheckinLocationStatus.unreadable : level,
       location: () => point,
     );
-    // Kết quả đang có tính theo vị trí cũ. Chữ còn đang gõ thì lượt tìm sắp tới tự dùng vị trí mới.
     final hasMoved = (point?.lat, point?.lng) != (before?.lat, before?.lng);
+    if (hasMoved) _dropDistances();
+    // Kết quả đang có tính theo vị trí cũ. Chữ còn đang gõ thì lượt tìm sắp tới tự dùng vị trí mới.
     final searching = hasMoved && state.results != null && !(_debounce?.isActive ?? false)
         ? _runSearch(quiet: true)
         : null;
     final loading = _loadSuggestions(quiet: quiet);
     // Chỉ đợi danh sách đang hiện, và chỉ khi khoảng cách trong đó đã cũ.
-    if (hasMoved) await (state.results == null ? loading : searching);
+    if (hasMoved) {
+      _reloadLimit = Timer(_reloadWait, _finishReading);
+      await _shownList(loading, searching);
+    }
     if (ref.mounted && read == _read) _finishReading();
+  }
+
+  Future<void> _shownList(Future<void> loading, Future<void>? searching) async {
+    await searching;
+    // Người dùng có thể đã xoá chữ trong lúc đợi: danh sách đang hiện thành gợi ý.
+    if (ref.mounted && state.results == null) await loading;
+  }
+
+  void _dropDistances() {
+    final suggestions = state.suggestions;
+    final results = state.results;
+    state = state._with(
+      suggestions: suggestions is AsyncData<CheckinSuggestions>
+          ? AsyncData(suggestions.value.withoutDistances())
+          : null,
+      results: results is AsyncData<List<CheckinPlace>>
+          ? AsyncData([for (final place in results.value) place.withoutDistance()])
+          : null,
+    );
   }
 
   /// [quiet]: giữ danh sách đang hiện trong lúc tải lại, và cả khi tải lại bị lỗi.
