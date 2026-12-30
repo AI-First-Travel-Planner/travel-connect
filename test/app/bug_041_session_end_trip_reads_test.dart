@@ -139,6 +139,27 @@ Future<void> _openSettings(WidgetTester tester, {required bool planning}) async 
   await _beat(tester);
 }
 
+/// Trang chủ → Chuyến đi của tôi → tạo chuyến.
+Future<void> _createFromTrips(WidgetTester tester) async {
+  final context = tester.element(find.byType(HomeScreen));
+  unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TripsScreen())));
+  await _beat(tester);
+  await tester.tap(find.text(AppLocalizationsVi().tripsFillManually));
+  await _beat(tester);
+  expect(find.byType(TripInfoScreen), findsOneWidget);
+}
+
+/// Trang chủ → Tôi → tạo chuyến.
+Future<void> _createFromMe(WidgetTester tester) async {
+  await tester.tap(find.text(L10n.navMe));
+  await _beat(tester);
+  final create = find.descendant(of: find.byType(MeScreen), matching: find.text(L10n.homePlan));
+  await tester.ensureVisible(create);
+  await tester.tap(create);
+  await _beat(tester);
+  expect(find.byType(TripInfoScreen), findsOneWidget);
+}
+
 /// Quay lại app, máy chủ báo phiên không còn.
 Future<void> _expire(WidgetTester tester) async {
   when(() => _repo.fetchAccount(forceRefresh: true))
@@ -215,12 +236,7 @@ void main() {
     // Màn con bị đóng theo phiên, không phải người dùng quay lại: màn cha không đọc lại danh sách.
     testWidgets('BUG-041 · hết hạn khi đang tạo chuyến mở từ Chuyến đi của tôi$suffix', (tester) async {
       await _openApp(tester, planning: planning);
-      final context = tester.element(find.byType(HomeScreen));
-      unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TripsScreen())));
-      await _beat(tester);
-      await tester.tap(find.text(AppLocalizationsVi().tripsFillManually));
-      await _beat(tester);
-      expect(find.byType(TripInfoScreen), findsOneWidget);
+      await _createFromTrips(tester);
       await _expire(tester);
 
       _expectNoReadAfterClose(tester, L10n.authSessionExpired);
@@ -228,13 +244,7 @@ void main() {
 
     testWidgets('BUG-041 · hết hạn khi đang tạo chuyến mở từ trang Tôi$suffix', (tester) async {
       await _openApp(tester, planning: planning);
-      await tester.tap(find.text(L10n.navMe));
-      await _beat(tester);
-      final create = find.descendant(of: find.byType(MeScreen), matching: find.text(L10n.homePlan));
-      await tester.ensureVisible(create);
-      await tester.tap(create);
-      await _beat(tester);
-      expect(find.byType(TripInfoScreen), findsOneWidget);
+      await _createFromMe(tester);
       await _expire(tester);
 
       _expectNoReadAfterClose(tester, L10n.authSessionExpired);
@@ -266,6 +276,35 @@ void main() {
       await _beat(tester);
 
       expect(find.text(L10n.homeQuestion), findsOneWidget);
+      expect(_log, ['fetchTrips limit=50']);
+    });
+  }
+
+  // Còn phiên thì màn cha vẫn đọc lại, kể cả khi chính nó cũng bị gỡ khỏi ngăn màn hình.
+  for (final (name, open) in [('Chuyến đi của tôi', _createFromTrips), ('trang Tôi', _createFromMe)]) {
+    testWidgets('BUG-041 · tạo chuyến mở từ $name, quay lại: đọc danh sách một lần', (tester) async {
+      await _openApp(tester, planning: false);
+      await open(tester);
+      _log.clear();
+      Navigator.of(tester.element(find.byType(TripInfoScreen))).pop();
+      await _beat(tester);
+
+      expect(_log, ['fetchTrips limit=50']);
+    });
+
+    testWidgets('BUG-041 · tạo chuyến mở từ $name, lưu xong sang Chuyến đi của tôi: đọc danh sách một lần',
+        (tester) async {
+      await _openApp(tester, planning: false);
+      await open(tester);
+      _log.clear();
+      // Đúng lệnh điều hướng của `TripInfoScreen` khi lưu xong.
+      unawaited(Navigator.of(tester.element(find.byType(TripInfoScreen))).pushAndRemoveUntil(
+        MaterialPageRoute<void>(builder: (_) => const TripsScreen()),
+        (route) => route.isFirst,
+      ));
+      await _beat(tester);
+
+      expect(find.byType(TripsScreen), findsOneWidget);
       expect(_log, ['fetchTrips limit=50']);
     });
   }
