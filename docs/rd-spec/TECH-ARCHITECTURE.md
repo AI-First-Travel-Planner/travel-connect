@@ -30,7 +30,7 @@
 | 9 | Realtime WebSocket, FCM + outbox, ảnh trên Cloudinary, tìm không dấu, hạn mức AI, kiểm duyệt, web quản trị | Thêm | Design cần, mã chưa có |
 | 10 | Sửa lịch theo `version` của cả lịch (giữ như mã), quyền theo vai trò thành viên | Giữ `version`, Đổi quyền | Sang chốt 23/12 theo staging (PRD NFR-13); "Đi cùng nhau" (RD-13) cần thêm quyền thành viên, hiện chỉ chủ chuyến. Bản v0.3 định thêm `version` từng hoạt động |
 | 11 | Việc nền cho backend trước khi thêm module: cấu hình theo môi trường, giới hạn tốc độ, quan sát, sao lưu, prod không dùng gói Trial | Đổi, Thêm | Mã chỉ có một `application.yaml`, không giới hạn tốc độ chung, Actuator chỉ mở `health`, staging chưa sao lưu (Mục 1.3, 9) |
-| 12 | Tài khoản số điện thoại (TASK-044, 045) có trong mã nhưng không có trong prototype, PRD v0.8, contract | **Chờ Sang chốt** | Quy tắc "màn không trace về F-GDn-xx thì không build" (rule 08); chưa đụng, nêu ở Mục 12 |
+| 12 | Tài khoản số điện thoại (TASK-044, 045) có trong mã nhưng không có trong prototype, PRD v0.8, contract | **Làm ở app** (Sang chốt 30/12/2026: F-91, F-92; contract có từ `account-api.md` v1.2) | Quy tắc "màn không trace về F-GDn-xx thì không build" (rule 08); chưa đụng, nêu ở Mục 12 |
 
 ## Mục 1 — Hiện trạng và cách xử lý
 
@@ -49,7 +49,7 @@
 | Địa điểm | `data/places/*.json` 6 điểm đến có nguồn, lệnh `load`; `PlaceSource` thật/giả | Có; staging mới nạp Hà Nội (B-05) | **Giữ**, nạp đủ 6 điểm |
 | Tuyến | `RouteProvider`: Vietmap (xe), Valhalla (đi bộ), ước lượng, giả; `route_cache`; chặng liên tỉnh | Có | **Giữ** |
 | Danh tính | Firebase Admin 9.2.0: kiểm ID token `password`, `google.com` (phương án A) và `custom` cho tài khoản số điện thoại; `sessions_valid_after`; bảng `revoked_token`; thư xác minh, đặt lại qua REST của Firebase (`X-Firebase-Locale: vi`). Chưa có `displayName` | Có | **Giữ** phương án A (4.4, Sang chốt 23/12); giữ phần gửi thư, emulator, `sessions_valid_after`; `PasswordChecker`, `sign_in_attempt`, custom token chỉ cho số điện thoại. `displayName`: ảnh chụp ở 24ed059; staging nay đã nhận qua `POST /account/me` (PR #56 `account.md` §2.0). Bản v0.3 định đổi email, Google sang A' |
-| Tài khoản số điện thoại | `POST /account/phone-registrations`, `/sessions`, `/phone-password-resets`, `PUT/DELETE /account/me/contact-email` (TASK-044, 045); chỉ số +84, khoá theo HMAC | Có, test xanh | **Chờ Sang chốt**: design và PRD v0.8 không có (Mục 12) |
+| Tài khoản số điện thoại | `POST /account/phone-registrations`, `/sessions`, `/phone-password-resets`, `PUT/DELETE /account/me/contact-email` (TASK-044, 045); chỉ số +84, khoá theo HMAC | Có, test xanh | **Giữ**, app nối ở TASK-173 đến 175 (Sang chốt 30/12/2026) |
 | Xoá tài khoản | `DELETE /account/me`, `deletion_log`, dọn định kỳ | Có | **Giữ**, thêm bước cho module mới |
 | Đồng thời | `version` ở `trip` và `itinerary`; PUT cả danh sách hoạt động + PATCH một hoạt động | Có cho một người dùng | **Giữ** `version` cả lịch; thêm quyền thành viên (4.5) |
 | Quyền | `trip.account_id`, mọi truy vấn lọc theo chủ | Có cho một người dùng | **Đổi** sang vai trò thành viên |
@@ -470,7 +470,7 @@ Giữ 18 migration hiện có ở 24ed059 (V1–V18); bảng mới đi tiếp th
 **Câu hỏi mở cho Sang:**
 1. Gói Cloudinary: có cần URL ký có hạn (4.8) không, và vùng lưu dữ liệu nào?
 2. Chuyến nhóm khi Chủ chuyến xoá tài khoản: chuyển quyền hay xoá?
-3. **Tài khoản số điện thoại** (TASK-044, 045: đăng ký bằng OTP, đăng nhập số + mật khẩu, email liên hệ) đã có trong backend,
+3. ✅ Sang chốt 30/12/2026: đường (b), xem F-91, F-92. **Tài khoản số điện thoại** (TASK-044, 045: đăng ký bằng OTP, đăng nhập số + mật khẩu, email liên hệ) đã có trong backend,
    test xanh, nhưng prototype RD, PRD v0.8 và contract `account.md` không có. Ba đường: (a) giữ mã, không dùng ở app, ghi "ngoài
    phạm vi" trong PRD; (b) thêm vào PRD và design bằng CR; (c) gỡ khỏi backend. Đề xuất (a) vì không tốn công, không mở thêm
    bề mặt; nhưng bề mặt công khai vẫn mở (`/account/sessions`), cần giới hạn tốc độ (rủi ro 6).
