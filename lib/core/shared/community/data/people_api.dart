@@ -8,13 +8,14 @@ import 'dto/person_profile_dto.dart';
 abstract final class PeoplePaths {
   static const _base = '/api/app/v1/community/profiles';
   static String profile(String accountId) => '$_base/${Uri.encodeComponent(accountId)}';
+  static String byUsername(String username) => '$_base/by-username/${Uri.encodeComponent(username)}';
   static String sharedTrips(String accountId) => '${profile(accountId)}/shared-trips';
   static String follow(String accountId) => '${profile(accountId)}/follow';
   static String followers(String accountId) => '${profile(accountId)}/followers';
   static String following(String accountId) => '${profile(accountId)}/following';
 }
 
-/// Client HTTP typed cho `community-api.md` v0.1.3 §2.1 (hồ sơ theo id), §2.2 (theo dõi), §2.6 (chuyến của một người).
+/// Client HTTP typed cho `community-api.md` v0.1.3 §2.1 (hồ sơ theo id, theo tên người dùng), §2.2 (theo dõi), §2.6 (chuyến của một người).
 /// Chỉ tầng `data` được gọi lớp này (rule 03 luật 2).
 class PeopleApi {
   const PeopleApi(this._client);
@@ -22,8 +23,12 @@ class PeopleApi {
   final ApiClient _client;
 
   /// Sai hình dạng contract thì `ApiClient` trả `ServerFailure`, không đưa nội dung vào lỗi (NFR-02).
-  Future<Result<PersonProfileDto>> profile(String accountId) => _client.get(
-        PeoplePaths.profile(accountId),
+  Future<Result<PersonProfileDto>> profile(String accountId) => _profile(PeoplePaths.profile(accountId));
+
+  Future<Result<PersonProfileDto>> profileByUsername(String username) => _profile(PeoplePaths.byUsername(username));
+
+  Future<Result<PersonProfileDto>> _profile(String path) => _client.get(
+        path,
         parse: (data) => PersonProfileDto.fromJson(data as Map<String, dynamic>),
       );
 

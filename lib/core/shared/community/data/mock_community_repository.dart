@@ -350,6 +350,12 @@ class MockCommunityRepository
         ));
       });
 
+  @override
+  Future<Result<PersonProfile?>> findByUsername(String username) async {
+    final id = mockPeople.where((p) => p.username == username && !_blocked.contains(p.id)).firstOrNull?.id;
+    return id == null ? _reply(() => const Ok(null)) : fetchProfile(id);
+  }
+
   List<FeedPost> _postsOf(String accountId) =>
       _all().where((p) => p.author.accountId == accountId && !_blocked.contains(accountId)).toList();
 

@@ -30,8 +30,7 @@ enum ChatTab {
 
   /// Contract chưa lọc được "chưa đọc" nên lọc trên danh sách của [all] (TASK-135 §11 A3).
   unread(null),
-  group(ConversationKind.tripGroup),
-  direct(ConversationKind.direct);
+  group(ConversationKind.tripGroup);
 
   const ChatTab(this.kind);
 
