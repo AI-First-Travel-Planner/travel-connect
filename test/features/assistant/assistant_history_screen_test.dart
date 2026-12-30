@@ -365,6 +365,51 @@ void main() {
     expect(_sendEnabled(tester), isFalse);
   });
 
+  testWidgets('TC-T208-5: câu lỗi ở giữa không có Thử lại, câu lỗi ở cuối có', (tester) async {
+    final host = _Host();
+    const failed = AssistantReplyStatus.failed;
+    await host.open(tester, [
+      _page([_q('u1'), _a('r1', status: failed), _q('u2'), _a('r2', status: failed)]),
+    ]);
+
+    expect(find.text('La Cà chưa trả lời được câu này. Bạn thử lại nhé.'), findsNWidgets(2));
+    expect(_retry, findsOneWidget);
+    await tester.tap(_retry);
+    await tester.pumpAndSettle();
+    expect(host.repo.sent.single.text, 'Câu u2');
+  });
+
+  testWidgets('câu lỗi mà câu hỏi nằm ở trang chưa tải thì chưa có Thử lại', (tester) async {
+    final host = _Host();
+    final older = Completer<Result<AssistantHistory>>();
+    await host.open(tester, [
+      _page([_a('r1', status: AssistantReplyStatus.failed)], hasMore: true),
+      older.future,
+    ], settle: false);
+
+    expect(find.text('La Cà chưa trả lời được câu này. Bạn thử lại nhé.'), findsOneWidget);
+    expect(_retry, findsNothing);
+  });
+
+  testWidgets('tin cũ về đúng lúc đang cuộn tới câu vừa gửi thì vẫn thấy câu đó', (tester) async {
+    final host = _Host();
+    final older = Completer<Result<AssistantHistory>>();
+    await host.open(tester, [_page(_run(31, 9), hasMore: true), older.future], settle: false);
+    await tester.enterText(find.byType(TextField), 'Câu vừa gõ');
+    await tester.pump();
+    _position(tester).jumpTo(0);
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('assistant-send')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+
+    older.complete(_page(_run(1, 30)));
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    _expectVisible(tester, find.text('Câu vừa gõ'));
+  });
+
   testWidgets('gửi câu mới thì cuộn câu đó lên; nạp tin cũ không cuộn', (tester) async {
     final host = _Host();
     await host.open(tester, [_page(_run(1, 20))]);

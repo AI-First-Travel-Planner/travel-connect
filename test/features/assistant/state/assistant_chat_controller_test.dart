@@ -29,6 +29,7 @@ class _FakeRepo implements AssistantRepository {
   final sent = <_Sent>[];
   final fetched = <String>[];
   Completer<Result<AssistantReply>>? hold;
+  Completer<Result<AssistantSendReceipt>>? sendGate;
 
   /// Lịch sử trả lần lượt; hết thì trả cuộc chưa có tin nào.
   final histories = <FutureOr<Result<AssistantHistory>>>[];
@@ -48,6 +49,8 @@ class _FakeRepo implements AssistantRepository {
     required String idempotencyKey,
   }) async {
     sent.add((conversationId: conversationId, tripId: tripId, text: text, key: idempotencyKey));
+    final gate = sendGate;
+    if (gate != null) return gate.future;
     return sendReplies.isEmpty ? _accepted() : sendReplies.removeAt(0);
   }
 
@@ -721,6 +724,92 @@ void main() {
       h.repo.fetchReplies.add(Ok(_reply(AssistantReplyStatus.completed, text: 'Đây.')));
       await h.clock.advance(const Duration(seconds: 2));
       expect((h.state.entries.last as AssistantAnswerEntry).text, 'Đây.');
+    });
+
+    group('các lời gọi chen nhau', () {
+      final gone = Err<AssistantHistory>(_api('ASSISTANT_MESSAGE_NOT_FOUND'));
+      final pending = Err<AssistantSendReceipt>(_api('ASSISTANT_REPLY_PENDING'));
+
+      test('trang đọc lại về khi đang gửi thì bỏ, không tự gọi lại, câu vừa gửi không hiện hai lần', () async {
+        await open([
+          _page([_q('u0'), _a('r0')], hasMore: true),
+          gone,
+          _page([_q('u0'), _a('r0'), _q('u1', 'Câu mới'), _a(_replyId, status: AssistantReplyStatus.pending)]),
+        ]);
+        h.repo.sendGate = Completer();
+        final sending = h.controller.send('Câu mới');
+
+        await h.controller.loadOlder();
+        expect(h.repo.historyCalls, hasLength(3));
+        expect(h.state.olderFailure, isNotNull, reason: 'chờ "Thử lại"');
+        await h.controller.loadOlder();
+        expect(h.repo.historyCalls, hasLength(3), reason: 'màn gọi lại lúc còn ở gần đầu');
+
+        h.repo.sendGate!.complete(_accepted());
+        await sending;
+        expect(h.state.entries.map((e) => e.id), ['u0', 'r0', 'u1', _replyId]);
+      });
+
+      test('trang cũ hơn về sau khi đã thay bằng trang mới nhất thì bỏ', () async {
+        final older = Completer<Result<AssistantHistory>>();
+        await open([_page(_run(30, 4), hasMore: true), older.future, _page(_run(100, 4), hasMore: true)]);
+        final loading = h.controller.loadOlder();
+        h.repo.sendReplies.add(pending);
+        await h.controller.send('Câu khác');
+        await pumpEventQueue();
+
+        older.complete(_page(_run(20, 10)));
+        await loading;
+
+        expect(h.state.entries.map((e) => e.id), ['m100', 'm101', 'm102', 'm103']);
+        expect((h.state.hasMore, h.state.isLoadingOlder), (true, false));
+      });
+
+      test('hai lần đọc lại: chỉ dùng kết quả của lần sau', () async {
+        final slow = Completer<Result<AssistantHistory>>();
+        await open([_page(_run(30, 4)), slow.future, _page(_run(100, 4))]);
+        h.repo.sendReplies.addAll([pending, pending]);
+        await h.controller.send('Câu khác');
+        await h.controller.send('Câu khác');
+        await pumpEventQueue();
+
+        slow.complete(_page(_run(50, 4)));
+        await pumpEventQueue();
+
+        expect(h.state.entries.first.id, 'm100');
+      });
+
+      test('đọc lại không tính lại mốc 75 giây của câu đang hỏi', () async {
+        final dangling = [_q('u1'), _a('r1', status: AssistantReplyStatus.pending)];
+        await open([_page(dangling, hasMore: true), gone, _page(dangling)]);
+        await h.clock.advance(const Duration(seconds: 40));
+
+        await h.controller.loadOlder();
+        expect(h.state.isWaiting, isTrue);
+        await h.clock.advance(const Duration(seconds: 38));
+
+        expect(h.state.entries.last, isA<AssistantFailedEntry>());
+      });
+
+      test('câu đang dở mà trả lời về qua lần đọc lại thì không phải đề xuất cũ (§6 quy tắc 12)', () async {
+        await open([
+          _page([_q('u1'), _a('r1', status: AssistantReplyStatus.pending)], hasMore: true),
+          gone,
+          _page([_q('u1'), _a('r1', proposal: _proposal())]),
+        ]);
+
+        await h.controller.loadOlder();
+
+        expect((h.state.entries.last as AssistantAnswerEntry).card!.fromHistory, isFalse);
+        await h.clock.advance(const Duration(seconds: 10));
+        expect(h.repo.fetched, isEmpty, reason: 'đã có trả lời thì ngừng hỏi');
+      });
+    });
+
+    test('lời chào toàn khoảng trắng thì không có', () async {
+      await open([const Ok(AssistantHistory(greeting: '  '))]);
+
+      expect(h.state.greeting, isNull);
     });
 
     test('thẻ từ lịch sử mang fromHistory; áp không xong thì vẫn là thẻ từ lịch sử', () async {
