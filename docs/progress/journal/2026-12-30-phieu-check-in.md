@@ -27,4 +27,6 @@ Ghi nhận: Sang duyệt 31/12/2026, nguyên văn "duyệt, commit rồi mở PR
 TASK-194 làm sau TASK-192, khác bảng tách lúc đầu, vì khung ảnh cần nơi và ngày của bài.
 
 ## Handoff Backend
-`docs/progress/cr-drafts/HANDOFF-backend-check-in.md`, travel-backend issue #191: gắn chuyến kèm Kỷ niệm, Chi tiêu (cần trước), ảnh của nơi khi gợi ý. Nơi ghim hoặc tự gõ tên và Hoàn tác xoá chỉ có ở design, chờ Sang chốt có làm không.
+`docs/progress/cr-drafts/HANDOFF-backend-check-in.md`, travel-backend issue #191: gắn chuyến kèm Kỷ niệm, Chi tiêu (cần trước), ảnh của nơi khi gợi ý. Nơi ghim hoặc tự gõ tên và Hoàn tác xoá chỉ có ở design.
+
+Ghi nhận: Sang chốt 31/12/2026, nguyên văn "van handoff backend lam": Backend làm cả hai phần đó. Cần CR bổ sung PRD, `community-api.md` trước khi code. TASK-191, 193 giữ nguyên phạm vi; app thêm hai phần này bằng phiếu mới khi có route. Không treo luật nào.

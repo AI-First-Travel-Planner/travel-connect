@@ -224,7 +224,7 @@ export const WAIT = [
   {"t":"search","k":"domain","rd":"RD-04","f":"F-65","b":"","iss":"","d":""},
   {"t":"event","k":"domain","rd":"RD-25","f":"F-67","b":"","iss":"","d":""},
   {"t":"discover-map","k":"domain","rd":"RD-02","f":"F-66","b":"","iss":"","d":""},
-  {"t":"Check-in gắn chuyến: ảnh vào Kỷ niệm, tiền vào Chi tiêu","k":"domain","rd":"RD-50","f":"F-62","b":"B-43","iss":"#191","d":"AC-KP-62.5. Các phần khác của check-in đã có route, làm ở TASK-188 đến 194. Menu nút giữa còn ghi \"Sắp có\" cho Check-in tới TASK-192 (B-32)."}
+  {"t":"Check-in gắn chuyến: ảnh vào Kỷ niệm, tiền vào Chi tiêu","k":"domain","rd":"RD-50","f":"F-62","b":"B-43","iss":"#191","d":"AC-KP-62.5. Cùng issue: ảnh của nơi khi gợi ý, nơi ghim hoặc tự gõ tên, Hoàn tác xoá bài (Sang chốt làm 31/12). Các phần khác của check-in đã có route, làm ở TASK-188 đến 194. Menu nút giữa còn ghi \"Sắp có\" cho Check-in tới TASK-192 (B-32)."}
 ];
 
 export const QUESTIONS = [

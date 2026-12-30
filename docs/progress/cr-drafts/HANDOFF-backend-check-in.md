@@ -11,7 +11,7 @@
 | 3 | Check-in ở nơi ghim trên bản đồ hoặc tự gõ tên | Design RD-50 bước chọn nơi | Chỉ chọn được nơi có trong dữ liệu |
 | 4 | Hoàn tác sau khi xoá bài | Design RD-50o | Hỏi xác nhận trước khi xoá |
 
-Mục 1 là yêu cầu của PRD, cần trước. Mục 2 nhỏ, làm riêng được. Mục 3 và 4 mới có ở design, chưa có trong PRD và đặc tả RD, nên cần chốt trước khi làm.
+Mục 1 là yêu cầu của PRD, cần trước. Mục 2 nhỏ, làm riêng được. Mục 3 và 4 Sang chốt làm ngày 31/12/2026; hai mục này mới có ở design, nên cần CR bổ sung PRD và contract trước khi code.
 
 ## 1. Gắn chuyến
 
@@ -34,24 +34,26 @@ Thêm `coverPhoto` vào `PlaceSuggestion`, cùng kiểu và cùng nghĩa với `
 
 ## 3. Nơi ghim hoặc tự gõ tên
 
-Đặc tả RD và `community-api.md` §2.12 đều quy định chỉ nhận nơi có trong dữ liệu địa điểm. Muốn có thì phải đổi quy định đó. Đề xuất nếu làm:
+Đặc tả RD và `community-api.md` §2.12 đều quy định chỉ nhận nơi có trong dữ liệu địa điểm. CR phải đổi quy định đó. Đề xuất:
 
 - Bài mang tên tự gõ (tối đa 100 ký tự) và toạ độ ghim thay cho `placeId`; tên và toạ độ là dữ liệu cá nhân, không ghi log.
 - Đây là toạ độ của nơi do người dùng chọn, được lưu cùng bài; khác `location` (chỗ đang đứng) vốn không lưu.
 - Bài như vậy không có "Đã xác thực", không tính vào thẻ thành phố, không chấm mặt đồ ăn.
 
-Lịch trình cũng cần nơi tự nhập (travel-backend #117, B-20); nếu làm thì nên dùng chung một cách lưu.
+Lịch trình cũng cần nơi tự nhập (travel-backend #117, B-20); nên dùng chung một cách lưu.
 
 ## 4. Hoàn tác xoá
 
 `DELETE /community/posts/{postId}` xoá hẳn bài cùng bình luận, lượt thích, lượt lưu. App đăng lại bằng ảnh cũ thì được bài mới, mất các phần đó và mất dấu "Đã xác thực", nên không thay được Hoàn tác.
-Đề xuất nếu làm: `POST /community/posts/{postId}/restore` trong một khoảng ngắn sau khi xoá, trả lại nguyên bài. Trong khoảng đó không ai thấy bài.
+Đề xuất: `POST /community/posts/{postId}/restore` trong một khoảng ngắn sau khi xoá, trả lại nguyên bài. Trong khoảng đó không ai thấy bài.
 
 ## Cần chốt
 
-1. Mục 3 có làm không (Sang). Trong lúc chờ, app bỏ ghim bản đồ và ô tự gõ tên.
-2. Mục 4 có làm không (Sang). Trong lúc chờ, app hỏi xác nhận trước khi xoá.
-3. Kỷ niệm và Chi tiêu làm đợt nào (Backend), vì mục 1 phụ thuộc hai phần này.
+1. Kỷ niệm và Chi tiêu làm đợt nào (Backend), vì mục 1 phụ thuộc hai phần này.
+2. Mục 3: nơi tự gõ tên có bắt buộc kèm toạ độ không; bài mức "Công khai" có hiện toạ độ đó cho người khác không.
+3. Mục 4: khoảng thời gian còn hoàn tác được.
+
+Trong lúc chờ, app chỉ cho chọn nơi có trong dữ liệu và hỏi xác nhận trước khi xoá.
 
 ## Theo dõi riêng
 
@@ -61,3 +63,5 @@ Hàng chờ xử lý báo cáo bài viết thuộc contract quản trị, đang 
 
 - Mục 1: chip chuyến và công tắc "Ghi vào Chi tiêu" ở bước viết bài, "Gắn vào chuyến" và "Gỡ khỏi chuyến" ở menu bài của mình; viết phiếu mới.
 - Mục 2: thay icon bằng ảnh ở thẻ nơi.
+- Mục 3: thêm "Ghim bản đồ" và "Dùng “{chữ đã gõ}”" ở bước chọn nơi (RD-50g, 50h).
+- Mục 4: snackbar "Đã xoá bài" có nút Hoàn tác, bỏ hộp hỏi trước khi xoá.
