@@ -6,3 +6,7 @@
 - Review lượt một NEEDS-FIX: TC-T167-8 chạm hai lần nên không bắt được việc mất chốt "đang lưu". Đã sửa test (bỏ chốt thì đỏ, có chốt 26 ca xanh), thêm kiểm bước trả lại giá trị ở test staging, trả dẫn chiếu journal cho B-37.
 - Kiểm lại trước PR trên `8da0e2b7`: `flutter test -j 1 test/features/profile test/core/l10n test/me_screen_test.dart` 231 ca đạt (hai lượt trước dừng vì máy hết bộ nhớ); `flutter analyze` sạch; build debug, `check-android.sh devDebug`, build appbundle prod release đạt (heap Gradle 2 GB cho lần chạy này); `dashboard --check` mã 0. Review lượt hai: APPROVE.
 - Chưa chạy: TC-T167-13 (staging, cần token tài khoản thử) và SP-33. B-37 còn mở tới khi chạy hai ca này.
+
+## Đóng B-37 (30/12/2026)
+
+- Ghi nhận: Sang chốt "SP-33 đạt rồi, đóng B-37 đi". TC-T167-13 đã đạt trên staging cùng ngày. Máy, phiên bản Android và bản app đã dùng chưa ghi lại.

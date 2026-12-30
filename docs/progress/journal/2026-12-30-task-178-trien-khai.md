@@ -9,3 +9,8 @@
 - Đóng task, trên `8d9350ae` (đã gộp `main` `a6d9bd82`, `specs/` `d6605b7`): cùng các test trên 565 ca đạt, `flutter analyze` sạch, APK dev debug và `check-android.sh devDebug` đạt, dashboard `--check` mã 0. `android/`, `pubspec` không đổi từ bản release đã build.
 - Review: lượt một REQUEST CHANGES (dọn cache, regex, log plugin, thiếu ca mất quyền khi màn khác đè). Lượt hai trên `5828439e`: phần mã đạt, thành APPROVE khi đủ câu chốt về log, bằng chứng kiểm và sửa journal; không cần review lại nếu không đổi mã.
 - Còn lại: chạm ảnh đúng lúc lệnh dọn đang chạy trên Android 10 có thể báo "Ảnh này không dùng được ở đây", chọn lại là được. Chưa chạy SP-42 trên máy thật. Coverage chưa đo, `CI` đang tắt.
+
+## Thử tay
+
+- Ghi nhận: Sang báo 30/12/2026 "SP-42 đạt rồi" (các bước ở `TEST_PLAN.md`). SP-42 yêu cầu thử trên Android 8, 10, 13 và 14 trở lên; máy, phiên bản Android và bản app đã dùng chưa ghi lại.
+- B-40 (khai quyền ảnh trên Play Console) vẫn mở, không phụ thuộc SP-42.

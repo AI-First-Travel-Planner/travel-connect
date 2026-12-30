@@ -1912,11 +1912,35 @@ abstract class AppLocalizations {
   /// **'{name} chưa chia sẻ chuyến đi nào.'**
   String personNoTrips(String name);
 
-  /// RD-08 · TASK-092.
+  /// RD-08 · TASK-092. RD-03o · TASK-187.
   ///
   /// In vi, this message translates to:
   /// **'Không tìm thấy người này'**
   String get personNotFound;
+
+  /// RD-03 · Nhãn icon bạn bè; RD-03o · câu chính khi chưa tìm (TASK-187).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm bạn bè'**
+  String get findPersonTitle;
+
+  /// RD-03o · Câu phụ khi chưa tìm (TASK-187).
+  ///
+  /// In vi, this message translates to:
+  /// **'Gõ đủ tên người dùng của bạn mình, như hoai_an. Chưa tìm được theo tên hiển thị.'**
+  String get findPersonGuide;
+
+  /// RD-03o · Câu phụ khi không thấy (TASK-187).
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm tra lại tên người dùng rồi tìm lại.'**
+  String get findPersonNotFoundBody;
+
+  /// RD-03o · Dòng quan hệ khi tìm ra chính mình (TASK-187).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đây là bạn'**
+  String get findPersonIsMe;
 
   /// RD-08 · TASK-092.
   ///
@@ -3340,7 +3364,7 @@ abstract class AppLocalizations {
   /// **'Trò chuyện'**
   String get chatTitle;
 
-  /// RD-03 · Nhãn nút tìm.
+  /// RD-03 · Nhãn ô tìm trên hàng thẻ.
   ///
   /// In vi, this message translates to:
   /// **'Tìm trong trò chuyện'**
@@ -3369,12 +3393,6 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Nhóm'**
   String get chatTabGroup;
-
-  /// RD-03 · Thẻ nhắn riêng.
-  ///
-  /// In vi, this message translates to:
-  /// **'Tin nhắn'**
-  String get chatTabDirect;
 
   /// RD-03 · Dòng phụ của La Cà ở đầu thẻ Tất cả.
   ///
@@ -3453,18 +3471,6 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Mời người đi cùng, chuyến đó sẽ có nhóm chat.'**
   String get chatEmptyGroupBody;
-
-  /// RD-03 · Thẻ Tin nhắn rỗng.
-  ///
-  /// In vi, this message translates to:
-  /// **'Chưa có tin nhắn riêng'**
-  String get chatEmptyDirect;
-
-  /// RD-03 · Thẻ Tin nhắn rỗng.
-  ///
-  /// In vi, this message translates to:
-  /// **'Chạm nút viết ở trên để nhắn cho một người.'**
-  String get chatEmptyDirectBody;
 
   /// RD-03 · Chữ mờ trong ô tìm (RD-03m).
   ///

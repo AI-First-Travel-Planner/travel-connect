@@ -1,4 +1,4 @@
-// TASK-111 · TC-T111-11, TASK-170 · TC-T170-8, TASK-183 · TC-T183-19, 20: gọi `travel-backend` staging thật cho community-api §2.1, §2.2, không mock. Bỏ qua khi không truyền
+// TASK-111 · TC-T111-11, TASK-170 · TC-T170-8, TASK-183 · TC-T183-19, 20, TASK-187 · TC-T187-21, 22: gọi `travel-backend` staging thật cho community-api §2.1, §2.2, không mock. Bỏ qua khi không truyền
 // API_BASE_URL. Chạy:
 //   flutter test test/staging --dart-define-from-file=config/staging.json
 //
@@ -52,6 +52,34 @@ void main() {
     expect(profile.isMe, isTrue);
     expect(profile.displayName, isNotEmpty);
     expect(profile.avatar != null, mine.hasAvatar);
+  }, skip: _baseUrl.isEmpty || _idToken.isEmpty ? 'chưa truyền API_BASE_URL hoặc STAGING_ID_TOKEN' : null);
+
+  test('TC-T187-21: GET …/by-username không token bị từ chối bằng lỗi chưa đăng nhập', () async {
+    final result = await RemotePeopleRepository(PeopleApi(_client(null))).findByUsername('khong_co_ai');
+
+    expect((result as Err).failure, isA<UnauthenticatedFailure>());
+  }, skip: _baseUrl.isEmpty ? 'chưa truyền API_BASE_URL' : null);
+
+  test('TC-T187-22: có token: tìm tên của mình thì isMe, tên không có thì không thấy', () async {
+    final client = _client(_idToken);
+    final repository = RemotePeopleRepository(PeopleApi(client));
+    final missing = await repository.findByUsername('khong_co_ai_ten_nay_187');
+    expect((missing as Ok<PersonProfile?>).value, isNull);
+
+    final me = await client.get(
+      '/api/app/v1/community/me/profile',
+      parse: (data) {
+        final json = data as Map<String, dynamic>;
+        return (accountId: json['accountId'] as String, username: json['username'] as String?);
+      },
+    );
+    final mine = (me as Ok<({String accountId, String? username})>).value;
+    final username = mine.username;
+    if (username == null) return markTestSkipped('tài khoản thử chưa đặt tên người dùng');
+
+    final found = (await repository.findByUsername(username) as Ok<PersonProfile?>).value;
+    expect(found?.isMe, isTrue);
+    expect(found?.accountId, mine.accountId);
   }, skip: _baseUrl.isEmpty || _idToken.isEmpty ? 'chưa truyền API_BASE_URL hoặc STAGING_ID_TOKEN' : null);
 
   for (final kind in FollowListKind.values) {
