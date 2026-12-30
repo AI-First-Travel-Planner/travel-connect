@@ -3178,6 +3178,12 @@ abstract class AppLocalizations {
   /// **'Xem ảnh gốc'**
   String get placeDetailPhotoSource;
 
+  /// Nhãn nút ⓘ trên ảnh điểm đến (TASK-180).
+  ///
+  /// In vi, this message translates to:
+  /// **'Thông tin ảnh {name}'**
+  String destinationPhotoInfo(String name);
+
   /// RD-06 · Mở trang nguồn của bài giới thiệu (TASK-138).
   ///
   /// In vi, this message translates to:
