@@ -4810,6 +4810,96 @@ abstract class AppLocalizations {
   /// **'Chụp một tấm để thêm vào bài check-in.'**
   String get checkinGridEmptyHint;
 
+  /// RD-50 bước 2 · Tên màn · TASK-191.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đang ở đâu?'**
+  String get checkinPlaceTitle;
+
+  /// RD-50 bước 2 · Chữ mờ ô tìm · TASK-191.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm quán, địa danh, địa chỉ'**
+  String get checkinPlaceSearchHint;
+
+  /// RD-50 bước 2 · Chip xin hoặc đọc lại vị trí · TASK-191.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng vị trí hiện tại'**
+  String get checkinUseLocation;
+
+  /// RD-50 bước 2 · Mục nơi trong lịch hôm nay · TASK-191.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch trình hôm nay'**
+  String get checkinToday;
+
+  /// RD-50 bước 2 · Mục nơi trong 2 km · TASK-191.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gần bạn'**
+  String get checkinNearby;
+
+  /// RD-50 bước 2 · Chỉ được cấp vị trí gần đúng · TASK-191.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang dùng vị trí gần đúng nên bài có thể không được xác thực.'**
+  String get checkinApproximate;
+
+  /// RD-50 bước 2 · Nút xin nâng mức vị trí · TASK-191.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng vị trí chính xác'**
+  String get checkinUsePrecise;
+
+  /// RD-50 bước 2 · Có quyền mà không đọc được vị trí · TASK-191.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa đọc được vị trí của bạn.'**
+  String get checkinLocationUnreadable;
+
+  /// RD-50 bước 2 · Không có gợi ý nào · TASK-191.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có gợi ý. Hãy tìm theo tên nơi.'**
+  String get checkinNoSuggestions;
+
+  /// RD-50 bước 2 · Tìm không ra · TASK-191.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy nơi nào tên “{query}”.'**
+  String checkinNoResults(String query);
+
+  /// RD-50 bước 2 · Câu phụ khi tìm không ra · TASK-191.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ check-in được nơi đã có trong ứng dụng.'**
+  String get checkinNoResultsHint;
+
+  /// RD-50 bước 2 · Trình đọc màn hình đọc khi có kết quả · TASK-191.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} kết quả'**
+  String checkinResultCount(int count);
+
+  /// RD-50 bước 2 · Khoảng cách cho trình đọc màn hình · TASK-191.
+  ///
+  /// In vi, this message translates to:
+  /// **'cách {distance}'**
+  String checkinDistanceAway(String distance);
+
+  /// RD-50 bước 2 · Tiêu đề tấm giải thích trước khi xin quyền · TASK-191.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cho phép dùng vị trí'**
+  String get checkinLocationTitle;
+
+  /// RD-50 bước 2 · Nội dung tấm giải thích · TASK-191.
+  ///
+  /// In vi, this message translates to:
+  /// **'Travel Connect dùng vị trí để gợi ý nơi gần bạn và xác nhận bạn đang ở đó. Vị trí gửi lên máy chủ lúc bạn chọn nơi và đăng bài, không được lưu lại.'**
+  String get checkinLocationBody;
+
   /// RD-15 · Tên màn; RD-11d · dòng mở màn · TASK-043.
   ///
   /// In vi, this message translates to:

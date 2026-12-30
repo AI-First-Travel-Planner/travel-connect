@@ -2836,6 +2836,60 @@ class AppLocalizationsVi extends AppLocalizations {
   String get checkinGridEmptyHint => 'Chụp một tấm để thêm vào bài check-in.';
 
   @override
+  String get checkinPlaceTitle => 'Bạn đang ở đâu?';
+
+  @override
+  String get checkinPlaceSearchHint => 'Tìm quán, địa danh, địa chỉ';
+
+  @override
+  String get checkinUseLocation => 'Dùng vị trí hiện tại';
+
+  @override
+  String get checkinToday => 'Lịch trình hôm nay';
+
+  @override
+  String get checkinNearby => 'Gần bạn';
+
+  @override
+  String get checkinApproximate =>
+      'Đang dùng vị trí gần đúng nên bài có thể không được xác thực.';
+
+  @override
+  String get checkinUsePrecise => 'Dùng vị trí chính xác';
+
+  @override
+  String get checkinLocationUnreadable => 'Chưa đọc được vị trí của bạn.';
+
+  @override
+  String get checkinNoSuggestions => 'Chưa có gợi ý. Hãy tìm theo tên nơi.';
+
+  @override
+  String checkinNoResults(String query) {
+    return 'Không tìm thấy nơi nào tên “$query”.';
+  }
+
+  @override
+  String get checkinNoResultsHint =>
+      'Chỉ check-in được nơi đã có trong ứng dụng.';
+
+  @override
+  String checkinResultCount(int count) {
+    return '$count kết quả';
+  }
+
+  @override
+  String checkinDistanceAway(String distance) {
+    return 'cách $distance';
+  }
+
+  @override
+  String get checkinLocationTitle => 'Cho phép dùng vị trí';
+
+  @override
+  String get checkinLocationBody =>
+      'Travel Connect dùng vị trí để gợi ý nơi gần bạn và xác nhận bạn đang ở đó. Vị trí gửi lên máy chủ lúc bạn chọn nơi và đăng bài, không được lưu lại.';
+
+  @override
   String get recapTitle => 'Nhìn lại chuyến đi';
 
   @override

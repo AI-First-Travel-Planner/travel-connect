@@ -22,6 +22,11 @@ class FakeLocationService implements LocationService {
   GeoPoint? point;
   bool opensAppSettings;
 
+  /// Mức đang được cấp là chính xác. [preciseAfterRequest]: mức sau khi hộp quyền đóng, `null` thì không đổi.
+  bool precise = true;
+  bool? preciseAfterRequest;
+  Completer<void>? currentGate;
+
   /// Có giá trị thì lời gọi tương ứng đợi tới khi completer xong.
   Completer<void>? checkGate;
   Completer<void>? requestGate;
@@ -29,6 +34,7 @@ class FakeLocationService implements LocationService {
   var checks = 0;
   var requests = 0;
   var settingsOpened = 0;
+  final reads = <LocationPrecision>[];
 
   @override
   Future<LocationAccess> check() async {
@@ -41,13 +47,20 @@ class FakeLocationService implements LocationService {
   Future<LocationAccess> request() async {
     requests++;
     await requestGate?.future;
+    precise = preciseAfterRequest ?? precise;
     if (requestAccess == LocationAccess.granted) _ref.read(locationConsentProvider.notifier).set(true);
     return requestAccess;
   }
 
   @override
-  Future<GeoPoint?> current({required LocationPrecision precision}) async =>
-      _ref.read(locationConsentProvider) ? point : null;
+  Future<bool> isPrecise() async => precise;
+
+  @override
+  Future<GeoPoint?> current({required LocationPrecision precision}) async {
+    reads.add(precision);
+    await currentGate?.future;
+    return _ref.read(locationConsentProvider) ? point : null;
+  }
 
   @override
   Future<bool> openAppSettings() async {
