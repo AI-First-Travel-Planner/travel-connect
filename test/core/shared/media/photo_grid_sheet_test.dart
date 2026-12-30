@@ -1,4 +1,5 @@
 // TASK-178 · TC-T178-4 → 8, 13: lưới ảnh trong máy và tấm giải thích quyền xem ảnh.
+// TASK-190 · TC-T190-12, 13, 20: chế độ chọn nhiều.
 
 import 'dart:async';
 
@@ -23,18 +24,27 @@ const _retry = 'Thử lại';
 const _openPicker = 'Mở trình chọn ảnh';
 const _noPhotos = 'Chưa có ảnh nào trong máy';
 const _readFailed = 'Không đọc được ảnh trong máy';
+const _max = 'Mỗi bài tối đa 6 ảnh.';
 const _unusable = 'Ảnh này không dùng được ở đây. Hãy chọn lại ảnh.';
 
 /// Kết quả các lần tấm đóng; đóng không chọn là `null`.
 final _results = <PhotoGridResult?>[];
+final _multiResults = <PhotoMultiGridResult?>[];
 
-Future<void> _host(WidgetTester tester, {FakePhotoLibrary? library, FakeImageSource? source, double textScale = 1}) async {
+Future<void> _host(
+  WidgetTester tester, {
+  FakePhotoLibrary? library,
+  FakeImageSource? source,
+  double textScale = 1,
+  int limit = 6,
+}) async {
   tester.view.physicalSize = const Size(1080, 2340);
   tester.view.devicePixelRatio = 3;
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   _results.clear();
+  _multiResults.clear();
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -52,6 +62,12 @@ Future<void> _host(WidgetTester tester, {FakePhotoLibrary? library, FakeImageSou
                   onPressed: () async => _results.add(await showPhotoGridSheet(context, emptyHint: _emptyHint)),
                   child: const Text('mở lưới'),
                 ),
+                TextButton(
+                  onPressed: () async => _multiResults.add(
+                    await showPhotoMultiGridSheet(context, emptyHint: _emptyHint, limit: limit, limitMessage: _max),
+                  ),
+                  child: const Text('mở chọn nhiều'),
+                ),
                 TextButton(onPressed: () => showPhotosPermissionSheet(context), child: const Text('mở giải thích')),
               ],
             ),
@@ -66,6 +82,24 @@ Future<void> _open(WidgetTester tester, FakePhotoLibrary library, {FakeImageSour
   await _host(tester, library: library, source: source, textScale: textScale);
   await tester.tap(find.text('mở lưới'));
   await tester.pumpAndSettle();
+}
+
+Future<void> _openMulti(
+  WidgetTester tester,
+  FakePhotoLibrary library, {
+  int limit = 6,
+  FakeImageSource? source,
+  double textScale = 1,
+}) async {
+  await _host(tester, library: library, source: source, textScale: textScale, limit: limit);
+  await tester.tap(find.text('mở chọn nhiều'));
+  await tester.pumpAndSettle();
+}
+
+/// Bấm ảnh thứ [number], đếm từ 1.
+Future<void> _tapPhoto(WidgetTester tester, int number) async {
+  await tester.tap(_photo(number - 1));
+  await tester.pump();
 }
 
 final _closeButton = find.widgetWithIcon(IconButton, AppIcons.x);
@@ -528,6 +562,133 @@ void main() {
       library.failReads = 1;
       await _toEnd(tester);
       expectFits(tester, [find.ancestor(of: find.text(_retry), matching: find.byType(TextButton))]);
+    });
+  });
+
+  group('TASK-190 · chọn nhiều', () {
+    testWidgets('TC-T190-12: đánh số theo thứ tự bấm, đủ thì báo, trả đúng thứ tự', (tester) async {
+      final handle = tester.ensureSemantics();
+      final library = FakePhotoLibrary(level: PhotoAccess.all, count: 9);
+      await _openMulti(tester, library, limit: 2);
+      expect(find.byType(CameraTile), findsNothing);
+      expect(find.text('Còn chọn được 2 ảnh'), findsOneWidget);
+      expect(tester.widget<AppButton>(find.byType(AppButton)).onPressed, isNull);
+
+      await _tapPhoto(tester, 5);
+      await _tapPhoto(tester, 3);
+      expect(find.text(_max), findsNothing);
+      await _tapPhoto(tester, 1);
+      expect(find.bySemanticsLabel('Ảnh 5, đã chọn, thứ 1'), findsOneWidget);
+      expect(find.bySemanticsLabel('Ảnh 3, đã chọn, thứ 2'), findsOneWidget);
+      expect(find.bySemanticsLabel('Ảnh 1'), findsOneWidget);
+      expect(find.text(_max), findsOneWidget);
+      expect(find.text('Còn chọn được 0 ảnh'), findsOneWidget);
+
+      await tester.tap(find.text('Thêm 2 ảnh'));
+      await tester.pumpAndSettle();
+      expect((_multiResults.single as PhotoMultiPicked).paths, ['/dcim/p4.jpg', '/dcim/p2.jpg']);
+      expect(library.clears, 0, reason: 'nơi nhận ảnh dọn sau khi làm sạch');
+      handle.dispose();
+    });
+
+    testWidgets('TC-T190-13: bấm lại ảnh số 1 thì bỏ, ảnh còn lại thành số 1', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _openMulti(tester, FakePhotoLibrary(level: PhotoAccess.all, count: 9), limit: 2);
+      await _tapPhoto(tester, 5);
+      await _tapPhoto(tester, 3);
+      await _tapPhoto(tester, 1);
+      await _tapPhoto(tester, 5);
+      expect(find.bySemanticsLabel('Ảnh 5'), findsOneWidget);
+      expect(find.bySemanticsLabel('Ảnh 3, đã chọn, thứ 1'), findsOneWidget);
+      expect(find.text(_max), findsNothing);
+      expect(find.text('Thêm 1 ảnh'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('TC-T190-20: một ảnh không lấy được tệp thì ở lại lưới, bỏ đúng ảnh đó', (tester) async {
+      final handle = tester.ensureSemantics();
+      final library = FakePhotoLibrary(level: PhotoAccess.all, count: 9)..withoutPath.add('p1');
+      await _openMulti(tester, library);
+      for (final number in [1, 2, 3]) {
+        await _tapPhoto(tester, number);
+      }
+      await tester.tap(find.text('Thêm 3 ảnh'));
+      await tester.pumpAndSettle();
+      expect(_multiResults, isEmpty);
+      expect(find.text(_unusable), findsOneWidget);
+      expect(find.bySemanticsLabel('Ảnh 1, đã chọn, thứ 1'), findsOneWidget);
+      expect(find.bySemanticsLabel('Ảnh 2'), findsOneWidget);
+      expect(find.bySemanticsLabel('Ảnh 3, đã chọn, thứ 2'), findsOneWidget);
+
+      await tester.tap(find.text('Thêm 2 ảnh'));
+      await tester.pumpAndSettle();
+      expect((_multiResults.single as PhotoMultiPicked).paths, ['/dcim/p0.jpg', '/dcim/p2.jpg']);
+      handle.dispose();
+    });
+
+    testWidgets('Chọn thêm làm mất quyền xem một ảnh đang chọn: chỉ bỏ ảnh đó, nhường chỗ cho ảnh khác', (tester) async {
+      final library = FakePhotoLibrary(level: PhotoAccess.limited, count: 4);
+      // p2 chỉ rời trang đã đọc, vẫn lấy được tệp.
+      library.onSelectMore = () {
+        library.withoutPath.add('p0');
+        library.photos = const [LibraryPhoto('p1'), LibraryPhoto('p3')];
+      };
+      await _openMulti(tester, library, limit: 2);
+      for (final number in [1, 3, 4]) {
+        await _tapPhoto(tester, number);
+      }
+      expect(find.text(_max), findsOneWidget);
+      await tester.tap(find.text(_more));
+      await tester.pumpAndSettle();
+      expect(find.text('Thêm 1 ảnh'), findsOneWidget);
+      expect(find.text(_max), findsNothing);
+      expect(find.text(_unusable), findsNothing);
+      expect(library.clears, 0);
+
+      await _tapPhoto(tester, 4);
+      await tester.tap(find.text('Thêm 2 ảnh'));
+      await tester.pumpAndSettle();
+      expect((_multiResults.single as PhotoMultiPicked).paths, ['/dcim/p2.jpg', '/dcim/p3.jpg']);
+    });
+
+    testWidgets('đóng tấm lúc đang lấy tệp: không trả ảnh, cache được dọn', (tester) async {
+      final gate = Completer<void>();
+      final library = FakePhotoLibrary(level: PhotoAccess.all, count: 3)..pathGate = gate;
+      await _openMulti(tester, library);
+      await _tapPhoto(tester, 1);
+      await tester.tap(find.text('Thêm 1 ảnh'));
+      await tester.pump();
+      await _tapPhoto(tester, 2);
+      await tester.tap(_closeButton);
+      await tester.pump(const Duration(seconds: 1));
+      expect(library.clears, 0);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(_multiResults, [null]);
+      expect(library.pathReads, ['p0']);
+      expect(library.clears, 1);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('hết quyền thì mở trình chọn; máy không có ảnh vẫn có nút Chụp ảnh', (tester) async {
+      await _openMulti(tester, FakePhotoLibrary());
+      expect(_multiResults.single, isA<PhotoMultiSystemPicker>());
+
+      await _openMulti(tester, FakePhotoLibrary(level: PhotoAccess.all), source: FakeImageSource()..cameraGranted = false);
+      expect(find.text(_noPhotos), findsOneWidget);
+      expect(find.textContaining('Thêm'), findsNothing);
+      await tester.tap(_button(_camera));
+      await tester.pumpAndSettle();
+      expect((_multiResults.single as PhotoMultiCamera).hasPermission, isFalse);
+    });
+
+    testWidgets('360 × 780, chữ 130%: nút Thêm nằm trong màn, đủ 48dp', (tester) async {
+      await _openMulti(tester, FakePhotoLibrary(level: PhotoAccess.limited, count: 30), textScale: 1.3);
+      await _tapPhoto(tester, 1);
+      expect(tester.takeException(), isNull);
+      final rect = tester.getRect(_button('Thêm 1 ảnh'));
+      expect(rect.height, greaterThanOrEqualTo(48));
+      expect(rect.bottom, lessThanOrEqualTo(780));
     });
   });
 }

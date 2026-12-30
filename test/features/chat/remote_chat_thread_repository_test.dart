@@ -66,7 +66,7 @@ Map<String, Object?> _conversation({bool canSend = true, List<Object?>? particip
       'canSend': canSend,
       'lastMessage': null,
       'unreadCount': 0,
-      'muted': false,
+      'isMuted': false,
       'latestSyncSeq': 0,
     };
 

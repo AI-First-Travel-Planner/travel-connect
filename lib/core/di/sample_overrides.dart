@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/misc.dart' show Override;
 
 import '../../features/chat/data/chat_api.dart';
+import '../../features/chat/data/remote_chat_repository.dart';
 import '../../features/chat/data/remote_chat_thread_repository.dart';
-import '../../features/chat/data/sample_chat_repository.dart';
 import '../../features/chat/state/chat_list_controller.dart';
 import '../../features/chat/state/chat_thread_controller.dart';
 import '../../features/search/data/sample_search_repository.dart';
@@ -24,14 +24,7 @@ final List<Override> sampleOverrides = [
     );
   }),
   searchMyAccountIdProvider.overrideWithValue(mockMeId),
-  chatRepositoryProvider.overrideWith((ref) {
-    // Hết phiên thì ra bản mới, bỏ cuộc vừa mở của người trước.
-    ref.watch(communitySessionProvider);
-    return SampleChatRepository(
-      isBlocked: (id) => !ref.mounted || ref.read(communityInteractionsProvider).isBlocked(id),
-      isFollowing: (id) => ref.mounted && ref.read(communityInteractionsProvider).isFollowing(id, fallback: false),
-    );
-  }),
   // Đã nối máy chủ. Đặt ở đây vì bản prod chờ chính sách quyền riêng tư có mục tin nhắn (chat-api §3.5, TASK-136).
+  chatRepositoryProvider.overrideWith((ref) => RemoteChatRepository(ChatApi(ref.watch(apiClientProvider)))),
   chatThreadRepositoryProvider.overrideWith((ref) => RemoteChatThreadRepository(ChatApi(ref.watch(apiClientProvider)))),
 ];

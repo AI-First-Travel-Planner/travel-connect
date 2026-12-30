@@ -64,6 +64,9 @@ class _Files implements FileExportService {
     shares.add((name: fileName, bytes: bytes, mime: mimeType));
     return shareReply();
   }
+
+  @override
+  Future<Result<void>> shareFile(String path, String mimeType) => throw UnimplementedError('Màn này chia sẻ bằng bytes');
 }
 
 Itinerary _itinerary({int days = 2, int stops = 2, String first = 'Biển Mỹ Khê'}) => Itinerary(

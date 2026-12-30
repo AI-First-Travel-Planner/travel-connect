@@ -484,6 +484,33 @@ void main() {
     expect(rig.state, isA<MediaUploadIdle>());
   });
 
+  test('TASK-190: tải ảnh đã làm sạch, không mở máy ảnh, không làm sạch lại; thử lại giữ key', () async {
+    final rig = _Rig();
+    rig.repo.signReplies.add(const Err(OfflineFailure()));
+    final image = SanitizedImage(Uint8List(77));
+    await rig.controller.uploadPrepared(kind: MediaKind.checkin, image: image);
+    expect(rig.failure, isA<OfflineFailure>());
+    expect(rig.controller.previewBytes, same(image.bytes));
+
+    await rig.controller.retry();
+    expect(rig.state, isA<MediaUploadReady>());
+    expect(rig.source.origins, isEmpty);
+    expect(rig.sanitizer.paths, isEmpty);
+    expect(rig.repo.signs.last, (kind: MediaKind.checkin, contentType: 'image/jpeg', sizeBytes: 77));
+    expect(rig.repo.signKeys, hasLength(2));
+    expect(rig.repo.signKeys.toSet(), hasLength(1));
+  });
+
+  test('TASK-190: mỗi lượt riêng một trạng thái, không đụng lượt của ảnh đại diện', () async {
+    final rig = _Rig();
+    final own = mediaUploadSlotProvider(Object());
+    final sub = rig.container.listen(own, (_, _) {});
+    final image = SanitizedImage(Uint8List(5));
+    await rig.container.read(own.notifier).uploadPrepared(kind: MediaKind.checkin, image: image);
+    expect(sub.read(), isA<MediaUploadReady>());
+    expect(rig.state, isA<MediaUploadIdle>());
+  });
+
   test('§6: huỷ lúc đang làm sạch thì không gọi API', () async {
     final gate = Completer<void>();
     final rig = _Rig()..sanitizer.gate = gate;

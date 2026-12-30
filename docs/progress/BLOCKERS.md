@@ -5,6 +5,7 @@
 
 | ID | Nhãn | Ngày | Vấn đề | Chặn | Chủ | Trạng thái |
 |---|---|---|---|---|---|---|
+| B-44 | EXT | 30/12 | Chưa rõ điều khoản Vietmap có cho đưa hình bản đồ (không kèm logo) vào video người dùng chia sẻ, và có cần ghi công thêm không (OQ-VM3) | Phát hành "Xuất video" RD-15 (TASK-044) | Sang | Mở · Sang chốt 30/12: nút hiện ở cả 3 bản, không có cờ ẩn; cần hỏi Vietmap trước khi nộp Play; mã đã ghi "© Vietmap · © OpenStreetMap contributors" trong mọi khung |
 | B-43 | EXT | 30/12 | Backend chưa cho gắn check-in với chuyến, đưa ảnh vào Kỷ niệm, tiền vào Chi tiêu (`community-api` §2.12 không có field chuyến). Đi cùng B-35. Cũng thiếu nơi ghim, tự gõ tên và Hoàn tác xoá bài (Sang chốt làm 31/12). Handoff: `cr-drafts/HANDOFF-backend-check-in.md` | AC-KP-62.5, AC-CD-44.3 | Sang + Backend | Mở · travel-backend issue #191 |
 | B-42 | EXT | 30/12 | Backend chưa có trang chờ `/s/{linkToken}` (staging trả 401), link chia sẻ gửi đi chưa mở được. Handoff: `cr-drafts/HANDOFF-backend-trang-cho-link.md` | SP-53 (TASK-195), mức Chỉ link ở prod | Sang + Backend | Mở · travel-backend issue #188 · app xong 31/12 (#304) |
 | B-41 | EXT | 30/12 | Backend chưa có chuyến đi nhóm và `GET /account/me/deletion-preview`. Khi có, `total` ở RD-74 có thể gồm chuyến của người khác: phải đổi nguồn đếm | "Chuyển cho người đi cùng" ở RD-74 (AC-TK-08.1) | Sang + Backend | Mở · TASK-176 §11 A3 |

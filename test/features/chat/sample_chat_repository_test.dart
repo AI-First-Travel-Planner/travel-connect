@@ -3,6 +3,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/community/domain/community_models.dart';
 import 'package:travel_connect/features/chat/domain/chat_models.dart';
 
 import 'chat_harness.dart';
@@ -13,7 +14,7 @@ Future<List<Conversation>> _list(ChatRepo repo, {ConversationKind? kind}) async 
 Future<ChatSearchResult> _find(ChatRepo repo, String q) async => (await repo.search(q) as Ok<ChatSearchResult>).value;
 
 Future<List<String>> _contacts(ChatRepo repo) async =>
-    [for (final p in (await repo.contacts() as Ok).value as List) p.displayName as String];
+    [for (final p in (await repo.contacts() as Ok<CommunityPage<AuthorRef>>).value.items) p.displayName];
 
 List<String> _titles(List<Conversation> l) => [for (final c in l) c.title];
 

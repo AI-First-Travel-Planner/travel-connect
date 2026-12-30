@@ -1,4 +1,5 @@
 // TASK-177 · TC-T177-1, 2: đọc quyền máy ảnh qua kênh nền tảng, tách "bị từ chối" khỏi "không mở được".
+// TASK-190 · TC-T190-9, 10: chọn nhiều ảnh bằng trình chọn của Android.
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,15 +8,28 @@ import 'package:travel_connect/core/media/image_source_client.dart';
 
 class _Platform extends ImagePickerPlatform {
   XFile? file;
+  List<XFile> files = const [];
   Object? error;
+  final sources = <ImageSource>[];
+  final limits = <int?>[];
 
   @override
   Future<XFile?> getImageFromSource({
     required ImageSource source,
     ImagePickerOptions options = const ImagePickerOptions(),
   }) async {
+    sources.add(source);
     if (error case final error?) throw error;
     return file;
+  }
+
+  @override
+  Future<List<XFile>> getMultiImageWithOptions({
+    MultiImagePickerOptions options = const MultiImagePickerOptions(),
+  }) async {
+    limits.add(options.limit);
+    if (error case final error?) throw error;
+    return files;
   }
 }
 
@@ -66,5 +80,28 @@ void main() {
     platform.file = XFile('/cache/anh.jpg');
     final picked = await client.pick(ImageOrigin.camera);
     expect((picked as ImagePicked).path, '/cache/anh.jpg');
+  });
+
+  test('TC-T190-9: chọn nhiều gửi đúng giới hạn; có ảnh, đã đóng, không mở được', () async {
+    final client = DeviceImageSourceClient();
+    platform.files = [XFile('/cache/a.jpg'), XFile('/cache/b.jpg')];
+    expect(await client.pickMany(limit: 2), ['/cache/a.jpg', '/cache/b.jpg']);
+    expect(platform.limits, [2]);
+
+    platform.files = const [];
+    expect(await client.pickMany(limit: 2), isEmpty);
+    platform.error = PlatformException(code: 'hong');
+    expect(await client.pickMany(limit: 2), isNull);
+  });
+
+  test('TC-T190-10: chỉ còn một ảnh thì gọi chọn một ảnh, vì plugin không nhận giới hạn 1', () async {
+    final client = DeviceImageSourceClient();
+    platform.file = XFile('/cache/a.jpg');
+    expect(await client.pickMany(limit: 1), ['/cache/a.jpg']);
+    expect(platform.sources, [ImageSource.gallery]);
+    expect(platform.limits, isEmpty);
+
+    platform.file = null;
+    expect(await client.pickMany(limit: 1), isEmpty);
   });
 }

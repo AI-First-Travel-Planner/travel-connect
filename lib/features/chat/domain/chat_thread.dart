@@ -1,5 +1,4 @@
-/// Cuộc trò chuyện riêng theo `chat-api.md` v0.1 §3.1, §3.2 (TASK-136). Danh sách RD-03 còn dùng `chat_models.dart`
-/// trên dữ liệu mẫu; TASK-196 gộp lại.
+/// Cuộc trò chuyện riêng theo `chat-api.md` v0.1 §3.1, §3.2 (TASK-136). Cuộc ở danh sách: `chat_models.dart`.
 library;
 
 import '../../../core/shared/community/domain/community_models.dart';
@@ -22,6 +21,9 @@ class ChatThread {
   final AuthorRef? other;
   final bool canSend;
 }
+
+/// Mở cuộc bằng người ([accountId], máy chủ tìm hoặc tạo cuộc) hoặc bằng cuộc đã có ([thread]).
+typedef ThreadTarget = ({String? accountId, ChatThread? thread});
 
 /// [unknown] là loại bản này chưa biết.
 enum ThreadMessageKind { text, image, place, post, unknown }

@@ -18,22 +18,23 @@ import 'chat_thread_harness.dart';
 const _s = Duration(seconds: 1);
 
 class _Chat {
-  _Chat(this.repo, {MockCommunityRepository? community}) {
+  _Chat(this.repo, {MockCommunityRepository? community, this.target = (accountId: peerId, thread: null)}) {
     container = ProviderContainer(
       overrides: threadOverrides(repo, timers: timers, community: community),
       retry: (_, _) => null,
     );
-    _subscription = container.listen(chatThreadControllerProvider(peerId), (_, _) {});
+    _subscription = container.listen(chatThreadControllerProvider(target), (_, _) {});
     addTearDown(container.dispose);
   }
 
   final FakeThreadRepository repo;
+  final ThreadTarget target;
   final timers = ManualTimers();
   late final ProviderContainer container;
   late final ProviderSubscription<ChatThreadState> _subscription;
 
-  ChatThreadController get controller => container.read(chatThreadControllerProvider(peerId).notifier);
-  ChatThreadState get state => container.read(chatThreadControllerProvider(peerId));
+  ChatThreadController get controller => container.read(chatThreadControllerProvider(target).notifier);
+  ChatThreadState get state => container.read(chatThreadControllerProvider(target));
   CommunityInteractionsController get interactions => container.read(communityInteractionsProvider.notifier);
   List<int> get seqs => [for (final m in state.messages) m.seq];
 
@@ -53,6 +54,46 @@ Future<_Chat> _open(FakeThreadRepository repo, {MockCommunityRepository? communi
 Future<Result<T>> _fail<T>(Failure failure) => Future.value(Err(failure));
 
 void main() {
+  group('TC-T196-19: mở bằng cuộc có sẵn', () {
+    const target = (accountId: null, thread: peerThread);
+
+    test('tải tin luôn; tải lỗi rồi Thử lại cũng không mở lại cuộc', () async {
+      final repo = FakeThreadRepository(messages: messages(1, 3))
+        ..onMessages = (_, _) => _fail(const ServerFailure());
+      final chat = _Chat(repo, target: target);
+      expect(chat.state.thread?.title, 'Minh Anh');
+      await pumpEventQueue();
+      expect(chat.state.phase, ThreadPhase.failed);
+      repo.onMessages = null;
+      chat.controller.retry();
+      await pumpEventQueue();
+      expect(chat.seqs, [1, 2, 3]);
+      expect(repo.log, ['load', 'load']);
+    });
+
+    test('mình chặn thì bỏ tin, giữ tên; bỏ chặn thì hiện lại tin', () async {
+      final repo = FakeThreadRepository(messages: messages(1, 3));
+      final chat = _Chat(repo, target: target);
+      await pumpEventQueue();
+      await chat.interactions.setBlocked(peerId, true);
+      expect((chat.state.phase, chat.state.thread?.title), (ThreadPhase.blocked, 'Minh Anh'));
+      expect(chat.seqs, isEmpty);
+      expect(await chat.controller.unblock(), isNull);
+      await pumpEventQueue();
+      expect(chat.state.phase, ThreadPhase.ready);
+      expect(chat.seqs, [1, 2, 3]);
+      expect(repo.logOf('open'), isEmpty);
+    });
+
+    test('không rõ người kia: vẫn đọc và gửi được', () async {
+      final repo = FakeThreadRepository(messages: messages(1, 3));
+      final chat = _Chat(repo, target: (accountId: null, thread: const ChatThread(id: 'c1', title: 'Minh Anh')));
+      await pumpEventQueue();
+      await chat.controller.send('Chào');
+      expect(chat.seqs, [1, 2, 3, 4]);
+    });
+  });
+
   test('TC-T136-6: mốc bù lấy từ lần tải đầu rồi từ lần bù, không lấy từ trang cũ hay kết quả gửi', () async {
     final repo = FakeThreadRepository(messages: messages(1, 40))..latestSyncSeq = 45;
     final chat = await _open(repo);

@@ -37,7 +37,8 @@ final _jpeg = base64Decode(
 const _skip = _baseUrl == '' || _idToken == '' ? 'chưa truyền API_BASE_URL và STAGING_ID_TOKEN' : null;
 
 void main() {
-  for (final kind in [MediaKind.receipt, MediaKind.avatar]) {
+  // `checkin`: TC-T190-18 (TASK-190).
+  for (final kind in [MediaKind.receipt, MediaKind.avatar, MediaKind.checkin]) {
     test('${kind.wire}: ký, tải lên kho, báo xong, tới ready', () async {
       final client = ApiClient(baseUrl: _baseUrl, tokens: const StaticAccessTokenSource(_idToken));
       final uploader = DirectUploader();

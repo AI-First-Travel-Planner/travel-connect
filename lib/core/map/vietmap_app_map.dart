@@ -4,13 +4,17 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:vietmap_flutter_gl/vietmap_flutter_gl.dart';
 
 import '../design_system/tokens/app_colors.dart';
 import '../design_system/tokens/app_map_colors.dart';
+import '../result/failure.dart';
+import '../result/result.dart';
 import 'app_map.dart';
 import 'map_probe.dart';
+import 'map_viewport.dart';
 import 'pin_layer.dart';
 
 /// Bản dựng thật của `appMapBuilderProvider`.
@@ -174,6 +178,7 @@ class _VietmapViewState extends State<_VietmapView> {
                   );
               },
               onStyleLoadedCallback: _onStyleLoaded,
+              onMapIdle: () => _facade?.onIdle(),
             ),
             if (_ready && controller != null)
               PinLayer(
@@ -272,6 +277,48 @@ class _VietmapAppMapController implements AppMapController {
   Future<void> moveTo(MapLatLng center, double zoom) async {
     if (disposed) return;
     await _controller.moveCamera(CameraUpdate.newLatLngZoom(_toLatLng(center), zoom));
+  }
+
+  static const _idleTimeout = Duration(seconds: 2);
+
+  /// Khung cuối báo vẽ xong trước khi lên hình; plugin cần chừng này để ảnh chụp có khung đó (`MapViewCapturer`).
+  static const _settle = Duration(milliseconds: 100);
+  static const _captureRatio = 2;
+
+  Completer<void>? _idle;
+
+  void onIdle() {
+    final idle = _idle;
+    if (idle != null && !idle.isCompleted) idle.complete();
+  }
+
+  @override
+  Future<Result<MapSnapshot>> capture(MapLatLng center, double zoom) async {
+    if (disposed || _size.isEmpty) return const Err(UnsupportedFailure());
+    final size = _size;
+    try {
+      await moveTo(center, zoom);
+      // Sau `moveTo`, để tín hiệu của camera trước không bị nhận nhầm.
+      final idle = _idle = Completer<void>();
+      await idle.future.timeout(_idleTimeout, onTimeout: () {});
+      await Future<void>.delayed(_settle);
+      if (disposed) return const Err(UnsupportedFailure());
+      final image = await _controller.captureMapView(
+        width: (size.width * _captureRatio).round(),
+        height: (size.height * _captureRatio).round(),
+        quality: 92,
+        skipIfUnchanged: false,
+      );
+      if (image == null) return const Err(UnsupportedFailure());
+      return Ok(
+        MapSnapshot(
+          image: image,
+          viewport: MapViewport(center: center, zoom: zoom, size: size),
+        ),
+      );
+    } on PlatformException {
+      return const Err(UnsupportedFailure());
+    }
   }
 
   Future<void> _move(CameraUpdate update) async {

@@ -13,6 +13,7 @@ import '../../../../core/shared/community/presentation/community_widgets.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../../core/widgets/state_view.dart';
 import '../../domain/chat_models.dart';
+import '../../state/chat_contacts_controller.dart';
 import '../../state/chat_list_controller.dart';
 import 'conversation_row.dart';
 
@@ -38,7 +39,7 @@ class NewChatSheet extends ConsumerWidget {
         Navigator.of(context).pop(value);
       case Err(:final failure):
         showCommunitySnack(context, communityFailureText(context, failure));
-        ref.invalidate(chatContactsProvider);
+        ref.read(chatContactsProvider.notifier).reload();
     }
   }
 
@@ -103,8 +104,10 @@ class NewChatSheet extends ConsumerWidget {
   Widget _people(BuildContext context, WidgetRef ref) {
     final contacts = ref.watch(chatContactsProvider);
     final bottom = MediaQuery.paddingOf(context).bottom + AppSpace.s4;
-    if (contacts.value case final people?) {
-      if (people.isEmpty) {
+    // Đổi phiên thì không hiện người của phiên trước trong lúc đọc lại.
+    if (contacts.value case final list? when !contacts.isReloading) {
+      final people = list.items;
+      if (people.isEmpty && !list.hasMore) {
         return Padding(
           padding: EdgeInsets.fromLTRB(chatGutter, AppSpace.s4, chatGutter, bottom + AppSpace.s4),
           child: Text(
@@ -117,8 +120,10 @@ class NewChatSheet extends ConsumerWidget {
       return ListView.builder(
         shrinkWrap: true,
         padding: EdgeInsets.only(bottom: bottom),
-        itemCount: people.length,
-        itemBuilder: (context, i) => _PersonRow(person: people[i], onTap: () => _pick(context, ref, people[i])),
+        itemCount: people.length + (list.hasMore ? 1 : 0),
+        itemBuilder: (context, i) => i < people.length
+            ? _PersonRow(person: people[i], onTap: () => _pick(context, ref, people[i]))
+            : ChatMoreFooter(list: list, onLoadMore: ref.read(chatContactsProvider.notifier).loadMore),
       );
     }
     if (contacts.error case final error? when !contacts.isLoading) {

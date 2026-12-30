@@ -36,13 +36,22 @@ Color _dayColor(int dayNumber) => AppColors.mapDay[(dayNumber - 1) % AppColors.m
 /// Lớp phim trên nền bản đồ: tuyến, ghim, La Cà đứng giữa khung. Vị trí tính từ đúng tâm và mức phóng đang đặt cho
 /// camera, không hỏi SDK, nên vẽ lại được vào ảnh (TASK-044).
 class FilmLayer extends StatelessWidget {
-  const FilmLayer({super.key, required this.timeline, required this.frame, this.keepClear});
+  const FilmLayer({
+    super.key,
+    required this.timeline,
+    required this.frame,
+    this.keepClear,
+    this.forVideo = false,
+  });
 
   final FilmTimeline timeline;
   final FilmFrame frame;
 
   /// Chỗ logo của bản đồ: tuyến và ghim không vẽ đè lên (ADR-E05 S24).
   final Rect? keepClear;
+
+  /// Khung video không cho biết phương tiện: dưới chân La Cà luôn là ghim (TASK-044 AC-8).
+  final bool forVideo;
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +87,7 @@ class FilmLayer extends StatelessWidget {
                       boxShadow: AppShadows.card,
                     ),
                     child: Icon(
-                      moving ? _modeIcon(frame.move?.mode) : AppIcons.mapPinFill,
+                      moving && !forVideo ? _modeIcon(frame.move?.mode) : AppIcons.mapPinFill,
                       size: 16,
                       color: map.mapOnDay,
                     ),
@@ -177,10 +186,13 @@ class _FilmPainter extends CustomPainter {
 
 /// Thẻ ngày, đồng hồ, chữ lớn khi sang ngày và thẻ nơi, đặt quanh khung phim.
 class FilmLabels extends StatelessWidget {
-  const FilmLabels({super.key, required this.frame, required this.city});
+  const FilmLabels({super.key, required this.frame, required this.city, this.forVideo = false});
 
   final FilmFrame frame;
   final String city;
+
+  /// Khung video chỉ có tên nơi và giờ: không địa chỉ, phương tiện, quãng đường (TASK-044 AC-8).
+  final bool forVideo;
 
   @override
   Widget build(BuildContext context) {
@@ -239,7 +251,7 @@ class FilmLabels extends StatelessWidget {
           else
             LayoutBuilder(
               builder: (context, constraints) {
-                final card = _StopCard(frame: frame);
+                final card = _StopCard(frame: frame, forVideo: forVideo);
                 if (constraints.maxWidth <= constraints.maxHeight) {
                   return Align(alignment: Alignment.bottomCenter, child: card);
                 }
@@ -305,9 +317,10 @@ class _DayTag extends StatelessWidget {
 }
 
 class _StopCard extends StatelessWidget {
-  const _StopCard({required this.frame});
+  const _StopCard({required this.frame, required this.forVideo});
 
   final FilmFrame frame;
+  final bool forVideo;
 
   @override
   Widget build(BuildContext context) {
@@ -327,12 +340,13 @@ class _StopCard extends StatelessWidget {
             children: [
               _chip(AppIcons.calendar, l.recapDay(frame.dayNumber)),
               if (frame.kind == FilmSegmentKind.move) ...[
-                _chip(
-                  _modeIcon(frame.move?.mode),
-                  _moveText(l.recapMoving, frame.move),
-                  background: AppColors.primary,
-                  foreground: AppColors.onPrimary,
-                ),
+                if (!forVideo)
+                  _chip(
+                    _modeIcon(frame.move?.mode),
+                    _moveText(l.recapMoving, frame.move),
+                    background: AppColors.primary,
+                    foreground: AppColors.onPrimary,
+                  ),
                 _chip(
                   AppIcons.navigationArrow,
                   l.recapHeading,
@@ -374,12 +388,13 @@ class _StopCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.titleMd.copyWith(color: AppColors.textPrimary),
                       ),
-                      Text(
-                        stop.address ?? l.placeDetailAddressUnknown,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: secondary,
-                      ),
+                      if (!forVideo)
+                        Text(
+                          stop.address ?? l.placeDetailAddressUnknown,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: secondary,
+                        ),
                     ],
                   ),
                 ),

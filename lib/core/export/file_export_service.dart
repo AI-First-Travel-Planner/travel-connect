@@ -78,6 +78,16 @@ class FileExportService {
     }
   }
 
+  /// Chia sẻ một tệp đã có trên máy theo đường dẫn, không đọc cả tệp vào bộ nhớ (video của RD-15, TASK-044).
+  Future<Result<void>> shareFile(String path, String mimeType) async {
+    try {
+      await SharePlus.instance.share(ShareParams(files: [XFile(path, mimeType: mimeType)]));
+      return const Ok(null);
+    } on Exception {
+      return const Err(UnsupportedFailure());
+    }
+  }
+
   /// Mở bảng chia sẻ của điện thoại. `Ok` nghĩa là bảng đã mở, không phải tệp đã được gửi.
   Future<Result<void>> share(String fileName, Uint8List bytes, String mimeType) async {
     try {

@@ -99,6 +99,11 @@ final mediaUploadControllerProvider = NotifierProvider.autoDispose<MediaUploadCo
   MediaUploadController.new,
 );
 
+/// Lượt tải riêng cho từng ảnh khi một màn tải nhiều ảnh (TASK-190). Khoá là một `Object()` mới cho mỗi lượt.
+final mediaUploadSlotProvider = NotifierProvider.autoDispose.family<MediaUploadController, MediaUploadState, Object>(
+  (_) => MediaUploadController(),
+);
+
 /// Một ảnh từ lúc chọn tới khi có `mediaId` dùng được (TASK-151, FR-T151-1 → 5).
 class MediaUploadController extends Notifier<MediaUploadState> {
   /// Tăng khi huỷ hoặc màn đóng: việc của lượt cũ về muộn thì bị bỏ.
@@ -160,6 +165,13 @@ class MediaUploadController extends Notifier<MediaUploadState> {
     });
     if (!started) done();
   }
+
+  /// Tải ảnh nơi gọi đã làm sạch (TASK-190).
+  Future<void> uploadPrepared({required MediaKind kind, required SanitizedImage image}) => _enqueue((run) async {
+    _forget();
+    _pending = (kind: kind, image: image);
+    await _upload(run);
+  });
 
   Future<void> _cleanAndUpload(int run, MediaKind kind, Future<ImageSanitizeOutcome> Function() clean) async {
     state = const MediaPreparing();
