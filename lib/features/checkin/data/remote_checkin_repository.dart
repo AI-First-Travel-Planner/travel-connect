@@ -1,10 +1,11 @@
 import '../../../core/location/location_service.dart';
+import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
 import '../domain/checkin_repository.dart';
 import 'checkin_api.dart';
 import 'dto/checkin_place_dto.dart';
 
-/// Check-in qua `travel-backend` (community-api v0.3, TASK-191, TASK-192).
+/// Check-in qua `travel-backend` (community-api v0.3, TASK-191 → 193).
 class RemoteCheckinRepository implements CheckinRepository {
   const RemoteCheckinRepository(this._api);
 
@@ -33,27 +34,53 @@ class RemoteCheckinRepository implements CheckinRepository {
       };
 
   @override
-  Future<Result<String>> createPost(CheckinDraft draft, {required String idempotencyKey}) {
-    final ratings = draft.ratings;
-    return _api.createPost(
-      placeId: draft.placeId,
-      mediaIds: draft.mediaIds,
-      story: draft.story,
-      ratings: ratings.isEmpty
-          ? null
-          : (
-              food: ratings[CheckinAspect.food],
-              price: ratings[CheckinAspect.price],
-              space: ratings[CheckinAspect.space],
-              service: ratings[CheckinAspect.service],
-            ),
-      costVnd: draft.costVnd,
-      visibility: draft.visibility.name,
-      visitedOn: draft.visitedOn.toIso8601String().substring(0, 10),
-      location: _rounded(draft.location),
-      idempotencyKey: idempotencyKey,
-    );
-  }
+  Future<Result<String>> createPost(CheckinDraft draft, {required String idempotencyKey}) => _api.createPost(
+    placeId: draft.placeId,
+    mediaIds: draft.mediaIds,
+    story: draft.story,
+    ratings: _ratings(draft.ratings),
+    costVnd: draft.costVnd,
+    visibility: draft.visibility.name,
+    visitedOn: draft.visitedOn.toIso8601String().substring(0, 10),
+    location: _rounded(draft.location),
+    idempotencyKey: idempotencyKey,
+  );
+
+  @override
+  Future<Result<void>> updatePost(String postId, CheckinEdit edit) => _api.updatePost(
+    postId,
+    version: edit.version,
+    story: switch (edit.story) {
+      null => null,
+      '' => (value: null),
+      final story => (value: story),
+    },
+    ratings: switch (edit.ratings) {
+      null => null,
+      final ratings => (value: _ratings(ratings)),
+    },
+    costVnd: switch (edit.cost) {
+      null => null,
+      (:final vnd) => (value: vnd),
+    },
+    visibility: edit.visibility?.name,
+    mediaIds: edit.mediaIds,
+  );
+
+  @override
+  Future<Result<void>> deletePost(String postId) async => switch (await _api.deletePost(postId)) {
+    Err(failure: ApiFailure(code: 'COMMUNITY_POST_NOT_FOUND')) => const Ok(null),
+    final result => result,
+  };
+
+  static CheckinRatings? _ratings(Map<CheckinAspect, int> ratings) => ratings.isEmpty
+      ? null
+      : (
+          food: ratings[CheckinAspect.food],
+          price: ratings[CheckinAspect.price],
+          space: ratings[CheckinAspect.space],
+          service: ratings[CheckinAspect.service],
+        );
 
   /// Bốn chữ số thập phân lệch khoảng 11 m, đủ để xét 1 km mà không gửi chỗ đứng chính xác hơn mức cần (§6.3).
   static ({double lat, double lng})? _rounded(GeoPoint? point) => point == null

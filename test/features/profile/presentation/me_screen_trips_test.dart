@@ -661,6 +661,7 @@ void main() {
     testWidgets('TASK-193 · chạm tên mình trên thẻ bài không mở chồng trang cá nhân', (tester) async {
       final page = _Page(_Trips([]), _Shares(), _People([_checkin('c1')]));
       await page.open(tester);
+      await tester.pumpAndSettle();
       final name = find.descendant(of: find.byType(PostCard), matching: find.text('Hoài An'));
       await tester.ensureVisible(name);
       await tester.pumpAndSettle();

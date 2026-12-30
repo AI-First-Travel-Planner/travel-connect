@@ -257,7 +257,7 @@ void main() {
       for (final item in ['Sửa bài', audience, 'Xoá bài']) {
         expect(find.text(item), findsOneWidget);
       }
-      expect(find.byType(CircleAvatar), findsNWidgets(4));
+      expect(find.byType(CircleAvatar), findsNWidgets(3));
       expect(tester.widget<Text>(find.text('Xoá bài')).style?.color, AppColors.error);
     });
 

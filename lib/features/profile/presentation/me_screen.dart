@@ -220,7 +220,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
       else if (checkins == null)
         const StateView.loading()
       else
-        for (final post in checkins) PostCard(key: ValueKey(post.id), post: post),
+        for (final post in checkins) PostCard(key: ValueKey(post.id), post: post, opensAuthor: false),
     ];
     final tripRows = [
       if (tripsFailure != null)

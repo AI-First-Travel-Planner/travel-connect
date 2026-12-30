@@ -229,7 +229,7 @@ void main() {
       await rig.openEditor(tester);
       await _tap(tester, find.text('Sửa ảnh'));
       expect(find.byType(CheckinPhotosScreen), findsOneWidget);
-      await _tap(tester, find.byTooltip('Xoá ảnh này'));
+      await _tap(tester, find.text('Xoá ảnh này'));
       await _tap(tester, find.text('Tiếp (1)'));
       expect(_form, findsOneWidget);
       expect(find.byType(CheckinPhotosScreen), findsNothing);
@@ -301,7 +301,7 @@ void main() {
       await _tap(tester, _button(_save));
       await _tap(tester, find.text(_reload));
       await _tap(tester, find.text('Bỏ'));
-      expect(find.text('Đã có lỗi xảy ra. Vui lòng thử lại.'), findsOneWidget);
+      expect(find.text('Chưa làm được. Bạn thử lại nhé.'), findsOneWidget);
       expect(_text(tester), 'Rất ngon');
 
       rig.feed.latest = const Err(_gone);
@@ -328,7 +328,8 @@ void main() {
       await _tap(tester, _close);
       await _tap(tester, find.text('Bỏ'));
       expect(_form, findsNothing);
-      expect((rig.repo.edits, find.text(_saved)), (isEmpty, findsNothing));
+      expect(rig.repo.edits, isEmpty);
+      expect(find.text(_saved), findsNothing);
     });
 
     testWidgets('màn ảnh: chưa đổi thì về màn sửa; bỏ hết ảnh rồi Đóng thì vẫn hỏi', (tester) async {
@@ -339,12 +340,13 @@ void main() {
       expect(_form, findsOneWidget);
 
       await _tap(tester, find.text('Sửa ảnh'));
-      await _tap(tester, find.byTooltip('Xoá ảnh này'));
+      await _tap(tester, find.text('Xoá ảnh này'));
       expect(find.text('Thêm ít nhất một ảnh nơi bạn đang ở'), findsOneWidget);
       await _tap(tester, find.widgetWithIcon(IconButton, AppIcons.x).last);
       expect(find.text(_discard), findsOneWidget);
       await _tap(tester, find.text('Bỏ'));
-      expect((_form, find.byType(CheckinPhotosScreen)), (findsNothing, findsNothing));
+      expect(_form, findsNothing);
+      expect(find.byType(CheckinPhotosScreen), findsNothing);
       expect(find.text('sửa'), findsOneWidget);
     });
 
@@ -371,7 +373,8 @@ void main() {
       await _tap(tester, find.text('Sửa ảnh'));
       rig.container.invalidate(communitySessionProvider);
       await tester.pumpAndSettle();
-      expect((_form, find.byType(CheckinPhotosScreen)), (findsNothing, findsNothing));
+      expect(_form, findsNothing);
+      expect(find.byType(CheckinPhotosScreen), findsNothing);
     });
 
     testWidgets('TC-T193-13: bản không có Công khai, bài đang Công khai', (tester) async {
@@ -437,7 +440,8 @@ void main() {
       await rig.open(tester);
       await choose(tester, rig, 'Chỉ mình tôi');
       expect(find.byType(SnackBar), findsOneWidget);
-      expect((find.text(_saved), rig.reloads), (findsNothing, 0));
+      expect(find.text(_saved), findsNothing);
+      expect(rig.reloads, 0);
     });
 
     testWidgets('đổi ở nơi khác: "Tải lại" thì danh sách đọc lại', (tester) async {
@@ -445,7 +449,8 @@ void main() {
       rig.feed.latest = Ok(_posted(version: 5));
       await rig.open(tester);
       await choose(tester, rig, 'Chỉ mình tôi');
-      expect((find.text(_conflictText), rig.reloads), (findsOneWidget, 0));
+      expect(find.text(_conflictText), findsOneWidget);
+      expect(rig.reloads, 0);
       await _tap(tester, find.text(_reload));
       expect(rig.reloads, 1);
     });
@@ -455,14 +460,16 @@ void main() {
       rig.feed.latest = Ok(_posted(version: 4, visibility: PostVisibility.private));
       await rig.open(tester);
       await choose(tester, rig, 'Chỉ mình tôi');
-      expect((find.text(_saved), rig.reloads), (findsOneWidget, 1));
+      expect(find.text(_saved), findsOneWidget);
+      expect(rig.reloads, 1);
     });
 
     testWidgets('bài không còn: báo câu của máy chủ, danh sách đọc lại', (tester) async {
       final rig = _Rig()..repo.editReplies.add(const Err(_gone));
       await rig.open(tester);
       await choose(tester, rig, 'Chỉ mình tôi');
-      expect((find.text(_goneText), rig.reloads), (findsOneWidget, 1));
+      expect(find.text(_goneText), findsOneWidget);
+      expect(rig.reloads, 1);
     });
   });
 
@@ -474,7 +481,8 @@ void main() {
       expect(find.text(_deleteTitle), findsOneWidget);
       expect(find.text('Bài cùng lượt thích và bình luận sẽ mất, không lấy lại được.'), findsOneWidget);
       await _tap(tester, find.text('Giữ lại'));
-      expect((rig.isDeleted, rig.repo.deleted), (false, isEmpty));
+      expect(rig.isDeleted, false);
+      expect(rig.repo.deleted, isEmpty);
     });
 
     testWidgets('đang xoá: nút quay vòng, bấm nữa hay bấm quay lại đều không ăn; xong thì trả true', (tester) async {
@@ -492,7 +500,8 @@ void main() {
       expect(find.text(_deleteTitle), findsOneWidget);
       gate.complete();
       await tester.pumpAndSettle();
-      expect((rig.isDeleted, rig.repo.deleted, rig.reloads), (true, ['c1'], 1));
+      expect(rig.repo.deleted, ['c1']);
+      expect((rig.isDeleted, rig.reloads), (true, 1));
       expect(find.text(_deleteTitle), findsNothing);
     });
 
@@ -501,7 +510,8 @@ void main() {
       await rig.open(tester);
       await _tap(tester, find.text('xoá'));
       await _tap(tester, _button(_delete));
-      expect((find.text(_deleteTitle), find.byType(SnackBar)), (findsNothing, findsOneWidget));
+      expect(find.text(_deleteTitle), findsNothing);
+      expect(find.byType(SnackBar), findsOneWidget);
       expect((rig.isDeleted, rig.reloads), (false, 0));
     });
   });

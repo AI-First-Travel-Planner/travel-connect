@@ -141,7 +141,7 @@ void main() {
 
     expect(await repo.deletePost(id), isA<Ok<void>>());
     expect(codeOf(await feed.fetchPost(id)), 'COMMUNITY_POST_NOT_FOUND');
-    expect(codeOf(await client.delete('/api/app/v1/community/posts/$id', parse: (_) {})), 'COMMUNITY_POST_NOT_FOUND');
+    expect(codeOf(await client.delete<void>('/api/app/v1/community/posts/$id', parse: (_) {})), 'COMMUNITY_POST_NOT_FOUND');
     expect(await repo.deletePost(id), isA<Ok<void>>());
   }, timeout: const Timeout(Duration(minutes: 3)), skip: _baseUrl.isEmpty || _idToken.isEmpty ? 'cần API_BASE_URL và STAGING_ID_TOKEN' : null);
 }

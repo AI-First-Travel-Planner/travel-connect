@@ -99,8 +99,8 @@ class _Rig {
       retry: (_, _) => null,
     );
     addTearDown(container.dispose);
-    subscription = container.listen(checkinFormControllerProvider(session), (_, _) {});
-    container.listen(checkinPhotosControllerProvider(session), (_, _) {});
+    subscription = container.listen(checkinFormControllerProvider(this.session), (_, _) {});
+    container.listen(checkinPhotosControllerProvider(this.session), (_, _) {});
   }
 
   DateTime now;
@@ -424,6 +424,7 @@ void main() {
         imageSanitizerProvider.overrideWithValue(rig.sanitizer),
         mediaRepositoryProvider.overrideWithValue(rig.media),
         checkinRepositoryProvider.overrideWithValue(FakeCheckinRepository()),
+        feedRepositoryProvider.overrideWithValue(rig.feed),
         checkinClockProvider.overrideWithValue(() => rig.now),
       ]);
       expect((rig.state.story, rig.state.place, rig.state.phase), ('', null, CheckinPostPhase.idle));
@@ -475,7 +476,9 @@ void main() {
       final rig = _editing(_posted());
       final state = rig.state;
       expect((state.place?.id, state.place?.type, state.story), ('quan', CheckinPlaceType.dining, '**Ngon**'));
-      expect((state.ratings, state.costVnd, state.visibility), ({CheckinAspect.price: 4}, 60000, PostVisibility.public));
+      expect(state.ratings, {CheckinAspect.price: 4});
+      expect(state.costVnd, 60000);
+      expect(state.visibility, PostVisibility.public);
       expect(state.visitedOn, DateTime.utc(2026, 12, 30));
       expect([for (final photo in rig.photoList) photo.mediaId], ['anh-1', 'anh-2']);
       expect(rig.form.hasChanges, isFalse);
@@ -518,7 +521,8 @@ void main() {
 
     test('nơi không còn bán đồ ăn: điểm Đồ ăn cũ không tính là đã đổi', () {
       final rig = _editing(_posted(type: StopType.attraction, ratings: const FourRatings(food: 5, price: 4)));
-      expect((rig.form.hasChanges, rig.state.ratings), (false, {CheckinAspect.price: 4}));
+      expect(rig.form.hasChanges, false);
+      expect(rig.state.ratings, {CheckinAspect.price: 4});
     });
 
     test('TC-T193-6: bỏ ảnh 1, thêm ảnh mới: ảnh 2 không tải lại', () async {
@@ -602,7 +606,8 @@ void main() {
       final rig = _editing(_posted());
       rig.form.setStory('Mới');
       final (first, second) = await (rig.form.submit(), rig.form.submit()).wait;
-      expect((first, second), (isA<CheckinPosted>(), isNull));
+      expect(first, isA<CheckinPosted>());
+      expect(second, isNull);
       expect(rig.repo.edits, hasLength(1));
     });
   });
@@ -703,6 +708,7 @@ void main() {
       final c = StoryEditingController.fromMarkdown(story);
       addTearDown(c.dispose);
       expect((c.text, c.markdown), ('Ngon và rẻ\n• một\n• hai\n\nhết', story));
+      c.selection = TextSelection.collapsed(offset: c.text.length);
       type(c, '!');
       expect(c.markdown, '$story!');
     });

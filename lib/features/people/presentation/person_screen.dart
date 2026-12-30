@@ -332,7 +332,7 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
                   trip: trip,
                   onOpen: () => ref.read(communityNavigatorProvider).openSharedTrip(context, trip.id),
                 ),
-              final CheckinPost post => PostCard(post: post),
+              final CheckinPost post => PostCard(post: post, opensAuthor: false),
             },
           ),
         ),

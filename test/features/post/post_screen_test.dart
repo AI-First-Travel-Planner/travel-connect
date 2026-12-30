@@ -442,7 +442,8 @@ void main() {
       navigator.onDelete = container(tester).read(sharedPostRevisionProvider.notifier).bump;
       await choose(tester, 'Xoá bài');
       expect(navigator.calls, ['delete-checkin:c1']);
-      expect((find.byType(PostScreen), find.text('Đã xoá bài')), (findsNothing, findsOneWidget));
+      expect(find.byType(PostScreen), findsNothing);
+      expect(find.text('Đã xoá bài'), findsOneWidget);
       expect(repo.fetches, 1);
     });
 
@@ -451,7 +452,8 @@ void main() {
       navigator.deletes = false;
       await open(tester, 'c1');
       await choose(tester, 'Xoá bài');
-      expect((find.byType(PostScreen), find.byType(SnackBar)), (findsOneWidget, findsNothing));
+      expect(find.byType(PostScreen), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
     });
 
     testWidgets('FR-T193-6: bài vừa sửa thì đọc lại, giữ bài cũ trong lúc chờ; bài không còn thì báo', (tester) async {
@@ -470,8 +472,26 @@ void main() {
       repo.gone = true;
       posts.bump();
       await tester.pumpAndSettle();
-      expect((find.text('Bản mới'), find.text('Không tìm thấy bài đăng.')), (findsNothing, findsOneWidget));
+      expect(find.text('Bản mới'), findsNothing);
+      expect(find.text('Không tìm thấy bài đăng.'), findsOneWidget);
     });
+  });
+
+  testWidgets('TASK-193 FR-T193-6: bài đổi khi màn khác đang che, quay về thì đọc lại một lần', (tester) async {
+    repo.stub = _checkin(isMine: true, caption: 'Bản cũ');
+    await open(tester, 'c1');
+    final posts = ProviderScope.containerOf(tester.element(find.byType(MaterialApp)))
+        .read(sharedPostRevisionProvider.notifier);
+    final navigator = Navigator.of(tester.element(find.byType(PostScreen)));
+    unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold())));
+    await tester.pumpAndSettle();
+    repo.stub = _checkin(isMine: true, caption: 'Bản mới');
+    posts.bump();
+    await tester.pumpAndSettle();
+    navigator.pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Bản mới'), findsOneWidget);
+    expect(repo.fetches, 2);
   });
 
   group('TASK-188 · thông tin của bài check-in', () {

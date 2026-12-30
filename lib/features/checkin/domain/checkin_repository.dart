@@ -105,6 +105,27 @@ class CheckinDraft {
   int get hashCode => _content.hashCode;
 }
 
+/// Phần đổi của một bài đã đăng (TASK-193 §5). Field `null` là không đổi, không gửi.
+class CheckinEdit {
+  const CheckinEdit({required this.version, this.story, this.ratings, this.cost, this.visibility, this.mediaIds});
+
+  /// Bản app đang giữ.
+  final int version;
+
+  /// Chuỗi trống là xoá lời kể.
+  final String? story;
+
+  /// Thay cả bốn mặt; map trống là bỏ hết điểm.
+  final Map<CheckinAspect, int>? ratings;
+
+  /// `(vnd: null)` là bỏ chi phí.
+  final ({int? vnd})? cost;
+  final PostVisibility? visibility;
+
+  /// Thay cả danh sách, gồm ảnh cũ giữ lại.
+  final List<String>? mediaIds;
+}
+
 abstract interface class CheckinRepository {
   Future<Result<CheckinSuggestions>> suggestPlaces({GeoPoint? near});
 
@@ -113,6 +134,11 @@ abstract interface class CheckinRepository {
 
   /// Đăng bài, trả mã bài.
   Future<Result<String>> createPost(CheckinDraft draft, {required String idempotencyKey});
+
+  Future<Result<void>> updatePost(String postId, CheckinEdit edit);
+
+  /// Bài đã mất từ trước cũng là xoá xong.
+  Future<Result<void>> deletePost(String postId);
 }
 
 /// "180 m" khi dưới 1 km, còn lại "1,3 km" làm tròn nửa lên (TASK-191 §6.6).
