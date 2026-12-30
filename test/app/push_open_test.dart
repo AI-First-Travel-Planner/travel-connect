@@ -11,12 +11,14 @@ import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/notifications/state/notification_inbox_controller.dart';
 import 'package:travel_connect/core/shared/push_device/domain/push_device.dart';
+import 'package:travel_connect/core/shared/push_device/state/push_banner_controller.dart';
 import 'package:travel_connect/features/notifications/presentation/notifications_screen.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
 
 import '../support/auth_mocks.dart';
+import '../support/fake_local_banner.dart';
 import '../support/fake_notification_repository.dart';
 import '../support/fake_push_client.dart';
 import '../support/profile_scope.dart' show legacyTripOverride;
@@ -27,6 +29,7 @@ Future<void> _open(
   WidgetTester tester, {
   required FakePushClient push,
   required FakeNotificationRepository inbox,
+  FakeLocalBanner? banner,
   bool signedIn = true,
 }) async {
   tester.view.physicalSize = const Size(1200, 3000);
@@ -41,6 +44,7 @@ Future<void> _open(
       profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
       displayNameOverride,
       notificationRepositoryProvider.overrideWithValue(inbox),
+      if (banner != null) localBannerClientProvider.overrideWithValue(banner),
       ...pushOverrides(client: push, store: MemorySecureStore(), repository: FakePushDeviceRepository()),
     ],
     retry: (_, _) => null,
@@ -123,5 +127,37 @@ void main() {
 
     expect(_inboxScreens, findsNothing);
     expect(inbox.markReadIds, isEmpty);
+  });
+
+  // TASK-152 TC-T152-16.
+  testWidgets('ở Trang chủ mà có đẩy tới thì hiện thông báo; bấm vào thì mở RD-05', (tester) async {
+    final push = FakePushClient();
+    final banner = FakeLocalBanner();
+    final inbox = FakeNotificationRepository(items: [sampleNotification('n1')]);
+    await _open(tester, push: push, inbox: inbox, banner: banner);
+
+    push.arrive(title: 'Có người vừa theo dõi bạn', type: 'profile.follower.new', notificationId: 'n1');
+    await tester.pumpAndSettle();
+    expect(banner.shown, [(title: 'Có người vừa theo dõi bạn', notificationId: 'n1')]);
+    expect(_inboxScreens, findsNothing);
+
+    banner.tap('n1');
+    await tester.pumpAndSettle();
+    expect(_inboxScreens, findsOneWidget);
+    expect(inbox.markReadIds, ['n1']);
+  });
+
+  testWidgets('chưa đăng nhập mà có đẩy tới thì không hiện, không hỏi số chưa đọc', (tester) async {
+    final push = FakePushClient();
+    final banner = FakeLocalBanner();
+    final inbox = FakeNotificationRepository();
+    await _open(tester, push: push, inbox: inbox, banner: banner, signedIn: false);
+    // Có người nghe thật: ca này không đạt chỉ vì chưa ai nối luồng đẩy.
+    expect(push.hasArrivalListener, isTrue);
+
+    push.arrive(title: 'Có người vừa theo dõi bạn', type: 'profile.follower.new', notificationId: 'n1');
+    await tester.pumpAndSettle();
+    expect(banner.shown, isEmpty);
+    expect(inbox.unreadCountCalls, 0);
   });
 }

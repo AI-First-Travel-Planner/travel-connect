@@ -18,9 +18,9 @@ final pushOpenControllerProvider = Provider<PushOpenController>((ref) {
 
 class PushOpenController {
   PushOpenController(this._ref, PushClient client) {
-    _opened = client.opened.listen(_receive);
+    _opened = client.opened.listen(receive);
     client.initialOpen().then((open) {
-      if (open != null) _receive(open);
+      if (open != null) receive(open);
     });
   }
 
@@ -40,6 +40,9 @@ class PushOpenController {
   /// [openInbox] do khung app cấp: mở hộp thông báo, không chồng lên hộp nó vừa mở.
   void bind(void Function() openInbox) => _openInbox = openInbox;
 
+  /// Đã đăng nhập, ở màn chính hoặc màn mở từ đó, và không đang đóng phiên.
+  bool get atHome => _home == true;
+
   void enterHome() {
     _home = true;
     final pending = _pending;
@@ -56,7 +59,8 @@ class PushOpenController {
 
   void dispose() => unawaited(_opened.cancel());
 
-  void _receive(PushOpen open) {
+  /// Lần bấm từ FCM, hoặc từ thông báo app tự hiện (TASK-152).
+  void receive(PushOpen open) {
     switch (_home) {
       case null:
         _pending = open;

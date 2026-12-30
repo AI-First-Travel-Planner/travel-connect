@@ -62,6 +62,9 @@ dependencies:
   geolocator: 14.2.0
   # Thông báo đẩy (TASK-153, ADR-E12). Chỉ import ở lib/core/firebase/firebase_push_client.dart. Ghim bản cụ thể, không dùng ^.
   firebase_messaging: 17.2.0
+  # Hiện thông báo đẩy lúc app đang mở (TASK-152, ADR-AP-02). Chỉ import ở lib/core/push/local_banner_client.dart. Ghim bản
+  # cụ thể, không dùng ^. Dòng 23.x đòi compileSdk 37.
+  flutter_local_notifications: 22.3.3
   # Giữ deviceId của máy (TASK-153). Chỉ import ở lib/core/security/secure_key_value_store.dart. Ghim bản cụ thể, không dùng ^.
   flutter_secure_storage: 11.2.0
   # Chọn, chụp ảnh (TASK-151, ADR-AP-03). Chỉ import ở lib/core/media/image_source_client.dart. Ghim bản cụ thể, không dùng ^.

@@ -84,7 +84,7 @@
 
 - [x] **F-58** Chi tiết địa điểm, nơi gần đó · Must · TASK-114, 119, 138 (ảnh, ghi công ảnh, liên kết ngoài) · bản đồ nhỏ đang ẩn (B-23), staging chưa có ảnh (B-36)
 - [ ] **F-59** Lưu địa điểm, lưu bài, lưu lịch trình, danh sách Đã lưu · Should · Lưu chuyến đã nối staging (TASK-109); lưu địa điểm, danh sách Đã lưu (thẻ Địa điểm, Lịch trình) đã nối staging (TASK-148); lưu bài, lưu sự kiện chưa có trong contract, thẻ giữ trống
-- [ ] **F-60** Chấm sao, viết đánh giá địa điểm · Could · Chưa có phiếu
+- [ ] **F-60** Chấm sao, viết đánh giá địa điểm · Could · Chấm sao TASK-184, "Có trong lịch trình của ai" TASK-185, đánh giá của mọi người TASK-186: đã viết phiếu, chưa code
 - [ ] **F-61** Bảng tin Khám phá 3 tab · Should · Giao diện TASK-090; Dành cho bạn, Bạn bè đã nối staging (TASK-109); tab nơi đang ở: nền vị trí (TASK-160), bài ở thành phố của chuyến đang đi và nút Bật vị trí (TASK-161) xong; bảng tin theo toạ độ TASK-162 chờ CR-018
 - [ ] **F-62** Check-in · Could · RD-50 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12)
 - [ ] **F-63** Bình luận, trả lời, thích, xoá · Should · Giao diện TASK-091; bình luận đã nối staging (TASK-110; B-21 chặn lên Google Play); gửi bài, thêm nơi vào chuyến chờ backend
@@ -101,7 +101,7 @@
 - [ ] **F-74** Đóng góp địa điểm · Could · RD-42 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12); staging chưa có (B-19)
 - [ ] **F-75** Đề xuất sửa thông tin nơi, báo đóng cửa · Could · Chưa có phiếu
 - [ ] **F-76** Hộp thông báo trong app · Should · Hộp RD-05 nối staging (TASK-149), số chưa đọc ở chuông Trang chủ (TASK-150) xong; thẻ Lời mời, Yêu cầu chờ contract (B-19)
-- [ ] **F-77** Thông báo đẩy (FCM) · Should · TASK-153 (đăng ký thiết bị, xong mã; chưa thử tay trên máy Android 13+), TASK-154 (chạm mở RD-05, xong mã; chưa thử tay), TASK-152 (banner; đã viết phiếu, CR-017 ký 30/12); quyền ở RD-39 (AC-TK-12.2, 12.3) xong mã ở TASK-155
+- [ ] **F-77** Thông báo đẩy (FCM) · Should · TASK-153 (đăng ký thiết bị, xong mã; chưa thử tay trên máy Android 13+), TASK-154 (chạm mở RD-05, xong mã; chưa thử tay), TASK-152 (hiện thông báo lúc app đang mở, xong mã; chưa thử tay); quyền ở RD-39 (AC-TK-12.2, 12.3) xong mã ở TASK-155
 - [ ] **F-78** Tự dịch bài · Could · Chưa có phiếu
 
 ## 6. Việc kỹ thuật và phát hành Google Play
