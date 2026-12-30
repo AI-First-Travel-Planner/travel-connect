@@ -63,6 +63,8 @@ class DebugLogRedactor {
     // Chữ của tin nhắn và dòng xem trước (chat-api §1.4, TASK-136). Che luôn lời hỏi La Cà, giới thiệu địa điểm.
     'text',
     'preview',
+    // Từ khoá tìm trong trò chuyện (chat-api §1.4, TASK-196). Che luôn từ khoá tìm địa điểm, điểm đến.
+    'q',
   };
 
   /// Địa chỉ, lời kể, tin nhắn (và mật khẩu) không có nháy thì có thể chứa dấu cách, dấu phẩy: che tới hết dòng.

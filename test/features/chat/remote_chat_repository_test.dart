@@ -145,7 +145,7 @@ void main() {
   test('TC-T196-3: danh sách nhóm rỗng, không gọi mạng', () async {
     final (repo, http) = _repo((_) => fail('không được gọi mạng'));
     final page = _ok(await repo.listConversations(kind: ConversationKind.tripGroup));
-    expect((page.items, page.total), (isEmpty, 0));
+    expect((page.items.length, page.total), (0, 0));
     expect(http.requests, isEmpty);
   });
 
@@ -183,7 +183,8 @@ void main() {
     expect((get.method, get.path), ('GET', '/api/app/v1/chat/contacts'));
     expect(get.queryParameters, {'limit': 50, 'offset': 50});
     expect((people.total, people.items.single.accountId, people.items.single.displayName), (51, 'a1', 'Minh Anh'));
-    expect((post.path, post.data), ('/api/app/v1/chat/direct', {'accountId': 'a1'}));
+    expect(post.path, '/api/app/v1/chat/direct');
+    expect(post.data, {'accountId': 'a1'});
     expect(post.headers.keys, isNot(contains(ApiHeaderInterceptor.idempotencyKeyHeader)));
     expect((opened.id, opened.other?.accountId, opened.lastMessage), ('c1', 'a1', null));
   });

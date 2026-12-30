@@ -13,6 +13,7 @@ import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/state_view.dart';
 import '../domain/chat_models.dart';
+import '../state/chat_list_controller.dart';
 import '../state/chat_search_controller.dart';
 import 'widgets/conversation_row.dart';
 
@@ -65,6 +66,8 @@ class _ChatSearchViewState extends ConsumerState<ChatSearchView> {
           ),
         );
       case AsyncData(:final value):
+        final loaded = ref.watch(chatListControllerProvider.select((s) => s.lists[null]?.value?.items));
+        final hits = [for (final hit in value.messages) _known(hit, loaded)];
         return ListView(
           key: ValueKey(state.query),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -77,14 +80,20 @@ class _ChatSearchViewState extends ConsumerState<ChatSearchView> {
             ],
             if (value.messages.isNotEmpty) ...[
               _GroupTitle(l10n.chatSearchMessages),
-              // Mở đúng chỗ của tin: TASK-136.
-              for (final hit in value.messages) ChatHitRow(hit: hit, onTap: () => widget.onOpen(hit.conversation)),
+              for (final hit in hits) ChatHitRow(hit: hit, onTap: () => widget.onOpen(hit.conversation)),
             ],
           ],
         );
       default:
         return const StateView.loading(skeleton: ChatSkeleton());
     }
+  }
+
+  /// Máy chủ không trả người kia của tin tìm được: lấy ở danh sách đã tải nếu có (TASK-196 §6 quy tắc 5).
+  static ChatSearchHit _known(ChatSearchHit hit, List<Conversation>? loaded) {
+    if (hit.conversation.participants.isNotEmpty) return hit;
+    final known = loaded?.where((c) => c.id == hit.conversation.id).firstOrNull;
+    return known == null ? hit : hit.within(known);
   }
 }
 

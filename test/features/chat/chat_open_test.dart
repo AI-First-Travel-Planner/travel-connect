@@ -68,7 +68,7 @@ void main() {
     await pumpChat(tester, threads: threads);
     await tester.tap(find.text('Minh Anh'));
     await tester.pumpAndSettle();
-    expect((_screen(tester).thread?.title, _screen(tester).accountId), ('Minh Anh', isNull));
+    expect((_screen(tester).thread?.title, _screen(tester).accountId), ('Minh Anh', null));
     expect(_screen(tester).thread?.other?.accountId, isNotNull);
     expect(threads.logOf('open'), isEmpty);
     expect(threads.logOf('load'), hasLength(1));
@@ -231,7 +231,8 @@ void main() {
     expect(find.text('Người 1: vé tàu'), findsOneWidget);
     hold.complete();
     await tester.pumpAndSettle();
-    expect((repo.searches, repo.lists), (['vé', 'vé'], hasLength(2)));
+    expect(repo.searches, ['vé', 'vé']);
+    expect(repo.lists, hasLength(2));
 
     await tester.tap(find.text('Lan: vé xe'));
     await tester.pumpAndSettle();

@@ -1,10 +1,9 @@
-import '../../../core/l10n/strings.dart';
 import '../../../core/result/result.dart';
-import '../../../core/shared/community/data/community_mapper.dart';
 import '../domain/chat_thread.dart';
 import '../domain/chat_thread_repository.dart';
 import 'chat_api.dart';
 import 'dto/chat_dto.dart';
+import 'remote_chat_repository.dart' show mapResult, toConversation;
 
 /// Cuộc trò chuyện riêng qua `travel-backend` (chat-api v0.1, TASK-136).
 class RemoteChatThreadRepository implements ChatThreadRepository {
@@ -13,19 +12,11 @@ class RemoteChatThreadRepository implements ChatThreadRepository {
   final ChatApi _api;
 
   @override
-  Future<Result<ChatThread>> openDirect(String accountId) async => _map(await _api.openDirect(accountId), (dto) {
-        final title = dto.title.trim();
-        final other = dto.participants.firstOrNull;
-        return ChatThread(
-          id: dto.id,
-          title: title.isEmpty ? L10n.meUnnamed : title,
-          other: other == null ? null : toAuthor(other),
-          canSend: dto.canSend,
-        );
-      });
+  Future<Result<ChatThread>> openDirect(String accountId) async =>
+      mapResult(await _api.openDirect(accountId), (dto) => toConversation(dto).thread);
 
   @override
-  Future<Result<ThreadPage>> messages(String conversationId, {int? before, int? since}) async => _map(
+  Future<Result<ThreadPage>> messages(String conversationId, {int? before, int? since}) async => mapResult(
         // `limit` không áp cho lần bù tin (§2.4).
         await _api.messages(conversationId, before: before, since: since, limit: since == null ? threadPageSize : null),
         (dto) => ThreadPage(
@@ -42,7 +33,7 @@ class RemoteChatThreadRepository implements ChatThreadRepository {
     required String text,
     required String idempotencyKey,
   }) async =>
-      _map(
+      mapResult(
         await _api.send(conversationId, clientMessageId: clientMessageId, text: text, idempotencyKey: idempotencyKey),
         _toMessage,
       );
@@ -50,11 +41,6 @@ class RemoteChatThreadRepository implements ChatThreadRepository {
   @override
   Future<Result<void>> markRead(String conversationId, int upToSeq) => _api.markRead(conversationId, upToSeq);
 }
-
-Result<T> _map<D, T>(Result<D> result, T Function(D dto) convert) => switch (result) {
-      Ok(:final value) => Ok(convert(value)),
-      Err(:final failure) => Err(failure),
-    };
 
 ThreadMessage _toMessage(ChatMessageDto dto) => ThreadMessage(
       id: dto.id,

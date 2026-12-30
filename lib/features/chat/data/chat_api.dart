@@ -1,22 +1,63 @@
 import '../../../core/network/api_client.dart';
+import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
+import '../../../core/shared/community/data/dto/community_dto.dart';
 import 'dto/chat_dto.dart';
 
 /// Đường dẫn của chat-api, gom một chỗ.
 abstract final class ChatPaths {
   static const _base = '/api/app/v1/chat';
+  static const conversations = '$_base/conversations';
+  static const contacts = '$_base/contacts';
+  static const search = '$_base/search';
   static const direct = '$_base/direct';
   static String messages(String conversationId) => '${_conversation(conversationId)}/messages';
   static String read(String conversationId) => '${_conversation(conversationId)}/read';
-  static String _conversation(String id) => '$_base/conversations/${Uri.encodeComponent(id)}';
+  static String _conversation(String id) => '$conversations/${Uri.encodeComponent(id)}';
 }
 
-/// Client HTTP typed cho `chat-api.md` v0.1 §2.2 (mở cuộc riêng), §2.4 (lịch sử, bù tin), §2.5 (gửi), §2.8 (đã đọc).
+/// Client HTTP typed cho `chat-api.md` v0.1 §2.1 (danh sách), §2.2 (mở cuộc riêng), §2.3 (người để nhắn), §2.4 (lịch
+/// sử, bù tin), §2.5 (gửi), §2.8 (đã đọc), §2.10 (tìm).
 /// Chỉ tầng `data` được gọi lớp này (rule 03 luật 2).
 class ChatApi {
   const ChatApi(this._client);
 
   final ApiClient _client;
+
+  Future<Result<({List<ConversationDto> items, int total})>> conversations({required int limit, required int offset}) =>
+      _page(ChatPaths.conversations, limit: limit, offset: offset, parse: ConversationDto.fromJson);
+
+  Future<Result<({List<ProfileSummaryDto> items, int total})>> contacts({required int limit, required int offset}) =>
+      _page(ChatPaths.contacts, limit: limit, offset: offset, parse: ProfileSummaryDto.fromJson);
+
+  Future<Result<ChatSearchDto>> search(String q, {required int limit}) => _client.get(
+        ChatPaths.search,
+        query: {'q': q, 'limit': limit},
+        parse: (data) => ChatSearchDto.fromJson(data as Map<String, dynamic>),
+      );
+
+  /// `pagination.total` nằm ngoài `data` nên đọc cả envelope.
+  Future<Result<({List<T> items, int total})>> _page<T>(
+    String path, {
+    required int limit,
+    required int offset,
+    required T Function(Map<String, dynamic> json) parse,
+  }) async {
+    switch (await _client.getEnvelope(path, query: {'limit': limit, 'offset': offset})) {
+      case Err(:final failure):
+        return Err(failure);
+      case Ok(value: final body):
+        try {
+          return Ok((
+            items: [for (final row in body['data'] as List) parse(row as Map<String, dynamic>)],
+            total: (body['pagination'] as Map<String, dynamic>)['total'] as int,
+          ));
+        } catch (_) {
+          // Sai hình dạng contract: lỗi máy chủ, không lộ chi tiết (NFR-02).
+          return const Err(ServerFailure());
+        }
+    }
+  }
 
   Future<Result<ConversationDto>> openDirect(String accountId) => _client.postWithoutIdempotency(
         ChatPaths.direct,

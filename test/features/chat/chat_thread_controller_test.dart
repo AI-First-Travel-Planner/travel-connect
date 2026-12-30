@@ -76,7 +76,8 @@ void main() {
       final chat = _Chat(repo, target: target);
       await pumpEventQueue();
       await chat.interactions.setBlocked(peerId, true);
-      expect((chat.state.phase, chat.seqs, chat.state.thread?.title), (ThreadPhase.blocked, <int>[], 'Minh Anh'));
+      expect((chat.state.phase, chat.state.thread?.title), (ThreadPhase.blocked, 'Minh Anh'));
+      expect(chat.seqs, isEmpty);
       expect(await chat.controller.unblock(), isNull);
       await pumpEventQueue();
       expect(chat.state.phase, ThreadPhase.ready);
