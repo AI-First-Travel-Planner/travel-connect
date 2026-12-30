@@ -21,3 +21,4 @@ Ghi nhận: Sang yêu cầu "cập nhật lại checklist từ nhánh main mới
 - F-11: Cài đặt cho chọn tiền tệ và báo "Giá hiện bằng …" nhưng chưa màn nào quy đổi.
 - Trang `checklist-noi-api-staging.html`: TASK-087, 174 đã vào `main`; thêm TASK-177, 178, 179; Email liên hệ sang chờ backend (B-39).
 - Ảnh điểm đến (TASK-180 đến 182) do PR #265 sửa, không đụng ở đây.
+- Ghi nhận: Sang chốt "đồng ý tính là xong" cho F-35, F-71, F-91 khi chưa thử trên máy thật. Việc thử vẫn mở ở B-26 (F-35), B-38 (F-91) và ghi chú dòng F-71. Không treo luật nào.
