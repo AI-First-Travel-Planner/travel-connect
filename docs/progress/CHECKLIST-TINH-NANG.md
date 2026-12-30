@@ -84,7 +84,7 @@
 
 - [x] **F-58** Chi tiết địa điểm, nơi gần đó · Must · TASK-114, 119, 138 (ảnh, ghi công ảnh, liên kết ngoài) · bản đồ nhỏ đang ẩn (B-23), staging chưa có ảnh (B-36)
 - [ ] **F-59** Lưu địa điểm, lưu bài, lưu lịch trình, danh sách Đã lưu · Should · Lưu chuyến đã nối staging (TASK-109); lưu địa điểm, danh sách Đã lưu (thẻ Địa điểm, Lịch trình) đã nối staging (TASK-148); lưu bài, lưu sự kiện chưa có trong contract, thẻ giữ trống
-- [ ] **F-60** Chấm sao, viết đánh giá địa điểm · Could · Chưa có phiếu
+- [ ] **F-60** Chấm sao, viết đánh giá địa điểm · Could · Chấm sao TASK-184, "Có trong lịch trình của ai" TASK-185, đánh giá của mọi người TASK-186: đã viết phiếu, chưa code
 - [ ] **F-61** Bảng tin Khám phá 3 tab · Should · Giao diện TASK-090; Dành cho bạn, Bạn bè đã nối staging (TASK-109); tab nơi đang ở: nền vị trí (TASK-160), bài ở thành phố của chuyến đang đi và nút Bật vị trí (TASK-161) xong; bảng tin theo toạ độ TASK-162 chờ CR-018
 - [ ] **F-62** Check-in · Could · RD-50 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12)
 - [ ] **F-63** Bình luận, trả lời, thích, xoá · Should · Giao diện TASK-091; bình luận đã nối staging (TASK-110; B-21 chặn lên Google Play); gửi bài, thêm nơi vào chuyến chờ backend
