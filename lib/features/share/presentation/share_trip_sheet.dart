@@ -12,6 +12,7 @@ import '../../../core/l10n/strings.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
 import '../../../core/shared/community/state/community_providers.dart';
+import '../../../core/shared/community/state/shared_post_revision.dart';
 import '../../../core/shared/trip_list/domain/trip_manage.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/state_view.dart';
@@ -137,6 +138,15 @@ void _snack(BuildContext context, String message, {SnackBarAction? action}) {
     ..showSnackBar(SnackBar(content: Text(message), action: action, persist: false));
 }
 
+/// Chuyến không còn: đóng tấm. Tấm đang trượt ra thì không đóng nữa vì sẽ đóng nhầm màn dưới, chỉ báo bảng tin đọc lại.
+void _closeAsGone(BuildContext context) {
+  if (ModalRoute.of(context)?.isActive ?? false) {
+    Navigator.of(context).pop(ShareSheetExit.tripGone);
+  } else {
+    ProviderScope.containerOf(context, listen: false).read(sharedPostRevisionProvider.notifier).bump();
+  }
+}
+
 /// Tấm "Chia sẻ chuyến đi": RD-14, RD-14b, RD-14g, trạng thái cờ tắt (TASK-049 §4); RD-14e (TASK-050).
 class ShareTripSheet extends ConsumerWidget {
   const ShareTripSheet({super.key, required this.trip});
@@ -147,9 +157,7 @@ class ShareTripSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final provider = tripShareControllerProvider(trip.id);
     ref.listen(provider, (_, next) {
-      if (next case AsyncError(error: ApiFailure(code: 'TRIP_NOT_FOUND'))) {
-        Navigator.of(context).pop(ShareSheetExit.tripGone);
-      }
+      if (next case AsyncError(error: ApiFailure(code: 'TRIP_NOT_FOUND'))) _closeAsGone(context);
     });
     final value = ref.watch(provider);
     // Lỗi xét trước giá trị: đọc lại lỗi thì Riverpod vẫn giữ giá trị cũ, không được hiện dữ liệu cũ thiếu Thử lại.
@@ -362,7 +370,7 @@ class _ShareBody extends ConsumerWidget {
   void _onWriteFailure(BuildContext context, Failure failure) {
     switch (failure) {
       case ApiFailure(code: 'TRIP_NOT_FOUND'):
-        Navigator.of(context).pop(ShareSheetExit.tripGone);
+        _closeAsGone(context);
       case ApiFailure(code: 'COMMUNITY_TRIP_NOT_SHAREABLE'):
         break;
       default:
@@ -387,7 +395,7 @@ class _ShareBody extends ConsumerWidget {
       case Ok():
         _snack(context, L10n.shareLinkGone);
       case Err(failure: ApiFailure(code: 'TRIP_NOT_FOUND')):
-        Navigator.of(context).pop(ShareSheetExit.tripGone);
+        _closeAsGone(context);
       case Err(:final failure):
         _snack(context, shareFailureText(context, failure));
     }

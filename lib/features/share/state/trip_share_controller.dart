@@ -133,8 +133,7 @@ class TripShareController extends AsyncNotifier<TripShareState> {
       showCost: showCost,
       caption: caption,
     );
-    // Trước `ref.mounted`: tấm đã đóng thì bảng tin vẫn phải đọc lại (TASK-179 §6 luật 7).
-    if (result is Ok && (s.share.level == ShareLevel.public || level == ShareLevel.public)) posts.bump();
+    _notePost(posts, result, wasPublic: s.share.level == ShareLevel.public || level == ShareLevel.public);
     if (!ref.mounted) return result;
     final now = _current!;
     state = AsyncData(switch (result) {
@@ -151,6 +150,18 @@ class TripShareController extends AsyncNotifier<TripShareState> {
         _dropQueued(failure);
     }
     return result;
+  }
+
+  /// Báo bảng tin khi lượt ghi làm bài Công khai đổi (TASK-179 §6 luật 7). Gọi trước khi xét `ref.mounted`: tấm đã đóng
+  /// thì bảng tin vẫn phải đọc lại. Chuyến không còn thì chỉ báo khi tấm đã đóng; tấm còn mở thì nơi mở tấm tự báo.
+  void _notePost(SharedPostRevision posts, Result<TripShare> result, {required bool wasPublic}) {
+    if (!wasPublic) return;
+    final changed = switch (result) {
+      Ok() => true,
+      Err(failure: ApiFailure(code: 'TRIP_NOT_FOUND')) => !ref.mounted,
+      Err() => false,
+    };
+    if (changed) posts.bump();
   }
 
   /// Lượt ghi xong và công tắc còn khác máy chủ: gửi vị trí cuối, báo kết quả cho các lần gạt đã xếp hàng.
@@ -201,7 +212,7 @@ class TripShareController extends AsyncNotifier<TripShareState> {
         state = AsyncData(s.copyWith(writing: true));
         final posts = ref.read(sharedPostRevisionProvider.notifier);
         final result = await _repo.update(tripId, level: s.share.level, showDates: s.showDates, showCost: s.showCost);
-        if (result is Ok && s.share.level == ShareLevel.public) posts.bump();
+        _notePost(posts, result, wasPublic: s.share.level == ShareLevel.public);
         if (!ref.mounted) return null;
         final now = _current!;
         switch (result) {
@@ -226,7 +237,10 @@ class TripShareController extends AsyncNotifier<TripShareState> {
     if (s == null || s.writing) return null;
     final key = _rotationKey ??= generateUuidV7();
     state = AsyncData(s.copyWith(writing: true));
+    final posts = ref.read(sharedPostRevisionProvider.notifier);
     final result = await _repo.rotateLink(tripId, idempotencyKey: key);
+    // Đổi link không làm bài đổi: chỉ báo khi chuyến không còn.
+    if (result is Err) _notePost(posts, result, wasPublic: s.share.level == ShareLevel.public);
     if (!ref.mounted) return result;
     final now = _current!;
     switch (result) {

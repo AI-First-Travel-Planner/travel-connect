@@ -80,12 +80,14 @@ class _Server implements TripShareRepository {
   Failure? putFailure;
   Failure? getFailure;
   Completer<void>? hold;
+  Completer<void>? getGate;
   final reads = <String>[];
   final puts = <_Put>[];
 
   @override
   Future<Result<TripShare>> fetch(String tripId) async {
     reads.add(tripId);
+    await getGate?.future;
     if (getFailure case final f?) return Err(f);
     return Ok(share);
   }
@@ -110,7 +112,11 @@ class _Server implements TripShareRepository {
   }
 
   @override
-  Future<Result<TripShare>> rotateLink(String tripId, {required String idempotencyKey}) async => Ok(share);
+  Future<Result<TripShare>> rotateLink(String tripId, {required String idempotencyKey}) async {
+    await hold?.future;
+    if (putFailure case final f?) return Err(f);
+    return Ok(share);
+  }
 }
 
 TripShare _share(
@@ -206,6 +212,13 @@ void main() {
   ProviderContainer container(WidgetTester tester) =>
       ProviderScope.containerOf(tester.element(find.text('bảng tin', skipOffstage: false)), listen: false);
   int revision(WidgetTester tester) => container(tester).read(sharedPostRevisionProvider);
+
+  /// Trạng thái chia sẻ của chuyến còn được giữ không: đã bỏ thì đọc lại phải gọi máy chủ.
+  bool held(WidgetTester tester) {
+    final reads = server.reads.length;
+    container(tester).read(tripShareControllerProvider('t1'));
+    return server.reads.length == reads;
+  }
 
   /// Như app khi hết phiên: gỡ mọi khung rồi đổi phiên.
   void endSession(WidgetTester tester) {
@@ -329,12 +342,12 @@ void main() {
     testWidgets('snackbar đóng rồi thì thôi giữ trạng thái chia sẻ của chuyến', (tester) async {
       await open(tester, 'sửa');
       await tapText(tester, 'Lưu');
-      expect(container(tester).read(tripShareControllerProvider('t1').exist), isTrue);
+      expect(held(tester), isTrue);
 
       await tester.pump(const Duration(seconds: 5));
       await beat(tester);
       expect(find.text('Đã lưu bài đăng'), findsNothing);
-      expect(container(tester).read(tripShareControllerProvider('t1').exist), isFalse);
+      expect(held(tester), isFalse);
     });
 
     testWidgets('đóng màn mà không lưu: không báo, không giữ trạng thái', (tester) async {
@@ -344,7 +357,7 @@ void main() {
 
       expect(find.byType(SnackBar), findsNothing);
       expect(server.puts, isEmpty);
-      expect(container(tester).read(tripShareControllerProvider('t1').exist), isFalse);
+      expect(held(tester), isFalse);
     });
   });
 
@@ -457,6 +470,47 @@ void main() {
       });
     }
 
+    // §6 luật 7: tấm đã đóng thì bảng tin vẫn phải đọc lại, và không được đóng nhầm màn dưới.
+    for (final sliding in [false, true]) {
+      for (final action in ['Chỉ link', 'Đổi link khác']) {
+        testWidgets('đóng tấm khi "$action" còn chờ, 404 về ${sliding ? 'lúc tấm còn trượt ra' : 'sau khi tấm đã đóng'}',
+            (tester) async {
+          server.putFailure = _notFound;
+          await open(tester, 'xem');
+          final hold = server.hold = Completer<void>();
+          await tester.tap(find.text(action));
+          await tester.pump();
+          await tester.tap(find.byTooltip('Đóng'));
+          if (sliding) {
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 50));
+          } else {
+            await beat(tester);
+          }
+          expect(revision(tester), 0);
+          hold.complete();
+          await beat(tester);
+
+          expect(find.byType(ShareTripSheet), findsNothing);
+          expect(find.text('bảng tin'), findsOneWidget);
+          expect(revision(tester), 1);
+        });
+      }
+    }
+
+    testWidgets('đóng tấm khi đang đọc mức xem, 404 về lúc tấm còn trượt ra: không đóng nhầm màn dưới', (tester) async {
+      server.getFailure = _notFound;
+      final gate = server.getGate = Completer<void>();
+      await open(tester, 'xem');
+      await tester.tap(find.byTooltip('Đóng'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      gate.complete();
+      await beat(tester);
+
+      expect(find.text('bảng tin'), findsOneWidget);
+    });
+
     testWidgets('Lưu nhận 404', (tester) async {
       server.putFailure = _notFound;
       await open(tester, 'sửa');
@@ -533,7 +587,7 @@ void main() {
       await beat(tester);
 
       expect(find.byType(SnackBar), findsNothing);
-      expect(container(tester).read(tripShareControllerProvider('t1').exist), isFalse);
+      expect(held(tester), isFalse);
     });
   });
 }
