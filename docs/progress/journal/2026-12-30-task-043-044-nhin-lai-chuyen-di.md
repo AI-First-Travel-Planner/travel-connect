@@ -1,0 +1,26 @@
+# 2026-12-30 · TASK-043, TASK-044 · Nhìn lại chuyến đi (RD-15)
+
+Ghi nhận: Sang chốt "Nhìn lại chuyến đi RD-15 · TASK-043 Phim trên bản đồ · TASK-044 Xuất video · Staging có dữ liệu bản đồ để dựng. App chưa làm, làm cho anh" → làm cả hai phiếu, đọc staging thật; treo hard rule #4 (một phiên một task, `00-authority` §C), mỗi phiếu một nhánh, một commit, một PR.
+
+- TASK-043 viết lại từ phiếu dữ liệu giả sang hai GET của RD-56; lối vào ở RD-11d. Chỗ đổi AC, TC: bảng ở §11 của phiếu.
+- Cỡ L vì hơn 12 file.
+- `/task-review` TASK-043: lượt một NEEDS-FIX (B, D, E, F, I), đã sửa; lượt hai PASS (`55c26c1`). PR spec: travel-spec #258.
+
+Ghi nhận: Sang chốt "Duyệt cả bảng" cho bảng đổi AC, TC ở TASK-043 §11, lựa chọn ghi rõ "Kèm luôn việc thêm dòng trip_recap vào bảng thư mục ở rule 03." → code theo phiếu, thêm dòng đó ở PR ghim spec.
+Ghi nhận: Sang chốt "Cho sửa" test TASK-163 → RD-11d 4 thành 5 dòng, "Nhìn lại chuyến đi" ra khỏi danh sách chữ ẩn; treo hard rule #3 cho đúng hai giá trị này.
+Ghi nhận: Sang chốt "dùng MediaCodec cho TASK-044, làm tiếp luôn" → dựng MP4 bằng `MediaCodec` + `MediaMuxer` qua kênh Kotlin, lưu bằng `MediaStore`, không thêm package (đường 4 ở TASK-044 §11 Q1).
+
+## TASK-043 · triển khai
+- Ghim, tuyến, La Cà vẽ ở lớp Flutter trên nền Vietmap; `MapViewport` tự tính vị trí từ tâm và mức phóng. Đo trên máy ảo: lệch 0,00 dp so với SDK ở mức phóng 15; 12,3; 9.
+- Xem trên máy ảo Android 16, bản đồ thật, dữ liệu dựng tay (chưa có tài khoản thử): tự phát, sang ngày 2, Xem lại đúng khung RD-15. Sửa ba lỗi test ban đầu không thấy: hàng thẻ ngày rơi xuống giữa khung, sai mã icon Phát và mặt trời, ba hàng nhãn che logo Vietmap (ADR-E05 S24).
+- Máy ảo tắt khi dựng bản đồ nếu bật Vulkan; chạy với `-gpu host -feature -Vulkan`.
+- Chưa kiểm: chuyến thật trên staging (SP-51), máy thật, số khung mỗi giây.
+
+- Review lượt một: REQUEST CHANGES. Đã sửa: phim tự chạy đè lên thao tác của người dùng; chữ "Ngày {n}" che góc logo Vietmap (logo chuyển lên dưới hàng thẻ ngày); thiếu ghi công OpenStreetMap; test không bắt được khi camera hoặc lớp vẽ hỏng (đã phá thử mã, test mới đỏ); đổi giao diện tối giữa chừng; màn ngang.
+- TC-12 đổi mốc bơm thời gian 3 thành 2,8 giây để không rơi đúng điểm giữa lúc sang ngày; giá trị kỳ vọng giữ nguyên.
+- Review lượt hai: APPROVE (`6ce599c3`). Sửa thêm hai điểm nhỏ: cắt vùng logo khỏi lớp vẽ tuyến, ghim; màn ngang thẻ không che đồng hồ.
+- `flutter test test/features/trip_recap/recap_screen_test.dart`: 30 ca đạt.
+
+## TASK-044 · đo thử trước khi viết mã
+- 319 khung 720×1280 (13,3 giây phim) thành MP4 8,3 MB, mở được, đúng màu, đúng độ dài, đã vào `Movies/`. Máy ảo, bản debug: 111 giây; trong đó dựng khung 44, mã hoá 44, chụp nền 20 (13 lần).
+- Chụp nền thưa bằng một bản đồ riêng rộng gấp rưỡi khung rồi dịch, phóng ảnh theo camera, thay cho chụp từng khung.
