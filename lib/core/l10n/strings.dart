@@ -34,6 +34,10 @@ abstract final class L10n {
   static const homeComposerHint = 'Ví dụ: Đà Lạt, thích cà phê';
   static const homeComposerLabel = 'Kể chuyến đi bạn muốn';
   static const homePlan = 'Lên lịch với AI';
+
+  /// Lời nhờ đứng trước câu kể gửi La Cà.
+  static const homePlanRequest = 'Lên lịch';
+
   static const homeDays = 'Mấy ngày';
   static const homePeople = 'Mấy người';
   static const homeBudget = 'Ngân sách';

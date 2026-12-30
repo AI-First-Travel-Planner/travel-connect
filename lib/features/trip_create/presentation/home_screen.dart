@@ -139,15 +139,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
   }
 
-  /// Câu gửi La Cà: câu kể, rồi các lựa chọn đã bấm.
+  /// Câu gửi La Cà: lời nhờ lên lịch, câu kể, rồi các lựa chọn đã bấm. La Cà chỉ gom thông tin chuyến khi được nhờ
+  /// lên lịch (assistant-api §3.8), nên câu kể chưa có lời nhờ thì thêm vào.
   String _question(String prompt) {
+    final asked = prompt.toLowerCase().contains(L10n.homePlanRequest.toLowerCase());
+    final request = asked ? prompt : '${L10n.homePlanRequest} $prompt';
     final picks = [
       if (_days.isNotEmpty) _days,
       if (_people.isNotEmpty) _people,
       if (_budget.isNotEmpty) L10n.homeBudgetPicked(_budget),
     ].map((pick) => pick.toLowerCase()).join(', ');
-    if (picks.isEmpty) return prompt;
-    return RegExp(r'[.,;:!?…]$').hasMatch(prompt) ? '$prompt $picks' : '$prompt, $picks';
+    if (picks.isEmpty) return request;
+    return RegExp(r'[.,;:!?…]$').hasMatch(request) ? '$request $picks' : '$request, $picks';
   }
 
   /// Máy chủ chưa nhận câu kể để tạo chuyến (B-14): mở RD-28 và gửi ngay câu đó cho La Cà (Sang chốt 31/12).
