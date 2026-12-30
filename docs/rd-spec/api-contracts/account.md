@@ -1,5 +1,5 @@
 ---
-version: v0.6-draft
+version: v0.7-draft
 status: draft
 provider: afp-backend
 consumers: [afp-app]
@@ -740,8 +740,9 @@ Shape: `account-api.md` v1.2 (đã ký). Khi vênh, theo contract đã ký. Đ�
 | Mã | HTTP | Khi nào xảy ra | App làm gì |
 |---|---|---|---|
 | `COMMON_SERVICE_UNAVAILABLE` | 503 | Một bước hỏng giữa chừng | Giữ hộp thoại, gọi lại cùng request |
-| `AUTH_TOKEN_INVALID`, `AUTH_SESSION_REVOKED` | 401 | Danh tính đã bị xoá ở lần gọi trước (mất kết nối trước khi nhận `200`) | Coi như đã xoá, làm tiếp các bước trên máy |
-| `AUTH_TOKEN_EXPIRED` | 401 | Token hết hạn trước khi xoá | Làm mới token một lần rồi gọi lại |
+| `AUTH_SESSION_REVOKED` | 401 | Token bị thu hồi, tài khoản **chưa xoá**. Danh tính đã xoá dữ liệu vẫn gọi lại được endpoint này nên không nhận mã này | Không báo đã xoá, mở RD-71f |
+| `AUTH_TOKEN_MISSING`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED` khi gọi lại sau lần mất kết nối hoặc lỗi máy chủ | 401 | Nhiều khả năng danh tính đã bị xoá ở lần gọi trước | Coi như đã xoá, làm tiếp các bước trên máy |
+| `AUTH_TOKEN_MISSING`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED` ở lần gọi đầu | 401 | Phiên không còn hợp lệ; lời gọi này không xoá gì | Không báo đã xoá. Làm mới token, đọc lại tài khoản; vẫn `401` thì mở RD-71f |
 
 - **Gọi lại và đồng thời:**
   - Gọi lại sau khi đã xoá một phần thì Backend chạy tiếp và trả `200`.
@@ -1014,6 +1015,7 @@ Dòng §2.2, §2.4 dưới đây theo đề xuất; staging không có hai endpo
 
 | Phiên bản | Ngày | Thay đổi | CASC-E |
 |---|---|---|---|
+| v0.7-draft | 30/12/2026 | §2.14: gọi lại xoá tài khoản nhận `AUTH_SESSION_REVOKED` là chưa xoá; tách `AUTH_TOKEN_*` ở lần gọi đầu và khi gọi lại. Theo `account-api.md` v1.2.1 §2.9, Sang chốt 30/12/2026 (BUG-044). Không đổi hình dạng API | CASC-E-049 |
 | v0.6-draft | 23/12/2026 | Sửa theo review PR 56: §2.15, §2.16 chỉ còn một dòng trỏ sang [notification.md](notification.md) §2.5, sửa các chỗ dẫn chiếu; bỏ mã `ACCOUNT_DEVICE_INVALID`. Thân §2.3 theo `account-api.md` §2.12 (`{phoneNumber, password}`); bỏ `429 AUTH_PASSWORD_SIGN_IN_LOCKED` và mock `locked@example.com` (email: Firebase tự khoá, README §1.4); thêm `AUTH_SIGN_IN_LOCKED`, `ACCOUNT_PHONE_NOT_SUPPORTED` theo contract đã ký | Không. Theo `account-api.md` v1.2 đã ký |
 | v0.5-draft | 22/12/2026 | Khớp backend staging (Sang chốt 22/12/2026): đăng ký và đăng nhập email, Google gọi thẳng Firebase rồi `POST /account/me` (bỏ đề xuất xác thực qua Backend, journal mục 47, 48); `POST /account/sessions` chỉ cho số điện thoại; máy nhận đẩy chuyển sang `/notification/devices/{deviceId}`; thêm bảng đối chiếu gồm số điện thoại, email liên hệ, `PATCH /account/me`. Cài đặt chung, xem trước khi xoá, tỷ giá ghi `[chưa có trên staging]`. Shape theo `account-api.md` v1.2 | Không. Theo contract đã ký trên staging |
 | v0.1-draft | 15/12/2026 | Bản nháp đầu, từ PRD v0.7 nhóm A. Đăng ký, đăng nhập qua Backend (journal mục 47, 48) | — |
