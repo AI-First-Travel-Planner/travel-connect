@@ -9,8 +9,8 @@ import '../shared/push_device/domain/push_device.dart';
 const _channelId = 'general';
 const _icon = '@drawable/ic_stat_notification';
 
-/// FCM hiện thông báo lúc app ở nền với mã 0 và `tag = notificationId`; dùng cùng cặp để thay đúng dòng đó.
-const _bannerId = 0;
+/// FCM tự hiện thông báo lúc app ở nền với mã này và `tag = notificationId`.
+const _fcmId = 0;
 
 /// Seam duy nhất import `flutter_local_notifications` (rule 03 luật 4, ADR-AP-02).
 ///
@@ -44,20 +44,29 @@ class AndroidLocalBannerClient implements LocalBannerClient {
   }
 
   @override
-  Future<void> show({required String title, String? notificationId}) => _plugin.show(
-    id: _bannerId,
-    title: title,
-    notificationDetails: NotificationDetails(
-      android: AndroidNotificationDetails(
-        _channelId,
-        L10n.pushChannelName,
-        tag: notificationId,
-        importance: Importance.high,
-        priority: Priority.high,
+  Future<void> show({required String title, String? notificationId}) async {
+    // Dòng của app mang mã khác nên không tự thay dòng FCM của cùng thông báo.
+    if (notificationId != null) await _plugin.cancel(id: _fcmId, tag: notificationId);
+    await _plugin.show(
+      id: _idFor(notificationId),
+      title: title,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          _channelId,
+          L10n.pushChannelName,
+          tag: notificationId,
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
       ),
-    ),
-    payload: notificationId ?? '',
-  );
+      payload: notificationId ?? '',
+    );
+  }
+
+  /// Package dùng mã này cho `PendingIntent`: hai dòng cùng mã thì bấm dòng cũ lại nhận payload của dòng mới.
+  /// Tự tính vì `String.hashCode` không cam kết giữ nguyên giữa các lần chạy app.
+  static int _idFor(String? notificationId) =>
+      (notificationId ?? '').codeUnits.fold(1, (id, unit) => (id * 31 + unit) & 0x3fffffff);
 
   static PushOpen _openFrom(String? payload) =>
       PushOpen(notificationId: payload == null || payload.isEmpty ? null : payload);

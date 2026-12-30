@@ -76,7 +76,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
     _container = ProviderScope.containerOf(context, listen: false);
     // Màn này tự báo lúc xong nên app bỏ thông báo đẩy cùng loại khi nó ở trên cùng (TASK-152).
     _presence = _container.read(planningPresenceProvider);
-    _presenceToken = _presence.enter(() => mounted && ModalRoute.of(context)?.isCurrent == true);
+    _presenceToken = _presence.enter(() => _announcesResult);
     // Mở lại đúng lượt đang chạy: hiện ngay bước gần nhất, không nháy qua bước 1.
     final current = _container.read(planJobControllerProvider);
     if (current is PlanRunning && current.jobId == widget.existingJob?.jobId) _apply(current);
@@ -142,6 +142,10 @@ class _PlanningScreenState extends State<PlanningScreen> {
     _timer?.cancel();
     Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => OptionsScreen(job: _job)));
   }
+
+  /// Còn tự báo khi có phương án. Hết giờ chờ, lỗi hoặc bị màn khác che thì không.
+  bool get _announcesResult =>
+      mounted && ModalRoute.of(context)?.isCurrent == true && (_inProgress || _real is PlanSucceeded);
 
   bool get _inProgress => switch (_real) {
     PlanStarting() || PlanIdle() => true,

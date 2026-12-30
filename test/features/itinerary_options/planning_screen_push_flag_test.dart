@@ -31,9 +31,11 @@ void main() {
     tester.view.physicalSize = const Size(1200, 2700);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    final container = ProviderContainer(
-      overrides: [plannerRepositoryProvider.overrideWithValue(_RunningPlanner())],
-    );
+    var now = DateTime(2026, 12, 30);
+    final container = ProviderContainer(overrides: [
+      plannerRepositoryProvider.overrideWithValue(_RunningPlanner()),
+      planPollConfigProvider.overrideWithValue(PlanPollConfig(now: () => now)),
+    ]);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
@@ -75,9 +77,9 @@ void main() {
     expect(planning.showing, isTrue);
 
     // Quá giờ chờ thì màn dừng hỏi máy chủ, không tự báo nữa (TC-T152-18).
-    for (var i = 0; i < 50; i++) {
-      await tester.pump(const Duration(seconds: 2));
-    }
+    now = now.add(const Duration(seconds: 90));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
     expect(find.byType(PlanningScreen), findsOneWidget);
     expect(planning.showing, isFalse);
 

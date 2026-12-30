@@ -20,16 +20,16 @@ final planningPresenceProvider = Provider<PlanningPresence>((ref) => PlanningPre
 class PlanningPresence {
   final _screens = <Object, bool Function()>{};
 
-  /// [isOnTop] được hỏi lại mỗi lần có đẩy tới, vì màn khác có thể mở đè lên màn chờ.
-  Object enter(bool Function() isOnTop) {
+  /// [announces]: màn chờ đang ở trên cùng và còn tự báo được. Hỏi lại mỗi lần có đẩy tới.
+  Object enter(bool Function() announces) {
     final token = Object();
-    _screens[token] = isOnTop;
+    _screens[token] = announces;
     return token;
   }
 
   void leave(Object token) => _screens.remove(token);
 
-  bool get showing => _screens.values.any((isOnTop) => isOnTop());
+  bool get showing => _screens.values.any((announces) => announces());
 }
 
 /// Đẩy tới lúc app đang mở: hiện thông báo của hệ điều hành và hỏi lại số chưa đọc (TASK-152, CR-017).
@@ -77,12 +77,20 @@ class PushBannerController {
     try {
       // `null`: Firebase chưa sẵn, không có đẩy nào để hiện.
       if (await _client.authorization() == null) return;
-      final launch = await _banner.initialOpen();
-      if (launch != null) _open.receive(launch);
+      unawaited(_openFromLaunch());
       // Tạo sớm, không đợi có đẩy: FCM cũng dùng kênh này khi app ở nền.
       await _prepare();
     } catch (_) {
       // Không có thông báo cục bộ thì app vẫn chạy như thường.
+    }
+  }
+
+  Future<void> _openFromLaunch() async {
+    try {
+      final launch = await _banner.initialOpen();
+      if (launch != null) _open.receive(launch);
+    } catch (_) {
+      // Không đọc được thì app mở như thường.
     }
   }
 
