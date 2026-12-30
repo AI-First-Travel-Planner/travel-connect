@@ -19,6 +19,7 @@ import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/location/location_service.dart';
 import 'package:travel_connect/core/media/image_sanitizer.dart';
 import 'package:travel_connect/core/media/image_source_client.dart';
+import 'package:travel_connect/core/media/photo_library.dart';
 import 'package:travel_connect/core/models/me_content.dart';
 import 'package:travel_connect/core/models/me_profile.dart';
 import 'package:travel_connect/core/models/models.dart';
@@ -43,6 +44,7 @@ import 'package:travel_connect/features/trip_create/presentation/home_screen.dar
 import 'support/fake_community_navigator.dart';
 import 'support/fake_image_source.dart';
 import 'support/fake_location_service.dart';
+import 'support/fake_photo_library.dart';
 import 'support/fake_saved_repository.dart';
 
 void _test(String description, Future<void> Function(WidgetTester, AppState) body) {
@@ -162,6 +164,8 @@ Future<void> _openAvatarPage(
   FakeProfileRepository repo, {
   MediaRepository? media,
   FakeImageSource? source,
+  FakePhotoLibrary? photos,
+  FakeImageSanitizer? sanitizer,
   Size size = const Size(1200, 3600),
   double textScale = 1,
   bool pushed = false,
@@ -180,8 +184,11 @@ Future<void> _openAvatarPage(
       savedRepositoryProvider.overrideWithValue(FakeSavedRepository()),
       legacyTripOverride,
       imageSourceClientProvider.overrideWithValue(source ?? FakeImageSource()),
+      photoLibraryProvider.overrideWithValue(photos ?? FakePhotoLibrary()),
       locationServiceProvider.overrideWith(FakeLocationService.new),
-      imageSanitizerProvider.overrideWithValue(FakeImageSanitizer(SanitizedImage(Uint8List.fromList([1, 2, 3])))),
+      imageSanitizerProvider.overrideWithValue(
+        sanitizer ?? FakeImageSanitizer(SanitizedImage(Uint8List.fromList([1, 2, 3]))),
+      ),
       mediaRepositoryProvider.overrideWithValue(media ?? _mediaRepo()),
     ],
     retry: (_, _) => null,
@@ -225,6 +232,15 @@ Future<void> _askCamera(WidgetTester tester) async {
   await tester.tap(find.text(_camera));
   await tester.pumpAndSettle();
   await tester.tap(find.text('Tiếp tục'));
+  await tester.pumpAndSettle();
+}
+
+const _photosTitle = 'Cho phép xem ảnh';
+const _gridTitle = 'Chọn ảnh';
+const _withoutPermission = 'Chọn ảnh mà không cấp quyền';
+
+Future<void> _tapText(WidgetTester tester, String text) async {
+  await tester.tap(find.text(text));
   await tester.pumpAndSettle();
 }
 
@@ -820,6 +836,178 @@ void main() {
       source.cameraGranted = true;
       await _leaveAndResume(tester);
       expect(find.text(_cameraDenied), findsNothing);
+      expect(_inSheet(find.text('Tên đang sửa')), findsOneWidget);
+    });
+  });
+
+  group('TASK-178 · quyền xem ảnh, lưới ảnh', () {
+    testWidgets('TC-T178-9: chưa hỏi, Tiếp tục, cho phép, chạm ảnh: ảnh đó được làm sạch rồi thành ảnh đại diện', (tester) async {
+      final photos = FakePhotoLibrary(level: PhotoAccess.notAsked, count: 5)..afterRequest = PhotoAccess.all;
+      final source = FakeImageSource();
+      final sanitizer = FakeImageSanitizer(SanitizedImage(Uint8List.fromList([1, 2, 3])));
+      final sendGate = Completer<void>();
+      final repo = _withAvatar();
+      await _openAvatarPage(
+        tester,
+        repo,
+        source: source,
+        photos: photos,
+        sanitizer: sanitizer,
+        media: _mediaRepo(sendGate: sendGate),
+      );
+      await _openPhotoSheet(tester);
+      expect(photos.accessReads, 0);
+      await _tapText(tester, _library);
+      expect(_inSheet(find.text(_photosTitle)), findsOneWidget);
+      expect(find.text(_camera), findsNothing, reason: 'tấm Ảnh đại diện đã đóng');
+      expect(photos.requests, 0);
+
+      await _tapText(tester, 'Tiếp tục');
+      expect(photos.requests, 1);
+      expect(_inSheet(find.text(_gridTitle)), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('p1')));
+      await _settleBusy(tester);
+      expect(find.text(_uploading), findsOneWidget);
+      expect(sanitizer.paths, ['/dcim/p1.jpg']);
+      expect(photos.clears, 1);
+      sendGate.complete();
+      await tester.pumpAndSettle();
+      expect(repo.avatarCalls, ['B']);
+      expect(source.origins, isEmpty);
+    });
+
+    testWidgets('AC-T178-2: đã có quyền thì vào thẳng lưới', (tester) async {
+      for (final level in [PhotoAccess.all, PhotoAccess.limited]) {
+        final photos = FakePhotoLibrary(level: level, count: 2);
+        await _openAvatarPage(tester, _withAvatar(), photos: photos);
+        await _openPhotoSheet(tester);
+        await _tapText(tester, _library);
+        expect(_inSheet(find.text(_gridTitle)), findsOneWidget);
+        expect(find.text(_photosTitle), findsNothing);
+        expect(photos.requests, 0);
+      }
+    });
+
+    testWidgets('TC-T178-10: Tiếp tục rồi từ chối thì mở trình chọn ảnh; bấm lại mở thẳng, không xin quyền', (tester) async {
+      final photos = FakePhotoLibrary(level: PhotoAccess.notAsked);
+      final source = FakeImageSource(const ImagePickCancelled());
+      await _openAvatarPage(tester, _withAvatar(), source: source, photos: photos);
+      await _openPhotoSheet(tester);
+      await _tapText(tester, _library);
+      await _tapText(tester, 'Tiếp tục');
+      expect(source.origins, [ImageOrigin.gallery]);
+      expect(find.byType(BottomSheet), findsNothing);
+
+      await _openPhotoSheet(tester);
+      await _tapText(tester, _library);
+      expect(source.origins, [ImageOrigin.gallery, ImageOrigin.gallery]);
+      expect(photos.requests, 1);
+    });
+
+    testWidgets('TC-T178-10: chọn ảnh mà không cấp quyền: mở trình chọn ảnh, lần sau vẫn có tấm giải thích', (tester) async {
+      final photos = FakePhotoLibrary(level: PhotoAccess.notAsked);
+      final source = FakeImageSource(const ImagePickCancelled());
+      await _openAvatarPage(tester, _withAvatar(), source: source, photos: photos);
+      await _openPhotoSheet(tester);
+      await _tapText(tester, _library);
+      await _tapText(tester, _withoutPermission);
+      expect(source.origins, [ImageOrigin.gallery]);
+      expect((photos.requests, photos.denials), (0, 0));
+
+      await _openPhotoSheet(tester);
+      await _tapText(tester, _library);
+      expect(find.text(_photosTitle), findsOneWidget);
+      await tester.tap(_inSheet(find.byType(IconButton)));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(source.origins, hasLength(1));
+    });
+
+    testWidgets('AC-T178-7: không đọc được ảnh thì mở được trình chọn ảnh', (tester) async {
+      final photos = FakePhotoLibrary(level: PhotoAccess.all, count: 2)..failReads = 1;
+      final source = FakeImageSource();
+      final repo = _withAvatar();
+      await _openAvatarPage(tester, repo, source: source, photos: photos);
+      await _openPhotoSheet(tester);
+      await _tapText(tester, _library);
+      await _tapText(tester, 'Mở trình chọn ảnh');
+      expect(source.origins, [ImageOrigin.gallery]);
+      expect(repo.avatarCalls, ['B']);
+    });
+
+    testWidgets('TC-T178-11: ô Chụp ảnh khi chưa có quyền máy ảnh thì giải thích; có quyền thì mở máy ảnh', (tester) async {
+      final source = _noCamera(const ImagePickCancelled());
+      await _openAvatarPage(tester, _withAvatar(), source: source, photos: FakePhotoLibrary(level: PhotoAccess.all, count: 2));
+      await _openPhotoSheet(tester);
+      await _tapText(tester, _library);
+      await _tapText(tester, _camera);
+      expect(_inSheet(find.text(_cameraTitle)), findsOneWidget);
+      expect(source.origins, isEmpty);
+      await tester.tap(_inSheet(find.byType(IconButton)));
+      await tester.pumpAndSettle();
+
+      source.cameraGranted = true;
+      await _openPhotoSheet(tester);
+      await _tapText(tester, _library);
+      await _tapText(tester, _camera);
+      expect(source.origins, [ImageOrigin.camera]);
+      expect(find.byType(BottomSheet), findsNothing);
+    });
+
+    testWidgets('TC-T178-11: bấm đúp khi đang đọc quyền chỉ mở một tấm', (tester) async {
+      final photos = FakePhotoLibrary(level: PhotoAccess.notAsked)..accessGate = Completer<void>();
+      final source = FakeImageSource();
+      await _openAvatarPage(tester, _withAvatar(), source: source, photos: photos);
+      await _openPhotoSheet(tester);
+      await tester.tap(find.text(_library));
+      await tester.pump();
+      await tester.tap(find.text(_library));
+      await tester.tap(find.text(_camera));
+      await tester.pump();
+      expect((photos.accessReads, source.permissionReads), (1, 0));
+      photos.accessGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(_photosTitle), findsOneWidget);
+      await tester.tap(_inSheet(find.byType(IconButton)));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+    });
+
+    testWidgets('TC-T178-11: đóng màn khi đang đọc quyền hoặc đang xin quyền thì dừng, không lỗi', (tester) async {
+      for (final asking in [false, true]) {
+        final gate = Completer<void>();
+        final photos = FakePhotoLibrary(level: PhotoAccess.notAsked, count: 2)..afterRequest = PhotoAccess.all;
+        asking ? photos.requestGate = gate : photos.accessGate = gate;
+        final source = FakeImageSource();
+        await _openAvatarPage(tester, _withAvatar(), source: source, photos: photos, pushed: true);
+        final navigator = Navigator.of(tester.element(find.byType(MeScreen)));
+        await _openPhotoSheet(tester);
+        await tester.tap(find.text(_library));
+        await tester.pumpAndSettle();
+        if (asking) await _tapText(tester, 'Tiếp tục');
+        navigator.popUntil((route) => route.isFirst);
+        await tester.pumpAndSettle();
+        gate.complete();
+        await tester.pumpAndSettle();
+        expect(find.text('màn trước'), findsOneWidget);
+        expect(find.byType(BottomSheet), findsNothing);
+        expect(source.origins, isEmpty);
+        expect(tester.takeException(), isNull);
+      }
+    });
+
+    testWidgets('chọn ảnh trong tấm Sửa hồ sơ: chữ đang sửa còn nguyên', (tester) async {
+      final repo = _withAvatar();
+      await _openAvatarPage(tester, repo, photos: FakePhotoLibrary(level: PhotoAccess.all, count: 2));
+      await _tapText(tester, L10n.meEdit);
+      await tester.enterText(_inSheet(find.byType(TextField)).first, 'Tên đang sửa');
+      await tester.tap(_inSheet(find.byType(MeAvatar)));
+      await tester.pumpAndSettle();
+      await _tapText(tester, _library);
+      await tester.tap(find.byKey(const ValueKey('p0')));
+      await tester.pumpAndSettle();
+      expect(repo.avatarCalls, ['B']);
       expect(_inSheet(find.text('Tên đang sửa')), findsOneWidget);
     });
   });
