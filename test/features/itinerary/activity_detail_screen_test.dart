@@ -1,9 +1,14 @@
 // TASK-028 · TC-07 → TC-14: màn RD-57 Chi tiết hoạt động (khung 57, 57b, 57d, 57e, 57g, 57i) và lối vào từ RD-63.
+// TASK-142 · TC-T142-7 → 11, 14: ảnh bìa ở thẻ địa điểm.
+
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:travel_connect/app/app_itinerary_source.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
@@ -767,6 +772,144 @@ void main() {
       expect(navigator.calls, isEmpty);
     });
   });
+
+  group('TASK-142 · ảnh bìa ở thẻ địa điểm', () {
+    final photoUrl = Uri.parse('https://media.example/p-b.jpg?sig=bi-mat');
+    final card = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_PlaceCard');
+    Finder inCard(Finder matching) => find.descendant(of: card, matching: matching);
+    final image = inCard(find.byType(Image));
+    final kindIcon = inCard(find.byWidgetPredicate((w) => w is Icon && w.icon == Icons.account_balance_outlined && w.size == 28));
+
+    setUpAll(() => registerFallbackValue(Uri()));
+    setUp(() {
+      imageCache.clear();
+      imageCache.clearLiveImages();
+    });
+
+    Future<FakeCommunityNavigator> open(WidgetTester tester, {Uri? coverPhotoUrl, double textScale = 1}) async {
+      final navigator = FakeCommunityNavigator();
+      final server = FakeServerItinerary(serverItinerary(coverPhotoUrl: coverPhotoUrl));
+      await tester.pumpWidget(_host(
+        const ActivityDetailScreen(tripId: 'trip-1', activityId: 'b', serverBacked: true),
+        repo: server,
+        saves: server,
+        navigator: navigator,
+        textScale: textScale,
+      ));
+      await tester.pumpAndSettle();
+      return navigator;
+    }
+
+    _test('TC-T142-7 · có ảnh: đúng một ảnh 64×64 đúng địa chỉ, không đọc riêng cho trình đọc màn hình', (tester) async {
+      await open(tester, coverPhotoUrl: photoUrl);
+
+      final shown = tester.widget<Image>(image);
+      expect((shown.image as NetworkImage).url, photoUrl.toString());
+      expect(shown.excludeFromSemantics, isTrue);
+      expect(shown.fit, BoxFit.cover);
+      expect(tester.getSize(image), const Size(64, 64));
+      final clip = tester.widget<ClipRRect>(find.ancestor(of: image, matching: inCard(find.byType(ClipRRect))));
+      expect(clip.borderRadius, BorderRadius.circular(16));
+      expect(inCard(find.text('Chợ Hàn')), findsOneWidget);
+    });
+
+    _test('TC-T142-8 · ảnh tải lỗi: về ô biểu tượng, lỗi không vào FlutterError.onError', (tester) async {
+      final errors = <FlutterErrorDetails>[];
+      final old = FlutterError.onError;
+      FlutterError.onError = errors.add;
+      try {
+        // HTTP giả của flutter_test trả 400.
+        await tester.runAsync(() async {
+          await open(tester, coverPhotoUrl: photoUrl);
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        });
+        await tester.pumpAndSettle();
+      } finally {
+        FlutterError.onError = old;
+      }
+
+      expect(errors, isEmpty);
+      expect(tester.takeException(), isNull);
+      expect(image, findsOneWidget);
+      expect(kindIcon, findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    _test('TC-T142-9 · không có ảnh: ô biểu tượng, không dựng Image', (tester) async {
+      await open(tester);
+
+      expect(image, findsNothing);
+      expect(kindIcon, findsOneWidget);
+    });
+
+    _test('TC-T142-10 · có ảnh, chữ 130%, màn 360dp không tràn', (tester) async {
+      await open(tester, coverPhotoUrl: photoUrl, textScale: 1.3);
+
+      expect(image, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }, size: const Size(1080, 2340));
+
+    _test('TC-T142-11 · chạm thẻ có ảnh vẫn mở RD-06', (tester) async {
+      final navigator = await open(tester, coverPhotoUrl: photoUrl);
+
+      await _tap(tester, image);
+
+      expect(navigator.placeIds, ['p-b']);
+    });
+
+    _test('TC-T142-14 · đang tải là ô biểu tượng, tải xong là ảnh', (tester) async {
+      final client = _imageClient();
+      // Không dùng HttpOverrides: NetworkImage giữ một HttpClient tĩnh tạo ở lần tải đầu của cả file.
+      debugNetworkImageHttpClientProvider = () => client;
+      try {
+        await open(tester, coverPhotoUrl: photoUrl);
+        expect(image, findsOneWidget);
+        expect(kindIcon, findsOneWidget, reason: 'chưa giải mã xong');
+
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+        await tester.pumpAndSettle();
+        expect(image, findsOneWidget);
+        expect(kindIcon, findsNothing, reason: 'ảnh đã hiện');
+        verify(() => client.getUrl(photoUrl)).called(1);
+      } finally {
+        debugNetworkImageHttpClientProvider = null;
+      }
+    });
+  });
+}
+
+final _png = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+);
+
+class _Client extends Mock implements HttpClient {}
+
+class _Request extends Mock implements HttpClientRequest {}
+
+class _Response extends Mock implements HttpClientResponse {}
+
+class _Headers extends Mock implements HttpHeaders {}
+
+/// Trả PNG 1×1 cho mọi địa chỉ.
+HttpClient _imageClient() {
+  final response = _Response();
+  when(() => response.statusCode).thenReturn(200);
+  when(() => response.contentLength).thenReturn(_png.length);
+  when(() => response.compressionState).thenReturn(HttpClientResponseCompressionState.notCompressed);
+  when(
+    () => response.listen(any(), onError: any(named: 'onError'), onDone: any(named: 'onDone'), cancelOnError: any(named: 'cancelOnError')),
+  ).thenAnswer(
+    (c) => Stream<List<int>>.value(_png).listen(
+      c.positionalArguments.single as void Function(List<int>),
+      onDone: c.namedArguments[#onDone] as void Function()?,
+    ),
+  );
+  final request = _Request();
+  when(() => request.headers).thenReturn(_Headers());
+  when(request.close).thenAnswer((_) async => response);
+  final client = _Client();
+  when(() => client.getUrl(any())).thenAnswer((_) async => request);
+  return client;
 }
 
 /// Kho giả ghi lại token hoàn tác nhận được.

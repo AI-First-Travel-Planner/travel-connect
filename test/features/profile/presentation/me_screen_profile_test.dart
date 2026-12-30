@@ -19,6 +19,8 @@ import 'package:travel_connect/features/profile/presentation/me_screen.dart';
 import 'package:travel_connect/features/profile/presentation/widgets/checkin_card.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
 
+import '../../../support/fake_community_navigator.dart';
+import '../../../support/fake_follow_repository.dart';
 import '../../../support/profile_scope.dart' show legacyTripOverride;
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
@@ -47,7 +49,12 @@ Future<void> _pump(
   final show = visible ?? ValueNotifier(true);
   await tester.pumpWidget(ProviderScope(
     key: ObjectKey(repo),
-    overrides: [profileRepositoryProvider.overrideWithValue(repo), avatarOverride, legacyTripOverride],
+    overrides: [
+      profileRepositoryProvider.overrideWithValue(repo),
+      avatarOverride,
+      legacyTripOverride,
+      ...communityOverrides(FakeFollowRepository(followers: fakePeople(3)), FakeCommunityNavigator()),
+    ],
     retry: (_, _) => null,
     child: AppScope(
       state: state,
@@ -101,15 +108,19 @@ void main() {
     expect(find.textContaining(L10n.meFollowingUnit), findsNothing);
   });
 
-  testWidgets('Q2 · chạm số người theo dõi không mở tấm tên mẫu', (tester) async {
+  // Sang cho đổi 30/12/2026 (TASK-183 §11 A1): trước đó chạm chưa mở gì (TASK-016 Q2).
+  testWidgets('Q2 · chạm số người theo dõi mở tấm người thật, không có tên mẫu', (tester) async {
     await _pump(tester, FakeProfileRepository(profile: _binh));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('3 ${L10n.meFollowersUnit}'), warnIfMissed: false);
+    await tester.tap(find.text('3 ${L10n.meFollowersUnit}'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(BottomSheet), findsNothing);
-    expect(find.text(L10n.meFollowersTitle), findsNothing);
+    final sheet = find.byType(BottomSheet);
+    expect(find.descendant(of: sheet, matching: find.text(L10n.meFollowersTitle)), findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.text('Người 1')), findsOneWidget);
+    expect(find.text('Minh Anh'), findsNothing);
+    expect(find.text('Quốc Huy'), findsNothing);
   });
 
   testWidgets('Q1 · không hiện nút Instagram, Facebook trên trang', (tester) async {

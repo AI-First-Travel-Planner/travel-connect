@@ -13,6 +13,7 @@ import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/community/data/people_api.dart';
 import 'package:travel_connect/core/shared/community/data/remote_people_repository.dart';
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
+import 'package:travel_connect/core/shared/community/domain/community_repository.dart';
 import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 
 class _Adapter implements HttpClientAdapter {
@@ -291,5 +292,68 @@ void main() {
     expect((await read({..._profile(), 'avatar': {...avatar, 'url': null}})).avatar!.url, 'https://i.test/t');
     expect((await read({..._profile(), 'isBlocked': true, 'avatar': null})).avatar, isNull);
     expect((await read(_profile())).avatar, isNull);
+  });
+
+  group('danh sách theo dõi (TASK-183)', () {
+    Map<String, Object?> page(List<Object?> rows, {int total = 42}) => {
+          'success': true,
+          'data': rows,
+          'pagination': {'limit': 20, 'offset': 0, 'total': total},
+        };
+
+    test('TC-T183-1: đúng đường dẫn, đúng thứ tự máy chủ, đọc total', () async {
+      final (repo, adapter) = _repo((_) => _json(page([
+            {'accountId': 'b1', 'displayName': 'Bình', 'username': 'binh_ng', 'isFollowing': true},
+            {'accountId': 'b2', 'displayName': 'An', 'username': 'an_le', 'isFollowing': false},
+          ])));
+
+      final result = await repo.fetchFollowList('a1', FollowListKind.followers);
+      await repo.fetchFollowList('a1', FollowListKind.following, offset: 17);
+
+      final people = (result as Ok<CommunityPage<AuthorRef>>).value;
+      expect(people.total, 42);
+      expect([for (final p in people.items) (p.accountId, p.displayName, p.username, p.isFollowing)], [
+        ('b1', 'Bình', 'binh_ng', true),
+        ('b2', 'An', 'an_le', false),
+      ]);
+      final [followers, following] = adapter.requests;
+      expect(followers.method, 'GET');
+      expect(followers.uri.path, '$_profiles/a1/followers');
+      expect(followers.uri.queryParameters, {'limit': '20', 'offset': '0'});
+      expect(following.uri.path, '$_profiles/a1/following');
+      expect(following.uri.queryParameters, {'limit': '20', 'offset': '17'});
+    });
+
+    test('TC-T183-2: thiếu tên, tên người dùng, ảnh; dòng khác dùng ảnh nhỏ', () async {
+      final (repo, _) = _repo((_) => _json(page([
+            {'accountId': 'b1', 'displayName': null, 'username': null, 'avatar': null, 'isFollowing': false},
+            {
+              'accountId': 'b2',
+              'displayName': 'An',
+              'avatar': {'mediaId': 'm1', 'url': 'https://i.test/m1', 'thumbUrl': 'https://i.test/m1?t'},
+              'isFollowing': false,
+            },
+          ])));
+
+      final result = await repo.fetchFollowList('a1', FollowListKind.followers);
+
+      final [nameless, withPhoto] = (result as Ok<CommunityPage<AuthorRef>>).value.items;
+      expect(nameless.displayName, 'Người dùng');
+      expect(nameless.username, isNull);
+      expect(nameless.avatar, isNull);
+      expect(withPhoto.avatar?.url, 'https://i.test/m1?t');
+    });
+
+    test('TC-T183-3: sai hình dạng thì lỗi máy chủ, mất mạng thì OfflineFailure', () async {
+      Future<Failure> failure(ResponseBody Function(RequestOptions) handler) async =>
+          (await _repo(handler).$1.fetchFollowList('a1', FollowListKind.followers) as Err).failure;
+
+      expect(await failure((_) => _data(const [])), isA<ServerFailure>());
+      expect(await failure((_) => _json(page(const [])..['data'] = {'items': <Object>[]})), isA<ServerFailure>());
+      expect(
+        await failure((o) => throw DioException.connectionError(requestOptions: o, reason: 'mất mạng')),
+        isA<OfflineFailure>(),
+      );
+    });
   });
 }
