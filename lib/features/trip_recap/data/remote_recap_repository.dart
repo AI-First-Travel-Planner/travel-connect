@@ -111,6 +111,7 @@ RecapMove _move(String from, String to, RecapSegmentDto? segment, RecapLegDto? l
   mode: _modes[leg?.transportMode],
   meters: leg?.distance?.meters,
   minutes: leg?.duration?.minutes,
+  sourceName: _trimmed(leg?.source?.name),
 );
 
 /// Chỉ nhận đoạn `available` giải mã được; còn lại `null`, không nối đường thẳng thay (AC-F32.2).

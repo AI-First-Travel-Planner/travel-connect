@@ -36,6 +36,7 @@ class RecapMove {
     this.mode,
     this.meters,
     this.minutes,
+    this.sourceName,
   });
 
   final String fromActivityId;
@@ -46,6 +47,9 @@ class RecapMove {
   final StopTravel? mode;
   final int? meters;
   final int? minutes;
+
+  /// Nguồn của tuyến, thời gian, quãng đường; để ghi công khi là OpenStreetMap (ADR-E05 S8).
+  final String? sourceName;
 }
 
 class RecapDay {

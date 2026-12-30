@@ -88,6 +88,7 @@ void main() {
 
     expect(day1.moves, hasLength(2));
     expect((day1.moves[0].mode, day1.moves[0].minutes, day1.moves[0].meters), (StopTravel.taxi, 25, 11800));
+    expect(day1.moves[0].sourceName, 'Vietmap');
     // Chăm → Cầu Rồng đi qua Quán D không có toạ độ: không có đoạn chung, không có chặng chung.
     expect(day1.moves[1].path, isNull);
     expect((day1.moves[1].mode, day1.moves[1].minutes, day1.moves[1].meters), (null, null, null));

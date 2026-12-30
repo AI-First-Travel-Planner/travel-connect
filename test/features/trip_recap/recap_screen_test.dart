@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/design_system/tokens/app_colors.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/map/map_probe.dart';
 import 'package:travel_connect/core/map/map_types.dart';
@@ -14,6 +15,7 @@ import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
 import 'package:travel_connect/core/widgets/app_mascot.dart';
+import 'package:travel_connect/features/trip_recap/domain/film_timeline.dart';
 import 'package:travel_connect/features/trip_recap/domain/recap_film.dart';
 import 'package:travel_connect/features/trip_recap/presentation/film_frame.dart';
 import 'package:travel_connect/features/trip_recap/presentation/recap_screen.dart';
@@ -62,6 +64,45 @@ const _film = RecapFilm(
   ],
 );
 
+/// Khối thẻ cao nhất: ba hàng nhãn, địa chỉ hai dòng. Không có tuyến; chặng lấy từ OpenStreetMap.
+const _tallFilm = RecapFilm(
+  days: [
+    RecapDay(
+      dayNumber: 1,
+      destinationId: 'vt',
+      stops: [
+        RecapStop(activityId: 'a', order: 1, name: 'Bãi Sau', position: _a, startTime: '08:00', endTime: '10:00'),
+        RecapStop(
+          activityId: 'b',
+          order: 2,
+          name: 'Bánh khọt',
+          position: _b,
+          address: '14 Hoàng Hoa Thám, Phường 2, Vũng Tàu, TP. Hồ Chí Minh, Việt Nam',
+          startTime: '11:00',
+        ),
+      ],
+      moves: [
+        RecapMove(
+          fromActivityId: 'a',
+          toActivityId: 'b',
+          mode: StopTravel.taxi,
+          meters: 5000,
+          minutes: 30,
+          sourceName: 'OpenStreetMap (Valhalla)',
+        ),
+      ],
+    ),
+    RecapDay(
+      dayNumber: 2,
+      stops: [RecapStop(activityId: 'c', order: 1, name: 'Hải đăng', position: _a, startTime: '09:15')],
+      moves: [],
+    ),
+  ],
+);
+
+/// Công tắc giao diện tối của app thử.
+final _dark = ValueNotifier(false);
+
 const _trip = TripSummary(
   id: 'trip-1',
   title: 'Vũng Tàu cuối tuần',
@@ -82,7 +123,8 @@ class _Repo implements RecapRepository {
   }
 }
 
-Future<Result<RecapFilm>> Function() _err(Failure failure) => () async => Err(failure);
+Future<Result<RecapFilm>> Function() _err(Failure failure) =>
+    () async => Err(failure);
 
 /// Mở RD-15 từ một màn gốc, để thấy màn đóng.
 Future<void> _open(
@@ -107,23 +149,27 @@ Future<void> _open(
         recapRepositoryProvider.overrideWithValue(repo ?? _Repo([() => const Ok(_film)])),
         ...recording.overrides,
       ],
-      child: MaterialApp(
-        theme: AppTheme.light(),
-        locale: const Locale('vi'),
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(textScale), disableAnimations: reduceMotion),
-          child: child!,
-        ),
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: TextButton(
-              onPressed: () =>
-                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RecapScreen(trip: _trip))),
-              child: const Text('Mở'),
+      child: ValueListenableBuilder(
+        valueListenable: _dark,
+        builder: (_, dark, _) => MaterialApp(
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+          locale: const Locale('vi'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale), disableAnimations: reduceMotion),
+            child: child!,
+          ),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () =>
+                    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RecapScreen(trip: _trip))),
+                child: const Text('Mở'),
+              ),
             ),
           ),
         ),
@@ -152,11 +198,7 @@ Future<void> _run(WidgetTester tester, double seconds) =>
 void main() {
   testWidgets('TC-08 · đang tải, lỗi, mất mạng, rỗng', (tester) async {
     final first = Completer<Result<RecapFilm>>();
-    final repo = _Repo([
-      () => first.future,
-      _err(const OfflineFailure()),
-      () => const Ok(RecapFilm(days: [])),
-    ]);
+    final repo = _Repo([() => first.future, _err(const OfflineFailure()), () => const Ok(RecapFilm(days: []))]);
     await _open(tester, repo: repo, settle: false);
     expect(find.text('Nhìn lại chuyến đi'), findsOneWidget);
     expect(find.byType(Slider), findsNothing);
@@ -289,20 +331,146 @@ void main() {
     }
   });
 
-  for (final scale in [1.0, 1.3]) {
-    testWidgets('thẻ và nhãn không che chỗ của logo bản đồ, chữ ${(scale * 100).round()}%', (tester) async {
-      final map = RecordingAppMap();
-      await _open(tester, map: map, textScale: scale);
-      final frame = tester.getRect(find.byKey(const ValueKey('recording-map')));
-      final free = frame.bottom - map.args!.insets.bottom;
-      // Đang đi có đủ ba nhãn: lúc khối thẻ cao nhất.
+  for (final size in const [Size(360, 640), Size(360, 720), Size(411, 820), Size(720, 360)]) {
+    for (final scale in [1.0, 1.3]) {
+      testWidgets(
+        'không gì che logo Vietmap: màn ${size.width.round()}×${size.height.round()}, chữ ${(scale * 100).round()}%',
+        (tester) async {
+          final map = RecordingAppMap();
+          await _open(tester, map: map, textScale: scale, size: size, repo: _Repo([() => const Ok(_tallFilm)]));
+          final frame = tester.getRect(find.byKey(const ValueKey('recording-map')));
+          // SDK vẽ logo 89×21dp ở góc dưới trái, lề 12dp cộng `insets.bottom` (`vietmap_app_map.dart`).
+          final logo = Rect.fromLTWH(frame.left + 12, frame.bottom - map.args!.insets.bottom - 12 - 21, 89, 21);
+          expect(
+            frame.contains(logo.topLeft) && frame.contains(logo.bottomRight),
+            isTrue,
+            reason: '$logo trong $frame',
+          );
+          for (final t in [0.0, 2.4, 5.2, 7.4]) {
+            tester.widget<Slider>(find.byType(Slider)).onChanged!(t);
+            await tester.pump();
+            final boxes = find.descendant(of: find.byType(FilmLabels), matching: find.byType(DecoratedBox));
+            for (final finder in [boxes, find.byType(AppMascot)]) {
+              for (var i = 0; i < finder.evaluate().length; i++) {
+                expect(tester.getRect(finder.at(i)).overlaps(logo), isFalse, reason: 'tại $t giây');
+              }
+            }
+          }
+        },
+      );
+    }
+  }
+
+  testWidgets('AC-6 · bản đồ nạp xong sau khi người dùng đã kéo: không tự phát', (tester) async {
+    final map = RecordingAppMap();
+    await _open(tester, map: map, mapReady: false);
+    tester.widget<Slider>(find.byType(Slider)).onChanged!(4);
+    await tester.pump();
+    map.styleLoaded();
+    await tester.pump();
+    await _run(tester, 1);
+    expect(_button('Phát'), findsOneWidget);
+    expect(find.text('0:04 / 0:07'), findsOneWidget);
+    expect(map.controller.moves.last, (_b, 15.0));
+  });
+
+  testWidgets('AC-6 · bản đồ nạp xong sau khi người dùng đã tạm dừng: không tự phát', (tester) async {
+    final map = RecordingAppMap();
+    await _open(tester, map: map, mapReady: false);
+    await tester.tap(_button('Phát'));
+    await tester.pump();
+    await tester.tap(_button('Tạm dừng'));
+    await tester.pump();
+    map.styleLoaded();
+    await tester.pump();
+    await _run(tester, 1);
+    expect(_button('Phát'), findsOneWidget);
+  });
+
+  testWidgets('AC-4 · camera đi theo La Cà khi phát, khi kéo, khi hết phim', (tester) async {
+    final map = RecordingAppMap();
+    await _open(tester, map: map);
+    final timeline = buildFilmTimeline(_film);
+    Future<void> expectCamera(double t) async {
+      await tester.pump();
+      final frame = timeline.frameAt(t);
+      final (center, zoom) = map.controller.moves.last;
+      expect(center.lat, closeTo(frame.position.lat, 1e-9), reason: '$t');
+      expect(center.lng, closeTo(frame.position.lng, 1e-9), reason: '$t');
+      expect(zoom, closeTo(frame.zoom, 1e-9), reason: '$t');
+    }
+
+    await tester.pump(const Duration(milliseconds: 2400));
+    await tester.tap(_button('Tạm dừng'));
+    await expectCamera(2.4);
+    tester.widget<Slider>(find.byType(Slider)).onChanged!(6.5);
+    await expectCamera(6.5);
+    await tester.tap(_button('Phát'));
+    await tester.pump();
+    await _run(tester, 3);
+    await expectCamera(7.4);
+  });
+
+  group('AC-4, AC-5 · lớp phim', () {
+    Finder paint() => find.descendant(of: find.byType(FilmLayer), matching: find.byType(CustomPaint)).first;
+
+    testWidgets('chưa đi: tuyến mờ; đang đi: thêm viền và nét màu ngày; mỗi nơi trong khung một ghim', (tester) async {
+      await _open(tester);
+      final day = AppColors.mapDay.first;
+      expect(
+        paint(),
+        paints
+          ..path(color: day.withValues(alpha: 0.35), strokeWidth: 5)
+          ..circle(radius: 13),
+      );
+      expect(paint(), isNot(paints..path(color: day, strokeWidth: 5)));
+
       tester.widget<Slider>(find.byType(Slider)).onChanged!(2.4);
       await tester.pump();
-      for (final text in ['Đi bộ · 5.0 km', 'Đang đến', 'Ngày 1']) {
-        expect(tester.getTopLeft(find.text(text).last).dy, greaterThan(free), reason: text);
+      expect(
+        paint(),
+        paints
+          ..path(color: day.withValues(alpha: 0.35), strokeWidth: 5)
+          ..path(strokeWidth: 9)
+          ..path(color: day, strokeWidth: 5),
+      );
+    });
+
+    testWidgets('đoạn không có tuyến: không có nét nào, vẫn có ghim', (tester) async {
+      await _open(tester, repo: _Repo([() => const Ok(_tallFilm)]));
+      for (final t in [0.0, 2.4, 4.0]) {
+        tester.widget<Slider>(find.byType(Slider)).onChanged!(t);
+        await tester.pump();
+        expect(paint(), isNot(paints..path(strokeWidth: 5)), reason: 'tại $t giây');
+        expect(paint(), paints..circle(radius: 13), reason: 'tại $t giây');
       }
     });
-  }
+  });
+
+  testWidgets('AC-9 · đổi giao diện tối giữa chừng: ẩn lớp phim tới khi bản đồ mới sẵn sàng', (tester) async {
+    final map = RecordingAppMap();
+    await _open(tester, map: map);
+    expect(find.byType(FilmLayer), findsOneWidget);
+    _dark.value = true;
+    addTearDown(() => _dark.value = false);
+    await tester.pumpAndSettle();
+    expect(map.mounts, 2);
+    expect(find.byType(FilmLayer), findsNothing);
+    expect(_button('Phát'), findsOneWidget);
+
+    map.styleLoaded();
+    await tester.pump();
+    expect(find.byType(FilmLayer), findsOneWidget);
+    expect(_button('Phát'), findsOneWidget, reason: 'đã tự phát một lần rồi');
+  });
+
+  testWidgets('ADR-E05 S8 · có chặng lấy từ OpenStreetMap thì ghi công, không thì thôi', (tester) async {
+    await _open(tester);
+    expect(find.text('© OpenStreetMap contributors'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await _open(tester, repo: _Repo([() => const Ok(_tallFilm)]));
+    expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
+  });
 
   testWidgets('TC-18 · khoá bản đồ bị từ chối: không có lớp phim, không tự phát, thẻ vẫn chạy', (tester) async {
     await _open(tester, map: RecordingAppMap(prober: (_) async => MapKeyStatus.keyRejected));

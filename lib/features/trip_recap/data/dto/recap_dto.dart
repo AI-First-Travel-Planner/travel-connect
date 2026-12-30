@@ -96,6 +96,7 @@ abstract class RecapLegDto with _$RecapLegDto {
     String? transportMode,
     RecapLegDurationDto? duration,
     RecapLegDistanceDto? distance,
+    RecapLegSourceDto? source,
   }) = _RecapLegDto;
   factory RecapLegDto.fromJson(Map<String, dynamic> json) => _$RecapLegDtoFromJson(json);
 }
@@ -110,4 +111,10 @@ abstract class RecapLegDurationDto with _$RecapLegDurationDto {
 abstract class RecapLegDistanceDto with _$RecapLegDistanceDto {
   const factory RecapLegDistanceDto({int? meters}) = _RecapLegDistanceDto;
   factory RecapLegDistanceDto.fromJson(Map<String, dynamic> json) => _$RecapLegDistanceDtoFromJson(json);
+}
+
+@freezed
+abstract class RecapLegSourceDto with _$RecapLegSourceDto {
+  const factory RecapLegSourceDto({String? name}) = _RecapLegSourceDto;
+  factory RecapLegSourceDto.fromJson(Map<String, dynamic> json) => _$RecapLegSourceDtoFromJson(json);
 }
