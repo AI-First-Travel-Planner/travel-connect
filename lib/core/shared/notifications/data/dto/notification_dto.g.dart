@@ -48,11 +48,7 @@ _NotificationDto _$NotificationDtoFromJson(Map<String, dynamic> json) =>
       type: json['type'] as String,
       title: json['title'] as String,
       body: json['body'] as String,
-      actor: json['actor'] == null
-          ? null
-          : NotificationActorDto.fromJson(
-              json['actor'] as Map<String, dynamic>,
-            ),
+      actor: _actorOrNull(json['actor']),
       groupedCount: (json['groupedCount'] as num).toInt(),
       target: NotificationTargetDto.fromJson(
         json['target'] as Map<String, dynamic>,

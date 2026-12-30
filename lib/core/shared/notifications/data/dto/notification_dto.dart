@@ -28,6 +28,16 @@ abstract class NotificationActorDto with _$NotificationActorDto {
   factory NotificationActorDto.fromJson(Map<String, dynamic> json) => _$NotificationActorDtoFromJson(json);
 }
 
+/// Ảnh chỉ để trang trí: `actor` sai kiểu thì coi như không có, không để mất cả hộp thông báo.
+NotificationActorDto? _actorOrNull(Object? json) {
+  if (json is! Map<String, dynamic>) return null;
+  try {
+    return NotificationActorDto.fromJson(json);
+  } catch (_) {
+    return null;
+  }
+}
+
 /// `Notification` của `notification-api.md` v0.1.1 §3.1. `actor` `null` là do hệ thống. Field lạ bỏ qua (rule 04).
 @freezed
 abstract class NotificationDto with _$NotificationDto {
@@ -36,7 +46,7 @@ abstract class NotificationDto with _$NotificationDto {
     required String type,
     required String title,
     required String body,
-    NotificationActorDto? actor,
+    @JsonKey(fromJson: _actorOrNull) NotificationActorDto? actor,
     required int groupedCount,
     required NotificationTargetDto target,
     DateTime? readAt,

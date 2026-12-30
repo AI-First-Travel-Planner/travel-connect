@@ -1,10 +1,13 @@
 // TASK-149 · TC-T149-8 đến 16: RD-05 đọc hộp thông báo từ máy chủ, chạm để đọc và mở đích, đọc hết, 4 trạng thái.
 
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/app/launch_store.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
@@ -31,6 +34,48 @@ final _vi = lookupAppLocalizations(const Locale('vi'));
 class _PendingTrips implements TripEditRepository {
   @override
   dynamic noSuchMethod(Invocation invocation) => Completer<Never>().future;
+}
+
+class _Client extends Mock implements HttpClient {}
+
+class _Request extends Mock implements HttpClientRequest {}
+
+class _Response extends Mock implements HttpClientResponse {}
+
+class _Headers extends Mock implements HttpHeaders {}
+
+final _png = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+);
+
+/// Trả PNG 1×1 sau khi [ready] xong.
+HttpClient _photoClient(Future<void> ready) {
+  final response = _Response();
+  when(() => response.statusCode).thenReturn(200);
+  when(() => response.contentLength).thenReturn(_png.length);
+  when(() => response.compressionState).thenReturn(HttpClientResponseCompressionState.notCompressed);
+  when(
+    () => response.listen(
+      any(),
+      onError: any(named: 'onError'),
+      onDone: any(named: 'onDone'),
+      cancelOnError: any(named: 'cancelOnError'),
+    ),
+  ).thenAnswer(
+    (c) => Stream<List<int>>.value(_png).listen(
+      c.positionalArguments.single as void Function(List<int>),
+      onDone: c.namedArguments[#onDone] as void Function()?,
+    ),
+  );
+  final request = _Request();
+  when(() => request.headers).thenReturn(_Headers());
+  when(request.close).thenAnswer((_) async {
+    await ready;
+    return response;
+  });
+  final client = _Client();
+  when(() => client.getUrl(any())).thenAnswer((_) async => request);
+  return client;
 }
 
 class _Rig {
@@ -68,6 +113,8 @@ class _Rig {
 Finder get _unreadDots => find.bySemanticsLabel(L10n.noticeUnread);
 
 void main() {
+  setUpAll(() => registerFallbackValue(Uri()));
+
   testWidgets('TC-T149-8: chạm dòng phương án đã xong thì đọc, mở RD-62 của t1, quay lại hết chấm chưa đọc', (
     tester,
   ) async {
@@ -414,5 +461,51 @@ void main() {
     await tester.pumpAndSettle();
     expect(rig.repo.markReadIds, ['n1']);
     expect(photo, findsOneWidget);
+  });
+
+  testWidgets('AC-T171-1: đang tải thì còn icon theo loại; tải xong thì chỉ còn ảnh người gửi', (tester) async {
+    final gate = Completer<void>();
+    debugNetworkImageHttpClientProvider = () => _photoClient(gate.future);
+    try {
+      final base = sampleNotification('n1');
+      final rig = _Rig(
+        items: [
+          AppNotification(
+            id: base.id,
+            type: base.type,
+            title: base.title,
+            body: base.body,
+            target: base.target,
+            actorPhotoUrl: 'https://i.test/that',
+            createdAt: base.createdAt,
+          ),
+        ],
+      );
+      await rig.pump(tester);
+      final photo = find.byWidgetPredicate((w) => w is Image && w.image is NetworkImage);
+      final icon = find.descendant(of: photo, matching: find.byType(Icon));
+      final painted = find.descendant(
+        of: photo,
+        matching: find.byWidgetPredicate((w) => w is RawImage && w.image != null),
+      );
+      expect(icon, findsOneWidget);
+      expect(painted, findsNothing);
+
+      // Giải mã ảnh chạy ngoài đồng hồ giả.
+      await tester.runAsync(() async {
+        gate.complete();
+        for (var i = 0; i < 50 && painted.evaluate().isEmpty; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          await tester.pump();
+        }
+      });
+      expect(painted, findsOneWidget);
+      expect(icon, findsNothing);
+      expect(tester.getSize(painted), const Size(52, 52));
+    } finally {
+      debugNetworkImageHttpClientProvider = null;
+      imageCache.clear();
+      imageCache.clearLiveImages();
+    }
   });
 }

@@ -598,7 +598,7 @@ $MediaRefDtoCopyWith<$Res>? get avatar {
 /// @nodoc
 mixin _$NotificationDto {
 
- String get id; String get type; String get title; String get body; NotificationActorDto? get actor; int get groupedCount; NotificationTargetDto get target; DateTime? get readAt; DateTime get createdAt;
+ String get id; String get type; String get title; String get body;@JsonKey(fromJson: _actorOrNull) NotificationActorDto? get actor; int get groupedCount; NotificationTargetDto get target; DateTime? get readAt; DateTime get createdAt;
 /// Create a copy of NotificationDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -636,7 +636,7 @@ abstract mixin class $NotificationDtoCopyWith<$Res>  {
   factory $NotificationDtoCopyWith(NotificationDto value, $Res Function(NotificationDto) _then) = _$NotificationDtoCopyWithImpl;
 @useResult
 $Res call({
- String id, String type, String title, String body, NotificationActorDto? actor, int groupedCount, NotificationTargetDto target, DateTime? readAt, DateTime createdAt
+ String id, String type, String title, String body,@JsonKey(fromJson: _actorOrNull) NotificationActorDto? actor, int groupedCount, NotificationTargetDto target, DateTime? readAt, DateTime createdAt
 });
 
 
@@ -770,7 +770,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String type,  String title,  String body,  NotificationActorDto? actor,  int groupedCount,  NotificationTargetDto target,  DateTime? readAt,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String type,  String title,  String body, @JsonKey(fromJson: _actorOrNull)  NotificationActorDto? actor,  int groupedCount,  NotificationTargetDto target,  DateTime? readAt,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _NotificationDto() when $default != null:
 return $default(_that.id,_that.type,_that.title,_that.body,_that.actor,_that.groupedCount,_that.target,_that.readAt,_that.createdAt);case _:
@@ -791,7 +791,7 @@ return $default(_that.id,_that.type,_that.title,_that.body,_that.actor,_that.gro
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String type,  String title,  String body,  NotificationActorDto? actor,  int groupedCount,  NotificationTargetDto target,  DateTime? readAt,  DateTime createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String type,  String title,  String body, @JsonKey(fromJson: _actorOrNull)  NotificationActorDto? actor,  int groupedCount,  NotificationTargetDto target,  DateTime? readAt,  DateTime createdAt)  $default,) {final _that = this;
 switch (_that) {
 case _NotificationDto():
 return $default(_that.id,_that.type,_that.title,_that.body,_that.actor,_that.groupedCount,_that.target,_that.readAt,_that.createdAt);case _:
@@ -811,7 +811,7 @@ return $default(_that.id,_that.type,_that.title,_that.body,_that.actor,_that.gro
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String type,  String title,  String body,  NotificationActorDto? actor,  int groupedCount,  NotificationTargetDto target,  DateTime? readAt,  DateTime createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String type,  String title,  String body, @JsonKey(fromJson: _actorOrNull)  NotificationActorDto? actor,  int groupedCount,  NotificationTargetDto target,  DateTime? readAt,  DateTime createdAt)?  $default,) {final _that = this;
 switch (_that) {
 case _NotificationDto() when $default != null:
 return $default(_that.id,_that.type,_that.title,_that.body,_that.actor,_that.groupedCount,_that.target,_that.readAt,_that.createdAt);case _:
@@ -826,14 +826,14 @@ return $default(_that.id,_that.type,_that.title,_that.body,_that.actor,_that.gro
 @JsonSerializable()
 
 class _NotificationDto implements NotificationDto {
-  const _NotificationDto({required this.id, required this.type, required this.title, required this.body, this.actor, required this.groupedCount, required this.target, this.readAt, required this.createdAt});
+  const _NotificationDto({required this.id, required this.type, required this.title, required this.body, @JsonKey(fromJson: _actorOrNull) this.actor, required this.groupedCount, required this.target, this.readAt, required this.createdAt});
   factory _NotificationDto.fromJson(Map<String, dynamic> json) => _$NotificationDtoFromJson(json);
 
 @override final  String id;
 @override final  String type;
 @override final  String title;
 @override final  String body;
-@override final  NotificationActorDto? actor;
+@override@JsonKey(fromJson: _actorOrNull) final  NotificationActorDto? actor;
 @override final  int groupedCount;
 @override final  NotificationTargetDto target;
 @override final  DateTime? readAt;
@@ -874,7 +874,7 @@ abstract mixin class _$NotificationDtoCopyWith<$Res> implements $NotificationDto
   factory _$NotificationDtoCopyWith(_NotificationDto value, $Res Function(_NotificationDto) _then) = __$NotificationDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String type, String title, String body, NotificationActorDto? actor, int groupedCount, NotificationTargetDto target, DateTime? readAt, DateTime createdAt
+ String id, String type, String title, String body,@JsonKey(fromJson: _actorOrNull) NotificationActorDto? actor, int groupedCount, NotificationTargetDto target, DateTime? readAt, DateTime createdAt
 });
 
 
