@@ -160,6 +160,26 @@ class RemoteAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<Result<AuthAccount>> resetPasswordWithPhone({
+    required String newPassword,
+    required String idempotencyKey,
+  }) async {
+    switch (await _api.resetPasswordWithPhone(newPassword: newPassword, idempotencyKey: idempotencyKey)) {
+      case Err(:final failure):
+        return Err(failure);
+      case Ok(value: final dto):
+        // Mật khẩu đã đổi trên máy chủ: lỗi ở đây, kể cả mất mạng, không được hiểu là chưa đổi.
+        if (await _identity.signInWithCustomToken(dto.customToken) is Err) {
+          return const Err(ApiFailure(
+            code: AuthRepository.phoneSessionNotOpened,
+            messageVi: 'Đã đặt mật khẩu mới. Hãy đăng nhập.',
+          ));
+        }
+        return Ok(dto.account.toDomain());
+    }
+  }
+
+  @override
   Future<Result<AuthAccount>> fetchAccount({bool forceRefresh = false}) async {
     // Làm mới trả null (chưa đăng nhập, mất mạng, hết hạn) vẫn gọi GET /me: máy chủ quyết (TASK-018 FR-T018-2).
     if (forceRefresh) await _identity.idToken(forceRefresh: true);

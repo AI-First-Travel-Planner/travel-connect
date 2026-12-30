@@ -51,4 +51,9 @@ void main() {
     expect(formatPhone('+84901234567'), '090 123 4567');
     expect((readAccountInput(formatPhone('+84901234567')) as PhoneInput).phoneNumber, '+84901234567');
   });
+
+  test('TC-T174-13 · dạng che', () {
+    expect(maskPhone('+84901234567'), '090•••4567');
+    expect(maskPhone('+12025550123'), '•••0123');
+  });
 }

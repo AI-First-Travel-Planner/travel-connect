@@ -30,6 +30,7 @@ class AuthScreen extends StatefulWidget {
     this.initialPage = AuthPage.welcome,
     required this.repository,
     this.sessionExpired = false,
+    this.signInAgainPhone,
     this.onGoogle,
     this.onLogin,
     this.onAccount,
@@ -43,6 +44,9 @@ class AuthScreen extends StatefulWidget {
   /// Đăng ký, đăng nhập và Google đi qua Firebase + backend (`account-api.md`).
   final AuthRepository repository;
   final bool sessionExpired;
+
+  /// Số `+84…` vừa đặt mật khẩu mới mà chưa vào được app: mở thẳng Đăng nhập, điền sẵn số và báo (TASK-174).
+  final String? signInAgainPhone;
   final VoidCallback? onGoogle;
   final VoidCallback? onLogin;
 
@@ -136,6 +140,11 @@ class _AuthScreenState extends State<AuthScreen> {
   void initState() {
     super.initState();
     if (_expired) _page = AuthPage.login;
+    if (widget.signInAgainPhone case final phone?) {
+      _page = AuthPage.login;
+      _email.text = formatPhone(phone);
+      _message = L10n.authPhoneSignInAgain;
+    }
   }
 
   @override
@@ -779,7 +788,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       error: _passwordError,
                       onSubmitted: (_) => _submitSignup(),
                       onChanged: (_) => _clear(() => _passwordError = null),
-                      trailing: _EyeButton(
+                      trailing: PasswordEyeButton(
                         shown: _showPassword,
                         onPressed: () => setState(() => _showPassword = !_showPassword),
                       ),
@@ -855,7 +864,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   error: _passwordError,
                   onSubmitted: (_) => _submitLogin(),
                   onChanged: (_) => _clear(() => _passwordError = null),
-                  trailing: _EyeButton(
+                  trailing: PasswordEyeButton(
                     shown: _showPassword,
                     onPressed: () => setState(() => _showPassword = !_showPassword),
                   ),
@@ -1120,23 +1129,6 @@ class _SwitchLine extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _EyeButton extends StatelessWidget {
-  const _EyeButton({required this.shown, required this.onPressed});
-
-  final bool shown;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      onPressed: onPressed,
-      tooltip: shown ? L10n.authHidePassword : L10n.authShowPassword,
-      icon: Icon(shown ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 22),
-      color: AppColors.textMuted,
     );
   }
 }

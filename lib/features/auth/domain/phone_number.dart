@@ -49,3 +49,11 @@ String formatPhone(String phoneNumber) {
   final digits = '0${phoneNumber.substring(3)}';
   return '${digits.substring(0, 3)} ${digits.substring(3, 6)} ${digits.substring(6)}';
 }
+
+final _international = RegExp(r'^\+84\d{9}$');
+
+/// Dạng che để hiện ngoài luồng đăng nhập: `+84901234567` thành `090•••4567` (`account-api.md` §3.1).
+String maskPhone(String phoneNumber) {
+  final head = _international.hasMatch(phoneNumber) ? '0${phoneNumber.substring(3, 5)}' : '';
+  return '$head•••${phoneNumber.substring(phoneNumber.length - 4)}';
+}
