@@ -178,6 +178,7 @@ class LaunchScope extends InheritedWidget {
     this.onSignOut,
     this.signOut,
     this.guardSessionEnd,
+    this.onDeletionLeft,
     required super.child,
   });
 
@@ -195,6 +196,9 @@ class LaunchScope extends InheritedWidget {
   /// Chạy một việc sẽ kết thúc phiên (xoá tài khoản): trong lúc đó app không đọc tài khoản hay báo hết phiên.
   final SessionEndGuard? guardSessionEnd;
 
+  /// Màn Xoá tài khoản vừa đóng: thôi giữ phiên cho lần xoá chưa rõ kết quả.
+  final VoidCallback? onDeletionLeft;
+
   static LaunchScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<LaunchScope>();
 
@@ -210,5 +214,6 @@ class LaunchScope extends InheritedWidget {
       oldWidget.onChanged != onChanged ||
       oldWidget.onSignOut != onSignOut ||
       oldWidget.signOut != signOut ||
-      oldWidget.guardSessionEnd != guardSessionEnd;
+      oldWidget.guardSessionEnd != guardSessionEnd ||
+      oldWidget.onDeletionLeft != onDeletionLeft;
 }
