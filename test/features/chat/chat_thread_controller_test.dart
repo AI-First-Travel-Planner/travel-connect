@@ -372,6 +372,10 @@ void main() {
       await pumpEventQueue();
       expect(repo.logOf('read'), isNotEmpty);
       final tried = repo.logOf('read').length;
+      // Màn báo lại mỗi lần dựng, cuộn, mở bàn phím.
+      chat.controller.newestVisible(42);
+      await pumpEventQueue();
+      expect(repo.logOf('read'), hasLength(tried), reason: 'chưa tới lượt hỏi sau');
       repo.onRead = null;
       await chat.timers.fire();
       expect(repo.logOf('read'), hasLength(tried + 1));

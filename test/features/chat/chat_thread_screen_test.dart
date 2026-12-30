@@ -35,6 +35,12 @@ Future<void> _readOlder(WidgetTester tester, {double by = 600}) async {
   await tester.pumpAndSettle();
 }
 
+/// Một tin đang nhìn thấy, để xem nó có bị xê dịch không.
+String _anchor(WidgetTester tester) => tester
+    .widgetList<Text>(find.descendant(of: find.byType(MessageBubble), matching: find.byType(Text)))
+    .map((t) => t.data!)
+    .firstWhere((t) => t.startsWith('Tin ') && find.text(t).hitTestable().evaluate().isNotEmpty);
+
 void main() {
   testWidgets('TC-T136-17: dải ngày, hai bên, các loại tin, đang ở cuối', (tester) async {
     final repo = FakeThreadRepository(messages: [
@@ -229,10 +235,7 @@ void main() {
     expect(repo.logOf('read'), ['read 30', 'read 31']);
 
     await _readOlder(tester, by: 700);
-    final anchor = tester
-        .widgetList<Text>(find.descendant(of: find.byType(MessageBubble), matching: find.byType(Text)))
-        .map((t) => t.data!)
-        .firstWhere((t) => t.startsWith('Tin ') && find.text(t).hitTestable().evaluate().isNotEmpty);
+    final anchor = _anchor(tester);
     final top = _top(tester, anchor);
     repo.put(message(32, text: 'Mới hai'));
     timers.tick();
@@ -253,6 +256,55 @@ void main() {
     timers.tick();
     await tester.pumpAndSettle();
     expect(find.text('Mới bốn').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('TC-T136-22: đang đọc tin cũ mà dưới cùng có tin chưa gửi được thì tin mới cũng không đẩy chỗ đọc',
+      (tester) async {
+    final timers = ManualTimers();
+    final repo = FakeThreadRepository(messages: messages(1, 30))..onSend = (_, _) => _fail(const OfflineFailure());
+    await pumpThread(tester, repo, timers: timers);
+    await _type(tester, 'Chào');
+    await tester.tap(_send);
+    await tester.pumpAndSettle();
+    await _readOlder(tester, by: 700);
+    final anchor = _anchor(tester);
+    final top = _top(tester, anchor);
+
+    repo.put(message(31, text: 'Mới một'));
+    timers.tick();
+    await tester.pumpAndSettle();
+    expect(_top(tester, anchor), top);
+
+    await _readOlder(tester, by: -3000);
+    expect(find.text('Chưa gửi được').hitTestable(), findsOneWidget);
+    expect(_top(tester, 'Tin 30'), lessThan(_top(tester, 'Mới một')));
+    expect(_top(tester, 'Mới một'), lessThan(_top(tester, 'Chào')));
+    expect(repo.logOf('read').last, 'read 31');
+  });
+
+  testWidgets('TC-T136-22: tin của người kia về muộn hơn tin mình vừa gửi thì cũng không đẩy chỗ đọc', (tester) async {
+    final timers = ManualTimers();
+    final repo = FakeThreadRepository(messages: messages(1, 30));
+    repo.onSend = (id, text) async => Ok(message(33, mine: true, text: text, clientId: id, at: threadNow));
+    await pumpThread(tester, repo, timers: timers);
+    await _type(tester, 'Chào');
+    await tester.tap(_send);
+    await tester.pumpAndSettle();
+    await _readOlder(tester, by: 700);
+    final anchor = _anchor(tester);
+    final top = _top(tester, anchor);
+
+    repo
+      ..put(message(31, text: 'Mới một'))
+      ..put(message(32, text: 'Mới hai'));
+    timers.tick();
+    await tester.pumpAndSettle();
+    expect(_top(tester, anchor), top);
+
+    await _readOlder(tester, by: -3000);
+    expect(find.text('Chào').hitTestable(), findsOneWidget);
+    expect(_top(tester, 'Mới một'), lessThan(_top(tester, 'Mới hai')));
+    expect(_top(tester, 'Mới hai'), lessThan(_top(tester, 'Chào')));
   });
 
   testWidgets('AC-T136-6: tấm khác phủ lên thì ngừng hỏi, đóng ra thì hỏi ngay; app ra nền cũng vậy', (tester) async {
@@ -401,6 +453,42 @@ void main() {
     await tester.tap(_send);
     await tester.pumpAndSettle();
     expect(live('Chưa gửi được'), isTrue);
+    handle.dispose();
+  });
+
+  testWidgets('TC-T136-26: mọi tin mới của người kia đều được đọc lên, tin đã có thì không', (tester) async {
+    final handle = tester.ensureSemantics();
+    final timers = ManualTimers();
+    final repo = FakeThreadRepository();
+    await pumpThread(tester, repo, timers: timers);
+    bool live(String text) => tester
+        .getSemantics(find.bySemanticsLabel('Minh Anh: $text, 08:55'))
+        .getSemanticsData()
+        .flagsCollection
+        .isLiveRegion;
+
+    repo.put(message(1, text: 'Câu đầu'));
+    timers.tick();
+    await tester.pumpAndSettle();
+    expect(live('Câu đầu'), isTrue, reason: 'cuộc đang trống');
+
+    repo
+      ..put(message(2, text: 'Câu hai'))
+      ..put(message(3, text: 'Câu ba'));
+    timers.tick();
+    await tester.pumpAndSettle();
+    expect(live('Câu hai'), isTrue, reason: 'hai tin về cùng một lượt');
+    expect(live('Câu ba'), isTrue);
+    expect(live('Câu đầu'), isFalse, reason: 'đã đọc ở lượt trước');
+
+    repo.onSend = (id, text) async => Ok(message(5, mine: true, text: text, clientId: id, at: threadNow));
+    await _type(tester, 'Của mình');
+    await tester.tap(_send);
+    await tester.pumpAndSettle();
+    repo.put(message(4, text: 'Câu bốn'));
+    timers.tick();
+    await tester.pumpAndSettle();
+    expect(live('Câu bốn'), isTrue, reason: 'nằm trên tin mình vừa gửi');
     handle.dispose();
   });
 
