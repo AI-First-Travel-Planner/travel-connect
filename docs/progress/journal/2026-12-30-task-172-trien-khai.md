@@ -25,3 +25,10 @@
 - Phạm vi `f2858f97..61abce0a`, đủ 10 mục đạt, không có điểm chặn. Sau `61abce0a` không đổi mã.
 - Kiểm lại trên `61abce0a`: build APK `dev` debug đạt, `check-android.sh devDebug` đạt, `node scripts/dashboard/build.mjs --check` mã 0.
 - Trang rỗng khi chưa đủ `total`: nên chốt trước khi bật `SHARE_LEVELS_ENABLED` ở bản prod.
+
+## Mức xem đọc thiếu thì ẩn (Q4)
+
+- Ghi nhận: Sang chốt "đồng ý, sửa phiếu TASK-172 rồi sửa mã theo" (30/12/2026): danh sách mức xem đổi trong lúc đọc thì ẩn mức, không ghi "Riêng tư". Phiếu sửa ở travel-spec `5184b4e` (§3, §5, §6 luật 4, AC-04, AC-05, TC-T172-1).
+- Chỉ xét trang rỗng là chưa đủ: Backend đếm lại `total` ở mỗi trang (`SharedTripRepository.pageShared`), nên khi một chuyến về riêng tư giữa hai trang thì `total` cũng giảm theo và app vẫn tưởng đã đọc đủ. Mã so `total` giữa các trang và so số chuyến khác nhau với `total`.
+- Hai ca đã có ở TC-T172-1 (dòng trùng, trang rỗng) đổi giá trị mong đợi theo phiếu mới, thêm hai ca `total` giảm và tăng. Đỏ ở `c4b7e532`, xanh sau khi sửa.
+- App không tự đọc lại; mở lại màn, quay về từ chuyến hoặc đóng tấm RD-14 thì đọc lại.
