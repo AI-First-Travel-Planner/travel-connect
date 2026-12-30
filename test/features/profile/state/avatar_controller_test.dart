@@ -480,18 +480,22 @@ void main() {
       expect(rig.shown!.mediaId, 'B');
     });
 
-    test('PUT đã gửi, không màn nào giữ hồ sơ, mở lại trước khi PUT xong: vẫn nhận ảnh mới', () async {
+    // Đăng xuất đóng mọi màn; hồ sơ được dọn nhờ autoDispose nên không được giữ lại vì một lời gọi còn treo.
+    test('đăng xuất khi PUT còn chờ rồi đăng nhập tài khoản khác: không thấy hồ sơ, ảnh của tài khoản trước', () async {
       final rig = _Rig(avatar: _avatarA, homeOpen: false)..profiles.avatarGate = Completer();
       await rig.ready();
       await rig.pick();
       rig.closePage();
       await pumpEventQueue();
+      rig.profiles.profile = const MyProfile(accountId: 'tai-khoan-khac', displayName: 'Bình');
       rig.container.listen(myProfileControllerProvider, (_, _) {});
       await rig.ready();
-      expect(rig.shown!.mediaId, 'A');
+      MyProfile profile() => rig.container.read(myProfileControllerProvider).value!;
+      expect((profile().displayName, profile().avatar), ('Bình', null));
+
       rig.profiles.avatarGate!.complete();
       await pumpEventQueue();
-      expect(rig.shown!.mediaId, 'B');
+      expect((profile().displayName, profile().avatar), ('Bình', null));
     });
 
     test('bấm Hoàn tác, Thử lại sau khi đã đóng trang: không lỗi, không gọi máy chủ', () async {
