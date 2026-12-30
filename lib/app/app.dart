@@ -135,7 +135,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   /// Đang đăng xuất, xoá tài khoản hoặc đóng phiên hết hạn (TASK-015 §6).
   bool _ending = false;
 
-  /// Màn Xoá tài khoản còn mở sau lần xoá chưa rõ kết quả: `401` có thể vì dữ liệu đã xoá, phải giữ phiên để
+  /// Màn Xoá tài khoản còn mở sau lần xoá gặp lỗi khác `401`: `401` khi đọc tài khoản có thể vì dữ liệu đã xoá, phải giữ phiên để
   /// gọi lại `DELETE` (account-api §2.9, BUG-044).
   bool _deletionUnclear = false;
 
