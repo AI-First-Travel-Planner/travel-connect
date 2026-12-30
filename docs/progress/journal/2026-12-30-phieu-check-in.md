@@ -30,3 +30,5 @@ TASK-194 làm sau TASK-192, khác bảng tách lúc đầu, vì khung ảnh cầ
 `docs/progress/cr-drafts/HANDOFF-backend-check-in.md`, travel-backend issue #191: gắn chuyến kèm Kỷ niệm, Chi tiêu (cần trước), ảnh của nơi khi gợi ý. Nơi ghim hoặc tự gõ tên và Hoàn tác xoá chỉ có ở design.
 
 Ghi nhận: Sang chốt 31/12/2026, nguyên văn "van handoff backend lam": Backend làm cả hai phần đó. Cần CR bổ sung PRD, `community-api.md` trước khi code. TASK-191, 193 giữ nguyên phạm vi; app thêm hai phần này bằng phiếu mới khi có route. Không treo luật nào.
+
+Ghi nhận: Sang chốt 31/12/2026, nguyên văn "đồng ý cả năm đề xuất, commit rồi mở PR đi", cho CR-025 (travel-spec): nơi tự thêm luôn chưa xác thực; không hỏi loại nơi nên không chấm mặt đồ ăn; không lưu toạ độ ghim, chỉ dùng để biết thành phố; tên tối đa 100 ký tự; bài đã xoá giữ 5 phút để hoàn tác. Còn chờ Bình xem phần contract. Khi ký, `CheckIn.place` có bốn field có thể `null`, TASK-188 và 189 cần đọc được.
