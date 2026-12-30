@@ -29,5 +29,5 @@ Ghi nhận: Sang chốt 30/12/2026: **"duyệt cả ba phiếu, ACK luôn, mở 
 - Lúc Sang duyệt, ba phiếu mang số TASK-179, 180, 181. Số 179 đã được phiếu "Xem bài đăng" dùng (travel-spec #244) nên dời thành TASK-180, 181, 182; nội dung giữ nguyên.
 
 ## Còn lại
-- Merge PR spec, ghim `specs/`, rồi `/implement-task TASK-180` ở phiên riêng.
+- PR spec đã merge (travel-spec #245), `specs/` ghim `d6605b7`. Tiếp theo: `/implement-task TASK-180` ở phiên riêng.
 - Chưa ai gọi `GET /trip/destinations` trên staging bằng tài khoản để xem ảnh; kiểm ở TC-T180-17 và SP-44.
