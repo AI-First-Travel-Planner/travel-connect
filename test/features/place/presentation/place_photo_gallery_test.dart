@@ -16,8 +16,10 @@ import 'package:travel_connect/core/shared/saved/state/saved_controller.dart';
 import 'package:travel_connect/features/place/domain/place_detail.dart';
 import 'package:travel_connect/features/place/presentation/place_detail_screen.dart';
 import 'package:travel_connect/features/place/state/place_detail_controller.dart';
+import 'package:travel_connect/features/place/state/place_review_controller.dart';
 
 import '../../../support/fake_place_repository.dart';
+import '../../../support/fake_place_review_repository.dart';
 import '../../../support/fake_saved_repository.dart';
 
 final _png = base64Decode(
@@ -100,6 +102,7 @@ Future<void> _pump(
         placeRepositoryProvider.overrideWithValue(
           FakePlaceRepository(details: {'p1': detail}, nearbyByKind: {PlaceKind.attraction: near}),
         ),
+        placeReviewRepositoryProvider.overrideWithValue(FakePlaceReviewRepository()),
         placeUtcNowProvider.overrideWithValue(() => DateTime.utc(2027, 1, 4, 3)),
         savedRepositoryProvider.overrideWithValue(FakeSavedRepository()),
         externalLinkOpenerProvider.overrideWithValue(links ?? FakeLinkOpener()),
