@@ -808,6 +808,8 @@ void main() {
       expect(shown.excludeFromSemantics, isTrue);
       expect(shown.fit, BoxFit.cover);
       expect(tester.getSize(image), const Size(64, 64));
+      final clip = tester.widget<ClipRRect>(find.ancestor(of: image, matching: inCard(find.byType(ClipRRect))));
+      expect(clip.borderRadius, BorderRadius.circular(16));
       expect(inCard(find.text('Chợ Hàn')), findsOneWidget);
     });
 
