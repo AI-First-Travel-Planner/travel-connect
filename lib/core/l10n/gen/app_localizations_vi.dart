@@ -1855,6 +1855,11 @@ class AppLocalizationsVi extends AppLocalizations {
   String get placeDetailPhotoSource => 'Xem ảnh gốc';
 
   @override
+  String destinationPhotoInfo(String name) {
+    return 'Thông tin ảnh $name';
+  }
+
+  @override
   String get placeDetailIntroductionSource => 'Xem nguồn bài viết';
 
   @override

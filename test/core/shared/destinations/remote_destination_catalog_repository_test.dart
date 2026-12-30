@@ -59,6 +59,24 @@ Map<String, dynamic> _page(List<Map<String, dynamic>> rows, {required int total,
   'pagination': {'limit': limit, 'offset': offset, 'total': total},
 };
 
+Map<String, dynamic> _photo(
+  String author, {
+  String url = 'https://img.example.test/a.jpg?sig=1',
+  int width = 1920,
+  int height = 1280,
+  Object? license = 'CC BY-SA 4.0',
+  Object? licenseUrl = 'https://creativecommons.org/licenses/by-sa/4.0',
+  Object? sourceUrl = 'https://commons.wikimedia.org/wiki/File:A.jpg',
+}) => {
+  'url': url,
+  'width': width,
+  'height': height,
+  'author': author,
+  'license': license,
+  'licenseUrl': licenseUrl,
+  'sourceUrl': sourceUrl,
+};
+
 void main() {
   late _Adapter adapter;
   late RemoteDestinationCatalogRepository repo;
@@ -170,5 +188,78 @@ void main() {
 
     build((_) => _json({'success': false}, status: 500));
     expect(((await repo.fetchAll()) as Err).failure, isA<ServerFailure>());
+  });
+
+  // TASK-180: ảnh điểm đến (trip-api v0.5 §3.1).
+  group('TASK-180 · ảnh điểm đến', () {
+    Future<Destination> one(Map<String, dynamic> extra) async {
+      build((_) => _json(_page([{..._six.first, ...extra}], total: 1)));
+      return ((await repo.fetchAll()) as Ok<List<Destination>>).value.single;
+    }
+
+    test('TC-T180-1 · hai ảnh và coverPhoto đủ trường, giữ thứ tự máy chủ', () async {
+      final d = await one({
+        'photos': [_photo('A'), _photo('B', url: 'https://img.example.test/b.jpg?sig=1', width: 1200, height: 800)],
+        'coverPhoto': _photo('A', url: 'https://img.example.test/bia.jpg?sig=1', width: 320, height: 320),
+      });
+
+      expect(d.photos.map((p) => p.author), ['A', 'B']);
+      final first = d.photos.first;
+      expect(first.url, Uri.parse('https://img.example.test/a.jpg?sig=1'));
+      expect((first.width, first.height), (1920, 1280));
+      expect(first.license, 'CC BY-SA 4.0');
+      expect(first.licenseUrl, Uri.parse('https://creativecommons.org/licenses/by-sa/4.0'));
+      expect(first.sourceUrl, Uri.parse('https://commons.wikimedia.org/wiki/File:A.jpg'));
+      expect(d.coverPhoto!.width, 320);
+      expect(d.coverPhoto!.url.path, '/bia.jpg');
+    });
+
+    test('TC-T180-2 · AC-T180-6 · ảnh sai chỉ mất ảnh đó, danh mục vẫn đọc được', () async {
+      final d = await one({
+        'photos': [
+          _photo('A')..remove('author'),
+          _photo('   '),
+          _photo('A', url: 'http://img.example.test/a.jpg'),
+          _photo('A', width: 0),
+          _photo('A', height: 0),
+          'không phải ảnh',
+          _photo(' Đúng '),
+        ],
+        'coverPhoto': {'url': 1},
+      });
+
+      expect(d.name, 'Hà Nội');
+      expect(d.photos.map((p) => p.author), ['Đúng']);
+      expect(d.coverPhoto, isNull);
+    });
+
+    test('TC-T180-2 (b) · năm ảnh đúng thì lấy bốn ảnh đầu', () async {
+      final d = await one({
+        'photos': [for (final a in ['A', 'B', 'C', 'D', 'E']) _photo(a)],
+      });
+
+      expect(d.photos.map((p) => p.author), ['A', 'B', 'C', 'D']);
+    });
+
+    test('TC-T180-3 · không có photos, coverPhoto (dạng v0.4), hoặc photos sai kiểu', () async {
+      final old = await one({});
+      expect(old.photos, isEmpty);
+      expect(old.coverPhoto, isNull);
+
+      final wrong = await one({'photos': 'x', 'coverPhoto': 'x'});
+      expect(wrong.photos, isEmpty);
+      expect(wrong.coverPhoto, isNull);
+    });
+
+    test('TC-T180-4 · licenseUrl http, license trắng: ảnh vẫn có, trường hỏng là null', () async {
+      final d = await one({
+        'photos': [_photo('A', license: '  ', licenseUrl: 'http://example.org/l', sourceUrl: null)],
+      });
+
+      final photo = d.photos.single;
+      expect(photo.license, isNull);
+      expect(photo.licenseUrl, isNull);
+      expect(photo.sourceUrl, isNull);
+    });
   });
 }

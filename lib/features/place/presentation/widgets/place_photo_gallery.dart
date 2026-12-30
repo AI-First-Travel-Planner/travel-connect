@@ -5,9 +5,11 @@ import '../../../../core/design_system/tokens/app_dimens.dart';
 import '../../../../core/design_system/tokens/app_icons.dart';
 import '../../../../core/design_system/tokens/app_typography.dart';
 import '../../../../core/l10n/l10n_context.dart';
-import '../../../../core/widgets/app_widgets.dart';
+import '../../../../core/shared/photos/photo_info_sheet.dart';
 import '../../domain/place_detail.dart';
 import 'place_info_table.dart';
+
+export '../../../../core/shared/photos/photo_info_sheet.dart' show PlaceLinkRow;
 
 /// Ảnh đầu trang RD-06 (TASK-138): vuốt ngang từng ảnh, dòng ghi công theo ảnh đang xem.
 /// Không có ảnh thì là khung theo loại, trình đọc bỏ qua.
@@ -26,7 +28,13 @@ class _PlacePhotoGalleryState extends State<PlacePhotoGallery> {
   int _index = 0;
 
   Future<void> _openInfo(PlaceImage photo) async {
-    final uri = await showAppSheet<Uri>(context: context, child: _PhotoInfoSheet(photo: photo));
+    final uri = await showPhotoInfoSheet(
+      context,
+      author: photo.author,
+      license: photo.license,
+      licenseUrl: photo.licenseUrl,
+      sourceUrl: photo.sourceUrl,
+    );
     if (uri != null) widget.onOpenLink(uri);
   }
 
@@ -153,111 +161,4 @@ class _CreditLine extends StatelessWidget {
     }
     return PlaceLinkRow(icon: AppIcons.caretRight, onTap: onTap, child: text);
   }
-}
-
-/// Dòng bấm được cao ít nhất 48dp, [icon] ở cuối dòng. [onTap] `null` thì là dòng chữ, không có icon.
-class PlaceLinkRow extends StatelessWidget {
-  const PlaceLinkRow({super.key, required this.child, required this.onTap, this.icon = AppIcons.arrowSquareOut});
-
-  final Widget child;
-  final VoidCallback? onTap;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final row = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: AppSize.touchMin),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpace.s1),
-        child: Row(
-          children: [
-            Expanded(child: child),
-            if (onTap != null) ...[
-              const SizedBox(width: AppSpace.s2),
-              ExcludeSemantics(child: Icon(icon, size: 20, color: AppColors.textSecondary)),
-            ],
-          ],
-        ),
-      ),
-    );
-    if (onTap == null) return MergeSemantics(child: row);
-    return Semantics(
-      // Nút riêng: thiếu thì nhãn nhập vào nút trùm cả dải ảnh.
-      container: true,
-      button: true,
-      child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(AppRadius.sm), child: row),
-    );
-  }
-}
-
-/// Tấm "Thông tin ảnh". Bấm một liên kết thì đóng tấm và trả về địa chỉ để nơi gọi mở.
-class _PhotoInfoSheet extends StatelessWidget {
-  const _PhotoInfoSheet({required this.photo});
-
-  final PlaceImage photo;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    VoidCallback? open(Uri? uri) => uri == null ? null : () => Navigator.of(context).pop(uri);
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s2, AppSize.layoutGutter, AppSpace.s4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.placeDetailPhotoInfo,
-                    style: AppTypography.titleMd.copyWith(color: AppColors.textPrimary),
-                  ),
-                ),
-                AppIconButton(
-                  icon: AppIcons.x,
-                  label: l10n.communityClose,
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ],
-            ),
-            PlaceLinkRow(
-              onTap: null,
-              child: _LabelValue(label: l10n.placeDetailPhotoAuthor, value: photo.author),
-            ),
-            if (photo.license case final license?)
-              PlaceLinkRow(
-                onTap: open(photo.licenseUrl),
-                child: _LabelValue(label: l10n.placeDetailPhotoLicense, value: license),
-              ),
-            if (photo.sourceUrl != null)
-              PlaceLinkRow(
-                onTap: open(photo.sourceUrl),
-                child: Text(
-                  l10n.placeDetailPhotoSource,
-                  style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _LabelValue extends StatelessWidget {
-  const _LabelValue({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(label, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
-      Text(value, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
-    ],
-  );
 }

@@ -12,6 +12,10 @@ _DestinationDto _$DestinationDtoFromJson(Map<String, dynamic> json) =>
       code: json['code'] as String,
       name: json['name'] as String,
       timezone: json['timezone'] as String?,
+      photos: json['photos'] == null
+          ? const <DestinationPhotoDto>[]
+          : _photosFromJson(json['photos']),
+      coverPhoto: _photoFromJson(json['coverPhoto']),
     );
 
 Map<String, dynamic> _$DestinationDtoToJson(_DestinationDto instance) =>
@@ -20,7 +24,32 @@ Map<String, dynamic> _$DestinationDtoToJson(_DestinationDto instance) =>
       'code': instance.code,
       'name': instance.name,
       'timezone': instance.timezone,
+      'photos': instance.photos,
+      'coverPhoto': instance.coverPhoto,
     };
+
+_DestinationPhotoDto _$DestinationPhotoDtoFromJson(Map<String, dynamic> json) =>
+    _DestinationPhotoDto(
+      url: json['url'] as String,
+      width: (json['width'] as num).toInt(),
+      height: (json['height'] as num).toInt(),
+      author: json['author'] as String,
+      license: json['license'] as String?,
+      licenseUrl: json['licenseUrl'] as String?,
+      sourceUrl: json['sourceUrl'] as String?,
+    );
+
+Map<String, dynamic> _$DestinationPhotoDtoToJson(
+  _DestinationPhotoDto instance,
+) => <String, dynamic>{
+  'url': instance.url,
+  'width': instance.width,
+  'height': instance.height,
+  'author': instance.author,
+  'license': instance.license,
+  'licenseUrl': instance.licenseUrl,
+  'sourceUrl': instance.sourceUrl,
+};
 
 _DestinationPaginationDto _$DestinationPaginationDtoFromJson(
   Map<String, dynamic> json,

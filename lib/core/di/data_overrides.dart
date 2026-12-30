@@ -97,6 +97,7 @@ import '../shared/saved/state/saved_controller.dart';
 import '../shared/destinations/data/destination_api.dart';
 import '../shared/destinations/data/remote_destination_catalog_repository.dart';
 import '../shared/destinations/state/destination_catalog_provider.dart';
+import '../shared/destinations/state/destination_photos_provider.dart';
 import '../shared/trip_list/data/remote_trip_manage_repository.dart';
 import '../shared/trip_list/data/trip_manage_api.dart';
 import '../shared/trip_list/state/day_destination_provider.dart';
@@ -185,6 +186,11 @@ final _tripOverride = tripManageRepositoryProvider.overrideWith(
 
 /// Danh mục điểm đến ở RD-31 đọc `GET /trip/destinations` ở mọi bản (TASK-020, Sang chốt 22/12: lấy hết từ máy chủ).
 final _destinationOverride = destinationCatalogRepositoryProvider.overrideWith(
+  (ref) => RemoteDestinationCatalogRepository(api: DestinationApi(ref.watch(apiClientProvider))),
+);
+
+/// Ảnh điểm đến đọc cùng route, giữ theo phiên nên gắn riêng (TASK-180 §6.4).
+final _destinationPhotosOverride = destinationPhotosRepositoryProvider.overrideWith(
   (ref) => RemoteDestinationCatalogRepository(api: DestinationApi(ref.watch(apiClientProvider))),
 );
 
@@ -371,6 +377,7 @@ final _mediaOverrides = <Override>[
 List<Override> devOverridesWith(IdentityClient identity) => [
       _tripOverride,
       _destinationOverride,
+      _destinationPhotosOverride,
       _tripCreateOverride,
       _tripEditOverride,
       _destinationOrderOverride,
@@ -409,6 +416,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
 List<Override> remoteOverridesWith(IdentityClient identity) => [
       _tripOverride,
       _destinationOverride,
+      _destinationPhotosOverride,
       _tripCreateOverride,
       _tripEditOverride,
       _destinationOrderOverride,

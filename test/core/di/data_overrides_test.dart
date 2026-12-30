@@ -12,6 +12,7 @@ import 'package:travel_connect/core/location/geolocator_location_service.dart';
 import 'package:travel_connect/core/location/location_service.dart';
 import 'package:travel_connect/core/shared/destinations/data/remote_destination_catalog_repository.dart';
 import 'package:travel_connect/core/shared/destinations/state/destination_catalog_provider.dart';
+import 'package:travel_connect/core/shared/destinations/state/destination_photos_provider.dart';
 import 'package:travel_connect/core/shared/trip_list/data/remote_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
@@ -141,6 +142,17 @@ void main() {
       addTearDown(container.dispose);
 
       expect(() => container.read(destinationCatalogRepositoryProvider), throwsA(_unimplemented));
+    });
+
+    // TASK-180 · FR-T180-2: ảnh điểm đến đọc cùng route, qua provider riêng.
+    test('cả hai bản đều đọc ảnh điểm đến qua RemoteDestinationCatalogRepository', () {
+      final dev = ProviderContainer(overrides: devOverrides);
+      final remote = ProviderContainer(overrides: remoteOverrides);
+      addTearDown(dev.dispose);
+      addTearDown(remote.dispose);
+
+      expect(dev.read(destinationPhotosRepositoryProvider), isA<RemoteDestinationCatalogRepository>());
+      expect(remote.read(destinationPhotosRepositoryProvider), isA<RemoteDestinationCatalogRepository>());
     });
 
     // TASK-025 · TC-21: tạo chuyến qua `POST /trip/trips` ở cả hai bản.

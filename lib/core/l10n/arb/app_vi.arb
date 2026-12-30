@@ -1185,6 +1185,8 @@
   "@placeDetailPhotoLicense": {"description": "RD-06 · Dòng giấy phép trong tấm Thông tin ảnh (TASK-138)."},
   "placeDetailPhotoSource": "Xem ảnh gốc",
   "@placeDetailPhotoSource": {"description": "RD-06 · Dòng mở trang ảnh gốc trong tấm Thông tin ảnh (TASK-138)."},
+  "destinationPhotoInfo": "Thông tin ảnh {name}",
+  "@destinationPhotoInfo": {"description": "Nhãn nút ⓘ trên ảnh điểm đến (TASK-180).", "placeholders": {"name": {"type": "String"}}},
   "placeDetailIntroductionSource": "Xem nguồn bài viết",
   "@placeDetailIntroductionSource": {"description": "RD-06 · Mở trang nguồn của bài giới thiệu (TASK-138)."},
   "placeDetailProvider": "Xem trên trang nhà cung cấp",
