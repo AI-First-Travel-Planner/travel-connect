@@ -41,6 +41,9 @@ class RemoteSharedTripRepository implements SharedTripRepository {
     }
   }
 
+  @override
+  Future<Result<String>> resolveLink(String linkToken) => _trips.getIdByLink(linkToken);
+
   /// Mỗi `placeId` một lần, không quá [_maxParallel] lời gọi cùng lúc. Nơi lỗi thì giá trị `null`, các nơi khác vẫn có.
   Future<Map<String, PlaceBrief?>> _briefs(List<String> placeIds) async {
     final briefs = <String, PlaceBrief?>{};

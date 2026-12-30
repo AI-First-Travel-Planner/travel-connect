@@ -277,6 +277,34 @@ void main() {
     expect(adapter.requests.last.uri.toString(), 'https://api.example.com/api/app/v1/place/places/a%2Fb');
   });
 
+  group('resolveLink', () {
+    test('TC-T195-6: GET by-link, trả id của chuyến, không gọi API địa điểm', () async {
+      final (repo, adapter) = _repo((_) => _data({..._trip([['p1']]), 'id': 'c0001'}));
+
+      final result = await repo.resolveLink('tok-1');
+
+      expect((result as Ok<String>).value, 'c0001');
+      final request = adapter.requests.single;
+      expect(request.method, 'GET');
+      expect(request.uri.path, '/api/app/v1/community/shared-trips/by-link/tok-1');
+    });
+
+    test('TC-T195-7: 404, 500, mất mạng, thiếu id đều về đúng loại lỗi, không ném ngoại lệ', () async {
+      Future<Failure> failureOf(FutureOr<ResponseBody> Function(RequestOptions) handler) async =>
+          ((await _repo(handler).$1.resolveLink('tok-1')) as Err<String>).failure;
+
+      final gone = await failureOf(
+          (_) => _error(404, 'COMMUNITY_SHARED_TRIP_NOT_FOUND', 'Không tìm thấy chuyến đi được chia sẻ.'));
+      expect((gone as ApiFailure).code, 'COMMUNITY_SHARED_TRIP_NOT_FOUND');
+      expect(await failureOf((_) => _error(500, 'COMMON_INTERNAL_ERROR', 'Lỗi máy chủ.')), isA<ServerFailure>());
+      expect(
+        await failureOf((o) => throw DioException(requestOptions: o, type: DioExceptionType.connectionError)),
+        isA<OfflineFailure>(),
+      );
+      expect(await failureOf((_) => _data({'isMine': false})), isA<ServerFailure>());
+    });
+  });
+
   group('copyTrip', () {
     test('TC-T113-6: body đúng, header Idempotency-Key, 201 đọc tripId và isNew từ data', () async {
       final (repo, adapter) = _repo((_) => _data({'tripId': 'trip-9', 'isNew': true}, status: 201));

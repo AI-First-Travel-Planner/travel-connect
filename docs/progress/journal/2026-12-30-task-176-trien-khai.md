@@ -18,3 +18,7 @@
 
 - Phạm vi `e8107553..cb97726f`, đủ 10 mục đạt, không có điểm chặn hay nên sửa. Sau `cb97726f` chỉ thêm mục này vào journal.
 - Kiểm lại trên `cb97726f` (đã gộp `main`): cùng bộ test ở trên, 406 đạt; `flutter analyze` sạch; dashboard `--check` mã 0. `lib/`, `android/` không đổi so với `a710a5c6` nên không build lại.
+
+## Thử tay
+
+- Ghi nhận: Sang báo "SP-40 đạt rồi" (30/12/2026) → checklist F-08, RD-74 và dashboard ghi SP-40 đạt. Máy, phiên bản Android và bản app dùng để thử chưa được nêu. SP-40 dừng ở "Giữ tài khoản", không gồm bước xác nhận xoá.

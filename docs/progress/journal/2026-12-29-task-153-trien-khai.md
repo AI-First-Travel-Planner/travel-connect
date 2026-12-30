@@ -9,3 +9,4 @@
 - Review lần một: CHANGES REQUESTED — `PUT` treo quá 5 giây lúc đăng xuất rồi đăng nhập lại thì `DELETE` cũ gỡ máy của phiên mới. Sửa: phiên mới tăng mã phiên, `PUT` đợi `DELETE` đã gửi; thêm 2 ca tái hiện (đỏ trước, xanh sau).
 - Chưa làm: TC-T153-11 (staging, cần `STAGING_ID_TOKEN`), TC-T153-12 (máy thật Android 13+), khai Data safety trước track Play đầu tiên.
 - Gộp `main` (có TASK-113, TASK-150) để gỡ xung đột PR #227: `app.dart`, `sign_out_test.dart` giữ cả hai bên, không đổi giá trị test; checklist, `data.mjs` cập nhật theo trạng thái sau gộp. Test phần gộp: `test/app` 121, thông báo + đẩy + `features/trip_create` 538, 7 file test gốc 58, `core/{di,l10n}` + `android` 38 ca, đạt; analyze, build debug, `check-android.sh`, `dashboard --check` đạt.
+- 30/12: SP-27 đạt trên máy thật (Sang báo), xem `2026-12-30-task-152-trien-khai.md`. TC-T153-12 còn bước gửi lặp và gỡ app rồi gửi chưa có kết quả riêng; TC-T153-11 vẫn cần token.

@@ -11,7 +11,9 @@ import '../core/shared/trip_list/domain/trip_manage.dart';
 import '../core/widgets/app_widgets.dart';
 import '../features/assistant/presentation/assistant_screen.dart';
 import '../features/chat/presentation/chat_list_screen.dart';
+import '../features/chat/presentation/chat_thread_screen.dart';
 import '../features/chat/state/chat_list_controller.dart';
+import '../features/chat/state/chat_thread_controller.dart';
 import '../features/explore/presentation/explore_screen.dart';
 import '../features/explore_map/presentation/explore_map_screen.dart';
 import '../features/itinerary/presentation/itinerary_screen.dart';
@@ -122,8 +124,16 @@ class AppCommunityNavigator implements CommunityNavigator {
   }
 
   @override
-  Future<void> openChat(BuildContext context, String accountId) =>
-      _push(context, const PlaceholderScreen(code: 'RD-03', title: L10n.navSocial));
+  Future<void> openChat(BuildContext context, String accountId) {
+    // Bản prod chưa gắn cổng trò chuyện nên vẫn là màn chờ (TASK-136).
+    final ready = ProviderScope.containerOf(context, listen: false).read(chatThreadRepositoryProvider) != null;
+    return _push(
+      context,
+      ready
+          ? ChatThreadScreen(accountId: accountId)
+          : const PlaceholderScreen(code: 'RD-03', title: L10n.navSocial),
+    );
+  }
 
   @override
   Future<void> openChats(BuildContext context) {
