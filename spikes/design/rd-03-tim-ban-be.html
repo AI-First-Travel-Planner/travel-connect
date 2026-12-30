@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RD-03 Cộng đồng và Tìm bạn bè</title>
+<link rel="stylesheet" href="design-system/tokens.css">
+<link rel="stylesheet" href="design-system/components.css">
+<link rel="stylesheet" href="design-system/motion.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="design-system/nav.css">
+<link rel="stylesheet" href="man-28.css">
+<link rel="stylesheet" href="man-71.css">
+<style>
+/* Bảng trình bày */
+body{padding:40px}
+.pg h1{margin:0 0 8px;font-size:32px;line-height:1.2;letter-spacing:-.02em}
+.pg>p{margin:0;max-width:66ch;font-size:16px;line-height:1.5;color:var(--color-text-secondary)}
+.pg h2{margin:48px 0 20px;font-size:22px;line-height:1.3}
+.pg section>div{display:flex;flex-wrap:wrap;gap:40px 32px}
+.pg figcaption{min-height:64px;margin-bottom:12px}
+.pg figcaption b{display:block;font-size:16px;line-height:24px;color:var(--color-text-primary)}
+.pg .view{box-shadow:0 20px 48px rgba(13,48,100,.14)}
+@media(max-width:480px){body{padding:24px 0}.pg>:not(section),.pg h2,.pg figcaption{margin-inline:16px}}
+
+/* RD-03: ô tìm nằm trên hàng thẻ */
+.ui .l03>header:not(.lk03){gap:0}
+.ui .sb184{flex:none;display:flex;align-items:center;gap:10px;height:48px;margin:10px 20px 0;padding:0 16px;border:0;border-radius:24px;background:var(--color-surface);box-shadow:var(--elevation-card);font-family:inherit;font-size:16px;text-align:left;color:var(--color-text-muted);cursor:pointer}
+.ui .sb184 svg.i{color:var(--color-text-secondary)}
+.ui .l03 .sb184+.tb36{margin-top:8px}
+
+/* Tìm bạn bè */
+.ui .t184 .lk03 label{min-width:0;gap:2px;padding-right:4px}
+.t184 .lk03 label>span{font-size:16px;font-weight:600;color:var(--color-text-secondary)}
+.ui .t184 .lk03 .iconbtn svg.i{width:18px;height:18px}
+.ui .t184 .lk03>.iconbtn svg.i{width:22px;height:22px}
+.t184 .lk03:has([aria-invalid=true]) label{box-shadow:var(--elevation-card),inset 0 0 0 2px var(--color-error)}
+.ui .t184 .scroll{padding:4px 0 32px}
+.ui .t184 .state{flex:none;padding:56px 36px 0}
+.ui .t184 .state p{text-wrap:balance}
+.ui .t184 .state .btn{min-height:52px;margin-top:8px;padding-inline:28px;border-radius:18px;font-size:16px!important}
+.ui .er184{display:flex;gap:8px;margin:4px 20px 0 68px;text-wrap:balance;font-size:14px;line-height:20px;font-weight:600;color:var(--color-error)}
+.ui .er184 svg.i{width:20px;height:20px}
+.ui .er184+.state{padding-top:36px}
+.ui .ps184{display:flex;align-items:center;gap:14px;width:100%;min-height:80px;padding:10px 20px;border:0;background:none;font-family:inherit;text-align:left;color:var(--color-text-primary);cursor:pointer}
+.ui .ps184:focus-visible{outline-offset:-3px;border-radius:20px}
+.ps184 .ava{width:56px;height:56px;font-size:18px}
+.ps184>span:not(.ava){flex:1;min-width:0}
+.ps184 b,.ps184 small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ps184 b{font-size:17px;line-height:24px;font-weight:600}
+.ps184 small{font-size:15px;line-height:22px;color:var(--color-text-secondary)}
+.ui .ps184>svg.i{width:20px;height:20px;color:var(--color-text-muted)}
+.sk184 i{display:block;border-radius:8px;background:#DCE6F1;animation:sk184 1.4s ease-in-out infinite alternate}
+@keyframes sk184{to{opacity:.55}}
+@media(prefers-reduced-motion:reduce){.sk184 i{animation:none}}
+</style>
+</head>
+<body>
+<main class="pg">
+<h1>Cộng đồng và Tìm bạn bè</h1>
+<p>Máy nào cũng bấm được. Ở màn Tìm bạn bè, thử gõ hoai_an, quochuy (đang theo dõi bạn), minh_trip (là bạn) hoặc một tên bất kỳ.</p>
+<div id="board"></div>
+</main>
+<script src="brand/mascot/mascots.js"></script>
+<script src="design-system/la-ca.js"></script>
+<script src="icons.js"></script>
+<script src="app.js"></script>
+<script src="design-system/nav.js"></script>
+<script>
+/* Nạp đủ các màn của bộ prototype để thanh đáy, trang người khác, trợ lý mở được thật */
+for (const n of '01 61 62 63 57 56 18 58 19 64 11 31 22 54 65 13 14 10 09 06 50 36 08 03 05 66 39 73 47 74 71 72 70 16 15 04 02 25 42 28 60'.split(' ')) document.write(`<script src="man-${n}.js"><\/script>`);
+</script>
+<script>
+const ME184 = 'Minh';
+Object.assign(USERS13, { 'Hoài An': 'hoai_an', [ME184]: 'minh_trip' });
+BIO08['Hoài An'] = [18, 'Thích núi, cà phê sớm và đường đèo.'];
+STATE.tb = () => ({ q: '', at: 'hi', n: '', bad: '' });
+
+/* Màn Trò chuyện: hai nút góc trên, ô tìm, ba thẻ */
+const list03 = SCREEN.social;
+const social = S => list03(S)
+  .replace(/<button type="button" class="iconbtn " aria-label="Tìm trong trò chuyện"[\s\S]*?<\/button>/, ib('users', 'Tìm bạn bè', a('open184')))
+  .replace('</header>\n<div class="tb36"', `</header>\n<button type="button" class="sb184" aria-label="Tìm trong trò chuyện" ${a('look03')}>${I('magnifying-glass')}Tìm tên hoặc tin nhắn</button>\n<div class="tb36"`)
+  .replace(/<button type="button" role="tab"[^>]*>Tin nhắn<\/button>/, '');
+SCREEN.social = Object.assign(social, { input: list03.input });
+
+const hello184 = () => `<div class="state">${mascot('hi', 'still')}<b>Tìm bạn bè</b><p>Gõ đủ tên người dùng của bạn mình, như hoai_an. Chưa tìm được theo tên hiển thị.</p></div>`;
+/* Dòng kết quả kiểu Facebook: chạm cả dòng để mở trang của người đó (RD-08), theo dõi và nhắn tin làm ở đó */
+const row184 = (S, n) => {
+  const me = n === ME184, tie = me ? 'Đây là bạn' : S.fol.has(n) ? 'Đang theo dõi' : fan36(S).includes(n) ? 'Đang theo dõi bạn' : '';
+  return `<button type="button" class="ps184" ${me ? a('go', 'me', 'Tài khoản') : a('user08', n)}>${me ? ava('me') : face36(n)}<span><b>${n}</b><small>@${USERS13[n]}</small>${tie ? `<small>${tie}</small>` : ''}</span>${I('caret-right')}</button>`;
+};
+const body184 = S => {
+  const { q, at, n, bad } = S.tb;
+  if (at === 'bad') return `<p class="er184" role="alert">${I('warning-circle')}<span>${bad}</span></p>${hello184()}`;
+  if (at === 'wait') return `<div class="ps184 sk184" role="status" aria-label="Đang tìm"><i style="width:56px;height:56px;border-radius:50%"></i><span><i style="width:132px;height:16px"></i><i style="width:88px;height:14px;margin-top:10px"></i></span></div>`;
+  if (at === 'on') return row184(S, n);
+  if (at === 'none') return `<div class="state">${mascot('oops', 'still')}<b>Không tìm thấy người này</b><p>Kiểm tra lại tên người dùng rồi tìm lại.</p></div>`;
+  if (at === 'off') return `<div class="state">${mascot('sleep', 'still')}<b>Không có kết nối mạng</b><p>Kiểm tra kết nối rồi thử lại.</p><button type="button" class="btn primary" ${a('find184')}>Thử lại</button></div>`;
+  return hello184();
+};
+SCREEN.ban184 = S => `<div class="c64 t184"><header class="lk03">${ib('arrow-left', 'Quay lại', a('back'))}<label><span aria-hidden="true">@</span><input class="qq184" type="text" enterkeyhint="search" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="30" aria-label="Tên người dùng" aria-invalid="${S.tb.at === 'bad'}" placeholder="Tên người dùng" value="${esc(S.tb.q)}">${S.tb.q ? ib('x', 'Xoá chữ đang tìm', a('clr184')) : ''}</label></header><div class="scroll fd184">${body184(S)}</div></div>`;
+const type184 = app => { const i = app.el.querySelector('.qq184'); if (i && !app.quiet) { i.focus({ preventScroll: true }); i.setSelectionRange(i.value.length, i.value.length); } };
+/* Dừng gõ 0,4 giây là tìm. Phím Tìm trên bàn phím thì tìm ngay và nói rõ khi tên còn ngắn */
+SCREEN.ban184.input = (app, e) => {
+  const q = e.value.replace(/^[@\s]+/, '');
+  Object.assign(app.S.tb, { q, at: 'hi' });
+  seek184(app); type184(app);
+};
+const seek184 = (app, now) => {
+  const t = app.S.tb, q = t.q.trim().toLowerCase();
+  clearTimeout(app.wait184);
+  t.bad = /[^a-z0-9_]/.test(q) ? 'Chỉ dùng chữ cái không dấu, số và dấu gạch dưới' : now && q.length < 3 ? 'Cần ít nhất 3 ký tự' : '';
+  t.at = !q ? 'hi' : t.bad ? 'bad' : q.length < 3 ? 'hi' : 'wait';
+  const done = () => { t.n = Object.keys(USERS13).find(n => USERS13[n] === q) || ''; t.at = t.n ? 'on' : 'none'; app.draw(); type184(app); };
+  if (t.at === 'wait') { if (app.quiet) return done(); app.wait184 = setTimeout(done, now ? 300 : 700); }
+  app.draw(); if (now) type184(app);
+};
+Object.assign(ACT, {
+  open184(app) { app.S.tb = STATE.tb(); app.stack.push({ n: 'ban184' }); app.draw(); type184(app); },
+  clr184(app) { clearTimeout(app.wait184); app.S.tb = STATE.tb(); app.draw(); type184(app); },
+  find184(app) { seek184(app, 1); },
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.matches('.qq184')) seek184(APPS.get(e.target.closest('.view')), 1); });
+const APPS = new Map();
+
+/* Cỡ chữ hệ thống 130%: nhân cỡ chữ và dòng của mọi phần tử có chữ */
+const big184 = el => [...el.querySelectorAll('.lay *')].map(x => { const c = getComputedStyle(x); return [x, parseFloat(c.fontSize), parseFloat(c.lineHeight)]; })
+  .forEach(([x, f, l]) => { x.style.setProperty('font-size', f * 1.3 + 'px', 'important'); if (l) x.style.lineHeight = l * 1.3 + 'px'; });
+const see = (q, at) => app => { ACT.open184(app); app.S.tb.q = q; if (at) { app.S.tb.at = at; app.draw(); } else seek184(app); };
+const social184 = f => app => { app.stack = [{ n: 'social' }]; f?.(app); app.draw(); };
+const BOARD = [
+  ['Cộng đồng', [
+    ['Trò chuyện', 'Ô tìm nằm trên ba thẻ. Nút bạn bè cạnh nút viết tin.', social184()],
+    ['Tìm tin nhắn', 'Chạm ô tìm. Kết quả như hiện nay.', social184(app => { app.S.ct.q = 'minh anh'; })],
+    ['Thẻ Nhóm', 'Tin nhắn riêng nằm trong Tất cả.', social184(app => { app.S.ct.t = 2; })],
+    ['Trò chuyện, cỡ chữ 130%', '', social184(), 1]]],
+  ['Tìm bạn bè', [
+    ['Vừa mở', 'Con trỏ nằm sẵn trong ô.', app => ACT.open184(app)],
+    ['Đang tìm', 'Dừng gõ là tự tìm, không cần bấm thêm.', see('hoai_an', 'wait')],
+    ['Ra kết quả', 'Chạm cả dòng để mở trang của người đó.', see('hoai_an')],
+    ['Chạm vào người đó', 'Trang người khác đã có: theo dõi, nhắn tin ở đây.', app => { see('hoai_an')(app); ACT.user08(app, 'Hoài An'); }],
+    ['Người đang theo dõi bạn', 'Có thêm một dòng nói rõ.', see('quochuy')],
+    ['Tìm ra chính mình', 'Chạm thì về Tài khoản.', see('minh_trip')],
+    ['Không thấy', 'Người đã chặn nhau cũng hiện câu này.', see('hoai_ann')],
+    ['Gõ sai', 'Báo ngay dưới ô, chưa hỏi máy chủ.', see('Hoài An')],
+    ['Mất mạng', '', see('hoai_an', 'off')],
+    ['Ra kết quả, cỡ chữ 130%', '', see('quochuy'), 1]]]];
+document.fonts.ready.then(() => {
+  const board = document.getElementById('board');
+  board.innerHTML = BOARD.map(([t, l]) => `<section><h2>${t}</h2><div>${l.map(([n, d]) => `<figure><figcaption><b>${n}</b>${d}</figcaption><div class="view ui"></div></figure>`).join('')}</div></section>`).join('');
+  const els = board.querySelectorAll('.view');
+  BOARD.flatMap(x => x[1]).forEach(([, , f, big], i) => { const app = App(els[i], 'home'); APPS.set(els[i], app); f(app); app.quiet = false; if (big) big184(els[i]); });
+  scrollTo(0, 0);
+});
+</script>
+</body>
+</html>
