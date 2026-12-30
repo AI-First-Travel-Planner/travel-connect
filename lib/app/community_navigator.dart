@@ -36,6 +36,7 @@ import '../features/trips/presentation/trips_screen.dart';
 import 'app.dart' show AppTripSource;
 import 'app_state.dart';
 import 'shell/placeholder_screen.dart';
+import 'trip_assistant_screen.dart';
 
 /// Nối các màn cộng đồng với nhau. Dựng xong màn nào còn chờ thì đổi dòng của màn đó ở đây.
 class AppCommunityNavigator implements CommunityNavigator {
@@ -106,6 +107,10 @@ class AppCommunityNavigator implements CommunityNavigator {
 
   @override
   Future<void> openCreateTrip(BuildContext context) => _push(context, const TripInfoScreen());
+
+  @override
+  Future<void> openTripAssistant(BuildContext context, String tripId, {String? destinationName, String? tripName}) =>
+      _push(context, TripAssistantScreen(tripId: tripId, destinationName: destinationName, tripName: tripName));
 
   @override
   Future<void> openPlannedTrip(BuildContext context, PlannedTrip plan) =>

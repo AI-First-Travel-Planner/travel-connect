@@ -6,6 +6,7 @@
 // TASK-122 · TC-T122-18: nhờ sửa lịch ở cuộc theo chuyến rồi áp đề xuất bằng `PUT` kèm `validUntil`. Cần thêm
 //   --dart-define=STAGING_EDIT_TRIP_ID=<chuyến RIÊNG để ghi thử, lịch ở tương lai, có ngày 2>; cuối ca trả lịch về.
 // TASK-208 · TC-T208-21, 22: đọc lịch sử cuộc theo chuyến (assistant-api v0.6 §2.5). Cần cùng hai biến trên.
+// TASK-209 · TC-T209-20: danh sách cuộc La Cà theo chuyến (§2.4, §3.9).
 // TASK-124 · TC-T124-20: nối TC-T122-18, trả lịch về bằng thân Hoàn tác `undoProposal`.
 // TASK-210 · TC-T210-13: lên lịch qua chat ở cuộc hỏi chung, câu cuối đủ thông tin chuyến (§3.8).
 
@@ -20,6 +21,9 @@ import 'package:travel_connect/features/assistant/data/assistant_api.dart';
 import 'package:travel_connect/features/assistant/data/dto/assistant_dto.dart';
 import 'package:travel_connect/features/assistant/data/remote_assistant_repository.dart';
 import 'package:travel_connect/features/assistant/domain/assistant.dart';
+import 'package:travel_connect/features/chat/data/dto/trip_assistant_dto.dart';
+import 'package:travel_connect/features/chat/data/remote_trip_assistant_repository.dart';
+import 'package:travel_connect/features/chat/data/trip_assistant_api.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_api.dart';
 import 'package:travel_connect/features/itinerary/data/remote_itinerary_repository.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
@@ -42,11 +46,13 @@ const _unsupportedReasons = {
   'no_itinerary',
 };
 
-AssistantApi _api(String? token) {
+ApiClient _client(String? token) {
   final client = ApiClient(baseUrl: _baseUrl, tokens: StaticAccessTokenSource(token));
   addTearDown(client.close);
-  return AssistantApi(client);
+  return client;
 }
+
+AssistantApi _api(String? token) => AssistantApi(_client(token));
 
 RemoteAssistantRepository _repo(String? token) => RemoteAssistantRepository(api: _api(token));
 
@@ -127,6 +133,29 @@ void main() {
     skip: _baseUrl.isEmpty || _idToken.isEmpty || _editTripId.isEmpty
         ? 'chưa truyền API_BASE_URL, STAGING_ID_TOKEN hoặc STAGING_EDIT_TRIP_ID'
         : null,
+  );
+
+  test('TC-T209-20: không token thì chưa đăng nhập', () async {
+    final result = await RemoteTripAssistantRepository(TripAssistantApi(_client(null))).listTrips();
+    expect((result as Err).failure, isA<UnauthenticatedFailure>());
+  }, skip: _baseUrl.isEmpty ? 'chưa truyền API_BASE_URL' : null);
+
+  test(
+    'TC-T209-20: có token đọc được trang đầu, mỗi dòng có tripId, role, status',
+    () async {
+      final page = await TripAssistantApi(_client(_idToken)).trips(limit: 20, offset: 0);
+      final value = (page as Ok<({List<TripAssistantDto> items, int received, int total})>).value;
+
+      // Dòng sai hình dạng bị bỏ khi đọc, nên thiếu dòng nào là máy chủ lệch contract.
+      expect(value.items, hasLength(value.received));
+      expect(value.total, greaterThanOrEqualTo(value.received));
+      for (final row in value.items) {
+        expect(row.tripId, isNotEmpty);
+        expect(row.lastMessage.role, isIn(const ['user', 'assistant']));
+        expect(row.lastMessage.status, isIn(const ['pending', 'completed', 'unsupported', 'failed']));
+      }
+    },
+    skip: _baseUrl.isEmpty || _idToken.isEmpty ? 'chưa truyền API_BASE_URL hoặc STAGING_ID_TOKEN' : null,
   );
 
   test(
