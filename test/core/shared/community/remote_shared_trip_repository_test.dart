@@ -1,5 +1,5 @@
 // TASK-113 · TC-T113-1 đến 7, 10, 11, 13: chuyến được chia sẻ (RD-10) và chép chuyến qua community-api v0.1.3 §2.6, §2.9
-// cùng place-api v0.2 §2.2.
+// cùng tên, loại nơi máy chủ trả kèm trong lịch (31/12, thay TC-T113-13).
 
 import 'dart:async';
 import 'dart:convert';
@@ -12,7 +12,6 @@ import 'package:travel_connect/core/network/api_client.dart';
 import 'package:travel_connect/core/network/api_interceptors.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
-import 'package:travel_connect/core/shared/community/data/place_name_api.dart';
 import 'package:travel_connect/core/shared/community/data/remote_shared_trip_repository.dart';
 import 'package:travel_connect/core/shared/community/data/shared_trip_api.dart';
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
@@ -59,10 +58,16 @@ const _copyPath = '/api/app/v1/community/shared-trips/t1/copies';
     adapter: adapter,
   );
   addTearDown(client.close);
-  return (RemoteSharedTripRepository(trips: SharedTripApi(client), places: PlaceNameApi(client)), adapter);
+  return (RemoteSharedTripRepository(trips: SharedTripApi(client)), adapter);
 }
 
-Map<String, Object?> _trip(List<List<String>> days, {bool withItinerary = true, bool showDates = true}) => {
+/// Hoạt động mang nơi theo [places]; mã không có trong [places] thì là điểm đến, tên ghép từ mã.
+Map<String, Object?> _trip(
+  List<List<String>> days, {
+  bool withItinerary = true,
+  bool showDates = true,
+  Map<String, Map<String, Object?>> places = const {},
+}) => {
       'id': 't1',
       'author': {'accountId': 'a1', 'displayName': 'Minh Anh', 'username': 'minhanh', 'isFollowing': false},
       'isMine': false,
@@ -86,7 +91,7 @@ Map<String, Object?> _trip(List<List<String>> days, {bool withItinerary = true, 
                     'date': showDates ? '2027-01-${(10 + i).toString().padLeft(2, '0')}' : null,
                     'activities': [
                       for (final (j, id) in ids.indexed)
-                        {'place': {'id': id}, 'startTime': '${8 + j}:00', 'endTime': '${9 + j}:00'},
+                        {'place': places[id] ?? _place(id, 'Nơi $id', 'attraction'), 'startTime': '${8 + j}:00', 'endTime': '${9 + j}:00'},
                     ],
                   },
               ],
@@ -94,41 +99,21 @@ Map<String, Object?> _trip(List<List<String>> days, {bool withItinerary = true, 
           : null,
     };
 
-Map<String, Object?> _place(String id, String name, String type, {String? category}) => {
-      'place': {'id': id, 'type': type, 'name': name, 'category': category},
-    };
-
-/// Trả chuyến `t1` và tên nơi theo [places]; id không có trong [places] thì `404 PLACE_NOT_FOUND`.
-FutureOr<ResponseBody> Function(RequestOptions) _server(
-  Map<String, Object?> trip,
-  Map<String, Map<String, Object?>> places,
-) =>
-    (options) {
-      final path = options.uri.path;
-      if (path == _sharedPath) return _data(trip);
-      final id = path.split('/').last;
-      final place = places[id];
-      return place == null ? _error(404, 'PLACE_NOT_FOUND', 'Không tìm thấy địa điểm.') : _data(place);
-    };
-
-Map<String, Map<String, Object?>> _places(List<String> ids) =>
-    {for (final id in ids) id: _place(id, 'Nơi $id', 'attraction')};
-
-int _placeCalls(_Adapter adapter) => adapter.requests.where((r) => r.uri.path.contains('/place/places/')).length;
+Map<String, Object?> _place(String id, String? name, String? type, {String? category}) =>
+    {'id': id, 'type': type, 'name': name, 'category': category};
 
 void main() {
-  test('TC-T113-1: 1 request chuyến, mỗi placeId khác nhau một request nơi; ngày đánh số từ 1', () async {
+  test('TC-T113-1: chỉ 1 request chuyến, không gọi thêm cho từng nơi; ngày đánh số từ 1', () async {
     final trip = _trip([
       ['p1', 'p2'],
       ['p1', 'p3', 'p4'],
     ]);
-    final (repo, adapter) = _repo(_server(trip, _places(['p1', 'p2', 'p3', 'p4'])));
+    final (repo, adapter) = _repo((_) => _data(trip));
 
     final result = await repo.fetchSharedTrip('t1');
 
     final detail = (result as Ok<SharedTripDetail>).value;
-    expect(adapter.requests.where((r) => r.uri.path == _sharedPath), hasLength(1));
-    expect(_placeCalls(adapter), 4);
+    expect(adapter.requests.single.uri.path, _sharedPath);
     expect(detail.summary.id, 't1');
     expect(detail.days!.length, 2);
     expect(detail.days![0].dayIndex, 1);
@@ -141,7 +126,7 @@ void main() {
   });
 
   test('§6.2: người đăng tắt hiện ngày thì mọi date của ngày là null', () async {
-    final (repo, _) = _repo(_server(_trip([['p1']], showDates: false), _places(['p1'])));
+    final (repo, _) = _repo((_) => _data(_trip([['p1']], showDates: false)));
 
     final detail = ((await repo.fetchSharedTrip('t1')) as Ok<SharedTripDetail>).value;
 
@@ -149,43 +134,24 @@ void main() {
     expect(detail.days!.single.dayIndex, 1);
   });
 
-  test('TC-T113-2 / AC-T113-2: một nơi 404 thì hoạt động đó "chưa xác định", loại other; các nơi khác đúng', () async {
-    final places = _places(['p1', 'p2', 'p3'])..remove('p2');
-    final (repo, _) = _repo(_server(_trip([['p1', 'p2', 'p3']]), places));
+  test('TC-T113-2 / AC-T113-2: nơi thiếu tên thì hoạt động đó "chưa xác định", loại lạ thì other; các nơi khác đúng', () async {
+    final places = {'p2': _place('p2', null, null), 'p3': _place('p3', '  ', 'dining')};
+    final (repo, _) = _repo((_) => _data(_trip([['p1', 'p2', 'p3', 'p4']], places: places)));
 
     final detail = ((await repo.fetchSharedTrip('t1')) as Ok<SharedTripDetail>).value;
 
     final acts = detail.days!.single.activities;
-    expect(acts.map((a) => a.name), ['Nơi p1', 'chưa xác định', 'Nơi p3']);
-    expect(acts[1].type, StopType.other);
-    expect(acts[0].type, StopType.attraction);
+    expect(acts.map((a) => a.name), ['Nơi p1', 'chưa xác định', 'chưa xác định', 'Nơi p4']);
+    expect(acts.map((a) => a.type), [StopType.attraction, StopType.other, StopType.dining, StopType.attraction]);
   });
 
-  test('một nơi lỗi mạng hoặc 5xx cũng chỉ mất tên nơi đó, cả màn vẫn Ok', () async {
-    final (repo, _) = _repo((options) {
-      final id = options.uri.path.split('/').last;
-      if (options.uri.path == _sharedPath) return _data(_trip([['p1', 'p2', 'p3']]));
-      return switch (id) {
-        'p1' => _error(500, 'COMMON_INTERNAL_ERROR', 'Lỗi máy chủ.'),
-        'p2' => throw DioException(requestOptions: options, type: DioExceptionType.connectionError),
-        _ => _data(_place(id, 'Nơi $id', 'dining')),
-      };
-    });
-
-    final detail = ((await repo.fetchSharedTrip('t1')) as Ok<SharedTripDetail>).value;
-
-    expect(detail.days!.single.activities.map((a) => a.name), ['chưa xác định', 'chưa xác định', 'Nơi p3']);
-    expect(detail.days!.single.activities.map((a) => a.type), [StopType.other, StopType.other, StopType.dining]);
-  });
-
-  test('chuyến lỗi thì cả màn lỗi, không gọi nơi', () async {
-    final (repo, adapter) =
+  test('chuyến lỗi thì cả màn lỗi', () async {
+    final (repo, _) =
         _repo((_) => _error(404, 'COMMUNITY_SHARED_TRIP_NOT_FOUND', 'Không tìm thấy chuyến đi được chia sẻ.'));
 
     final result = await repo.fetchSharedTrip('t1');
 
     expect(((result as Err<SharedTripDetail>).failure as ApiFailure).code, 'COMMUNITY_SHARED_TRIP_NOT_FOUND');
-    expect(_placeCalls(adapter), 0);
   });
 
   test('TC-T113-3, 4: loại nơi theo type và category', () async {
@@ -202,7 +168,7 @@ void main() {
       'j': _place('j', 'Không category', 'attraction'),
       'k': _place('k', 'Loại lạ', 'spaceship'),
     };
-    final (repo, _) = _repo(_server(_trip([places.keys.toList()]), places));
+    final (repo, _) = _repo((_) => _data(_trip([places.keys.toList()], places: places)));
 
     final detail = ((await repo.fetchSharedTrip('t1')) as Ok<SharedTripDetail>).value;
 
@@ -221,60 +187,12 @@ void main() {
     ]);
   });
 
-  test('TC-T113-5: itinerary null thì days null và không gọi nơi', () async {
-    final (repo, adapter) = _repo(_server(_trip(const [], withItinerary: false), const {}));
+  test('TC-T113-5: itinerary null thì days null', () async {
+    final (repo, _) = _repo((_) => _data(_trip(const [], withItinerary: false)));
 
     final detail = ((await repo.fetchSharedTrip('t1')) as Ok<SharedTripDetail>).value;
 
     expect(detail.days, isNull);
-    expect(_placeCalls(adapter), 0);
-  });
-
-  test('TC-T113-13: 6 nơi khác nhau, lúc cao nhất đúng 4 request nơi đang chờ; xong đủ 6', () async {
-    final gates = <String, Completer<void>>{};
-    var inFlight = 0;
-    var peak = 0;
-    final ids = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
-    final (repo, adapter) = _repo((options) async {
-      if (options.uri.path == _sharedPath) return _data(_trip([ids]));
-      inFlight++;
-      if (inFlight > peak) peak = inFlight;
-      final id = options.uri.path.split('/').last;
-      await (gates[id] = Completer<void>()).future;
-      inFlight--;
-      return _data(_place(id, 'Nơi $id', 'attraction'));
-    });
-
-    final future = repo.fetchSharedTrip('t1');
-    await pumpEventQueue();
-    expect(gates.length, 4);
-    expect(peak, 4);
-
-    gates['p1']!.complete();
-    await pumpEventQueue();
-    expect(gates.length, 5);
-    for (var round = 0; round < 3; round++) {
-      for (final gate in gates.values) {
-        if (!gate.isCompleted) gate.complete();
-      }
-      await pumpEventQueue();
-    }
-
-    final detail = ((await future) as Ok<SharedTripDetail>).value;
-    expect(peak, 4);
-    expect(_placeCalls(adapter), 6);
-    expect(detail.days!.single.activities.map((a) => a.name), [for (final id in ids) 'Nơi $id']);
-  });
-
-  test('NFR-02: id nơi có ký tự lạ được mã hoá trong đường dẫn', () async {
-    final (repo, adapter) = _repo((options) {
-      if (options.uri.path == _sharedPath) return _data(_trip([['a/b']]));
-      return _data(_place('a/b', 'Nơi', 'dining'));
-    });
-
-    await repo.fetchSharedTrip('t1');
-
-    expect(adapter.requests.last.uri.toString(), 'https://api.example.com/api/app/v1/place/places/a%2Fb');
   });
 
   group('resolveLink', () {

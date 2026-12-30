@@ -76,19 +76,21 @@ abstract class SharedTripSummaryDto with _$SharedTripSummaryDto {
   factory SharedTripSummaryDto.fromJson(Map<String, dynamic> json) => _$SharedTripSummaryDtoFromJson(json);
 }
 
+/// Phần của `Place` (`place-api.md` §3.1) mà RD-10 dùng. Chỉ `id` bắt buộc, để một nơi thiếu tên không làm hỏng cả chuyến.
+@freezed
+abstract class SharedPlaceDto with _$SharedPlaceDto {
+  const factory SharedPlaceDto({required String id, String? name, String? type, String? category}) = _SharedPlaceDto;
+  factory SharedPlaceDto.fromJson(Map<String, dynamic> json) => _$SharedPlaceDtoFromJson(json);
+}
+
 /// Hoạt động trong lịch chia sẻ, contract §3.4: nơi nằm ở `place`, không có `placeId` (BUG-045). `/v3/api-docs` ghi
 /// `placeId` là sai: springdoc lấy nhầm `Activity` của lệnh sửa lịch.
 @freezed
 abstract class SharedActivityDto with _$SharedActivityDto {
-  const factory SharedActivityDto({
-    @JsonKey(readValue: _readPlaceId) required String placeId,
-    required String startTime,
-    String? endTime,
-  }) = _SharedActivityDto;
+  const factory SharedActivityDto({required SharedPlaceDto place, required String startTime, String? endTime}) =
+      _SharedActivityDto;
   factory SharedActivityDto.fromJson(Map<String, dynamic> json) => _$SharedActivityDtoFromJson(json);
 }
-
-Object? _readPlaceId(Map<dynamic, dynamic> json, String _) => (json['place'] as Map<String, dynamic>)['id'];
 
 /// Một ngày; `date` `null` khi người đăng tắt hiện ngày.
 @freezed

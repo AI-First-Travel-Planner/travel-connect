@@ -1781,9 +1781,288 @@ $CostDtoCopyWith<$Res>? get costEstimate {
 
 
 /// @nodoc
+mixin _$SharedPlaceDto {
+
+ String get id; String? get name; String? get type; String? get category;
+/// Create a copy of SharedPlaceDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$SharedPlaceDtoCopyWith<SharedPlaceDto> get copyWith => _$SharedPlaceDtoCopyWithImpl<SharedPlaceDto>(this as SharedPlaceDto, _$identity);
+
+  /// Serializes this SharedPlaceDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as SharedPlaceDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SharedPlaceDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.category, _this.category) || other.category == _this.category));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as SharedPlaceDto;
+  return Object.hash(runtimeType,_this.id,_this.name,_this.type,_this.category);
+}
+
+@override
+String toString() {
+  final _this = this as SharedPlaceDto;
+  return 'SharedPlaceDto(id: ${_this.id}, name: ${_this.name}, type: ${_this.type}, category: ${_this.category})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $SharedPlaceDtoCopyWith<$Res>  {
+  factory $SharedPlaceDtoCopyWith(SharedPlaceDto value, $Res Function(SharedPlaceDto) _then) = _$SharedPlaceDtoCopyWithImpl;
+@useResult
+$Res call({
+ String id, String? name, String? type, String? category
+});
+
+
+
+
+}
+/// @nodoc
+class _$SharedPlaceDtoCopyWithImpl<$Res>
+    implements $SharedPlaceDtoCopyWith<$Res> {
+  _$SharedPlaceDtoCopyWithImpl(this._self, this._then);
+
+  final SharedPlaceDto _self;
+  final $Res Function(SharedPlaceDto) _then;
+
+/// Create a copy of SharedPlaceDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = freezed,Object? type = freezed,Object? category = freezed,}) {
+  return _then(SharedPlaceDto(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,name: freezed == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String?,type: freezed == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
+as String?,category: freezed == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [SharedPlaceDto].
+extension SharedPlaceDtoPatterns on SharedPlaceDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _SharedPlaceDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _SharedPlaceDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _SharedPlaceDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _SharedPlaceDto():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _SharedPlaceDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _SharedPlaceDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String? name,  String? type,  String? category)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _SharedPlaceDto() when $default != null:
+return $default(_that.id,_that.name,_that.type,_that.category);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String? name,  String? type,  String? category)  $default,) {final _that = this;
+switch (_that) {
+case _SharedPlaceDto():
+return $default(_that.id,_that.name,_that.type,_that.category);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String? name,  String? type,  String? category)?  $default,) {final _that = this;
+switch (_that) {
+case _SharedPlaceDto() when $default != null:
+return $default(_that.id,_that.name,_that.type,_that.category);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _SharedPlaceDto implements SharedPlaceDto {
+  const _SharedPlaceDto({required this.id, this.name, this.type, this.category});
+  factory _SharedPlaceDto.fromJson(Map<String, dynamic> json) => _$SharedPlaceDtoFromJson(json);
+
+@override final  String id;
+@override final  String? name;
+@override final  String? type;
+@override final  String? category;
+
+/// Create a copy of SharedPlaceDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$SharedPlaceDtoCopyWith<_SharedPlaceDto> get copyWith => __$SharedPlaceDtoCopyWithImpl<_SharedPlaceDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$SharedPlaceDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SharedPlaceDto&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.category, category) || other.category == category));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,id,name,type,category);
+}
+
+@override
+String toString() {
+    return 'SharedPlaceDto(id: $id, name: $name, type: $type, category: $category)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$SharedPlaceDtoCopyWith<$Res> implements $SharedPlaceDtoCopyWith<$Res> {
+  factory _$SharedPlaceDtoCopyWith(_SharedPlaceDto value, $Res Function(_SharedPlaceDto) _then) = __$SharedPlaceDtoCopyWithImpl;
+@override @useResult
+$Res call({
+ String id, String? name, String? type, String? category
+});
+
+
+
+
+}
+/// @nodoc
+class __$SharedPlaceDtoCopyWithImpl<$Res>
+    implements _$SharedPlaceDtoCopyWith<$Res> {
+  __$SharedPlaceDtoCopyWithImpl(this._self, this._then);
+
+  final _SharedPlaceDto _self;
+  final $Res Function(_SharedPlaceDto) _then;
+
+/// Create a copy of SharedPlaceDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = freezed,Object? type = freezed,Object? category = freezed,}) {
+  return _then(_SharedPlaceDto(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,name: freezed == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String?,type: freezed == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
+as String?,category: freezed == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
 mixin _$SharedActivityDto {
 
-@JsonKey(readValue: _readPlaceId) String get placeId; String get startTime; String? get endTime;
+ SharedPlaceDto get place; String get startTime; String? get endTime;
 /// Create a copy of SharedActivityDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1797,20 +2076,20 @@ $SharedActivityDtoCopyWith<SharedActivityDto> get copyWith => _$SharedActivityDt
 @override
 bool operator ==(Object other) {
   final _this = this as SharedActivityDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SharedActivityDto&&(identical(other.placeId, _this.placeId) || other.placeId == _this.placeId)&&(identical(other.startTime, _this.startTime) || other.startTime == _this.startTime)&&(identical(other.endTime, _this.endTime) || other.endTime == _this.endTime));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SharedActivityDto&&(identical(other.place, _this.place) || other.place == _this.place)&&(identical(other.startTime, _this.startTime) || other.startTime == _this.startTime)&&(identical(other.endTime, _this.endTime) || other.endTime == _this.endTime));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as SharedActivityDto;
-  return Object.hash(runtimeType,_this.placeId,_this.startTime,_this.endTime);
+  return Object.hash(runtimeType,_this.place,_this.startTime,_this.endTime);
 }
 
 @override
 String toString() {
   final _this = this as SharedActivityDto;
-  return 'SharedActivityDto(placeId: ${_this.placeId}, startTime: ${_this.startTime}, endTime: ${_this.endTime})';
+  return 'SharedActivityDto(place: ${_this.place}, startTime: ${_this.startTime}, endTime: ${_this.endTime})';
 }
 
 
@@ -1821,11 +2100,11 @@ abstract mixin class $SharedActivityDtoCopyWith<$Res>  {
   factory $SharedActivityDtoCopyWith(SharedActivityDto value, $Res Function(SharedActivityDto) _then) = _$SharedActivityDtoCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(readValue: _readPlaceId) String placeId, String startTime, String? endTime
+ SharedPlaceDto place, String startTime, String? endTime
 });
 
 
-
+$SharedPlaceDtoCopyWith<$Res> get place;
 
 }
 /// @nodoc
@@ -1838,15 +2117,24 @@ class _$SharedActivityDtoCopyWithImpl<$Res>
 
 /// Create a copy of SharedActivityDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? placeId = null,Object? startTime = null,Object? endTime = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? place = null,Object? startTime = null,Object? endTime = freezed,}) {
   return _then(SharedActivityDto(
-placeId: null == placeId ? _self.placeId : placeId // ignore: cast_nullable_to_non_nullable
-as String,startTime: null == startTime ? _self.startTime : startTime // ignore: cast_nullable_to_non_nullable
+place: null == place ? _self.place : place // ignore: cast_nullable_to_non_nullable
+as SharedPlaceDto,startTime: null == startTime ? _self.startTime : startTime // ignore: cast_nullable_to_non_nullable
 as String,endTime: freezed == endTime ? _self.endTime : endTime // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
-
+/// Create a copy of SharedActivityDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$SharedPlaceDtoCopyWith<$Res> get place {
+  
+  return $SharedPlaceDtoCopyWith<$Res>(_self.place, (value) {
+    return _then(_self.copyWith(place: value));
+  });
+}
 }
 
 
@@ -1928,10 +2216,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(readValue: _readPlaceId)  String placeId,  String startTime,  String? endTime)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( SharedPlaceDto place,  String startTime,  String? endTime)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SharedActivityDto() when $default != null:
-return $default(_that.placeId,_that.startTime,_that.endTime);case _:
+return $default(_that.place,_that.startTime,_that.endTime);case _:
   return orElse();
 
 }
@@ -1949,10 +2237,10 @@ return $default(_that.placeId,_that.startTime,_that.endTime);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(readValue: _readPlaceId)  String placeId,  String startTime,  String? endTime)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( SharedPlaceDto place,  String startTime,  String? endTime)  $default,) {final _that = this;
 switch (_that) {
 case _SharedActivityDto():
-return $default(_that.placeId,_that.startTime,_that.endTime);case _:
+return $default(_that.place,_that.startTime,_that.endTime);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1969,10 +2257,10 @@ return $default(_that.placeId,_that.startTime,_that.endTime);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(readValue: _readPlaceId)  String placeId,  String startTime,  String? endTime)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( SharedPlaceDto place,  String startTime,  String? endTime)?  $default,) {final _that = this;
 switch (_that) {
 case _SharedActivityDto() when $default != null:
-return $default(_that.placeId,_that.startTime,_that.endTime);case _:
+return $default(_that.place,_that.startTime,_that.endTime);case _:
   return null;
 
 }
@@ -1984,10 +2272,10 @@ return $default(_that.placeId,_that.startTime,_that.endTime);case _:
 @JsonSerializable()
 
 class _SharedActivityDto implements SharedActivityDto {
-  const _SharedActivityDto({@JsonKey(readValue: _readPlaceId) required this.placeId, required this.startTime, this.endTime});
+  const _SharedActivityDto({required this.place, required this.startTime, this.endTime});
   factory _SharedActivityDto.fromJson(Map<String, dynamic> json) => _$SharedActivityDtoFromJson(json);
 
-@override@JsonKey(readValue: _readPlaceId) final  String placeId;
+@override final  SharedPlaceDto place;
 @override final  String startTime;
 @override final  String? endTime;
 
@@ -2004,18 +2292,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SharedActivityDto&&(identical(other.placeId, placeId) || other.placeId == placeId)&&(identical(other.startTime, startTime) || other.startTime == startTime)&&(identical(other.endTime, endTime) || other.endTime == endTime));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SharedActivityDto&&(identical(other.place, place) || other.place == place)&&(identical(other.startTime, startTime) || other.startTime == startTime)&&(identical(other.endTime, endTime) || other.endTime == endTime));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,placeId,startTime,endTime);
+    return Object.hash(runtimeType,place,startTime,endTime);
 }
 
 @override
 String toString() {
-    return 'SharedActivityDto(placeId: $placeId, startTime: $startTime, endTime: $endTime)';
+    return 'SharedActivityDto(place: $place, startTime: $startTime, endTime: $endTime)';
 }
 
 
@@ -2026,11 +2314,11 @@ abstract mixin class _$SharedActivityDtoCopyWith<$Res> implements $SharedActivit
   factory _$SharedActivityDtoCopyWith(_SharedActivityDto value, $Res Function(_SharedActivityDto) _then) = __$SharedActivityDtoCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(readValue: _readPlaceId) String placeId, String startTime, String? endTime
+ SharedPlaceDto place, String startTime, String? endTime
 });
 
 
-
+@override $SharedPlaceDtoCopyWith<$Res> get place;
 
 }
 /// @nodoc
@@ -2043,16 +2331,25 @@ class __$SharedActivityDtoCopyWithImpl<$Res>
 
 /// Create a copy of SharedActivityDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? placeId = null,Object? startTime = null,Object? endTime = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? place = null,Object? startTime = null,Object? endTime = freezed,}) {
   return _then(_SharedActivityDto(
-placeId: null == placeId ? _self.placeId : placeId // ignore: cast_nullable_to_non_nullable
-as String,startTime: null == startTime ? _self.startTime : startTime // ignore: cast_nullable_to_non_nullable
+place: null == place ? _self.place : place // ignore: cast_nullable_to_non_nullable
+as SharedPlaceDto,startTime: null == startTime ? _self.startTime : startTime // ignore: cast_nullable_to_non_nullable
 as String,endTime: freezed == endTime ? _self.endTime : endTime // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
 
-
+/// Create a copy of SharedActivityDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$SharedPlaceDtoCopyWith<$Res> get place {
+  
+  return $SharedPlaceDtoCopyWith<$Res>(_self.place, (value) {
+    return _then(_self.copyWith(place: value));
+  });
+}
 }
 
 
