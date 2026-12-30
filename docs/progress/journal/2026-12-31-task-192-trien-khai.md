@@ -45,3 +45,5 @@ Giữ nguyên:
 
 - Dấu `*` người dùng tự gõ có thể hiện thành chữ nghiêng ở RD-09: contract không có cách thoát dấu, câu hỏi đang ở PR #319.
 - `test/features/checkin/checkin_place_screen_test.dart` ngoài §12, chỉ thêm `createPost` vào lớp giả vì interface có hàm mới.
+
+Lần 2 ở `bae1a467`: Review: APPROVE phần mã. Còn chờ Sang chốt câu vị trí khi chưa biết khoảng cách; chốt xong thì bổ sung phiếu §6.3 và `rd-50-check-in.md` ở travel-spec.
