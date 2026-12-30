@@ -375,6 +375,14 @@ void main() {
     expect(rig.repo.log, isEmpty);
   });
 
+  test('TC-T177-3: bị từ chối quyền máy ảnh thì dừng với lý do riêng, không gọi API', () async {
+    final rig = _Rig()..source.outcome = const ImagePickDenied();
+    await rig.upload();
+    expect(rig.issue, MediaUploadIssue.cameraDenied);
+    expect(rig.sanitizer.paths, isEmpty);
+    expect(rig.repo.log, isEmpty);
+  });
+
   test('thử lại sau moderation_timeout: ký lại bằng key mới, không chọn lại ảnh', () async {
     final rig = _Rig();
     rig.repo.completeReplies.add(Ok(_media(MediaStatus.failed, failure: FailureReason.moderationTimeout)));

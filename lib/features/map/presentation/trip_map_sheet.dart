@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show kMinFlingVelocity;
 import 'package:flutter/material.dart';
 
 import '../../../core/design_system/tokens/app_colors.dart';
@@ -39,13 +40,9 @@ double tripMapCardHeight(BuildContext context) {
   return _cardTextHeight * scale.clamp(1.0, 2.0) + _buttonRowHeight(context);
 }
 
-/// Dải báo "không nơi nào định vị được" phía trên hàng đầu; nở theo cỡ chữ như thẻ.
-double tripMapBannerHeight(BuildContext context) =>
-    56 * (MediaQuery.textScalerOf(context).scale(16) / 16).clamp(1.0, 2.0);
-
 /// Chiều cao cả tấm khi hiện thẻ một nơi. [stripHeight]: chỗ của dải ảnh, 0 khi nơi đang chọn không có dải ảnh.
-double tripMapPagerHeight(BuildContext context, {required bool noLocatable, double stripHeight = 0}) =>
-    (noLocatable ? tripMapBannerHeight(context) : 0) +
+double tripMapPagerHeight(BuildContext context, {double stripHeight = 0}) =>
+    tripMapHandleHeight +
     tripMapSheetHeaderHeight +
     tripMapCardHeight(context) +
     stripHeight +
@@ -74,11 +71,38 @@ String tripMapCalloutAddress(String? address, String unknown) {
 /// Hàng đầu của tấm: "{k}/{n} · Lịch trình" và hai nút chuyển nơi.
 const double tripMapSheetHeaderHeight = 48;
 
-/// Khung tấm dưới: nền bo góc trên, đổ bóng nhẹ. Nội dung do màn quyết định theo trạng thái.
+/// Chỗ của tay nắm phía trên nội dung khi tấm thu. Vùng chạm vẫn cao 48dp, lấn xuống phần giữa của hàng đầu, nơi
+/// không có gì để chạm: hàng đầu có chữ ở bên trái và hai nút ở bên phải.
+const double tripMapHandleHeight = 24;
+
+/// Bề ngang vùng chạm của tay nắm khi tấm thu; hẹp hơn khoảng giữa hai nút của hàng đầu trên màn 320dp.
+const double _handleWidth = 96;
+
+/// Tấm mở cao tối đa chừng này phần chiều cao màn (TASK-087 FR-T087-1).
+const double _listHeightFactor = 0.6;
+
+/// Chiều cao tấm khi mở danh sách chặng, đã trừ vùng an toàn dưới mà [TripMapSheet] tự cộng.
+double tripMapListHeight(BuildContext context) =>
+    MediaQuery.sizeOf(context).height * _listHeightFactor - MediaQuery.paddingOf(context).bottom;
+
+/// Khung tấm dưới: nền bo góc trên, đổ bóng nhẹ, tay nắm. Nội dung do màn quyết định theo trạng thái.
 class TripMapSheet extends StatelessWidget {
-  const TripMapSheet({super.key, required this.height, required this.child, this.animate = false});
+  const TripMapSheet({
+    super.key,
+    required this.height,
+    required this.child,
+    required this.expanded,
+    required this.onExpanded,
+    this.animate = false,
+  });
 
   final double height;
+
+  /// Đang hiện danh sách chặng.
+  final bool expanded;
+
+  /// Đổi mức bằng tay nắm; `null` thì tay nắm tắt.
+  final ValueChanged<bool>? onExpanded;
 
   /// Đổi [height] thì co giãn dần thay vì đổi ngay.
   final bool animate;
@@ -97,7 +121,131 @@ class TripMapSheet extends StatelessWidget {
           duration: animate && !MediaQuery.disableAnimationsOf(context) ? AppMotion.base : Duration.zero,
           curve: AppMotion.easeStandard,
           height: height,
-          child: child,
+          child: Stack(
+            children: [
+              Positioned.fill(top: expanded ? AppSize.touchMin : tripMapHandleHeight, child: child),
+              Align(
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  width: expanded ? double.infinity : _handleWidth,
+                  height: AppSize.touchMin,
+                  child: _Handle(key: const ValueKey('trip-map-handle'), expanded: expanded, onExpanded: onExpanded),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tay nắm: chạm để đổi mức, kéo lên để mở, kéo xuống để thu.
+class _Handle extends StatefulWidget {
+  const _Handle({super.key, required this.expanded, required this.onExpanded});
+
+  final bool expanded;
+  final ValueChanged<bool>? onExpanded;
+
+  @override
+  State<_Handle> createState() => _HandleState();
+}
+
+class _HandleState extends State<_Handle> {
+  double _dragged = 0;
+
+  void _onDragEnd(DragEndDetails details) {
+    // Hất nhanh thì theo hướng hất, kéo chậm thì theo quãng đã kéo.
+    final velocity = details.primaryVelocity ?? 0;
+    final up = velocity.abs() >= kMinFlingVelocity ? velocity < 0 : _dragged < 0;
+    if (up != widget.expanded) widget.onExpanded?.call(up);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final enabled = widget.onExpanded != null;
+    void toggle() => widget.onExpanded?.call(!widget.expanded);
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: enabled,
+      label: widget.expanded ? l10n.mapSheetCollapse : l10n.mapSheetExpand,
+      onTap: enabled ? toggle : null,
+      child: GestureDetector(
+        behavior: enabled ? HitTestBehavior.opaque : HitTestBehavior.deferToChild,
+        excludeFromSemantics: true,
+        onTap: enabled ? toggle : null,
+        onVerticalDragStart: enabled ? (_) => _dragged = 0 : null,
+        onVerticalDragUpdate: enabled ? (d) => _dragged += d.delta.dy : null,
+        onVerticalDragEnd: enabled ? _onDragEnd : null,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: Container(
+            width: 44,
+            height: 4,
+            margin: const EdgeInsets.only(top: AppSpace.s3),
+            decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(AppRadius.sm)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Đầu danh sách khi không nơi nào có toạ độ: câu báo, nút về RD-63, vị trí nơi đang chọn (FR-T087-5). Cuộn cùng
+/// danh sách, xếp dọc để cỡ chữ lớn không tràn.
+class TripMapNoLocatableHeader extends StatelessWidget {
+  const TripMapNoLocatableHeader({super.key, required this.index, required this.total, required this.onViewList});
+
+  final int index;
+  final int total;
+  final VoidCallback onViewList;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.mapNoLocatable, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+        AppButton(label: l10n.mapViewList, variant: AppButtonVariant.text, onPressed: onViewList),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.s2),
+          child: Text(
+            l10n.mapSheetPosition(index + 1, total),
+            style: AppTypography.label.copyWith(color: AppColors.textSecondary),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Số của một nơi trên nền màu ngày: "{thứ tự}", ở "Tất cả" là "{ngày}·{thứ tự}". Trình đọc màn hình bỏ qua vì nhãn
+/// của dòng, của thẻ đã có số.
+class TripMapNumberBadge extends StatelessWidget {
+  const TripMapNumberBadge({super.key, required this.entry, required this.allDays});
+
+  final TripMapEntry entry;
+  final bool allDays;
+
+  @override
+  Widget build(BuildContext context) {
+    final day = entry.day;
+    return ExcludeSemantics(
+      child: Container(
+        constraints: const BoxConstraints(minWidth: 32),
+        height: 32,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s2),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: AppColors.mapDay[(day.dayNumber - 1) % AppColors.mapDay.length],
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
+        child: Text(
+          allDays ? '${day.dayNumber}·${entry.stop.order}' : '${entry.stop.order}',
+          style: AppTypography.label.copyWith(color: AppColors.onPrimary),
         ),
       ),
     );
@@ -112,23 +260,18 @@ class TripMapStopPager extends StatelessWidget {
     required this.index,
     required this.controller,
     required this.allDays,
-    required this.noLocatable,
     required this.photosFit,
     required this.onPage,
     required this.onPrevious,
     required this.onNext,
     required this.onDetail,
     required this.onDirections,
-    required this.onViewList,
   });
 
   final List<TripMapEntry> entries;
   final int index;
   final PageController controller;
   final bool allDays;
-
-  /// Không nơi nào đang xem có toạ độ.
-  final bool noLocatable;
 
   /// Màn đủ cao để thêm dải ảnh. Không đủ thì không vẽ và không gọi mạng.
   final bool photosFit;
@@ -137,7 +280,6 @@ class TripMapStopPager extends StatelessWidget {
   final VoidCallback? onNext;
   final VoidCallback onDetail;
   final VoidCallback? onDirections;
-  final VoidCallback onViewList;
 
   @override
   Widget build(BuildContext context) {
@@ -146,26 +288,6 @@ class TripMapStopPager extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (noLocatable)
-          SizedBox(
-            height: tripMapBannerHeight(context),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s2, AppSpace.s2, 0),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.mapNoLocatable,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
-                    ),
-                  ),
-                  AppButton(label: l10n.mapViewList, variant: AppButtonVariant.text, onPressed: onViewList),
-                ],
-              ),
-            ),
-          ),
         SizedBox(
           height: tripMapSheetHeaderHeight,
           child: Padding(
@@ -309,12 +431,10 @@ class _StopCard extends StatelessWidget {
     final l10n = context.l10n;
     final stop = entry.stop;
     final day = entry.day;
-    final color = AppColors.mapDay[(day.dayNumber - 1) % AppColors.mapDay.length];
     final dayLine = [
       tripMapDayLabel(l10n, day),
       if (stop.startTime != null) stop.startTime!,
     ].join(' · ');
-    final label = allDays ? '${day.dayNumber}·${stop.order}' : '${stop.order}';
     final placeId = stop.placeId;
     final hasStrip = photosFit && placeId != null;
     final textScale = (MediaQuery.textScalerOf(context).scale(16) / 16).clamp(1.0, 2.0);
@@ -334,16 +454,7 @@ class _StopCard extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ExcludeSemantics(
-                      child: Container(
-                        constraints: const BoxConstraints(minWidth: 32),
-                        height: 32,
-                        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s2),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(AppRadius.md)),
-                        child: Text(label, style: AppTypography.label.copyWith(color: AppColors.onPrimary)),
-                      ),
-                    ),
+                    TripMapNumberBadge(entry: entry, allDays: allDays),
                     const SizedBox(width: AppSpace.s3),
                     Expanded(
                       child: Column(

@@ -16,6 +16,7 @@ import 'package:travel_connect/app/shell/app_bottom_nav.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
+import 'package:travel_connect/core/location/location_service.dart';
 import 'package:travel_connect/core/media/image_sanitizer.dart';
 import 'package:travel_connect/core/media/image_source_client.dart';
 import 'package:travel_connect/core/models/me_content.dart';
@@ -41,6 +42,7 @@ import 'package:travel_connect/features/trip_create/presentation/home_screen.dar
 
 import 'support/fake_community_navigator.dart';
 import 'support/fake_image_source.dart';
+import 'support/fake_location_service.dart';
 import 'support/fake_saved_repository.dart';
 
 void _test(String description, Future<void> Function(WidgetTester, AppState) body) {
@@ -159,6 +161,7 @@ Future<void> _openAvatarPage(
   WidgetTester tester,
   FakeProfileRepository repo, {
   MediaRepository? media,
+  FakeImageSource? source,
   Size size = const Size(1200, 3600),
   double textScale = 1,
   bool pushed = false,
@@ -176,7 +179,8 @@ Future<void> _openAvatarPage(
       profileRepositoryProvider.overrideWithValue(repo),
       savedRepositoryProvider.overrideWithValue(FakeSavedRepository()),
       legacyTripOverride,
-      imageSourceClientProvider.overrideWithValue(FakeImageSource()),
+      imageSourceClientProvider.overrideWithValue(source ?? FakeImageSource()),
+      locationServiceProvider.overrideWith(FakeLocationService.new),
       imageSanitizerProvider.overrideWithValue(FakeImageSanitizer(SanitizedImage(Uint8List.fromList([1, 2, 3])))),
       mediaRepositoryProvider.overrideWithValue(media ?? _mediaRepo()),
     ],
@@ -206,6 +210,37 @@ Future<void> _settleBusy(WidgetTester tester) async {
   for (var i = 0; i < 10; i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }
+}
+
+const _cameraTitle = 'Cho phép dùng máy ảnh';
+const _cameraDenied = 'Chưa có quyền dùng máy ảnh.';
+const _openSettings = 'Mở Cài đặt';
+
+/// Máy chưa cho quyền máy ảnh; hộp của Android trả [outcome].
+FakeImageSource _noCamera([ImagePickOutcome outcome = const ImagePickDenied()]) =>
+    FakeImageSource(outcome)..cameraGranted = false;
+
+/// Bấm "Chụp ảnh" ở tấm đang mở, rồi "Tiếp tục" ở tấm giải thích.
+Future<void> _askCamera(WidgetTester tester) async {
+  await tester.tap(find.text(_camera));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Tiếp tục'));
+  await tester.pumpAndSettle();
+}
+
+/// Sang ứng dụng khác (Cài đặt) rồi quay lại.
+Future<void> _leaveAndResume(WidgetTester tester) async {
+  for (final step in [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(step);
+  }
+  await tester.pumpAndSettle();
 }
 
 Finder _netImage(String url) => find.byWidgetPredicate(
@@ -555,6 +590,237 @@ void main() {
       expect(find.byType(MeScreen), findsNothing);
       expect(find.byType(SnackBar), findsNothing);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('TASK-177 · quyền máy ảnh', () {
+    testWidgets('TC-T177-5: chưa có quyền thì giải thích trước, chưa mở máy ảnh', (tester) async {
+      final source = _noCamera();
+      await _openAvatarPage(tester, _withAvatar(), source: source);
+      await _openPhotoSheet(tester);
+      expect(source.permissionReads, 0);
+      await tester.tap(find.text(_camera));
+      await tester.pumpAndSettle();
+
+      expect(_inSheet(find.text(_cameraTitle)), findsOneWidget);
+      expect(
+        find.text(
+          'Travel Connect cần quyền máy ảnh để bạn chụp ảnh. App chỉ mở máy ảnh khi bạn bấm “Chụp ảnh”.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(_library), findsNothing);
+      expect(source.origins, isEmpty);
+    });
+
+    testWidgets('TC-T177-6: "Tiếp tục" mở máy ảnh một lần, ảnh chụp thành ảnh đại diện', (tester) async {
+      final source = _noCamera(const ImagePicked('/cache/anh.jpg'));
+      final repo = _withAvatar();
+      await _openAvatarPage(tester, repo, source: source);
+      await _openPhotoSheet(tester);
+      await _askCamera(tester);
+
+      expect(source.origins, [ImageOrigin.camera]);
+      expect(repo.avatarCalls, ['B']);
+      expect(find.byType(BottomSheet), findsNothing);
+    });
+
+    testWidgets('TC-T177-6: "Để sau" về tấm Ảnh đại diện; nút đóng về màn', (tester) async {
+      final source = _noCamera();
+      await _openAvatarPage(tester, _withAvatar(), source: source);
+      await _openPhotoSheet(tester);
+      await tester.tap(find.text(_camera));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Để sau'));
+      await tester.pumpAndSettle();
+      expect(find.text(_cameraTitle), findsNothing);
+      for (final row in [_library, _camera, _useDefault]) {
+        expect(_inSheet(find.text(row)), findsOneWidget);
+      }
+
+      await tester.tap(find.text(_camera));
+      await tester.pumpAndSettle();
+      await tester.tap(_inSheet(find.byType(IconButton)));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(source.origins, isEmpty);
+    });
+
+    testWidgets('TC-T177-7: đã có quyền thì vào thẳng máy ảnh', (tester) async {
+      final source = FakeImageSource(const ImagePickCancelled());
+      await _openAvatarPage(tester, _withAvatar(), source: source);
+      await _openPhotoSheet(tester);
+      await tester.tap(find.text(_camera));
+      await tester.pumpAndSettle();
+      expect(source.permissionReads, 1);
+      expect(source.origins, [ImageOrigin.camera]);
+      expect(find.text(_cameraTitle), findsNothing);
+    });
+
+    testWidgets('TC-T177-8: từ chối thì có câu và nút Mở Cài đặt; cho quyền rồi quay lại thì câu mất', (tester) async {
+      final handle = tester.ensureSemantics();
+      final source = _noCamera();
+      final repo = _withAvatar();
+      await _openAvatarPage(tester, repo, source: source);
+      await _openPhotoSheet(tester);
+      await _askCamera(tester);
+
+      expect(tester.getSemantics(find.text(_cameraDenied)), isSemantics(isLiveRegion: true));
+      expect(_netImage('https://i.test/A'), findsOneWidget);
+      expect(repo.avatarCalls, isEmpty);
+
+      final location = ProviderScope.containerOf(tester.element(find.byType(MeScreen)))
+          .read(locationServiceProvider) as FakeLocationService;
+      await tester.tap(find.text(_openSettings));
+      await tester.pumpAndSettle();
+      expect(location.settingsOpened, 1);
+
+      await _leaveAndResume(tester);
+      expect(find.text(_cameraDenied), findsOneWidget);
+
+      source.cameraGranted = true;
+      await _leaveAndResume(tester);
+      expect(find.text(_cameraDenied), findsNothing);
+      expect(source.origins, [ImageOrigin.camera]);
+      handle.dispose();
+    });
+
+    testWidgets('AC-T177-4: bị từ chối vẫn chọn được từ thư viện; bấm Chụp ảnh lại thì giải thích lại', (tester) async {
+      final source = _noCamera();
+      final repo = _withAvatar();
+      await _openAvatarPage(tester, repo, source: source);
+      await _openPhotoSheet(tester);
+      await _askCamera(tester);
+
+      await _openPhotoSheet(tester);
+      expect(find.text(_cameraDenied), findsNothing);
+      await tester.tap(find.text(_camera));
+      await tester.pumpAndSettle();
+      expect(find.text(_cameraTitle), findsOneWidget);
+      await tester.tap(find.text('Để sau'));
+      await tester.pumpAndSettle();
+
+      source.outcome = const ImagePicked('/cache/anh.jpg');
+      await tester.tap(find.text(_library));
+      await tester.pumpAndSettle();
+      expect(source.origins, [ImageOrigin.camera, ImageOrigin.gallery]);
+      expect(repo.avatarCalls, ['B']);
+    });
+
+    testWidgets('§6 mục 5: chạm đúp chỉ mở một tấm; đóng tấm khi chưa đọc xong quyền thì dừng', (tester) async {
+      final source = _noCamera()..permissionGate = Completer<void>();
+      await _openAvatarPage(tester, _withAvatar(), source: source);
+      await _openPhotoSheet(tester);
+      await tester.tap(find.text(_camera));
+      await tester.pump();
+      await tester.tap(find.text(_camera));
+      await tester.pump();
+      expect(source.permissionReads, 1);
+      source.permissionGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(_cameraTitle), findsOneWidget);
+      await tester.tap(_inSheet(find.byType(IconButton)));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+
+      source.permissionGate = Completer<void>();
+      await _openPhotoSheet(tester);
+      await tester.tap(find.text(_camera));
+      await tester.pump();
+      await tester.tap(_inSheet(find.byType(IconButton)));
+      await tester.pump(const Duration(milliseconds: 50));
+      source.permissionGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.byType(MeScreen), findsOneWidget);
+      expect(source.origins, isEmpty);
+    });
+
+    testWidgets('màn khác đè lên lúc đang đọc quyền: quay lại tấm vẫn bấm Chụp ảnh được', (tester) async {
+      final source = _noCamera()..permissionGate = Completer<void>();
+      await _openAvatarPage(tester, _withAvatar(), source: source);
+      await _openPhotoSheet(tester);
+      await tester.tap(find.text(_camera));
+      await tester.pump();
+      final navigator = Navigator.of(tester.element(find.byType(MeScreen)));
+      navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('màn đè'))));
+      await tester.pumpAndSettle();
+      source.permissionGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('màn đè'), findsOneWidget);
+
+      navigator.pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_camera));
+      await tester.pumpAndSettle();
+      expect(_inSheet(find.text(_cameraTitle)), findsOneWidget);
+    });
+
+    testWidgets('AC-T177-7: cho quyền lúc dòng dưới ảnh đã bị cuộn khỏi màn, cuộn về thì câu mất', (tester) async {
+      final source = _noCamera();
+      await _openAvatarPage(tester, _withAvatar(), source: source, size: const Size(1080, 1200));
+      await _openPhotoSheet(tester);
+      await _askCamera(tester);
+      expect(find.text(_cameraDenied), findsOneWidget);
+
+      final position = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+      position.jumpTo(position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(find.byType(AvatarStatusLine, skipOffstage: false), findsNothing);
+      source.cameraGranted = true;
+      await _leaveAndResume(tester);
+
+      position.jumpTo(0);
+      await tester.pumpAndSettle();
+      expect(find.byType(AvatarStatusLine), findsOneWidget);
+      expect(find.text(_cameraDenied), findsNothing);
+      expect(source.origins, [ImageOrigin.camera]);
+    });
+
+    testWidgets('TC-T177-9: 360 × 780, chữ 130%, tấm giải thích và câu từ chối không tràn, nút đủ 48dp', (tester) async {
+      await _openAvatarPage(
+        tester,
+        _withAvatar(),
+        source: _noCamera(),
+        size: const Size(1080, 2340),
+        textScale: 1.3,
+      );
+      await _openPhotoSheet(tester);
+      await tester.tap(find.text(_camera));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      for (final label in ['Tiếp tục', 'Để sau']) {
+        final button = find.ancestor(of: find.text(label), matching: find.byType(AppButton));
+        expect(tester.getSize(button).height, greaterThanOrEqualTo(48), reason: label);
+        expect(tester.getRect(button).bottom, lessThanOrEqualTo(780), reason: label);
+      }
+
+      await tester.tap(find.text('Tiếp tục'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final settings = find.ancestor(of: find.text(_openSettings), matching: find.byType(TextButton));
+      expect(tester.getSize(settings).height, greaterThanOrEqualTo(48));
+      expect(tester.getRect(settings).right, lessThanOrEqualTo(360));
+    });
+
+    testWidgets('TC-T177-12: từ chối trong tấm Sửa hồ sơ thì câu hiện trong tấm, chữ đang sửa còn nguyên', (tester) async {
+      final source = _noCamera();
+      await _openAvatarPage(tester, _withAvatar(), source: source);
+      await tester.tap(find.text(L10n.meEdit));
+      await tester.pumpAndSettle();
+      await tester.enterText(_inSheet(find.byType(TextField)).first, 'Tên đang sửa');
+      await tester.tap(_inSheet(find.byType(MeAvatar)));
+      await tester.pumpAndSettle();
+      await _askCamera(tester);
+
+      expect(_inSheet(find.text(_cameraDenied)), findsOneWidget);
+      expect(_inSheet(find.text(_openSettings)), findsOneWidget);
+      expect(_inSheet(find.text('Tên đang sửa')), findsOneWidget);
+
+      source.cameraGranted = true;
+      await _leaveAndResume(tester);
+      expect(find.text(_cameraDenied), findsNothing);
+      expect(_inSheet(find.text('Tên đang sửa')), findsOneWidget);
     });
   });
 

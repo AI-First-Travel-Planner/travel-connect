@@ -48,6 +48,7 @@ TripMap tripMapFromDtos(ItineraryMapDto map, MapItineraryDto itinerary) {
         TripMapSegment(
           fromActivityId: from,
           toActivityId: to,
+          hasLeg: leg != null,
           routePoints: decodePolylines ? _route(segment) : null,
           mode: _modes[leg?.transportMode],
           minutes: leg?.duration?.minutes,

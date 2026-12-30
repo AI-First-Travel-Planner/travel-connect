@@ -4,9 +4,13 @@ import 'dart:typed_data';
 import 'package:travel_connect/core/media/image_sanitizer.dart';
 import 'package:travel_connect/core/media/image_source_client.dart';
 
-/// Thư viện ảnh và máy ảnh giả của test (TASK-151): trả [outcome], đợi [gate] nếu có.
+/// Thư viện ảnh và máy ảnh giả của test (TASK-151): trả [outcome], đợi [gate] nếu có. Mặc định đã có quyền máy ảnh.
 class FakeImageSource implements ImageSourceClient {
   FakeImageSource([this.outcome = const ImagePicked('/cache/anh.jpg')]);
+
+  bool cameraGranted = true;
+  Completer<void>? permissionGate;
+  var permissionReads = 0;
 
   ImagePickOutcome outcome;
   Completer<void>? gate;
@@ -17,6 +21,13 @@ class FakeImageSource implements ImageSourceClient {
     origins.add(origin);
     await gate?.future;
     return outcome;
+  }
+
+  @override
+  Future<bool> hasCameraPermission() async {
+    permissionReads++;
+    await permissionGate?.future;
+    return cameraGranted;
   }
 }
 

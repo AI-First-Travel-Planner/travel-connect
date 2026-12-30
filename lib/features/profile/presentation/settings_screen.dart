@@ -7,6 +7,7 @@ import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/strings.dart';
+import '../../../core/shared/push_device/state/push_permission_controller.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/verify_email_banner.dart';
 import '../../onboarding/presentation/intro_screen.dart';
@@ -55,11 +56,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with LegalDocum
       ..showSnackBar(SnackBar(content: Text(text)));
   }
 
-  void _openScreen(Widget screen) {
+  Future<void> _openScreen(Widget screen) async {
     leaveLegal();
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => screen))
-        .then((_) => _refresh());
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+    _refresh();
   }
 
   void _replayGuide() {
@@ -112,8 +112,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with LegalDocum
     _notice(value ? L10n.settingsAutoTranslateOn : L10n.settingsAutoTranslateOff);
   }
 
-  void _openNotifications() {
-    _openScreen(const NotificationsSettingsScreen());
+  Future<void> _openNotifications() async {
+    await _openScreen(const NotificationsSettingsScreen());
+    if (mounted) await ref.read(pushPermissionControllerProvider.notifier).refresh();
   }
 
   Future<void> _signOut() async {
@@ -238,6 +239,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with LegalDocum
                       _Row(
                         icon: Icons.notifications_none,
                         title: L10n.settingsNotifications,
+                        // `null` là đang đọc quyền lần đầu: chưa ghi gì.
+                        value: ref.watch(pushPermissionControllerProvider) == false
+                            ? L10n.settingsNotificationsOff
+                            : null,
                         onTap: _openNotifications,
                       ),
                       _Row(
