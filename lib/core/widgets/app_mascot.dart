@@ -1,33 +1,99 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 
 import '../design_system/tokens/app_illustration.dart';
+import 'mascot_pose.dart';
+import 'motion_clock.dart';
 import 'svg_path.dart';
 
-/// Tâm trạng của nhân vật La Cà, khớp prototype.
-enum MascotMood { hi, happy, oops, think, sleep }
+export 'mascot_pose.dart' show MascotMood, MascotMotion;
 
 /// Nhân vật La Cà (hươu chibi, nón lá, khăn xanh) vẽ lại từ SVG trong
 /// `spikes/design/brand/mascot/mascots.js`.
 class AppMascot extends StatelessWidget {
-  const AppMascot({super.key, this.size = 104, this.mood = MascotMood.hi});
+  const AppMascot({super.key, this.size = 104, this.mood = MascotMood.hi, this.motion = MascotMotion.once});
 
   final double size;
   final MascotMood mood;
+  final MascotMotion motion;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       width: size,
       height: size * 320 / 280,
-      child: CustomPaint(painter: _LaCaPainter(mood)),
+      child: MotionClock(
+        key: ValueKey((mood, motion)),
+        length: motion == MascotMotion.once ? MascotPose.lengthOf(mood) : null,
+        builder: (_, seconds, _) => CustomPaint(
+          size: Size.infinite,
+          painter: _LaCaPainter(mood, seconds == null ? MascotPose.rest : _poseAt(seconds)),
+        ),
+      ),
     );
   }
+
+  MascotPose _poseAt(double seconds) => switch (motion) {
+    MascotMotion.once => MascotPose.once(mood, seconds),
+    MascotMotion.lively => MascotPose.lively(seconds),
+    MascotMotion.waiting => MascotPose.waiting(seconds),
+  };
+}
+
+/// Nhún cả hình theo nhịp của La Cà nổi, cho các tư thế chỉ có ảnh (kéo vali, xem bản đồ).
+class MascotBob extends StatelessWidget {
+  const MascotBob({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => MotionClock(
+    builder: (_, seconds, child) {
+      final up = seconds == null ? null : MascotPose.bob(seconds);
+      final stretch = up == null
+          ? const Offset(1, 1)
+          : Offset.lerp(const Offset(1.03, 0.96), const Offset(0.985, 1.02), up)!;
+      return Transform.translate(
+        offset: Offset(0, -9 * (up ?? 0)),
+        child: Transform.scale(
+          scaleX: stretch.dx,
+          scaleY: stretch.dy,
+          alignment: Alignment.bottomCenter,
+          child: child,
+        ),
+      );
+    },
+    child: child,
+  );
 }
 
 class _LaCaPainter extends CustomPainter {
-  const _LaCaPainter(this.mood);
+  const _LaCaPainter(this.mood, this.pose);
 
   final MascotMood mood;
+  final MascotPose pose;
+
+  /// Giữ đường đã phân tích để không đọc lại chuỗi SVG mỗi khung hình.
+  static final _paths = <String, Path>{};
+  static Path _path(String data) => _paths[data] ??= parseSvgPath(data);
+  static final _ends = <String, Offset>{};
+
+  // Khớp xoay, theo toạ độ bản vẽ.
+  static const _feet = Offset(120, 290);
+  static const _shadowCenter = Offset(120, 291);
+  static const _shoulder = Offset(146, 224);
+  static const _eyes = Offset(120, 123);
+  static const _hat = Offset(120, 53);
+  static const _earRoot = Offset(56, 113);
+
+  static void _around(Canvas canvas, Offset pivot, {double degrees = 0, double scaleX = 1, double scaleY = 1}) {
+    canvas.translate(pivot.dx, pivot.dy);
+    if (degrees != 0) canvas.rotate(degrees * math.pi / 180);
+    canvas.scale(scaleX, scaleY);
+    canvas.translate(-pivot.dx, -pivot.dy);
+  }
 
   static const _vbLeft = -20.0;
   static const _vbTop = -16.0;
@@ -49,7 +115,13 @@ class _LaCaPainter extends CustomPainter {
     canvas.translate(-_vbLeft, -_vbTop);
 
     final shadow = Paint()..color = AppIllustration.shadow.withValues(alpha: 0.16);
-    canvas.drawOval(Rect.fromCenter(center: const Offset(120, 291), width: 124, height: 14), shadow);
+    canvas.drawOval(
+      Rect.fromCenter(center: _shadowCenter, width: 124 * pose.shadow, height: 14 * pose.shadow),
+      shadow,
+    );
+
+    canvas.translate(pose.shift, -pose.lift);
+    _around(canvas, _feet, degrees: pose.turn, scaleX: pose.stretch.dx, scaleY: pose.stretch.dy);
 
     _paintUnder(canvas);
 
@@ -73,7 +145,7 @@ class _LaCaPainter extends CustomPainter {
       stops: const [0, 0.48, 1],
     ).createShader(bounds);
 
-  Paint _stroke(Color color, double width) => Paint()
+  static Paint _stroke(Color color, double width) => Paint()
     ..color = color
     ..style = PaintingStyle.stroke
     ..strokeWidth = width
@@ -87,11 +159,11 @@ class _LaCaPainter extends CustomPainter {
       ..strokeWidth = 7
       ..strokeCap = StrokeCap.round;
     canvas.drawPath(
-      parseSvgPath('M152 260Q182 264 182 242'),
+      _path('M152 260Q182 264 182 242'),
       tail,
     );
     canvas.drawPath(
-      parseSvgPath('M182 246Q170 234 181 221Q194 233 182 246Z'),
+      _path('M182 246Q170 234 181 221Q194 233 182 246Z'),
       Paint()..color = _dark[2],
     );
 
@@ -114,7 +186,7 @@ class _LaCaPainter extends CustomPainter {
       canvas.drawPath(sole, Paint()..color = _dark[2]);
     }
 
-    final bodyPath = parseSvgPath('M120 206C148 206 160 232 158 251Q156 276 120 276T82 251C80 232 92 206 120 206Z');
+    final bodyPath = _path('M120 206C148 206 160 232 158 251Q156 276 120 276T82 251C80 232 92 206 120 206Z');
     canvas.drawPath(bodyPath, _tone(_mat, bodyPath.getBounds()));
 
     canvas.save();
@@ -131,7 +203,7 @@ class _LaCaPainter extends CustomPainter {
       _tone(_cream, const Rect.fromLTWH(96, 229, 48, 44)),
     );
 
-    final neckPath = parseSvgPath('M98 160Q100 196 92 212Q120 228 148 212Q140 196 142 160Z');
+    final neckPath = _path('M98 160Q100 196 92 212Q120 228 148 212Q140 196 142 160Z');
     canvas.drawPath(neckPath, _tone(_mat, neckPath.getBounds()));
     canvas.save();
     canvas.clipPath(neckPath);
@@ -139,7 +211,7 @@ class _LaCaPainter extends CustomPainter {
     canvas.drawOval(Rect.fromCenter(center: const Offset(133, 191), width: 14, height: 12), Paint()..color = _dom[1]);
     canvas.restore();
     canvas.drawPath(
-      parseSvgPath('M102 180Q120 190 138 180L140 170H100Z'),
+      _path('M102 180Q120 190 138 180L140 170H100Z'),
       Paint()..color = AppIllustration.neckShade.withValues(alpha: 0.3),
     );
 
@@ -147,40 +219,42 @@ class _LaCaPainter extends CustomPainter {
     canvas.translate(120, 209);
     canvas.scale(0.8);
     canvas.translate(-120, -180);
-    _paintScarf(canvas);
+    canvas.drawPicture(_scarf);
     canvas.restore();
   }
 
-  void _paintScarf(Canvas canvas) {
-    final band = Path()
-      ..moveTo(84, 172)
-      ..quadraticBezierTo(120, 198, 156, 172)
-      ..lineTo(160, 184)
-      ..quadraticBezierTo(120, 212, 80, 184)
-      ..close();
-    canvas.drawPath(band, Paint()..color = AppIllustration.scarf);
-    final tail = Path()
-      ..moveTo(112, 192)
-      ..lineTo(100, 222)
-      ..lineTo(113, 217)
-      ..lineTo(121, 226)
-      ..lineTo(127, 194)
-      ..close();
-    canvas.drawPath(tail, Paint()..color = AppIllustration.scarf);
-    canvas.drawOval(
-      Rect.fromCenter(center: const Offset(119, 194), width: 18, height: 16),
-      Paint()..color = AppIllustration.scarfKnot,
-    );
+  /// Khăn không đổi theo tư thế nên chỉ dựng một lần, khỏi vẽ lại cả trăm sọc mỗi khung hình.
+  static final ui.Picture _scarf = _recordScarf();
+
+  static ui.Picture _recordScarf() {
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    _paintGingham(canvas, _path('M84 172Q120 198 156 172L160 184Q120 212 80 184Z'));
+    _paintGingham(canvas, _path('M112 192L100 222L113 217L121 226L127 194Z'));
+    _paintGingham(canvas, _knot);
+    return recorder.endRecording();
+  }
+
+  static final _knot = Path()..addOval(Rect.fromCenter(center: const Offset(119, 194), width: 18, height: 16));
+
+  /// Vải caro trắng xanh, sọc 4,5 cách nhau 9 và nghiêng 38 độ như mẫu `ran` của bản vẽ gốc.
+  static void _paintGingham(Canvas canvas, Path shape) {
+    const step = 9.0;
+    const reach = 81.0;
     final stripe = Paint()
-      ..color = AppIllustration.mascotCream[0].withValues(alpha: 0.35)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
-    canvas.drawPath(
-      Path()
-        ..moveTo(88, 178)
-        ..quadraticBezierTo(120, 200, 152, 178),
-      stripe,
-    );
+      ..color = AppIllustration.scarf.withValues(alpha: 0.62)
+      ..strokeWidth = step / 2;
+    canvas.save();
+    canvas.clipPath(shape);
+    canvas.drawPath(shape, Paint()..color = _cream[0]);
+    _around(canvas, const Offset(120, 199), degrees: 38);
+    canvas.translate(120, 199);
+    for (var at = -reach; at <= reach; at += step) {
+      canvas.drawLine(Offset(at, -reach), Offset(at, reach), stripe);
+      canvas.drawLine(Offset(-reach, at), Offset(reach, at), stripe);
+    }
+    canvas.restore();
+    canvas.drawPath(shape, _stroke(AppIllustration.scarfKnot.withValues(alpha: 0.4), 1.5));
   }
 
   void _paintHead(Canvas canvas) {
@@ -201,19 +275,20 @@ class _LaCaPainter extends CustomPainter {
         canvas.translate(240, 0);
         canvas.scale(-1, 1);
       }
-      canvas.drawPath(parseSvgPath('M90 62Q88 38 82 18'), antler);
-      canvas.drawPath(parseSvgPath('M88 62Q86 38 80 18'), antlerLight);
+      canvas.drawPath(_path('M90 62Q88 38 82 18'), antler);
+      canvas.drawPath(_path('M88 62Q86 38 80 18'), antlerLight);
       canvas.drawCircle(const Offset(80, 13), 14, Paint()..color = _dark[2]);
-      final ear = parseSvgPath('M56 104C40 76 14 72 4 82C4 106 30 124 56 120Z');
+      _around(canvas, _earRoot, degrees: pose.ear);
+      final ear = _path('M56 104C40 76 14 72 4 82C4 106 30 124 56 120Z');
       canvas.drawPath(ear, _tone(_mat, ear.getBounds()));
       canvas.drawPath(
-        parseSvgPath('M50 105C36 88 22 84 14 88C18 102 34 113 50 113Z'),
+        _path('M50 105C36 88 22 84 14 88C18 102 34 113 50 113Z'),
         Paint()..color = _pink[1],
       );
       canvas.restore();
     }
 
-    final headPath = parseSvgPath(
+    final headPath = _path(
       'M120 46C174 46 200 82 198 120C196 158 162 178 120 178S44 158 42 120C40 82 66 46 120 46Z',
     );
     canvas.drawPath(headPath, _tone(_mat, headPath.getBounds()));
@@ -246,7 +321,11 @@ class _LaCaPainter extends CustomPainter {
     canvas.drawOval(Rect.fromCenter(center: const Offset(112, 144), width: 5.6, height: 4), nostril);
     canvas.drawOval(Rect.fromCenter(center: const Offset(128, 144), width: 5.6, height: 4), nostril);
 
-    _paintEyes(canvas, 123, 40);
+    canvas.save();
+    canvas.translate(pose.look.dx, pose.look.dy);
+    _around(canvas, _eyes, scaleY: pose.eyeOpen);
+    _paintEyes(canvas, _eyes.dy, 40);
+    canvas.restore();
 
     for (final side in [1.0, -1.0]) {
       canvas.save();
@@ -255,7 +334,7 @@ class _LaCaPainter extends CustomPainter {
         canvas.scale(-1, 1);
       }
       canvas.drawPath(
-        parseSvgPath('M67 99Q78 92 91 96'),
+        _path('M67 99Q78 92 91 96'),
         _stroke(AppIllustration.brow, 6),
       );
       canvas.restore();
@@ -331,20 +410,20 @@ class _LaCaPainter extends CustomPainter {
     switch (mood) {
       case MascotMood.hi:
         canvas.drawPath(
-          parseSvgPath('M107 ${y}Q120 ${y + 3} 133 ${y}Q131 ${y + 14} 120 ${y + 14}T107 $y Z'),
+          _path('M107 ${y}Q120 ${y + 3} 133 ${y}Q131 ${y + 14} 120 ${y + 14}T107 $y Z'),
           fill,
         );
         canvas.drawOval(Rect.fromCenter(center: Offset(120, y + 10), width: 13, height: 7), Paint()..color = AppIllustration.tongue);
       case MascotMood.think:
-        canvas.drawPath(parseSvgPath('M113 ${y + 5}Q120 ${y + 1} 127 ${y + 5}'), line);
+        canvas.drawPath(_path('M113 ${y + 5}Q120 ${y + 1} 127 ${y + 5}'), line);
       case MascotMood.happy:
         canvas.drawPath(
-          parseSvgPath('M102 ${y - 2}Q120 ${y + 3} 138 ${y - 2}Q136 ${y + 18} 120 ${y + 18}T102 ${y - 2}Z'),
+          _path('M102 ${y - 2}Q120 ${y + 3} 138 ${y - 2}Q136 ${y + 18} 120 ${y + 18}T102 ${y - 2}Z'),
           fill,
         );
         canvas.drawOval(Rect.fromCenter(center: Offset(120, y + 13), width: 18, height: 9), Paint()..color = AppIllustration.tongue);
       case MascotMood.oops:
-        canvas.drawPath(parseSvgPath('M109 ${y + 7}Q114.5 $y 120 ${y + 6}T131 ${y + 5}'), line);
+        canvas.drawPath(_path('M109 ${y + 7}Q114.5 $y 120 ${y + 6}T131 ${y + 5}'), line);
       case MascotMood.sleep:
         canvas.drawOval(Rect.fromCenter(center: Offset(120, y + 5), width: 10, height: 9), fill);
     }
@@ -355,13 +434,17 @@ class _LaCaPainter extends CustomPainter {
     canvas.translate(120, 66);
     canvas.scale(0.84);
     canvas.translate(-120, -84);
+    // Có lỗi thì nón lệch, như bản vẽ gốc.
+    if (mood == MascotMood.oops) _around(canvas, const Offset(120, 80), degrees: 8);
+    canvas.translate(0, -pose.hatLift);
+    _around(canvas, _hat, degrees: pose.hatTurn);
 
     canvas.drawOval(
       Rect.fromCenter(center: const Offset(120, 82), width: 154, height: 20),
       Paint()..color = AppIllustration.hatBase,
     );
 
-    final cap = parseSvgPath(
+    final cap = _path(
       'M120 12C131 39 161 62 199 74C206 77 204 85 195 85Q120 94 45 85C36 85 34 77 41 74C79 62 109 39 120 12Z',
     );
     canvas.drawPath(
@@ -387,9 +470,9 @@ class _LaCaPainter extends CustomPainter {
       ..color = AppIllustration.hatBase.withValues(alpha: 0.5)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.2;
-    canvas.drawPath(parseSvgPath('M104 42Q120 49 136 42M86 60Q120 71 154 60M60 74Q120 87 180 74'), weave);
+    canvas.drawPath(_path('M104 42Q120 49 136 42M86 60Q120 71 154 60M60 74Q120 87 180 74'), weave);
     canvas.drawPath(
-      parseSvgPath('M42 82Q120 92 198 82'),
+      _path('M42 82Q120 92 198 82'),
       Paint()
         ..color = AppIllustration.hatHighlight.withValues(alpha: 0.75)
         ..style = PaintingStyle.stroke
@@ -397,7 +480,7 @@ class _LaCaPainter extends CustomPainter {
     );
 
     canvas.drawPath(
-      parseSvgPath('M113 34C104 50 88 62 66 72'),
+      _path('M113 34C104 50 88 62 66 72'),
       Paint()
         ..color = AppIllustration.mascotCream[0].withValues(alpha: 0.5)
         ..style = PaintingStyle.stroke
@@ -418,8 +501,10 @@ class _LaCaPainter extends CustomPainter {
     };
 
     for (final data in [left, right]) {
-      final path = parseSvgPath(data);
-      canvas.drawPath(path, _stroke(_dark[2], 19));
+      canvas.save();
+      if (data == right) _around(canvas, _shoulder, degrees: pose.arm);
+      final path = _path(data);
+      canvas.drawPath(path, _stroke(_mat[2], 19));
       canvas.save();
       canvas.translate(-1, -1.5);
       canvas.drawPath(path, _stroke(_mat[1], 16));
@@ -438,14 +523,17 @@ class _LaCaPainter extends CustomPainter {
 
       final end = _lastPoint(data);
       canvas.drawCircle(end, 12.5, Paint()..color = _dark[2]);
+      canvas.restore();
     }
   }
 
-  Offset _lastPoint(String data) {
+  Offset _lastPoint(String data) => _ends[data] ??= _parseLastPoint(data);
+
+  static Offset _parseLastPoint(String data) {
     final numbers = RegExp(r'-?\d*\.?\d+').allMatches(data).map((m) => double.parse(m.group(0)!)).toList();
     return Offset(numbers[numbers.length - 2], numbers[numbers.length - 1]);
   }
 
   @override
-  bool shouldRepaint(covariant _LaCaPainter oldDelegate) => oldDelegate.mood != mood;
+  bool shouldRepaint(covariant _LaCaPainter oldDelegate) => oldDelegate.mood != mood || oldDelegate.pose != pose;
 }

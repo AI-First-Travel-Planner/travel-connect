@@ -144,8 +144,8 @@ void main() {
         {
           'date': '2026-12-09',
           'activities': [
-            {'id': 'x1', 'placeId': 'p1', 'startTime': '08:00', 'endTime': '09:30'},
-            {'placeId': 'p2', 'startTime': '10:00', 'endTime': null},
+            {'id': 'x1', 'place': {'id': 'p1'}, 'startTime': '08:00', 'endTime': '09:30'},
+            {'place': {'id': 'p2'}, 'startTime': '10:00', 'endTime': null},
           ],
           'meals': [{'kind': 'lunch'}],
           'diningPlaceIds': ['p9'],
@@ -158,7 +158,7 @@ void main() {
     final days = dto.itinerary!.days;
     expect(days.length, 2);
     expect(days[0].date, '2026-12-09');
-    expect([for (final a in days[0].activities) (a.placeId, a.startTime, a.endTime)], [('p1', '08:00', '09:30'), ('p2', '10:00', null)]);
+    expect([for (final a in days[0].activities) (a.place.id, a.startTime, a.endTime)], [('p1', '08:00', '09:30'), ('p2', '10:00', null)]);
     expect(days[1].date, isNull);
     expect(SharedTripDto.fromJson(_trip()).itinerary, isNull);
   });
