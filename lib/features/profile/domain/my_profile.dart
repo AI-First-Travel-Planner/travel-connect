@@ -59,6 +59,18 @@ class MyProfile {
     followingCount: followingCount,
     avatar: avatar,
   );
+
+  /// Chỉ thay hai số theo dõi bằng số của [latest].
+  MyProfile withCounts(MyProfile latest) => MyProfile(
+    accountId: accountId,
+    displayName: displayName,
+    username: username,
+    bio: bio,
+    visibility: visibility,
+    followerCount: latest.followerCount,
+    followingCount: latest.followingCount,
+    avatar: avatar,
+  );
 }
 
 /// Nội dung gửi khi lưu (`PUT /community/me/profile`). [visibility] `null` thì không gửi `profileVisibility`:

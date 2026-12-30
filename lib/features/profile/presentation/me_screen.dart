@@ -14,6 +14,8 @@ import '../../../../core/di/account_display_name.dart';
 import '../../../../core/l10n/l10n_context.dart';
 import '../../../../core/l10n/strings.dart';
 import '../../../../core/models/me_content.dart';
+import '../../../../core/shared/community/domain/community_repository.dart' show FollowListKind;
+import '../../../../core/shared/community/state/community_interactions.dart';
 import '../../../../core/shared/community/state/community_providers.dart';
 import '../../../../core/shared/trip_list/domain/trip_manage.dart';
 import '../../../../core/shared/trip_list/state/trip_list_controller.dart';
@@ -34,6 +36,7 @@ import 'saved_screen.dart';
 import 'settings_screen.dart';
 import 'sheets/city_sheet.dart';
 import 'sheets/edit_sheet.dart';
+import 'sheets/followers_sheet.dart';
 import 'sheets/photo_sheet.dart';
 import 'widgets/checkin_card.dart';
 import 'widgets/me_avatar.dart';
@@ -66,6 +69,9 @@ class _MeScreenState extends ConsumerState<MeScreen> {
   bool _editing = false;
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _avatarSnack;
   ScaffoldMessengerState? _messenger;
+
+  /// Nghe lệnh theo dõi, chặn mà máy chủ đã nhận để đọc lại hai số; `null` khi chưa mở tấm theo dõi lần nào.
+  ProviderSubscription<int>? _followWrites;
 
   late final _tripsProvider = tripListControllerProvider(AppTripSource.of(AppScope.read(context)));
 
@@ -267,15 +273,27 @@ class _MeScreenState extends ConsumerState<MeScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: AvatarStatusLine(onPickOther: _openPhoto),
       ),
-      // Hai số chỉ hiện khi có cả hai; chạm chưa mở danh sách (TASK-016 Q2: danh sách theo dõi là phiếu sau).
+      // Hai số chỉ hiện khi có cả hai.
       if (followers != null && following != null)
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
           child: Row(
             children: [
-              Flexible(child: _FollowerCount(count: followers, label: L10n.meFollowersUnit)),
+              Flexible(
+                child: _FollowerCount(
+                  count: followers,
+                  label: L10n.meFollowersUnit,
+                  onTap: () => _openFollowList(p.accountId, FollowListKind.followers),
+                ),
+              ),
               const SizedBox(width: 20),
-              Flexible(child: _FollowerCount(count: following, label: L10n.meFollowingUnit)),
+              Flexible(
+                child: _FollowerCount(
+                  count: following,
+                  label: L10n.meFollowingUnit,
+                  onTap: () => _openFollowList(p.accountId, FollowListKind.following),
+                ),
+              ),
             ],
           ),
         ),
@@ -306,6 +324,18 @@ class _MeScreenState extends ConsumerState<MeScreen> {
       ),
     );
     _editing = false;
+  }
+
+  /// Tấm người theo dõi, đang theo dõi; chạm một người thì đóng tấm rồi mở RD-08. Từ lần mở đầu, máy chủ nhận lệnh theo
+  /// dõi hoặc chặn nào, kể cả gửi từ RD-08, thì hai số đọc lại (TASK-183 FR-T183-6).
+  Future<void> _openFollowList(String accountId, FollowListKind kind) async {
+    _followWrites ??= ref.listenManual(communityInteractionsProvider.select((s) => s.followRevision), (before, now) {
+      // Hết phiên thì số này về 0: không phải lệnh mới.
+      if (now > (before ?? 0)) ref.read(myProfileControllerProvider.notifier).refreshCounts();
+    });
+    final person = await showFollowersSheet(context, accountId: accountId, kind: kind);
+    if (person == null || !mounted) return;
+    await ref.read(communityNavigatorProvider).openPerson(context, person);
   }
 
   Future<void> _openPhoto() => showPhotoSheet(context, ref);
@@ -485,31 +515,38 @@ class _AddBio extends StatelessWidget {
 }
 
 class _FollowerCount extends StatelessWidget {
-  const _FollowerCount({required this.count, required this.label});
+  const _FollowerCount({required this.count, required this.label, required this.onTap});
 
   final int count;
   final String label;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return MergeSemantics(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: Text(
-                '$count $label',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.bodyMd.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    '$count $label',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.bodyMd.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
