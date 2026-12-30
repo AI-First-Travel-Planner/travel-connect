@@ -74,9 +74,13 @@ void main() {
     final page = _ok(await repo.listTrips());
     await repo.listTrips(offset: 20);
 
-    expect([for (final r in adapter.requests) (r.method, r.path, r.queryParameters)], [
-      ('GET', '/api/app/v1/assistant/trips', {'limit': 20, 'offset': 0}),
-      ('GET', '/api/app/v1/assistant/trips', {'limit': 20, 'offset': 20}),
+    expect(
+      [for (final r in adapter.requests) '${r.method} ${r.path}'],
+      ['GET /api/app/v1/assistant/trips', 'GET /api/app/v1/assistant/trips'],
+    );
+    expect([for (final r in adapter.requests) r.queryParameters], [
+      {'limit': 20, 'offset': 0},
+      {'limit': 20, 'offset': 20},
     ]);
     expect((page.total, page.received), (25, 1));
     final trip = page.items.single;

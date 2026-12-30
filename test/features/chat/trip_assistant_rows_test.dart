@@ -1,8 +1,10 @@
 // TASK-209 · TC-T209-10 đến 16, 19: các dòng La Cà theo chuyến ở RD-03 (§4, §6).
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/features/chat/domain/trip_assistant.dart';
@@ -31,7 +33,19 @@ Future<void> _tab(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
+/// Phông mặc định của khung test rộng bằng cỡ chữ, đo chỗ của tên và ngày không đúng.
+Future<void> _loadRoboto() async {
+  final dir = '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
+  final loader = FontLoader('Roboto');
+  for (final file in ['roboto-regular.ttf', 'roboto-medium.ttf', 'roboto-bold.ttf']) {
+    loader.addFont(File('$dir/$file').readAsBytes().then(ByteData.sublistView));
+  }
+  await loader.load();
+}
+
 void main() {
+  setUpAll(_loadRoboto);
+
   testWidgets('TC-T209-10: ba dòng nằm giữa dòng La Cà và cuộc với người đầu tiên, câu phụ đúng', (tester) async {
     await pumpChat(
       tester,
