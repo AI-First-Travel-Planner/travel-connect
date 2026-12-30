@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../core/design_system/tokens/app_colors.dart';
 import '../../../../core/design_system/tokens/app_dimens.dart';
@@ -22,6 +23,9 @@ class AuthField extends StatefulWidget {
     this.onChanged,
     this.onSubmitted,
     this.textCapitalization = TextCapitalization.none,
+    this.inputFormatters,
+    this.enabled = true,
+    this.autofocus = false,
   });
 
   final String label;
@@ -38,6 +42,9 @@ class AuthField extends StatefulWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final TextCapitalization textCapitalization;
+  final List<TextInputFormatter>? inputFormatters;
+  final bool enabled;
+  final bool autofocus;
 
   @override
   State<AuthField> createState() => _AuthFieldState();
@@ -123,6 +130,9 @@ class _AuthFieldState extends State<AuthField> {
                   textInputAction: widget.textInputAction,
                   autofillHints: widget.autofillHints,
                   textCapitalization: widget.textCapitalization,
+                  inputFormatters: widget.inputFormatters,
+                  enabled: widget.enabled,
+                  autofocus: widget.autofocus,
                   onChanged: widget.onChanged,
                   onSubmitted: widget.onSubmitted,
                   style: AppTypography.body.copyWith(color: AppColors.textPrimary),

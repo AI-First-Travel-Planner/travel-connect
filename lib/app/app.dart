@@ -23,6 +23,7 @@ import '../core/design_system/app_palette_host.dart';
 import '../core/design_system/app_theme.dart';
 import 'package:travel_connect/features/auth/domain/auth_models.dart';
 import 'package:travel_connect/features/auth/domain/auth_repository.dart';
+import 'package:travel_connect/features/auth/domain/phone_number.dart';
 import '../core/result/failure.dart';
 import '../core/result/result.dart';
 import '../core/shared/community/state/community_providers.dart';
@@ -135,10 +136,13 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   /// Đang đăng xuất, xoá tài khoản hoặc đóng phiên hết hạn (TASK-015 §6).
   bool _ending = false;
 
-  /// Email của phiên vừa hết hạn: đăng nhập lại đúng email này thì giữ dữ liệu trong máy. Chỉ nằm trong bộ nhớ.
-  String? _keptEmail;
+  /// Số `+84…` của tài khoản đang dùng, khi đăng nhập bằng số. Chỉ nằm trong bộ nhớ, không vào [LaunchStore] (TASK-173).
+  String? _phone;
 
-  /// Mã tài khoản của phiên vừa hết hạn: cùng email mà mã khác (xoá rồi đăng ký lại) thì vẫn là tài khoản mới.
+  /// Email hoặc số của phiên vừa hết hạn: đăng nhập lại đúng nó thì giữ dữ liệu trong máy. Chỉ nằm trong bộ nhớ.
+  String? _keptLogin;
+
+  /// Mã tài khoản của phiên vừa hết hạn: cùng email hoặc số mà mã khác (xoá rồi đăng ký lại) thì vẫn là tài khoản mới.
   String? _keptId;
 
   @override
@@ -219,15 +223,18 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
 
   /// Ghi tài khoản vừa đăng nhập để Cài đặt biết email, cách đăng nhập và đã
   /// xác minh hay chưa; `google` và `verified` lấy từ backend (`GET /account/me`).
-  void _rememberAccount(String email) {
-    final kept = _keptEmail;
-    _keptEmail = null;
-    if (kept != null && kept.toLowerCase() != email.trim().toLowerCase()) {
+  /// [login] là email, hoặc số `+84…` với tài khoản số.
+  void _rememberAccount(String login) {
+    final kept = _keptLogin;
+    _keptLogin = null;
+    if (kept != null && kept.toLowerCase() != login.trim().toLowerCase()) {
       _keptId = null;
       setState(_wipe);
     }
     _resetAccount();
-    _launch.email = email;
+    final byPhone = readAccountInput(login) is PhoneInput;
+    _phone = byPhone ? login : null;
+    _launch.email = byPhone ? null : login;
     _persistence?.save(_launch);
     _refresh(read: _Read.afterSignIn);
   }
@@ -236,6 +243,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   void _resetAccount() {
     _session++;
     _account = null;
+    _phone = null;
     _refreshing = false;
     _refreshAfterConflict = false;
     _resending = false;
@@ -278,6 +286,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     setState(() {
       if (keptId != null && keptId != account.id) _wipe();
       _account = account;
+      _phone = account.phoneNumber;
       _launch
         ..email = account.email ?? _launch.email
         ..google = account.signInMethods.contains(SignInMethod.google)
@@ -441,8 +450,8 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   /// Dọn phiên rồi về màn đăng nhập, giữ cờ đã xem hướng dẫn. [expired] thì màn đăng nhập
   /// kèm câu "Phiên đăng nhập đã hết hạn". [keepData] giữ dữ liệu trong máy tới lần đăng nhập sau.
   void _endSession({required bool expired, bool keepData = false}) {
-    final email = _account?.email ?? _launch.email;
-    final kept = keepData && email != null && email.isNotEmpty ? email : null;
+    final login = _account?.email ?? _launch.email ?? _phone;
+    final kept = keepData && login != null && login.isNotEmpty ? login : null;
     final keptId = kept == null ? null : _account?.id ?? _keptId;
     _navigatorKey.currentState?.popUntil((route) => route.isFirst);
     _messengerKey.currentState?.clearSnackBars();
@@ -459,7 +468,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     if (_appState.running case final running?) _appState.endPlanning(running);
     setState(() {
       _ending = false;
-      _keptEmail = kept;
+      _keptLogin = kept;
       _keptId = keptId;
       if (kept == null) _wipe();
       _resetAccount();

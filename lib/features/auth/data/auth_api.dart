@@ -10,6 +10,8 @@ abstract final class AuthApiPaths {
   static const emailVerification = '$me/email-verification';
   static const passwordResetRequests = '$_base/password-reset-requests';
   static const signOut = '$_base/sign-out';
+  static const phoneRegistrations = '$_base/phone-registrations';
+  static const sessions = '$_base/sessions';
 }
 
 /// Client HTTP typed cho nhóm endpoint `/api/app/v1/account/*`.
@@ -36,6 +38,32 @@ class AuthApi {
           'displayName': ?displayName,
         },
         parse: (data) => AccountDto.fromJson(data! as Map<String, dynamic>),
+      );
+
+  /// §2.11. Số điện thoại nằm trong ID token, không gửi trong body.
+  Future<Result<PhoneSignInDto>> registerWithPhone({
+    required String password,
+    required String displayName,
+    required String termsVersion,
+    required String idempotencyKey,
+  }) =>
+      _client.post(
+        AuthApiPaths.phoneRegistrations,
+        idempotencyKey: idempotencyKey,
+        body: {
+          'password': password,
+          'displayName': displayName,
+          'consent': {'accepted': true, 'termsVersion': termsVersion},
+        },
+        parse: (data) => PhoneSignInDto.fromJson(data! as Map<String, dynamic>),
+      );
+
+  /// §2.12, contract không nhận `Idempotency-Key`.
+  Future<Result<PhoneSignInDto>> signInWithPhone({required String phoneNumber, required String password}) =>
+      _client.postWithoutIdempotency(
+        AuthApiPaths.sessions,
+        body: {'phoneNumber': phoneNumber, 'password': password},
+        parse: (data) => PhoneSignInDto.fromJson(data! as Map<String, dynamic>),
       );
 
   Future<Result<AccountDto>> getMe() =>

@@ -13,7 +13,11 @@ import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
 import '../domain/auth_models.dart';
 import '../domain/auth_repository.dart';
+import '../domain/identity_client.dart' show PhoneCodeTicket;
+import '../domain/phone_number.dart';
+import 'phone_code_screen.dart';
 import 'widgets/auth_field.dart';
+import 'widgets/auth_form_page.dart';
 import 'widgets/auth_hero.dart';
 import 'widgets/google_button.dart';
 
@@ -42,7 +46,7 @@ class AuthScreen extends StatefulWidget {
   final VoidCallback? onGoogle;
   final VoidCallback? onLogin;
 
-  /// Tài khoản vừa đăng nhập (email), để lưu vào phiên.
+  /// Email, hoặc số `+84…`, của tài khoản vừa đăng nhập, để lưu vào phiên.
   final ValueChanged<String>? onAccount;
   final ValueChanged<String>? onForgotPassword;
   /// Trả về true khi người dùng chọn Tiếp tục ở RD-72.
@@ -98,6 +102,34 @@ class _AuthScreenState extends State<AuthScreen> {
     return _accountKey!;
   }
 
+  /// Số đang có phiên Firebase tạm sau khi đúng mã: phiên này chỉ đủ để tạo tài khoản (TASK-173 §6 mục 3).
+  String? _verifiedPhone;
+
+  /// Số có lần tạo tài khoản chưa rõ kết quả: máy chủ báo "đã có tài khoản" thì đó có thể là lần này.
+  String? _unclearPhone;
+
+  // Như `_accountKey`, cho `POST /account/phone-registrations`.
+  String? _phoneKey;
+  (String, String, String)? _phoneKeyBody;
+
+  /// Đang gửi mã hoặc đóng phiên tạm: khoá ô nhập và lối sang trang khác.
+  bool _locked = false;
+
+  String _phoneKeyFor(String termsVersion, String name, String password) {
+    final body = (termsVersion, name, password);
+    if (_phoneKey == null || _phoneKeyBody != body) {
+      _phoneKey = generateUuidV7();
+      _phoneKeyBody = body;
+    }
+    return _phoneKey!;
+  }
+
+  void _forgetPhoneSession() {
+    _verifiedPhone = null;
+    _phoneKey = null;
+    _phoneKeyBody = null;
+  }
+
   static const _invalidCredential = 'AUTH_IDENTITY_INVALID_CREDENTIAL';
 
   @override
@@ -137,23 +169,52 @@ class _AuthScreenState extends State<AuthScreen> {
     _go(AuthPage.welcome);
   }
 
+  /// Rời trang đăng ký: đóng xong phiên tạm (nếu có) rồi mới sang trang khác.
+  Future<void> _leaveSignup(AuthPage page) async {
+    if (_locked) return;
+    if (_verifiedPhone != null) await _closePhoneSession();
+    if (mounted) _go(page);
+  }
+
+  /// Không xoá danh tính: số có thể thuộc một tài khoản thật. Đóng lỗi thì lần đăng nhập sau thay phiên này.
+  Future<void> _closePhoneSession() async {
+    if (_verifiedPhone == null) return;
+    _forgetPhoneSession();
+    setState(() => _busy = _locked = true);
+    await widget.repository.closeLocalSession();
+    if (mounted) setState(() => _busy = _locked = false);
+  }
+
+  String? _accountError(AccountInput input) => switch (input) {
+        EmptyAccountInput() => L10n.authEmailRequired,
+        InvalidPhoneInput() => L10n.authPhoneInvalid,
+        ForeignPhoneInput() => L10n.authPhoneForeign,
+        EmailInput(:final email) => _emailPattern.hasMatch(email) ? null : L10n.authEmailInvalid,
+        PhoneInput() => null,
+      };
+
   void _submitSignup() {
     final username = _username.text.trim();
-    final email = _email.text.trim();
+    final account = readAccountInput(_email.text);
     final password = _password.text;
+    // Kiểm hết trên máy trước khi tốn SMS; đường email giữ như cũ.
+    final byPhone = account is PhoneInput;
 
     setState(() {
-      _usernameError = username.isEmpty ? L10n.authDisplayNameRequired : null;
-      _emailError = email.isEmpty
-          ? L10n.authEmailRequired
-          : !_emailPattern.hasMatch(email)
-              ? L10n.authEmailInvalid
+      _message = '';
+      _usernameError = username.isEmpty
+          ? L10n.authDisplayNameRequired
+          : byPhone && username.length > 50
+              ? L10n.authDisplayNameLong
               : null;
+      _emailError = _accountError(account);
       _passwordError = password.isEmpty
           ? L10n.authPasswordRequired
           : password.length < 8
               ? L10n.authPasswordShort
-              : null;
+              : byPhone && password.length > 128
+                  ? L10n.authPasswordLong
+                  : null;
       _consentError = _consent ? null : L10n.authConsentError;
     });
 
@@ -168,7 +229,14 @@ class _AuthScreenState extends State<AuthScreen> {
 
     // Đóng bàn phím ngay khi gửi: lúc chờ backend (có khi hơn 8 giây) khỏi che màn.
     FocusManager.instance.primaryFocus?.unfocus();
-    _registerLive(widget.repository, username, email, password);
+    switch (account) {
+      case PhoneInput(:final phoneNumber):
+        _registerPhoneLive(widget.repository, username, phoneNumber, password);
+      case EmailInput(:final email):
+        _registerLive(widget.repository, username, email, password);
+      case EmptyAccountInput() || InvalidPhoneInput() || ForeignPhoneInput():
+        break; // đã báo lỗi ở trên
+    }
   }
 
   /// Đưa con trỏ vào ô lỗi đầu tiên theo thứ tự trên màn; ô đồng ý không có con trỏ nên chỉ cuộn tới.
@@ -190,17 +258,24 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   void _submitLogin() {
-    final email = _email.text.trim();
+    final account = readAccountInput(_email.text);
     final password = _password.text;
 
     setState(() {
-      _emailError = email.isEmpty ? L10n.authEmailRequired : !_emailPattern.hasMatch(email) ? L10n.authEmailInvalid : null;
+      _emailError = _accountError(account);
       _passwordError = password.isEmpty ? L10n.authPasswordRequired : null;
       _message = '';
     });
     if (_emailError != null || _passwordError != null) return;
 
-    _signInLive(widget.repository, email, password);
+    switch (account) {
+      case PhoneInput(:final phoneNumber):
+        _signInPhoneLive(widget.repository, phoneNumber, password);
+      case EmailInput(:final email):
+        _signInLive(widget.repository, email, password);
+      case EmptyAccountInput() || InvalidPhoneInput() || ForeignPhoneInput():
+        break; // đã báo lỗi ở trên
+    }
   }
 
   Future<void> _openGoogleSheet() => _googleLive(widget.repository);
@@ -227,6 +302,8 @@ class _AuthScreenState extends State<AuthScreen> {
   /// Backend gửi thư xác minh khi tạo tài khoản (account-api §2.3), nên chỉ cần sang bước xác minh.
   Future<void> _registerLive(AuthRepository repository, String username, String email, String password) async {
     if (!mounted || _busy) return; // "Thử lại" của snackbar cũ có thể chạy sau khi màn đã đóng
+    await _closePhoneSession();
+    if (!mounted) return;
     setState(() => _busy = true);
     final legal = await repository.fetchLegal();
     if (legal case Err(failure: final failure)) {
@@ -252,6 +329,141 @@ class _AuthScreenState extends State<AuthScreen> {
         await _toVerifyEmail(repository, email, password);
       case Err(failure: final failure):
         _showFailure(failure, signup: true, retry: () => _registerLive(repository, username, email, password));
+    }
+  }
+
+  /// Đăng ký bằng số: đọc điều khoản, gửi mã, nhập mã ở RD-71j rồi tạo tài khoản (account-api §2.11).
+  /// Số đã đúng mã từ lần trước thì mở RD-71j làm thẳng bước tạo, không gửi mã nữa.
+  Future<void> _registerPhoneLive(AuthRepository repository, String name, String phone, String password) async {
+    if (!mounted || _busy) return;
+    // "Thử lại" của lần trước mà còn trên RD-71j thì bấm vào sẽ mở thêm một RD-71j nữa.
+    ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+    // Kiểm lại form: người dùng có thể đã sửa số hoặc bỏ tích đồng ý trước khi bấm "Thử lại".
+    void retry() {
+      if (mounted && !_busy) _submitSignup();
+    }
+
+    if (_verifiedPhone != phone) await _closePhoneSession();
+    if (!mounted) return;
+    setState(() => _busy = _locked = true);
+    final legal = await repository.fetchLegal();
+    if (legal case Err(:final failure)) return _endLive(failure, signup: true, retry: retry);
+    final termsVersion = (legal as Ok<LegalInfo>).value.termsVersion;
+
+    PhoneCodeTicket? ticket;
+    if (_verifiedPhone != phone) {
+      switch (await repository.sendPhoneCode(phone)) {
+        case Ok(:final value):
+          ticket = value;
+        case Err(:final failure):
+          return _endLive(failure, signup: true, retry: retry);
+      }
+    }
+    if (!mounted) return;
+    setState(() => _busy = _locked = false);
+
+    late Result<AuthAccount> created;
+    final done = await Navigator.of(context).push(MaterialPageRoute<bool>(
+      builder: (_) => PhoneCodeScreen(
+        phoneNumber: phone,
+        repository: repository,
+        ticket: ticket,
+        onVerified: () => _verifiedPhone = phone,
+        afterVerified: () async {
+          created = await repository.registerWithPhone(
+            displayName: name,
+            password: password,
+            termsVersion: termsVersion,
+            idempotencyKey: _phoneKeyFor(termsVersion, name, password),
+          );
+          final failure = switch (created) { Ok() => null, Err(:final failure) => failure };
+          if (failure == null || _endsPhoneCode(failure)) return null;
+          if (failure is! ApiFailure || failure.code == 'COMMON_IDEMPOTENCY_IN_PROGRESS') _unclearPhone = phone;
+          return failure;
+        },
+      ),
+    ));
+    if (!mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+    if (done == true) await _endPhoneSignup(created, phone);
+  }
+
+  /// Lỗi tạo tài khoản mà thử lại y nguyên không giải quyết được: phải rời RD-71j. Lỗi khác ở lại với "Thử lại".
+  bool _endsPhoneCode(Failure failure) => switch (failure) {
+        UnauthenticatedFailure() => true,
+        ApiFailure(:final code) => const {
+            'ACCOUNT_PHONE_NOT_SUPPORTED',
+            'ACCOUNT_REGISTRATION_INVALID',
+            'ACCOUNT_TERMS_VERSION_OUTDATED',
+            'ACCOUNT_PHONE_ALREADY_REGISTERED',
+            AuthRepository.phoneSessionNotOpened,
+          }.contains(code),
+        _ => false,
+      };
+
+  /// RD-71j đã đóng: vào app, hoặc đặt lỗi vào đúng chỗ ở RD-71b, RD-71d.
+  Future<void> _endPhoneSignup(Result<AuthAccount> created, String phone) async {
+    switch (created) {
+      case Ok(value: final account):
+        _forgetPhoneSession();
+        _expired = false;
+        widget.onAccount?.call(account.phoneNumber ?? phone);
+        widget.onLogin?.call();
+      case Err(failure: UnauthenticatedFailure()):
+        await _closePhoneSession();
+        if (!mounted) return;
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text(L10n.authPhoneCheckExpired)));
+      case Err(
+          failure: ApiFailure(
+            code: final code && ('ACCOUNT_PHONE_ALREADY_REGISTERED' || AuthRepository.phoneSessionNotOpened),
+            :final displayMessage,
+          )
+        ):
+        final createdBefore = code == AuthRepository.phoneSessionNotOpened || _unclearPhone == phone;
+        await _closePhoneSession();
+        if (!mounted) return;
+        _go(AuthPage.login);
+        setState(() {
+          _email.text = formatPhone(phone);
+          _message = createdBefore ? L10n.authPhoneCreated : displayMessage ?? L10n.authLiveError;
+        });
+      case Err(failure: ApiFailure(code: 'ACCOUNT_TERMS_VERSION_OUTDATED', :final displayMessage)):
+        setState(() {
+          _consent = false;
+          _consentError = displayMessage ?? L10n.authConsentError;
+        });
+      case Err(failure: ApiFailure(code: 'ACCOUNT_REGISTRATION_INVALID', :final fieldErrors))
+          when fieldErrors.any((e) => const {'password', 'displayName', 'consent.accepted'}.contains(e.field)):
+        setState(() {
+          for (final error in fieldErrors) {
+            switch (error.field) {
+              case 'password':
+                _passwordError = error.messageVi;
+              case 'displayName':
+                _usernameError = error.messageVi;
+              case 'consent.accepted':
+                _consentError = error.messageVi;
+            }
+          }
+        });
+      case Err(:final failure):
+        _showFailure(failure, signup: true);
+    }
+  }
+
+  Future<void> _signInPhoneLive(AuthRepository repository, String phone, String password) async {
+    if (!mounted || _busy) return;
+    setState(() => _busy = true);
+    final result = await repository.signInWithPhone(phoneNumber: phone, password: password);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    switch (result) {
+      case Ok(value: final account):
+        _expired = false;
+        widget.onAccount?.call(account.phoneNumber ?? phone);
+        widget.onLogin?.call();
+      case Err(:final failure):
+        _showFailure(failure, retry: () => _signInPhoneLive(repository, phone, password));
     }
   }
 
@@ -405,7 +617,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
   void _endLive(Failure failure, {bool signup = false, VoidCallback? retry}) {
     if (!mounted) return;
-    setState(() => _busy = false);
+    setState(() => _busy = _locked = false);
     _showFailure(failure, signup: signup, retry: retry);
   }
 
@@ -423,13 +635,22 @@ class _AuthScreenState extends State<AuthScreen> {
     final text = code == _invalidCredential
         ? L10n.authWrongCredentials
         : failure.displayMessage ?? L10n.authLiveError;
+    if (code == 'ACCOUNT_PHONE_NOT_SUPPORTED') {
+      setState(() => _emailError = text);
+      return;
+    }
     if (signup) {
-      if (code == 'AUTH_IDENTITY_INVALID_EMAIL') {
+      if (const {'AUTH_IDENTITY_INVALID_EMAIL', 'AUTH_PHONE_INVALID_NUMBER', 'AUTH_PHONE_CODE_WAIT'}.contains(code)) {
         setState(() => _emailError = text);
         return;
       }
       if (code == 'AUTH_IDENTITY_WEAK_PASSWORD') {
         setState(() => _passwordError = text);
+        return;
+      }
+      // Lỗi gửi mã SMS: design đặt dưới nút, không dùng snackbar.
+      if (const {'AUTH_PHONE_SEND_FAILED', 'AUTH_PHONE_TOO_MANY_REQUESTS'}.contains(code)) {
+        setState(() => _message = text);
         return;
       }
     }
@@ -443,6 +664,27 @@ class _AuthScreenState extends State<AuthScreen> {
   void _clear(void Function() clear) {
     if (!mounted) return;
     setState(clear);
+  }
+
+  /// Lỗi chung, đặt ngay dưới nút chính.
+  Widget _messageBox() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.error.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.error_outline, size: 20, color: AppColors.error),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(_message, style: AppTypography.bodySm.copyWith(color: AppColors.error)),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _expiredNotice() {
@@ -491,15 +733,17 @@ class _AuthScreenState extends State<AuthScreen> {
               onLogin: () => _go(AuthPage.login),
               onPrivacy: widget.onPrivacy,
             ),
-          AuthPage.signup => _FormPage(
+          AuthPage.signup => AuthFormPage(
               hero: const AuthHero(title: L10n.authSignup, subtitle: L10n.authSignupSub),
-              onBack: _back,
+              onBack: () => _leaveSignup(AuthPage.welcome),
+              backLocked: _locked,
               fields: [
                 AuthField(
                   label: L10n.authDisplayName,
                   controller: _username,
                   icon: Icons.person_outline,
                   hint: L10n.authDisplayNameHint,
+                  enabled: !_locked,
                   focusNode: _usernameFocus,
                   textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.next,
@@ -507,10 +751,11 @@ class _AuthScreenState extends State<AuthScreen> {
                   onChanged: (_) => _clear(() => _usernameError = null),
                 ),
                 AuthField(
-                  label: L10n.authEmail,
+                  label: L10n.authAccount,
                   controller: _email,
                   icon: Icons.mail_outline,
                   hint: L10n.authEmailHint,
+                  enabled: !_locked,
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.email],
@@ -527,6 +772,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       icon: Icons.lock_outline,
                       obscure: !_showPassword,
                       hint: L10n.authPasswordHint,
+                      enabled: !_locked,
                       textInputAction: TextInputAction.done,
                       autofillHints: const [AutofillHints.newPassword],
                       focusNode: _passwordFocus,
@@ -553,10 +799,12 @@ class _AuthScreenState extends State<AuthScreen> {
                     key: const Key('consent'),
                     checked: _consent,
                     invalid: _consentError != null,
-                    onChanged: (value) => setState(() {
-                      _consent = value;
-                      _consentError = null;
-                    }),
+                    onChanged: _locked
+                        ? null
+                        : (value) => setState(() {
+                              _consent = value;
+                              _consentError = null;
+                            }),
                     onTerms: widget.onTerms,
                     onPrivacy: widget.onPrivacy,
                   ),
@@ -571,21 +819,22 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
               ],
               actions: [
-                _PrimaryButton(label: L10n.authCreateAccount, onPressed: _submitSignup, loading: _busy),
+                AuthSubmitButton(label: L10n.authCreateAccount, onPressed: _submitSignup, loading: _busy),
+                if (_message.isNotEmpty) _messageBox(),
                 _SwitchLine(
                   text: L10n.authHaveAccount,
                   action: L10n.authLogin,
-                  onPressed: () => _go(AuthPage.login),
+                  onPressed: () => _leaveSignup(AuthPage.login),
                 ),
               ],
             ),
-          AuthPage.login => _FormPage(
+          AuthPage.login => AuthFormPage(
               hero: const AuthHero(title: L10n.authLogin, subtitle: L10n.authLoginSub, mood: MascotMood.happy),
               onBack: _expired ? null : _back,
               fields: [
                 if (_expired) _expiredNotice(),
                 AuthField(
-                  label: L10n.authEmail,
+                  label: L10n.authAccount,
                   controller: _email,
                   icon: Icons.mail_outline,
                   hint: L10n.authLoginEmailHint,
@@ -628,25 +877,8 @@ class _AuthScreenState extends State<AuthScreen> {
                 ),
               ],
               actions: [
-                _PrimaryButton(label: L10n.authLogin, onPressed: _submitLogin, loading: _busy),
-                if (_message.isNotEmpty)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: AppColors.error.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(Icons.error_outline, size: 20, color: AppColors.error),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(_message, style: AppTypography.bodySm.copyWith(color: AppColors.error)),
-                        ),
-                      ],
-                    ),
-                  ),
+                AuthSubmitButton(label: L10n.authLogin, onPressed: _submitLogin, loading: _busy),
+                if (_message.isNotEmpty) _messageBox(),
                 Row(
                   children: [
                     Expanded(child: Divider(color: AppColors.border)),
@@ -665,7 +897,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 ),
               ],
             ),
-          AuthPage.googleConsent => _FormPage(
+          AuthPage.googleConsent => AuthFormPage(
               hero: const AuthHero(title: L10n.authGoogleConsentTitle),
               onBack: _back,
               fields: [
@@ -694,7 +926,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
               ],
               actions: [
-                _PrimaryButton(label: L10n.authCreateAccount, onPressed: _completeGoogleSignup, loading: _busy),
+                AuthSubmitButton(label: L10n.authCreateAccount, onPressed: _completeGoogleSignup, loading: _busy),
                 TextButton(
                   onPressed: _back,
                   style: TextButton.styleFrom(
@@ -706,7 +938,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 ),
               ],
             ),
-          AuthPage.emailConsent => _FormPage(
+          AuthPage.emailConsent => AuthFormPage(
               hero: const AuthHero(title: L10n.authGoogleConsentTitle),
               onBack: () => _go(AuthPage.login),
               fields: [
@@ -744,7 +976,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
               ],
               actions: [
-                _PrimaryButton(label: L10n.authCreateAccount, onPressed: _completeEmailSignup, loading: _busy),
+                AuthSubmitButton(label: L10n.authCreateAccount, onPressed: _completeEmailSignup, loading: _busy),
                 TextButton(
                   onPressed: () => _go(AuthPage.login),
                   style: TextButton.styleFrom(
@@ -841,7 +1073,7 @@ class _Welcome extends StatelessWidget {
               const SizedBox(height: 20),
               GoogleButton(label: L10n.authContinueGoogle, onPressed: onGoogle),
               const SizedBox(height: 12),
-              _PrimaryButton(label: L10n.authSignupEmail, onPressed: onSignup),
+              AuthSubmitButton(label: L10n.authSignupEmail, onPressed: onSignup),
               const SizedBox(height: 2),
               _SwitchLine(text: L10n.authHaveAccount, action: L10n.authLogin, onPressed: onLogin),
             ],
@@ -856,103 +1088,6 @@ class _Welcome extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _FormPage extends StatelessWidget {
-  const _FormPage({
-    required this.hero,
-    required this.onBack,
-    required this.fields,
-    required this.actions,
-  });
-
-  final Widget hero;
-  final VoidCallback? onBack;
-  final List<Widget> fields;
-  final List<Widget> actions;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Stack(
-          children: [
-            hero,
-            if (onBack != null)
-              Positioned(
-                left: 4,
-                top: MediaQuery.paddingOf(context).top + 4,
-                child: IconButton(
-                  onPressed: onBack,
-                  icon: const Icon(Icons.arrow_back),
-                  color: AppColors.textPrimary,
-                  tooltip: L10n.back,
-                ),
-              ),
-          ],
-        ),
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final field in fields) ...[field, const SizedBox(height: 14)],
-                const SizedBox(height: 2),
-                ...actions,
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _PrimaryButton extends StatelessWidget {
-  const _PrimaryButton({required this.label, required this.onPressed, this.loading = false});
-
-  final String label;
-  final VoidCallback? onPressed;
-
-  /// Đang chờ backend: hiện vòng chờ thay chữ, khoá bấm, giữ nguyên màu nút.
-  final bool loading;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 56,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.6), offset: const Offset(0, 8), blurRadius: 18, spreadRadius: -8)],
-        ),
-        child: FilledButton(
-          onPressed: loading ? null : onPressed,
-          style: FilledButton.styleFrom(
-            backgroundColor: AppColors.primary,
-            foregroundColor: AppColors.onPrimary,
-            disabledBackgroundColor: AppColors.primary,
-            disabledForegroundColor: AppColors.onPrimary,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
-            elevation: 0,
-            textStyle: AppTypography.body.copyWith(fontWeight: FontWeight.w700),
-          ),
-          child: loading
-              ? SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                    color: AppColors.onPrimary,
-                    semanticsLabel: L10n.loading,
-                  ),
-                )
-              : Text(label),
-        ),
-      ),
     );
   }
 }
@@ -1018,7 +1153,9 @@ class _ConsentCheckbox extends StatelessWidget {
 
   final bool checked;
   final bool invalid;
-  final ValueChanged<bool> onChanged;
+
+  /// Trống thì ô bị khoá, liên kết vẫn mở được.
+  final ValueChanged<bool>? onChanged;
   final VoidCallback? onTerms;
   final VoidCallback? onPrivacy;
 
@@ -1031,7 +1168,7 @@ class _ConsentCheckbox extends StatelessWidget {
       decoration: TextDecoration.underline,
     );
     return InkWell(
-      onTap: () => onChanged(!checked),
+      onTap: onChanged == null ? null : () => onChanged!(!checked),
       borderRadius: BorderRadius.circular(AppRadius.md),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
