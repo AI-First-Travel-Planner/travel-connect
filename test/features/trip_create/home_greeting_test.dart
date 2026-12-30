@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:travel_connect/core/di/data_overrides.dart' show avatarOverride, displayNameOverride;
+import 'package:travel_connect/core/di/data_overrides.dart' show avatarOverride, devOverrides, displayNameOverride, remoteOverrides;
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
@@ -163,7 +163,20 @@ void main() {
       await profile.setAvatar(null);
       await tester.pumpAndSettle();
       expect(photo('B'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.ancestor(of: find.text('Chào Hoài An'), matching: find.byType(InkWell)).first,
+          matching: find.byIcon(Icons.person),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Chào Hoài An'), findsOneWidget);
+    });
+
+    test('bản dev và bản thật đều nối tên và ảnh của mình', () {
+      for (final overrides in [devOverrides, remoteOverrides]) {
+        expect(overrides, containsAll([displayNameOverride, avatarOverride]));
+      }
     });
   });
 }

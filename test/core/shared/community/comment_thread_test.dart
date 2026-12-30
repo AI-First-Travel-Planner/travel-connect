@@ -57,6 +57,29 @@ class _SpyRepository extends MockCommunityRepository {
   }
 }
 
+/// Một bình luận của người có ảnh đại diện.
+class _AvatarRepository extends _SpyRepository {
+  @override
+  Future<Result<CommunityPage<PostComment>>> fetchComments(String postId, {int limit = 50, int offset = 0}) async => Ok(
+    CommunityPage(
+      items: [
+        PostComment(
+          id: 'c1',
+          postId: postId,
+          author: const AuthorRef(
+            accountId: 'a1',
+            displayName: 'Minh Anh',
+            avatar: CommunityPhoto.network('https://i.test/minh-anh'),
+          ),
+          content: 'Đẹp quá',
+          createdAt: DateTime(2026, 12, 20),
+        ),
+      ],
+      total: 1,
+    ),
+  );
+}
+
 class _Host extends StatefulWidget {
   const _Host(this.post);
 
@@ -378,6 +401,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('MA'), findsOneWidget);
       expect(find.byIcon(Icons.landscape_outlined), findsNothing);
+    });
+
+    testWidgets('AC-T170-1: dòng bình luận hiện ảnh của người viết', (tester) async {
+      repo = _AvatarRepository();
+      await open(tester, 'p1');
+      expect(find.descendant(of: row('c1'), matching: netImage('https://i.test/minh-anh')), findsOneWidget);
     });
 
     testWidgets('TC-T170-7, AC-T170-3: ô viết hiện ảnh của mình, kể cả khi chưa đặt tên', (tester) async {
