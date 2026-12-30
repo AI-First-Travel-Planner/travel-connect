@@ -31,7 +31,14 @@ const _tripNotFound = 'TRIP_NOT_FOUND';
 /// RD-28e, 28f). [tripId] `null` là hỏi chung; có thì cuộc gắn với chuyến đó và mở lại tin cũ (TASK-208). Không có tấm "Trợ lý La Cà", danh sách
 /// cuộc, gửi ảnh, số lượt (TASK-121 §1 Ngoài phạm vi). Đóng bằng "Xem lịch trình" thì trả ngày có thay đổi đầu tiên.
 class AssistantScreen extends ConsumerStatefulWidget {
-  const AssistantScreen({super.key, this.tripId, this.destinationName, this.applier});
+  const AssistantScreen({
+    super.key,
+    this.tripId,
+    this.destinationName,
+    this.applier,
+    this.firstMessage,
+    this.onFirstMessageSent,
+  });
 
   final String? tripId;
 
@@ -40,6 +47,12 @@ class AssistantScreen extends ConsumerStatefulWidget {
 
   /// Cổng áp đề xuất vào lịch, RD-63 truyền khi mở cuộc theo chuyến. `null` thì không hiện thẻ đề xuất.
   final ProposalApplier? applier;
+
+  /// Câu gửi ngay khi mở màn, từ ô kể ở Trang chủ. Gửi không được thì câu nằm lại trong ô nhập.
+  final String? firstMessage;
+
+  /// Gọi khi máy chủ đã nhận câu trong ô nhập.
+  final VoidCallback? onFirstMessageSent;
 
   @override
   ConsumerState<AssistantScreen> createState() => _AssistantScreenState();
@@ -64,6 +77,14 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   @override
   void initState() {
     super.initState();
+    final first = widget.firstMessage;
+    if (first != null) {
+      _input.text = first;
+      // Gửi đổi trạng thái provider nên đợi dựng xong khung hình đầu.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _sendInput();
+      });
+    }
     _input.addListener(() => setState(() {}));
   }
 
@@ -118,7 +139,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   /// cuộn (TASK-208 §6 quy tắc 9).
   void _onSent(String? input) {
     if (!mounted) return;
-    if (input != null && _input.text.trim() == input) _input.clear();
+    if (input != null && _input.text.trim() == input) {
+      _input.clear();
+      widget.onFirstMessageSent?.call();
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _scrollToQuestion(_latestQuestion);
     });
