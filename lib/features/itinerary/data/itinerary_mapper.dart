@@ -331,7 +331,8 @@ String placeTypeParam(ActivityKind type) => _key(_kinds, type);
 
 extension ItinerarySaveDraftMapper on ItinerarySaveDraft {
   /// Thân `PUT` (§2.8). Sửa thường không có `isPinned` (vắng là giữ giá trị cũ), `meals`, `lodgingOptions`,
-  /// `validUntil`; áp đề xuất của La Cà thì có, lấy nguyên văn từ đề xuất (TASK-122). `isManuallyEdited` chỉ có ở
+  /// `validUntil`; áp đề xuất của La Cà thì có, lấy nguyên văn từ đề xuất (TASK-122). Đổi chỗ ở và Hoàn tác của nó
+  /// cũng gửi `lodgingOptions`, chỉ của điểm đến được đổi (TASK-166). `isManuallyEdited` chỉ có ở
   /// thân Hoàn tác đề xuất, với dòng có `id` (TASK-124 FR-T124-3), và thân Hoàn tác sau tối ưu (TASK-123 FR-T123-6).
   Map<String, Object?> toJson() => {
     'version': version,
