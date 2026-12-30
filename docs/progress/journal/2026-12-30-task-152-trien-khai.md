@@ -7,3 +7,5 @@
 - Thêm `flutter_local_notifications` 22.3.3, desugaring ở Gradle, quyền `VIBRATE`. Biểu tượng thông báo dựng lại từ lớp một màu của biểu tượng app.
 - Review lần 1: REQUEST CHANGES. Lỗi nặng: mọi thông báo chung mã `0` (đúng chữ phiếu) nên bấm dòng cũ lại đánh dấu đã đọc dòng mới. Sửa phiếu rồi sửa mã: mỗi thông báo một mã, gỡ dòng FCM cùng `tag` trước khi hiện. Kèm: màn chờ đã hết giờ hoặc lỗi thì vẫn hiện thông báo; đọc lần mở app lỗi thì vẫn tạo kênh; thêm test chặn method channel của package.
 - Ghi nhận: Sang chốt 30/12/2026 "Chấp nhận": máy chủ gửi lặp cùng thông báo, lần đầu lúc app đang mở, lần sau lúc app ở nền, có thể ra hai dòng (phiếu §11 Q5, lệch contract §3.6 "máy thay dòng cũ").
+- Review lần 2, 3: APPROVE mã, PASS phần phiếu sửa (travel-spec #255 đã merge). Bọc riêng bước gỡ dòng FCM để lỗi ở đó không làm mất thông báo; bỏ một tệp phiên Kotlin lọt vào commit.
+- Chưa làm: TC-T152-9 trên máy thật Android 13+, nên thử bằng bản release với ít nhất hai đẩy; hình biểu tượng chờ Nhi xem.
