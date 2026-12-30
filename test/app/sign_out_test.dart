@@ -83,10 +83,18 @@ AuthAccount _account(String? email, {String? id}) => AuthAccount(
 PlanJob _job(PlanJobStatus status) =>
     PlanJob(id: _jobId, tripId: _tripId, kind: PlanJobKind.initial, status: status, optionCount: 3);
 
-/// Máy chủ từ chối phiên ngay ở lần xoá đầu tiên.
+/// Máy chủ từ chối phiên, ngay ở lần xoá đầu tiên hoặc sau các lỗi [before].
 class _RevokedAuthApi extends Mock implements AuthApi {
+  _RevokedAuthApi([this.before = const []]);
+
+  final List<Failure> before;
+  int _calls = 0;
+
   @override
-  Future<Result<AccountDeletedDto>> deleteMe() async => const Err(_revoked);
+  Future<Result<AccountDeletedDto>> deleteMe() async {
+    final call = _calls++;
+    return Err(call < before.length ? before[call] : _revoked);
+  }
 }
 
 class _MockIdentityClient extends Mock implements IdentityClient {}
@@ -703,6 +711,52 @@ void main() {
         expect(find.text(L10n.authSessionExpired), findsNothing);
       });
     }
+
+    testWidgets('BUG-044 · phiên đã bị thu hồi, xoá gặp 503 rồi Thử lại nhận 401: không báo đã xoá, về đăng nhập',
+        (tester) async {
+      final identity = _MockIdentityClient();
+      when(identity.signOut).thenAnswer((_) async {});
+      _delete = RemoteAuthRepository(api: _RevokedAuthApi([const ServerFailure()]), identity: identity).deleteAccount;
+      _stubRefresh(() async => const Err(_revoked));
+      await _open(tester);
+      await _openSettings(tester);
+      await _openDelete(tester);
+      await _confirmDelete(tester);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Thử lại'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Thử lại'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(L10n.deleteDone), findsNothing);
+      expect(find.text(L10n.authSessionExpired), findsOneWidget);
+      verify(() => _repo.closeLocalSession()).called(1);
+    });
+
+    testWidgets('BUG-044 · Thử lại gặp thêm 503, rồi lỗi 4xx: vẫn giữ màn để gửi lại', (tester) async {
+      final answers = <Result<DateTime?>>[
+        const Err(ServerFailure()),
+        const Err(ServerFailure()),
+        const Err(ApiFailure(code: 'COMMON_RATE_LIMITED')),
+      ];
+      _delete = () async => answers.removeAt(0);
+      _stubRefresh(() async => const Err(_revoked));
+      await _open(tester);
+      await _openSettings(tester);
+      await _openDelete(tester);
+      await _confirmDelete(tester);
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 2; i++) {
+        await tester.ensureVisible(find.text('Thử lại'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Thử lại'));
+        await tester.pumpAndSettle();
+      }
+
+      expect(answers, isEmpty);
+      expect(find.byType(AccountDeleteScreen), findsOneWidget);
+      verifyNever(() => _repo.closeLocalSession());
+    });
 
     testWidgets('BUG-044 · xoá gặp 503 rồi rời màn, phiên đã mất: về đăng nhập với câu hết hạn', (tester) async {
       _delete = () async => const Err(ServerFailure());
