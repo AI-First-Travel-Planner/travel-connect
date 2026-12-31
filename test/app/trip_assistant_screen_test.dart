@@ -220,6 +220,7 @@ void main() {
     await _tap(tester, _viewItinerary);
     final itinerary = tester.widget<ItineraryScreen>(find.byType(ItineraryScreen));
     expect((itinerary.serverTripId, itinerary.title, itinerary.city), (_tripId, 'Đà Nẵng, Hội An', 'Đà Nẵng'));
+    expect(itinerary.readTrip, isTrue, reason: 'BUG-050 AC-8: Trò chuyện không có mã các nơi đến');
     expect(find.textContaining('Đà Nẵng'), findsWidgets);
 
     await _back(tester);

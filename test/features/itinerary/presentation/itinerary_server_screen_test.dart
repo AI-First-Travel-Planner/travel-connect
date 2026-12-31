@@ -156,6 +156,7 @@ class _TripAdapter implements HttpClientAdapter {
   /// Có thì giữ phản hồi tới khi hoàn thành.
   Completer<void>? gate;
   var status = 200;
+  var name = 'Đà Nẵng';
 
   @override
   Future<ResponseBody> fetch(RequestOptions options, Stream<List<int>>? requestStream, Future<void>? cancel) async {
@@ -168,7 +169,7 @@ class _TripAdapter implements HttpClientAdapter {
           'id': _tripId,
           'version': options.method == 'PATCH' ? 5 : 4,
           'destinations': [
-            {'destinationId': _destId, 'name': 'Đà Nẵng', 'order': 1},
+            {'destinationId': _destId, 'name': name, 'order': 1},
           ],
           'startDate': '2026-12-01',
           'endDate': '2026-12-02',
@@ -499,6 +500,51 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(L10n.emptyDay), findsOneWidget);
       expect(tester.widget<DayPlanView>(find.byType(DayPlanView)).title, 'Đà Nẵng');
+    });
+
+    _test('AC-7: đổi điểm đến ở Quản lý chuyến đi rồi quay lại thì hiện tên mới, dù nơi mở đã đưa tên', (tester) async {
+      final repo = _Repo()..replies.add(() => Ok(_itinerary()));
+      final trips = _TripAdapter();
+      await tester.pumpWidget(_host(_server, repo: repo, trips: trips, manage: true));
+      await tester.pumpAndSettle();
+      await _tap(tester, find.byTooltip(_vi.itineraryTripOptions));
+      await _tap(tester, find.text(_vi.itineraryMenuManage));
+
+      trips.name = 'Huế';
+      Navigator.of(tester.element(find.byType(TripManageScreen))).pop();
+      await tester.pumpAndSettle();
+
+      final plan = tester.widget<DayPlanView>(find.byType(DayPlanView));
+      expect((plan.title, plan.city, plan.cityNames[_destId]), ('Huế', 'Huế', 'Huế'));
+    });
+
+    _test('AC-7: đọc lại tên lỗi thì giữ tên nơi mở đã đưa', (tester) async {
+      final repo = _Repo()..replies.add(() => Ok(_itinerary()));
+      final trips = _TripAdapter();
+      await tester.pumpWidget(_host(_server, repo: repo, trips: trips, manage: true));
+      await tester.pumpAndSettle();
+      await _tap(tester, find.byTooltip(_vi.itineraryTripOptions));
+      await _tap(tester, find.text(_vi.itineraryMenuManage));
+
+      trips.status = 500;
+      Navigator.of(tester.element(find.byType(TripManageScreen))).pop();
+      await tester.pumpAndSettle();
+
+      final plan = tester.widget<DayPlanView>(find.byType(DayPlanView));
+      expect((plan.title, plan.city), ('Đà Nẵng 3 ngày', 'Đà Nẵng'));
+    });
+
+    _test('AC-8: readTrip thì hiện ngay tên đã đưa, rồi có đủ tên các nơi đến', (tester) async {
+      final repo = _Repo()..replies.add(() => Ok(_itinerary()));
+      final trips = _TripAdapter()..gate = Completer<void>();
+      const screen = ItineraryScreen.server(tripId: _tripId, title: 'Đà Nẵng', city: 'Đà Nẵng', readTrip: true);
+      await tester.pumpWidget(_host(screen, repo: repo, trips: trips, manage: true));
+      await _settle(tester);
+      expect(tester.widget<DayPlanView>(find.byType(DayPlanView)).title, 'Đà Nẵng');
+
+      trips.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(tester.widget<DayPlanView>(find.byType(DayPlanView)).cityNames, {_destId: 'Đà Nẵng'});
     });
 
     _test('AC-4: nơi gọi đã đưa tên thì không đọc chuyến', (tester) async {

@@ -39,6 +39,7 @@ class ItineraryScreen extends StatefulWidget {
       title = null,
       city = null,
       cityNames = const {},
+      readTrip = false,
       localTrip = null;
 
   /// Chuyến trên máy chủ, mở từ RD-11.
@@ -47,7 +48,8 @@ class ItineraryScreen extends StatefulWidget {
       serverTripId = summary.id,
       title = summary.title,
       city = _firstDestination(summary),
-      cityNames = _namesOf(summary);
+      cityNames = _namesOf(summary),
+      readTrip = false;
 
   /// Chuyến trên máy chủ theo [tripId], vd ngay sau khi chọn phương án ở RD-62. Không có [title] thì màn tự đọc tên
   /// và nơi đến của chuyến (BUG-050).
@@ -57,6 +59,7 @@ class ItineraryScreen extends StatefulWidget {
     this.title,
     this.city,
     this.cityNames = const {},
+    this.readTrip = false,
     this.localTrip,
   }) : trip = null,
        serverTripId = tripId;
@@ -68,6 +71,9 @@ class ItineraryScreen extends StatefulWidget {
 
   /// Tên các điểm đến theo `destinationId`; rỗng khi nơi gọi chỉ biết [city].
   final Map<String, String> cityNames;
+
+  /// Nơi gọi chỉ biết [title], [city]: hiện ngay hai chữ đó rồi đọc chuyến để có đủ [cityNames].
+  final bool readTrip;
 
   /// Bản chép trong phiên của chuyến trên máy chủ, do nơi gọi truyền vào. Màn không còn dùng: RD-31 đọc chuyến theo
   /// [serverTripId] nên "Thông tin chuyến" và "Quản lý chuyến đi" luôn hiện (Sang chốt 24/12, thay chốt ẩn 23/12).
@@ -98,6 +104,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
         title: widget.title,
         city: widget.city,
         cityNames: widget.cityNames,
+        readTrip: widget.readTrip,
       );
     }
     // Theo dõi thay đổi lịch trình (lên lịch lại, sửa tay).
@@ -168,12 +175,19 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
 
 /// RD-63 nhánh server (TASK-051 §4): đang tải, có lịch, chưa có lịch, lỗi, chuyến không còn, mất mạng.
 class _ServerItinerary extends ConsumerStatefulWidget {
-  const _ServerItinerary({required this.tripId, required this.title, required this.city, required this.cityNames});
+  const _ServerItinerary({
+    required this.tripId,
+    required this.title,
+    required this.city,
+    required this.cityNames,
+    required this.readTrip,
+  });
 
   final String tripId;
   final String? title;
   final String? city;
   final Map<String, String> cityNames;
+  final bool readTrip;
 
   @override
   ConsumerState<_ServerItinerary> createState() => _ServerItineraryState();
@@ -185,18 +199,21 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
   /// Lịch đã hiện thì đọc lại tên không được thay lịch bằng khung tải: sẽ mất ngày đang chọn.
   bool _planShown = false;
 
+  /// Đọc chuyến khi nơi mở không đưa tên, hoặc sau khi thông tin chuyến có thể đã đổi: tên đọc được thay tên đã đưa.
+  late bool _readTrip = widget.readTrip || widget.title == null;
+
   @override
   Widget build(BuildContext context) {
     final tripId = widget.tripId;
     final provider = savedItineraryProvider(tripId);
     final value = ref.watch(provider);
-    // Nơi mở không đưa tên thì đọc chuyến (BUG-050). Đọc lỗi thì vẫn hiện lịch, chỗ tên ghi "chưa xác định".
+    // Đọc chuyến lỗi thì vẫn hiện lịch với tên nơi mở đã đưa; không có tên nào thì ghi "chưa xác định" (BUG-050).
     final tripProvider = itineraryTripProvider((source: AppTripSource.of(AppScope.read(context)), tripId: tripId));
-    final named = widget.title == null ? ref.watch(tripProvider) : null;
-    final naming = named != null && named.isLoading && !named.hasValue && !_planShown;
+    final named = _readTrip ? ref.watch(tripProvider) : null;
+    final naming = widget.title == null && named != null && named.isLoading && !named.hasValue && !_planShown;
     final trip = named?.value;
-    final title = widget.title ?? trip?.title;
-    final city = widget.city ?? (trip == null ? null : ItineraryScreen._firstDestination(trip));
+    final title = trip?.title ?? widget.title;
+    final city = (trip == null ? null : ItineraryScreen._firstDestination(trip)) ?? widget.city;
     final cityNames = trip == null ? widget.cityNames : ItineraryScreen._namesOf(trip);
     final error = value.hasError && !value.isLoading ? value.error : null;
     // Đọc lại lỗi mạng hay máy chủ mà còn lịch đang xem: giữ lịch, chỉ báo là có thể đã cũ.
@@ -207,12 +224,17 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
       final message = offline ? context.l10n.stateOfflineMessage : context.l10n.stateErrorMessage;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
     });
+    void rereadTrip() {
+      ref.invalidate(tripProvider);
+      setState(() => _readTrip = true);
+    }
+
     Future<void> openTripInfo() async {
       await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => TripInfoScreen.server(tripId: tripId)));
       // Thông tin chuyến có thể đã đổi trên máy chủ (TASK-026): đọc lại lịch, không giữ bản cũ.
       if (!context.mounted) return;
       ref.invalidate(provider);
-      ref.invalidate(tripProvider);
+      rereadTrip();
     }
 
     Future<void> openManage() async {
@@ -223,7 +245,7 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
       if (!context.mounted) return;
       if (exit == TripManageExit.deleted) return navigator.pop();
       ref.invalidate(provider);
-      ref.invalidate(tripProvider);
+      rereadTrip();
     }
 
     final noItinerary = _NoItinerary(onTripInfo: openTripInfo);
