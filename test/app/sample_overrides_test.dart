@@ -31,8 +31,11 @@ import 'package:travel_connect/features/people/presentation/find_person_screen.d
 import 'package:travel_connect/features/search/domain/search_models.dart';
 import 'package:travel_connect/features/search/presentation/search_screen.dart';
 import 'package:travel_connect/features/search/state/search_controller.dart';
+import 'package:travel_connect/features/tour/presentation/tour_detail_screen.dart';
+import 'package:travel_connect/features/tour/state/tour_controllers.dart';
 
 import '../features/chat/chat_thread_harness.dart' show FakeThreadRepository;
+import '../support/fake_tour_repository.dart';
 
 Future<void> _open(
   WidgetTester tester,
@@ -144,9 +147,18 @@ void main() {
     expect(container.read(chatRepositoryProvider), isA<RemoteChatRepository>());
   });
 
-  testWidgets('Tour, sự kiện, đóng góp địa điểm mở màn chờ của mình', (tester) async {
+  testWidgets('TASK-034: openTour mở RD-19b của tour đó', (tester) async {
+    await _open(tester, [
+      ...remoteOverrides,
+      tourRepositoryProvider.overrideWithValue(FakeTourRepository(details: {'tour-1': tourDetail('tour-1')})),
+    ], (c) => navigator.openTour(c, 'tour-1'));
+    expect(tester.widget<TourDetailScreen>(find.byType(TourDetailScreen)).tourId, 'tour-1');
+    expect(_placeholder(tester), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Sự kiện, đóng góp địa điểm mở màn chờ của mình', (tester) async {
     for (final (go, code) in <(Future<void> Function(BuildContext), String)>[
-      ((c) => navigator.openTour(c, 'tour-1'), 'RD-19'),
       ((c) => navigator.openEvent(c, 'event-1'), 'RD-25'),
       (navigator.openContribution, 'RD-42'),
     ]) {

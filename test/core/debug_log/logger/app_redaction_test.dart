@@ -152,4 +152,19 @@ void main() {
     expect(response, contains('"caption": "***"'));
     expect(request, contains('"level": "public"'));
   });
+
+  test('TASK-034: từ khoá tìm tour và địa chỉ ảnh ký bị che, mã điểm đến và trang vẫn đọc được', () {
+    final url = redactor.url(
+      Uri.parse('https://api.test/api/app/v1/tour/tours?destinationId=d1&q=l%E1%BA%B7n&limit=20&offset=0'),
+    );
+    expect(url, 'https://api.test/api/app/v1/tour/tours?destinationId=d1&q=***&limit=20&offset=0');
+
+    final body = redactor.body(
+      '{"success":true,"data":[{"id":"t1","coverImage":{"url":"https://media.example.com/a.jpg?X-Goog-Signature=bi-mat",'
+      '"width":400,"height":400}}]}',
+      isRequest: false,
+    )!;
+    expect(body, isNot(contains('bi-mat')));
+    expect(body, contains('"id": "t1"'));
+  });
 }
