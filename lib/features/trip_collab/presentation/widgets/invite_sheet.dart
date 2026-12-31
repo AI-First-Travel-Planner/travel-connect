@@ -170,9 +170,13 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
         if (following?.isLoading ?? false) const _Loading() else _notice(l.collabInviteStart),
       ];
     }
-    if ((found?.isLoading ?? false) || (_debounce?.isActive ?? false)) return const [_Loading()];
+    if ((found?.isLoading ?? false) || (_debounce?.isActive ?? false) || (following?.isLoading ?? false)) {
+      return const [_Loading()];
+    }
+    // Chữ chưa phải tên người dùng thì chưa hỏi máy chủ: không được nói là không có người này.
+    if (username == null) return [_notice(l.collabInviteStart)];
     if (found?.error case final error?) {
-      return [StateView.failure(error, onRetry: () => ref.invalidate(invitePersonProvider(username!)))];
+      return [StateView.failure(error, onRetry: () => ref.invalidate(invitePersonProvider(username)))];
     }
     return [_notice(l.personNotFound, l.collabInviteNotFoundBody)];
   }

@@ -148,10 +148,20 @@ final class CheckInItemDto extends FeedItemDto {
   final CheckInDto checkIn;
 }
 
-/// Phần của `Place` (`place-api.md` §3.1) mà RD-10 dùng. Chỉ `id` bắt buộc, để một nơi thiếu tên không làm hỏng cả chuyến.
+/// Phần của `Place` (`place-api.md` §3.1) mà RD-10, RD-56, RD-15 dùng. Chỉ `id` bắt buộc, để một nơi thiếu tên không làm
+/// hỏng cả chuyến. Vị trí, địa chỉ, điểm để nguyên kiểu: sai dạng thì repository coi là thiếu, không ném lỗi (TASK-221).
 @freezed
 abstract class SharedPlaceDto with _$SharedPlaceDto {
-  const factory SharedPlaceDto({required String id, String? name, String? type, String? category}) = _SharedPlaceDto;
+  const factory SharedPlaceDto({
+    required String id,
+    String? name,
+    String? type,
+    String? category,
+    Object? coordinates,
+    Object? address,
+    Object? rating,
+    Object? ratingCount,
+  }) = _SharedPlaceDto;
   factory SharedPlaceDto.fromJson(Map<String, dynamic> json) => _$SharedPlaceDtoFromJson(json);
 }
 
@@ -167,8 +177,11 @@ abstract class SharedActivityDto with _$SharedActivityDto {
 /// Một ngày; `date` `null` khi người đăng tắt hiện ngày.
 @freezed
 abstract class SharedDayDto with _$SharedDayDto {
-  const factory SharedDayDto({String? date, @Default(<SharedActivityDto>[]) List<SharedActivityDto> activities}) =
-      _SharedDayDto;
+  const factory SharedDayDto({
+    String? date,
+    Object? destinationId,
+    @Default(<SharedActivityDto>[]) List<SharedActivityDto> activities,
+  }) = _SharedDayDto;
   factory SharedDayDto.fromJson(Map<String, dynamic> json) => _$SharedDayDtoFromJson(json);
 }
 

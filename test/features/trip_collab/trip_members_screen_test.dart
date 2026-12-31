@@ -262,6 +262,20 @@ void main() {
       expect(find.text('Hà Trần'), findsNothing);
     });
 
+    testWidgets('BUG-063 · từ chối khi không còn là Trưởng nhóm: báo và đọc lại danh sách', (tester) async {
+      final rig = await _open(tester, members: ownedTrip(joinRequests: const [_request]));
+      rig.repo
+        ..failures['reject'] = apiFailure('TRIP_NOT_OWNER', 'Chỉ trưởng nhóm làm được việc này.')
+        ..members = joinedTrip();
+
+      await tapOn(tester, find.text('Từ chối'));
+      await waitSnackGone(tester);
+
+      expect(rig.repo.calls.where((c) => c.startsWith('members')), hasLength(2));
+      expect(find.text('Thêm người'), findsNothing);
+      expect(find.text('Nam muốn tham gia chuyến đi'), findsNothing);
+    });
+
     testWidgets('chuyến đủ người: giữ khối và hiện câu của máy chủ', (tester) async {
       await _open(
         tester,
@@ -425,6 +439,21 @@ void main() {
       expect(rig.repo.calls, contains('invite:a-nam:editor'));
     });
 
+    testWidgets('BUG-063 · chữ chưa phải tên người dùng: chỉ cách gõ, không nói là không tìm thấy', (tester) async {
+      final rig = await _open(tester, prepare: (rig) => rig.people.following = const []);
+      await tapOn(tester, find.text('Thêm người'));
+      await tapOn(tester, find.text('Mời bằng tên người dùng'));
+
+      for (final text in ['hà', 'ab']) {
+        await tester.enterText(find.byType(TextField), text);
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pumpAndSettle();
+        expect(find.text('Gõ đúng tên người dùng để tìm.'), findsOneWidget, reason: text);
+        expect(find.text('Không tìm thấy người này'), findsNothing, reason: text);
+      }
+      expect(rig.people.searches, isEmpty);
+    });
+
     testWidgets('mời lỗi: hiện câu lỗi trong tấm, vẫn mời lại được với khoá cũ', (tester) async {
       final rig = await _open(tester, prepare: (rig) => rig.repo.failures['invite'] = failOffline);
       await tapOn(tester, find.text('Thêm người'));
@@ -459,6 +488,20 @@ void main() {
       expect(rig.repo.calls.where((c) => c.startsWith('code:')), ['code:false', 'code:true']);
       expect(find.text('P4XW8H'), findsOneWidget);
       expect(find.text('Mã cũ không dùng được nữa'), findsOneWidget);
+    });
+
+    testWidgets('BUG-063 · lấy mã khi không còn là Trưởng nhóm: đóng tấm, báo câu của máy chủ, đọc lại', (tester) async {
+      final rig = await _open(tester);
+      rig.repo
+        ..failures['code'] = apiFailure('TRIP_NOT_OWNER', 'Chỉ trưởng nhóm làm được việc này.')
+        ..members = joinedTrip();
+      await tapOn(tester, find.text('Thêm người'));
+      await tapOn(tester, find.text('Mời bằng mã'));
+
+      expect(find.text('Chỉ trưởng nhóm làm được việc này.'), findsOneWidget);
+      expect(find.text('Thử lại'), findsNothing);
+      expect(find.text('Ai nhập mã này cũng cần bạn đồng ý mới vào được'), findsNothing);
+      expect(find.text('Thêm người'), findsNothing);
     });
 
     testWidgets('lấy mã lỗi: có Thử lại; đổi mã lỗi: giữ mã cũ', (tester) async {

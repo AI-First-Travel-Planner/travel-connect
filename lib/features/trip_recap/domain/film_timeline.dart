@@ -100,13 +100,21 @@ class FilmFrame {
 }
 
 class FilmTimeline {
-  const FilmTimeline({required this.stops, required this.segments, required this.total});
+  const FilmTimeline({
+    required this.stops,
+    required this.segments,
+    required this.total,
+    this.clockFollowsSchedule = false,
+  });
 
   final List<FilmStop> stops;
   final List<FilmSegment> segments;
 
   /// Độ dài phim, giây.
   final double total;
+
+  /// Xem [RecapFilm.clockFollowsSchedule].
+  final bool clockFollowsSchedule;
 
   /// Phim phải có ít nhất một đoạn. Thời điểm ngoài phim bị kéo về đầu hoặc cuối.
   FilmFrame frameAt(double t) {
@@ -140,7 +148,7 @@ class FilmTimeline {
           move: s.move,
           clockMinutes: depart == null
               ? null
-              : (depart + (f * (s.move?.minutes ?? _fallbackMinutes)).round()) % (24 * 60),
+              : (depart + (f * _travelMinutes(s, depart)).round()) % (24 * 60),
         );
       case FilmSegmentKind.dayChange:
         final stop = f > 0.5 ? s.to : s.from;
@@ -157,6 +165,13 @@ class FilmTimeline {
           clockMinutes: _minutes(stop.stop.startTime),
         );
     }
+  }
+
+  /// Số phút đồng hồ chạy trong một đoạn đi. Theo lịch thì tới đúng giờ bắt đầu nơi sau; giờ đó thiếu hoặc sớm hơn giờ
+  /// rời đi thì đồng hồ đứng yên, không chạy lùi.
+  int _travelMinutes(FilmSegment s, int depart) {
+    if (!clockFollowsSchedule) return s.move?.minutes ?? _fallbackMinutes;
+    return math.max(0, (_minutes(s.to.stop.startTime) ?? depart) - depart);
   }
 
   /// Phần tuyến của đoạn thứ [index] đã đi tại [frame]. Rỗng khi chưa đi hoặc đoạn không có tuyến.
@@ -200,7 +215,12 @@ FilmTimeline buildFilmTimeline(RecapFilm film, {int? dayNumber}) {
       add(FilmSegment._(kind: FilmSegmentKind.stay, from: stop, to: stop, start: at, duration: _staySeconds));
     }
   }
-  return FilmTimeline(stops: stops, segments: segments, total: at);
+  return FilmTimeline(
+    stops: stops,
+    segments: segments,
+    total: at,
+    clockFollowsSchedule: film.clockFollowsSchedule,
+  );
 }
 
 FilmSegment _moveSegment(FilmStop from, FilmStop to, RecapMove move, double start) {
