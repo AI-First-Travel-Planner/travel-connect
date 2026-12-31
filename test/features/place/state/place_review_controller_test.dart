@@ -6,15 +6,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
+import 'package:travel_connect/core/shared/community/state/community_interactions.dart';
 import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/features/place/domain/place_review.dart';
 import 'package:travel_connect/features/place/state/place_review_controller.dart';
 
+import '../../../support/fake_community_navigator.dart';
 import '../../../support/fake_place_review_repository.dart';
 
 ProviderContainer _container(FakePlaceReviewRepository repo) {
   final container = ProviderContainer(
-    overrides: [placeReviewRepositoryProvider.overrideWithValue(repo)],
+    overrides: [
+      placeReviewRepositoryProvider.overrideWithValue(repo),
+      ...communityOverrides(MockCommunityRepository(latency: Duration.zero), FakeCommunityNavigator()),
+    ],
     retry: (_, _) => null,
   );
   addTearDown(container.dispose);
@@ -226,6 +232,36 @@ void main() {
     await sending;
     expect(again.read()?.isSending, isFalse);
     expect(again.read()?.mine?.stars, 5);
+  });
+
+  test('TASK-186 · chặn trong phiên: đọc lại điểm chung một lần, giữ điểm cũ trong lúc chờ', () async {
+    final repo = FakePlaceReviewRepository(count: 18, averageStars: 4.3, mine: placeReview());
+    final container = _container(repo);
+    final sub = await _open(container);
+    final next = Completer<Result<PlaceReviewSummary>>();
+    repo.onSummary = (_) => next.future;
+
+    await container.read(communityInteractionsProvider.notifier).setBlocked('quoc-huy', true);
+    await pumpEventQueue();
+    expect(sub.read()?.overall?.count, 18);
+    expect(repo.summaryCalls, 2);
+
+    next.complete(Ok(PlaceReviewSummary(count: 17, averageStars: 4.4, myReview: placeReview())));
+    await pumpEventQueue();
+    expect(sub.read()?.overall?.count, 17);
+    expect(sub.read()?.mine?.stars, 4);
+  });
+
+  test('TASK-186 · đọc lại điểm chung lỗi: ẩn điểm, còn đánh giá của mình', () async {
+    final repo = FakePlaceReviewRepository(count: 18, averageStars: 4.3, mine: placeReview());
+    final container = _container(repo);
+    final sub = await _open(container);
+    repo.onSummary = (_) async => const Err(NetworkFailure());
+
+    await container.read(communityInteractionsProvider.notifier).setBlocked('quoc-huy', true);
+    await pumpEventQueue();
+    expect(sub.read()?.overall, isNull);
+    expect(sub.read()?.mine?.stars, 4);
   });
 
   test('hai nơi không dùng chung kết quả (§6 luật 8)', () async {

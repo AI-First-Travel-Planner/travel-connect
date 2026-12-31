@@ -83,7 +83,7 @@ class _MockTrips extends Mock implements TripManageRepository {}
 /// Màn bài đăng mở mà chưa đóng.
 class _HangingNavigator extends FakeCommunityNavigator {
   @override
-  Future<void> openSharedTrip(BuildContext context, String sharedTripId) {
+  Future<void> openSharedTrip(BuildContext context, String sharedTripId, {bool use = false}) {
     calls.add('trip:$sharedTripId');
     return Completer<void>().future;
   }

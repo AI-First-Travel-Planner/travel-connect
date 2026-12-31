@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -13,12 +15,17 @@ import '../../../result/result.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../utils/format.dart';
 import '../../../widgets/app_widgets.dart';
+import '../../../widgets/place_image.dart';
+import '../../destinations/presentation/destination_photo_loader.dart';
+import '../../destinations/state/destination_photos_provider.dart';
+import '../../photos/photo_info_sheet.dart';
 import '../domain/community_models.dart';
 import '../state/community_interactions.dart';
 import '../state/community_providers.dart';
 import 'community_sheets.dart';
 import 'community_widgets.dart';
 import 'story_text.dart';
+import 'trip_photo_pages.dart';
 
 const double _photoHeight = 340;
 const double _avatarSize = 44;
@@ -275,8 +282,19 @@ class _PostCardState extends ConsumerState<PostCard> with AutomaticKeepAliveClie
     );
   }
 
+  /// Chuyến chưa có ảnh riêng thì hiện ảnh điểm đến; bài khác thì rỗng.
+  List<TripPhotoPage> _destinationPages() => switch (_post) {
+        SharedTripPost(:final trip) when trip.photos.isEmpty =>
+          tripPhotoPages(trip, ref.watch(destinationPhotosProvider).value ?? const []),
+        _ => const [],
+      };
+
   Widget _photo(BuildContext context) {
     final photos = _post.photos;
+    final places = _destinationPages();
+    final count = photos.isEmpty ? places.length : photos.length;
+    // Cùng bài mà số ảnh giảm thì PageView tự lùi trang nhưng không gọi `onPageChanged`.
+    _page = math.min(_page, math.max(0, count - 1));
     final title = switch (_post) {
       CheckinPost(:final place) => place.name,
       SharedTripPost(:final trip) => trip.title,
@@ -293,6 +311,31 @@ class _PostCardState extends ConsumerState<PostCard> with AutomaticKeepAliveClie
           child: GestureDetector(onTap: _openPost, child: image),
         );
 
+    // Nút thông tin ảnh nằm ngoài vùng chạm của ảnh và đi cùng ảnh khi vuốt, nên luôn ghi công đúng ảnh.
+    Widget placePage(int i) {
+      final (:destinationId, :name, :index) = places[i];
+      final bundled = PlaceImage.photoKeyOf(name);
+      return DestinationPhotoLoader(
+        destinationId: destinationId,
+        name: name,
+        kind: DestinationPhotoKind.large,
+        index: index,
+        frame: Size(MediaQuery.sizeOf(context).width, _photoHeight),
+        builder: (_, loaded) => Stack(
+          fit: StackFit.expand,
+          children: [
+            page(i, loaded?.image ?? (bundled == null ? placeholder : PlacePhoto(name: bundled))),
+            if (loaded != null)
+              Positioned(
+                top: AppSpace.s1,
+                right: AppSpace.s1,
+                child: PhotoInfoButton(photo: loaded.photo, placeName: name),
+              ),
+          ],
+        ),
+      );
+    }
+
     return Container(
       height: _photoHeight,
       margin: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
@@ -301,26 +344,26 @@ class _PostCardState extends ConsumerState<PostCard> with AutomaticKeepAliveClie
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (photos.isEmpty)
+          if (count == 0)
             page(0, placeholder)
           else
             PageView.builder(
               controller: _pages,
-              itemCount: photos.length,
+              itemCount: count,
               onPageChanged: (i) {
                 setState(() => _page = i);
                 updateKeepAlive();
               },
-              itemBuilder: (context, i) => page(i, CommunityImage(photo: photos[i])),
+              itemBuilder: (context, i) => photos.isEmpty ? placePage(i) : page(i, CommunityImage(photo: photos[i])),
             ),
-          Positioned(left: 0, right: 0, bottom: 0, child: _overlay(context, title)),
+          Positioned(left: 0, right: 0, bottom: 0, child: _overlay(context, title, count)),
         ],
       ),
     );
   }
 
   /// Tên nơi đè lên ảnh. Lớp tối không nhận chạm để chỗ trống vẫn vuốt ảnh được.
-  Widget _overlay(BuildContext context, String title) {
+  Widget _overlay(BuildContext context, String title, int photoCount) {
     final post = _post;
     final white = AppOverlay.photoWhite;
     final sub = switch (post) {
@@ -376,7 +419,7 @@ class _PostCardState extends ConsumerState<PostCard> with AutomaticKeepAliveClie
                     ),
                   ),
                 ),
-                if (post.photos.length > 1) _dots(post.photos.length),
+                if (photoCount > 1) _dots(photoCount),
                 if (post case CheckinPost(:final isVerified))
                   Builder(
                     builder: (anchor) => IconButton(

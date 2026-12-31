@@ -5625,6 +5625,60 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chuyến của bạn'**
   String get placeSharedTripsMine;
+
+  /// RD-06 · Khối và màn đánh giá của mọi người (TASK-186).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đánh giá'**
+  String get placeReviewsTitle;
+
+  /// RD-06 · Nút mở màn Đánh giá (TASK-186).
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem thêm đánh giá ({count})'**
+  String placeReviewsMore(int count);
+
+  /// Màn Đánh giá · Đang mở mà đọc lại không còn cái nào (TASK-186).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có đánh giá nào.'**
+  String get placeReviewsEmpty;
+
+  /// RD-06 · Hiện hết lời đánh giá dài (TASK-186).
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem thêm'**
+  String get placeReviewExpand;
+
+  /// RD-06 · Nhãn trình đọc màn hình của nút ba chấm (TASK-186).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tuỳ chọn cho đánh giá của {name}'**
+  String placeReviewOptions(String name);
+
+  /// RD-06 · Tiêu đề tấm ba chấm (TASK-186).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đánh giá của {name}'**
+  String placeReviewOptionsTitle(String name);
+
+  /// RD-06 · Dòng trong tấm ba chấm, mở RD-08 (TASK-186).
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem trang của {name}'**
+  String placeReviewViewAuthor(String name);
+
+  /// RD-06 · Dòng trong tấm ba chấm, mở tấm lý do (TASK-186).
+  ///
+  /// In vi, this message translates to:
+  /// **'Báo cáo {name}'**
+  String placeReviewReportAuthor(String name);
+
+  /// RD-01 · Tiêu đề mục chuyến chia sẻ ở Trang chủ.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch trình mọi người đã đi'**
+  String get homeSharedTrips;
 }
 
 class _AppLocalizationsDelegate

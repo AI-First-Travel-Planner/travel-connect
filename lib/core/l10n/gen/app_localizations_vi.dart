@@ -3327,4 +3327,45 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get placeSharedTripsMine => 'Chuyến của bạn';
+
+  @override
+  String get placeReviewsTitle => 'Đánh giá';
+
+  @override
+  String placeReviewsMore(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Xem thêm đánh giá ($countString)';
+  }
+
+  @override
+  String get placeReviewsEmpty => 'Chưa có đánh giá nào.';
+
+  @override
+  String get placeReviewExpand => 'Xem thêm';
+
+  @override
+  String placeReviewOptions(String name) {
+    return 'Tuỳ chọn cho đánh giá của $name';
+  }
+
+  @override
+  String placeReviewOptionsTitle(String name) {
+    return 'Đánh giá của $name';
+  }
+
+  @override
+  String placeReviewViewAuthor(String name) {
+    return 'Xem trang của $name';
+  }
+
+  @override
+  String placeReviewReportAuthor(String name) {
+    return 'Báo cáo $name';
+  }
+
+  @override
+  String get homeSharedTrips => 'Lịch trình mọi người đã đi';
 }

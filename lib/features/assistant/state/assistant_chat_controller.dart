@@ -39,6 +39,7 @@ const _conversationNotFound = 'ASSISTANT_CONVERSATION_NOT_FOUND';
 const _messageNotFound = 'ASSISTANT_MESSAGE_NOT_FOUND';
 const _quotaExceeded = 'ASSISTANT_QUOTA_EXCEEDED';
 const _replyPending = 'ASSISTANT_REPLY_PENDING';
+const _sendInProgress = 'COMMON_IDEMPOTENCY_IN_PROGRESS';
 const _itineraryNotFound = 'ITINERARY_NOT_FOUND';
 
 /// 0:00 giờ Việt Nam (UTC+7, không đổi giờ) kế tiếp, theo giờ UTC: mốc `resetsAt` của contract §3.5.
@@ -419,11 +420,12 @@ class AssistantChatController extends Notifier<AssistantChatState> {
     }
   }
 
-  /// Gửi một câu gõ tay hoặc gợi ý. Câu rỗng, đang chờ, đang hết lượt thì bỏ qua.
-  Future<AssistantSendOutcome> send(String text) async {
+  /// Gửi một câu gõ tay hoặc gợi ý. Câu rỗng, đang chờ, đang hết lượt thì bỏ qua. [key] khi câu này có thể đã gửi từ
+  /// lần mở màn trước (BUG-049).
+  Future<AssistantSendOutcome> send(String text, {String? key}) async {
     final question = text.trim();
     if (question.isEmpty || !state.canSend) return AssistantSendOutcome.ignored;
-    return _post(question, generateUuidV7(), fromInput: true);
+    return _post(question, key ?? generateUuidV7(), fromInput: true);
   }
 
   /// "Thử lại" trên thanh báo sau lỗi mạng hoặc 5xx: **cùng key** (NFR-13).
@@ -483,7 +485,8 @@ class AssistantChatController extends Notifier<AssistantChatState> {
       case Err(:final failure):
         final retryable = switch (failure) {
           OfflineFailure() || NetworkFailure() || ServerFailure() || UnauthenticatedFailure() => true,
-          ApiFailure() => false,
+          // Lần gửi trước cùng key còn đang chạy, chưa phải bị từ chối.
+          ApiFailure(:final code) => code == _sendInProgress,
         };
         _fail(failure, retryable: retryable);
         // Máy khác vừa hỏi, hoặc lần gửi trước đã vào mà chưa nhận `202`: đọc lại để thấy câu đang dở (TASK-208 §6

@@ -17,6 +17,15 @@ class PlaceReview {
   final DateTime createdAt;
 }
 
+/// Một đánh giá trong danh sách của mọi người.
+class PlaceReviewEntry {
+  const PlaceReviewEntry({required this.id, required this.isMine, required this.review});
+
+  final String id;
+  final bool isMine;
+  final PlaceReview review;
+}
+
 /// Điểm chung của một nơi do người dùng app chấm (`ReviewSummary`, community-api §3.11).
 class PlaceReviewSummary {
   const PlaceReviewSummary({required this.count, required this.averageStars, this.myReview});
@@ -34,6 +43,13 @@ class PlaceReviewSummary {
 abstract interface class PlaceReviewRepository {
   /// `GET …/review-summary`.
   Future<Result<PlaceReviewSummary>> fetchSummary(String placeId);
+
+  /// `GET …/reviews`: của mọi người, mới trước, giữ thứ tự máy chủ trả. Mục sai hình dạng bị bỏ.
+  Future<Result<CommunityPage<PlaceReviewEntry>>> fetchReviews(
+    String placeId, {
+    required int limit,
+    required int offset,
+  });
 
   /// `PUT …/reviews/me`: chấm lần đầu hoặc thay đánh giá cũ. Lời được cắt khoảng trắng, rỗng thì không gửi.
   Future<Result<PlaceReview>> submit(String placeId, {required int stars, String? content});

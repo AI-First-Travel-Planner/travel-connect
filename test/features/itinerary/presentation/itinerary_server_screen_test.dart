@@ -1148,7 +1148,7 @@ void main() {
       expect(optimizeButton(), findsNothing);
     });
 
-    _test('TC-10 (d): phương án đang xem (chưa lưu) → không có "Tối ưu", vẫn có "Lên lịch lại"', (tester) async {
+    _test('TC-10 (d): phương án đang xem (chưa lưu) → không có "Tối ưu", không có "Lên lịch lại" (BUG-051)', (tester) async {
       final plan = optimizeItinerary();
       await tester.pumpWidget(
         host(
@@ -1169,7 +1169,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(L10n.optimize), findsNothing);
-      expect(find.text(L10n.redo), findsWidgets);
+      expect(find.text(L10n.redo), findsNothing);
     });
 
     _test('TC-10 (e): ngày cuối của chuyến là hôm nay → không có "Tối ưu"', (tester) async {

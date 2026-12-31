@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -43,7 +44,9 @@ class AssistantScreen extends ConsumerStatefulWidget {
     this.applier,
     this.onViewItinerary,
     this.firstMessage,
+    this.firstMessageKey,
     this.onFirstMessageSent,
+    this.onFirstMessageRejected,
   });
 
   final String? tripId;
@@ -60,8 +63,14 @@ class AssistantScreen extends ConsumerStatefulWidget {
   /// Câu gửi ngay khi mở màn, từ ô kể ở Trang chủ. Gửi không được thì câu nằm lại trong ô nhập.
   final String? firstMessage;
 
-  /// Gọi khi máy chủ đã nhận câu trong ô nhập.
+  /// `Idempotency-Key` của [firstMessage]. Mở lại màn với cùng câu, cùng key thì máy chủ trả đúng lần gửi cũ (BUG-049).
+  final String? firstMessageKey;
+
+  /// Gọi khi máy chủ đã nhận [firstMessage].
   final VoidCallback? onFirstMessageSent;
+
+  /// Gọi khi máy chủ từ chối [firstMessage]: gửi lại phải dùng key mới.
+  final VoidCallback? onFirstMessageRejected;
 
   @override
   ConsumerState<AssistantScreen> createState() => _AssistantScreenState();
@@ -81,6 +90,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   /// Thông tin chuyến vừa đủ, chưa tự mở RD-31 vì đang bị che (TASK-210 §6 luật 4).
   PlannedTrip? _pendingPlan;
+
+  /// [AssistantScreen.firstMessage] tới khi máy chủ nhận.
+  late String? _firstMessage = widget.firstMessage;
+
+  /// Key của [_firstMessage], bỏ khi máy chủ từ chối, hoặc khi cuộc đã có câu khác (yêu cầu không còn giống lần đầu).
+  late String? _firstKey = widget.firstMessageKey;
 
   bool get _forTrip => widget.tripId != null;
 
@@ -175,7 +190,21 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   Future<void> _sendInput() async {
     final text = _input.text.trim();
-    if (await _controller.send(text) == AssistantSendOutcome.sent) _onSent(text);
+    _onOutcome(text, await _controller.send(text, key: text == _firstMessage ? _firstKey : null));
+  }
+
+  void _onOutcome(String text, AssistantSendOutcome outcome) {
+    if (!mounted) return;
+    if (outcome == AssistantSendOutcome.sent) {
+      _onSent(text);
+      if (text == _firstMessage) {
+        _firstMessage = null;
+        widget.onFirstMessageSent?.call();
+      }
+    } else if (outcome == AssistantSendOutcome.failed && text == _firstMessage && _controller.retryText == null) {
+      _firstKey = null;
+      widget.onFirstMessageRejected?.call();
+    }
   }
 
   Future<void> _sendSuggestion(String text) async {
@@ -186,10 +215,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   /// cuộn (TASK-208 §6 quy tắc 9).
   void _onSent(String? input) {
     if (!mounted) return;
-    if (input != null && _input.text.trim() == input) {
-      _input.clear();
-      widget.onFirstMessageSent?.call();
-    }
+    _firstKey = null;
+    if (input != null && _input.text.trim() == input) _input.clear();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _scrollToQuestion(_latestQuestion);
     });
@@ -198,7 +225,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   Future<void> _retrySend() async {
     if (!mounted) return;
     final text = _controller.retryText;
-    if (await _controller.retrySend() == AssistantSendOutcome.sent && text != null) _onSent(text);
+    final outcome = await _controller.retrySend();
+    if (text != null) _onOutcome(text, outcome);
   }
 
   void _openPlace(AssistantPlaceSuggestion place) =>
@@ -537,6 +565,41 @@ class _ChatScrollController extends ScrollController {
 
   bool get isAtEnd => hasClients && position.hasContentDimensions && position.extentAfter < 1;
 
+  /// Khoảng cách tới cuối lúc thanh Tạo chuyến bị bàn phím làm ẩn, để thanh hiện lại thì trả tin về đúng chỗ. Người dùng
+  /// cuộn, hoặc có tin mới thì bỏ (BUG-048).
+  double? _beforeHidden;
+
+  /// Đang theo câu vừa hỏi: bật khi có câu hỏi mới, hoặc tin mới về lúc đang ở cuối; người dùng tự kéo tin thì thôi.
+  bool followsQuestion = true;
+
+  /// Lần tự cuộn gần nhất dừng ở cuối. Đo lúc đó, vì đóng bàn phím xong thì ở cuối hay ở đầu có thể như nhau.
+  bool _stoppedAtEnd = false;
+
+  void messagesChanged({required bool newQuestion}) {
+    followsQuestion = followsQuestion || newQuestion || isAtEnd;
+    _beforeHidden = null;
+    _stoppedAtEnd = false;
+  }
+
+  void barHidden() {
+    if (!hasClients || !position.hasContentDimensions) return;
+    _beforeHidden = position.maxScrollExtent - position.pixels;
+    if (isAtEnd) _toEnd = 0;
+  }
+
+  /// Thanh vừa hiện. `true` là phải cuộn tới câu vừa hỏi sau khi dàn trang, để thanh không che câu trả lời.
+  bool barShown() {
+    final before = _beforeHidden;
+    _beforeHidden = null;
+    if (before != null) {
+      _toEnd = before;
+      return false;
+    }
+    if (followsQuestion) return true;
+    if (_stoppedAtEnd) _toEnd = 0;
+    return false;
+  }
+
   /// Vùng tin đổi chiều cao giữa lúc [isDriven]: đích cũ đã lệch.
   VoidCallback? onTargetMoved;
 
@@ -595,8 +658,18 @@ class _ChatScrollPosition extends ScrollPositionWithSingleContext {
 
   @override
   void beginActivity(ScrollActivity? newActivity) {
-    if (newActivity?.isScrolling ?? false) _lifted = 0;
+    if (newActivity?.isScrolling ?? false) {
+      _lifted = 0;
+      _controller._beforeHidden = null;
+    }
+    if (newActivity is DragScrollActivity) _controller.followsQuestion = false;
     super.beginActivity(newActivity);
+  }
+
+  @override
+  void didEndScroll() {
+    _controller._stoppedAtEnd = extentAfter < 1;
+    super.didEndScroll();
   }
 }
 
@@ -665,12 +738,27 @@ class _MessagesState extends State<_Messages> {
         before.hasMore != now.hasMore ||
         before.greeting != now.greeting ||
         before.olderFailure != now.olderFailure;
-    // Thanh Tạo chuyến hiện hay ẩn lúc đang ở cuối thì vẫn ở cuối, tin cuối không nằm khuất sau thanh.
-    final barChanged = (old.createTripBar == null) != (widget.createTripBar == null);
-    final onlyBarChanged = barChanged && identical(before.entries.lastOrNull, now.entries.lastOrNull);
-    if (topChanged || (onlyBarChanged && _scroll.isAtEnd)) _scroll.holdDistanceToEnd();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _afterLayout(topChanged: topChanged));
+    final sameMessages = identical(before.entries.lastOrNull, now.entries.lastOrNull);
+    final barShown = old.createTripBar == null && widget.createTripBar != null;
+    final barHidden = old.createTripBar != null && widget.createTripBar == null;
+    if (!sameMessages) {
+      _scroll.messagesChanged(newQuestion: !identical(_lastQuestion(before.entries), _lastQuestion(now.entries)));
+    }
+    var toQuestion = false;
+    if (topChanged) {
+      _scroll.holdDistanceToEnd();
+    } else if (sameMessages && barHidden) {
+      _scroll.barHidden();
+    } else if (barShown) {
+      toQuestion = _scroll.barShown();
+    }
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _afterLayout(moved: topChanged || barShown, toQuestion: toQuestion),
+    );
   }
+
+  static AssistantChatEntry? _lastQuestion(List<AssistantChatEntry> entries) =>
+      entries.whereType<AssistantUserEntry>().lastOrNull;
 
   @override
   void dispose() {
@@ -678,12 +766,27 @@ class _MessagesState extends State<_Messages> {
     super.dispose();
   }
 
-  void _afterLayout({bool topChanged = false}) {
+  void _afterLayout({bool moved = false, bool toQuestion = false}) {
     if (!mounted) return;
     _scroll.release();
-    // Đang cuộn tới câu vừa gửi mà phía trên đổi chiều cao: đích cũ đã lệch, cuộn lại tới đúng câu đó.
-    if (topChanged) _rescroll();
+    // Đang cuộn tới câu vừa gửi mà phía trên đổi chiều cao, hoặc thanh hiện ra: đích cũ đã lệch, cuộn lại tới câu đó.
+    if (moved) _rescroll();
+    if (toQuestion) _revealReply();
     _loadNearTop();
+  }
+
+  /// Đưa câu vừa hỏi lên đầu vùng tin để thấy câu trả lời, như lúc vừa gửi (FR-T121-3). Câu đó đã ở đầu, hoặc đã trôi
+  /// lên trên, thì để yên.
+  void _revealReply() {
+    final question = _questionOffset();
+    if (question != null && question - _scroll.offset > AppSpace.s3) _scrollToQuestion(widget.latestQuestion);
+  }
+
+  /// Mốc cuộn đưa câu vừa hỏi lên đầu vùng tin, theo lần dàn trang gần nhất.
+  double? _questionOffset() {
+    final target = widget.latestQuestion.currentContext?.findRenderObject();
+    if (target == null || !target.attached) return null;
+    return RenderAbstractViewport.maybeOf(target)?.getOffsetToReveal(target, 0).offset;
   }
 
   void _rescroll() {
