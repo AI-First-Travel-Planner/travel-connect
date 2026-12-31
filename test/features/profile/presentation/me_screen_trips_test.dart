@@ -1,4 +1,5 @@
 // TASK-172 · TC-T172-3 → 13: chuyến đi thật, bản đồ đã tới, mức ai xem được ở Trang cá nhân (RD-36).
+// TASK-189 · TC-T189-11 → 15, 18: bài check-in thật của mình.
 
 import 'dart:async';
 
@@ -12,13 +13,20 @@ import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
+import 'package:travel_connect/core/shared/community/domain/community_models.dart';
+import 'package:travel_connect/core/shared/community/presentation/post_card.dart';
 import 'package:travel_connect/core/shared/community/state/community_providers.dart';
+import 'package:travel_connect/core/shared/community/state/shared_post_revision.dart';
 import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/core/shared/visited_map/presentation/visited_map.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/core/widgets/state_view.dart';
+import 'package:travel_connect/features/checkin/presentation/checkin_photos_screen.dart';
+import 'package:travel_connect/features/checkin/state/checkin_places_controller.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
+import 'package:travel_connect/features/profile/domain/my_profile.dart';
 import 'package:travel_connect/features/profile/presentation/me_screen.dart';
 import 'package:travel_connect/features/profile/presentation/widgets/trip_card.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
@@ -28,6 +36,7 @@ import 'package:travel_connect/features/share/presentation/share_trip_sheet.dart
 import 'package:travel_connect/features/share/state/my_trip_shares_provider.dart';
 import 'package:travel_connect/features/share/state/trip_share_controller.dart';
 
+import '../../../support/fake_checkin_repository.dart';
 import '../../../support/fake_community_navigator.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
@@ -80,6 +89,36 @@ class _Shares implements MyTripSharesRepository {
   Future<Result<String?>> findTripId(String sharedTripId) async => const Ok(null);
 }
 
+/// Bài check-in máy chủ trả cho trang của mình; mặc định chưa có bài nào.
+class _People extends MockCommunityRepository {
+  _People([this.checkins = const []]) : super(latency: Duration.zero);
+
+  List<CheckinPost> checkins;
+  int? total;
+  Failure? failure;
+  Completer<void>? gate;
+
+  /// Mã tài khoản của từng lần đọc.
+  final reads = <String>[];
+
+  @override
+  Future<Result<CommunityPage<CheckinPost>>> fetchCheckins(String accountId) async {
+    reads.add(accountId);
+    await gate?.future;
+    if (failure case final f?) return Err(f);
+    return Ok(CommunityPage(items: checkins, total: total ?? checkins.length));
+  }
+}
+
+CheckinPost _checkin(String id, {String? city = 'Huế', PostVisibility visibility = PostVisibility.public}) => CheckinPost(
+  id: id,
+  author: const AuthorRef(accountId: FakeProfileRepository.demoAccountId, displayName: 'Hoài An'),
+  isMine: true,
+  place: PostPlace(placeId: 'p-$id', name: 'Nơi $id', destinationName: city),
+  publishedAt: DateTime(2026, 12, 28),
+  visibility: visibility,
+);
+
 class _MockShare extends Mock implements TripShareRepository {}
 
 TripSummary _trip(
@@ -109,8 +148,9 @@ TripSummary _trip(
 
 /// Một phiên đăng nhập; đổi [trips], [shares] rồi [switchAccount] để thành tài khoản khác.
 class _Page {
-  _Page(this.trips, this.shares);
+  _Page(this.trips, this.shares, [_People? people]) : people = people ?? _People();
 
+  _People people;
   _Trips trips;
   _Shares shares;
   final navigator = FakeCommunityNavigator();
@@ -134,6 +174,13 @@ class _Page {
         tripShareRepositoryProvider.overrideWithValue(share),
         shareLevelsEnabledProvider.overrideWithValue(true),
         communityNavigatorProvider.overrideWithValue(navigator),
+        peopleRepositoryProvider.overrideWith((ref) {
+          ref.watch(communitySessionProvider);
+          return people;
+        }),
+        feedRepositoryProvider.overrideWithValue(people),
+        safetyRepositoryProvider.overrideWithValue(people),
+        checkinRepositoryProvider.overrideWithValue(FakeCheckinRepository()),
       ],
       retry: (_, _) => null,
       child: AppScope(
@@ -152,9 +199,10 @@ class _Page {
   }
 
   /// Như app khi đăng xuất rồi đăng nhập tài khoản khác.
-  void switchAccount(WidgetTester tester, _Trips trips, _Shares shares) {
+  void switchAccount(WidgetTester tester, _Trips trips, _Shares shares, [_People? people]) {
     this.trips = trips;
     this.shares = shares;
+    if (people != null) this.people = people;
     ProviderScope.containerOf(tester.element(find.byType(MeScreen)))
       ..invalidate(communitySessionProvider)
       ..invalidate(tripManageRepositoryProvider);
@@ -540,7 +588,7 @@ void main() {
     });
   });
 
-  testWidgets('TC-T172-11 · danh sách rỗng: hai thẻ mời lên lịch, thẻ Check-in ghi Sắp có, không có nút Check-in',
+  testWidgets('TC-T172-11, TC-T192-20 · danh sách rỗng: hai thẻ mời lên lịch, thẻ Check-in mở bước chụp ảnh',
       (tester) async {
     final page = _Page(_Trips([]), _Shares());
     await page.open(tester);
@@ -555,9 +603,13 @@ void main() {
     await _tap(tester, _tab(L10n.meTabCheckin));
     expect(find.byIcon(Icons.photo_camera_outlined), findsOneWidget);
     expect(find.text(L10n.meEmptyCheckinTitle), findsOneWidget);
-    expect(find.text('Sắp có'), findsOneWidget);
+    expect(find.text('Sắp có'), findsNothing);
     expect(find.widgetWithText(AppButton, L10n.homePlan), findsNothing);
-    expectNoCheckinButton();
+    await _tap(tester, find.widgetWithText(AppButton, L10n.meCheckin));
+    expect(find.byType(CheckinPhotosScreen), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(CheckinPhotosScreen), findsNothing);
 
     await _tap(tester, _tab(L10n.meTabTrips));
     expect(find.text(L10n.meEmptyTripsTitle), findsOneWidget);
@@ -574,8 +626,275 @@ void main() {
     await page.open(tester);
     await tester.pumpAndSettle();
     await _tap(tester, _tab(L10n.meTabCheckin));
-    expect(find.text('Sắp có'), findsOneWidget);
+    expect(find.widgetWithText(AppButton, L10n.meCheckin), findsOneWidget);
     expect(find.byType(StateView), findsNothing);
+  });
+
+  group('TASK-189 · check-in của mình', () {
+    ProviderContainer container(WidgetTester tester) =>
+        ProviderScope.containerOf(tester.element(find.byType(MeScreen, skipOffstage: false)));
+
+    testWidgets('TC-T189-11, AC-T189-2 · bài thật kể cả Chỉ mình tôi, xếp trước chuyến; chạm thì mở bài', (tester) async {
+      final page = _Page(
+        _Trips([_trip('1', ['Hội An'])]),
+        _Shares(),
+        _People([_checkin('c1'), _checkin('c2', visibility: PostVisibility.private)]),
+      );
+      await page.open(tester, size: const Size(400, 3200));
+      await tester.pumpAndSettle();
+
+      expect(page.people.reads, [FakeProfileRepository.demoAccountId]);
+      expect(find.byType(PostCard), findsNWidgets(2));
+      expect(
+        tester.getTopLeft(find.byType(PostCard).last).dy,
+        lessThan(tester.getTopLeft(find.byType(TripCard)).dy),
+      );
+      expect(find.text('${L10n.meTabCheckin} 2'), findsOneWidget);
+
+      await _tap(tester, find.text('${L10n.meTabCheckin} 2'));
+      expect(find.byType(PostCard), findsNWidgets(2));
+      expect(find.byType(TripCard), findsNothing);
+      await _tap(tester, find.bySemanticsLabel('Mở ảnh 1 của Nơi c2'));
+      expect(page.navigator.calls, ['post:c2']);
+    });
+
+    testWidgets('A3 · quá 50 bài thì số trên thẻ là tổng của máy chủ', (tester) async {
+      final page = _Page(_Trips([]), _Shares(), _People([_checkin('c1')])..total = 73);
+      await page.open(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text('${L10n.meTabCheckin} 73'), findsOneWidget);
+    });
+
+    testWidgets('TC-T189-12 · đang tải: khung chờ ở hai thẻ, chưa báo rỗng, chuyến vẫn hiện', (tester) async {
+      final page = _Page(_Trips([_trip('1', ['Hội An'])]), _Shares(), _People()..gate = Completer<void>());
+      await page.open(tester);
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byType(StateView), findsOneWidget);
+      expect(find.byType(TripCard), findsOneWidget);
+      expect(find.text(L10n.meTabCheckin), findsOneWidget);
+      await _tapWhileLoading(tester, _tab(L10n.meTabCheckin));
+      expect(find.byType(StateView), findsOneWidget);
+      expect(find.text(L10n.meEmptyCheckinTitle), findsNothing);
+
+      page.people.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(StateView), findsNothing);
+      expect(find.text(L10n.meEmptyCheckinTitle), findsOneWidget);
+      expect(find.widgetWithText(AppButton, L10n.meCheckin), findsOneWidget);
+    });
+
+    testWidgets('§4 · chưa có chuyến, check-in đang tải: chưa ghi "Chưa có gì ở đây"', (tester) async {
+      final page = _Page(_Trips([]), _Shares(), _People()..gate = Completer<void>());
+      await page.open(tester);
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text(L10n.meEmptyAllTitle), findsNothing);
+
+      page.people.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(L10n.meEmptyAllTitle), findsOneWidget);
+    });
+
+    testWidgets('TC-T189-12, AC-T189-4 · mất mạng: câu lỗi ở hai thẻ, chuyến vẫn hiện; Thử lại chỉ đọc check-in',
+        (tester) async {
+      final page = _Page(
+        _Trips([_trip('1', ['Hội An'])]),
+        _Shares(),
+        _People([_checkin('c1')])..failure = const OfflineFailure(),
+      );
+      await page.open(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text(_vi.stateOfflineMessage), findsOneWidget);
+      expect(find.byType(TripCard), findsOneWidget);
+      expect(find.text(L10n.meTabCheckin), findsOneWidget);
+      await _tap(tester, _tab(L10n.meTabTrips));
+      expect(find.text(_vi.stateOfflineMessage), findsNothing);
+      await _tap(tester, _tab(L10n.meTabCheckin));
+      expect(find.text(_vi.stateOfflineMessage), findsOneWidget);
+      expect(find.text(L10n.meEmptyCheckinTitle), findsNothing);
+
+      final trips = page.trips.reads;
+      page.people.failure = null;
+      await _tap(tester, find.text(_vi.stateRetry));
+      expect(find.byType(PostCard), findsOneWidget);
+      expect((page.people.reads.length, page.trips.reads), (2, trips));
+    });
+
+    testWidgets('TC-T189-18 · check-in lỗi, chưa có chuyến: vẫn có Thử lại và lời mời lên lịch', (tester) async {
+      final page = _Page(_Trips([]), _Shares(), _People()..failure = const ServerFailure());
+      await page.open(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text(_vi.stateErrorMessage), findsOneWidget);
+      expect(find.text(_vi.stateRetry), findsOneWidget);
+      expect(find.text(L10n.meEmptyAllTitle), findsNothing);
+      await _tap(tester, find.widgetWithText(AppButton, L10n.homePlan));
+      expect(page.navigator.calls, ['create-trip']);
+    });
+
+    testWidgets('TC-T189-13, AC-T189-3 · thành phố của check-in lên bản đồ, tấm ghi "1 check-in", chạm thì mở bài',
+        (tester) async {
+      final page = _Page(_Trips([]), _Shares(), _People([_checkin('c1'), _checkin('c2', city: 'Nơi lạ')]));
+      await page.open(tester);
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<VisitedMap>(find.byType(VisitedMap)).cities.map((c) => c.name), ['Huế']);
+      await _tap(tester, find.bySemanticsLabel('Huế'));
+      expect(_inSheet(find.text('1 check-in')), findsOneWidget);
+      expect(_inSheet(find.text('Nơi c2')), findsNothing);
+
+      await _tap(tester, _inSheet(find.text('Nơi c1')));
+      expect(page.navigator.calls, ['post:c1']);
+      expect(find.byType(BottomSheet), findsNothing);
+    });
+
+    testWidgets('§4 · hồ sơ còn chờ: thẻ Check-in đang tải, chưa đọc bài; có hồ sơ thì đọc', (tester) async {
+      final page = _Page(_Trips([_trip('1', ['Hội An'])]), _Shares(), _People([_checkin('c1')]));
+      page.profile.fetchGate = Completer<void>();
+      await page.open(tester);
+      await tester.pump();
+      await _tapWhileLoading(tester, _tab(L10n.meTabCheckin));
+
+      expect(page.people.reads, isEmpty);
+      expect(find.text(L10n.meEmptyCheckinTitle), findsNothing);
+
+      page.profile.fetchGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(PostCard), findsOneWidget);
+      expect(page.people.reads, hasLength(1));
+    });
+
+    testWidgets('§4 · hồ sơ lỗi: thẻ Tất cả không lặp câu lỗi, thẻ Check-in có cùng lỗi và Thử lại', (tester) async {
+      final page = _Page(_Trips([_trip('1', ['Hội An'])]), _Shares(), _People([_checkin('c1')]));
+      page.profile.fetchFailure = const OfflineFailure();
+      await page.open(tester);
+      await tester.pumpAndSettle();
+      expect(find.text(_vi.stateOfflineMessage), findsOneWidget);
+      expect(find.byType(TripCard), findsOneWidget);
+
+      await _tap(tester, _tab(L10n.meTabCheckin));
+      expect(find.text(_vi.stateOfflineMessage), findsNWidgets(2));
+
+      page.profile.fetchFailure = null;
+      await _tap(tester, find.text(_vi.stateRetry).last);
+      expect(find.text('Hoài An'), findsWidgets);
+      expect(find.byType(PostCard), findsOneWidget);
+    });
+
+    testWidgets('§4 · hồ sơ đọc lại cùng tài khoản: giữ danh sách, không đọc lại bài', (tester) async {
+      final page = _Page(_Trips([]), _Shares(), _People([_checkin('c1')]));
+      await page.open(tester);
+      await tester.pumpAndSettle();
+
+      page.profile.fetchGate = Completer<void>();
+      container(tester).invalidate(myProfileControllerProvider);
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(PostCard), findsOneWidget);
+
+      page.profile.fetchGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(PostCard), findsOneWidget);
+      expect(page.people.reads, hasLength(1));
+    });
+
+    testWidgets('TC-T189-4 · bài đổi ở nơi khác: đọc lại một lần, giữ bài đang hiện; lỗi thì hiện câu lỗi', (tester) async {
+      final page = _Page(_Trips([]), _Shares(), _People([_checkin('c1')]));
+      await page.open(tester);
+      await tester.pumpAndSettle();
+
+      page.people.gate = Completer<void>();
+      container(tester).read(sharedPostRevisionProvider.notifier).bump();
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(PostCard), findsOneWidget);
+      page.people
+        ..checkins = []
+        ..gate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(PostCard), findsNothing);
+      expect(page.people.reads, hasLength(2));
+
+      page.people.failure = const OfflineFailure();
+      container(tester).read(sharedPostRevisionProvider.notifier).bump();
+      await tester.pumpAndSettle();
+      expect(find.text(_vi.stateOfflineMessage), findsOneWidget);
+    });
+
+    testWidgets('TC-T189-4 · bài đăng xong khi màn khác đang che: quay về thì đọc lại đúng một lần', (tester) async {
+      final page = _Page(_Trips([]), _Shares(), _People([_checkin('c1')]));
+      await page.open(tester);
+      await tester.pumpAndSettle();
+      final scope = container(tester);
+      final navigator = Navigator.of(tester.element(find.byType(MeScreen)));
+      unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold())));
+      await tester.pumpAndSettle();
+
+      page.people.checkins = [_checkin('c2'), _checkin('c1')];
+      scope.read(sharedPostRevisionProvider.notifier).bump();
+      await tester.pumpAndSettle();
+      navigator.pop();
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('c2')), findsOneWidget);
+      expect(page.people.reads, hasLength(2));
+    });
+
+    testWidgets('TC-T189-14 · đổi tài khoản khi lần đọc của A còn chờ: không thấy bài của A', (tester) async {
+      final a = _People([_checkin('a1')]);
+      final page = _Page(_Trips([]), _Shares(), a);
+      await page.open(tester);
+      await tester.pumpAndSettle();
+      expect(find.byType(PostCard), findsOneWidget);
+      expect(find.byType(VisitedMap), findsOneWidget);
+
+      a.gate = Completer<void>();
+      container(tester).read(sharedPostRevisionProvider.notifier).bump();
+      await tester.pump();
+      final b = _People([_checkin('b1')])..gate = Completer<void>();
+      page.switchAccount(tester, _Trips([]), _Shares(), b);
+      page.profile.profile = const MyProfile(accountId: 'acc-b', displayName: 'Bình');
+      container(tester).invalidate(myProfileControllerProvider);
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(PostCard), findsNothing);
+      expect(find.byType(VisitedMap), findsNothing);
+
+      a.gate!.complete();
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(PostCard), findsNothing);
+
+      b.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(tester.widgetList<PostCard>(find.byType(PostCard)).map((c) => c.post.id), ['b1']);
+      expect(b.reads.last, 'acc-b');
+    });
+
+    testWidgets('TC-T189-15 · 360×640, chữ 130%: không tràn ở ba thẻ và tấm thành phố', (tester) async {
+      final page = _Page(
+        _Trips([_trip('1', ['Huế'])]),
+        _Shares(),
+        _People([_checkin('c1'), _checkin('c2')])..total = 1234,
+      );
+      await page.open(tester, size: const Size(360, 640), textScale: 1.3);
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(find.byType(VisitedMap), 200, scrollable: find.byType(Scrollable).first);
+      await _tap(tester, find.bySemanticsLabel('Huế'));
+      expect(_inSheet(find.text('1 chuyến đi · 2 check-in')), findsOneWidget);
+      await _tap(tester, find.byIcon(Icons.close));
+      await tester.scrollUntilVisible(find.text('${L10n.meTabCheckin} 1234'), 200, scrollable: find.byType(Scrollable).first);
+      await _tap(tester, find.text('${L10n.meTabCheckin} 1234'));
+      await _tap(tester, find.text('${L10n.meTabTrips} 1'));
+
+      expect(tester.takeException(), isNull);
+    });
   });
 
   testWidgets('TC-T172-12 · đổi tài khoản khi lần đọc của A còn chờ: không thấy chuyến, mức của A', (tester) async {

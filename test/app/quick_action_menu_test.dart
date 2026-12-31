@@ -12,7 +12,11 @@ import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/widgets/app_mascot.dart';
 import 'package:travel_connect/core/widgets/motion_clock.dart';
 import 'package:travel_connect/features/assistant/presentation/assistant_screen.dart';
+import 'package:travel_connect/features/checkin/presentation/checkin_photos_screen.dart';
+import 'package:travel_connect/features/checkin/state/checkin_places_controller.dart';
 import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
+
+import '../support/fake_checkin_repository.dart';
 
 const _items = ['Check-in', 'Thêm chi tiêu', 'Tham gia chuyến đi', 'Tạo lịch trình'];
 
@@ -30,6 +34,7 @@ Future<void> _pump(
   addTearDown(state.dispose);
   await tester.pumpWidget(
     ProviderScope(
+      overrides: [checkinRepositoryProvider.overrideWithValue(FakeCheckinRepository())],
       retry: (_, _) => null,
       child: AppScope(
         state: state,
@@ -97,13 +102,23 @@ void main() {
     expect(find.byIcon(AppIcons.navCreate), findsNothing);
   });
 
-  testWidgets('AC3: ba mục chưa có màn ghi "Sắp có", tắt, chạm không làm gì', (tester) async {
+  testWidgets('TC-T192-20: "Check-in" đóng menu và mở bước chụp ảnh', (tester) async {
+    await _pump(tester);
+    await _open(tester);
+    await tester.tap(find.text('Check-in'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CheckinPhotosScreen), findsOneWidget);
+    expect(find.byIcon(AppIcons.navCreate), findsNothing);
+  });
+
+  testWidgets('AC3: hai mục chưa có màn ghi "Sắp có", tắt, chạm không làm gì', (tester) async {
     final handle = tester.ensureSemantics();
     await _pump(tester);
     await _open(tester);
 
-    expect(find.text('Sắp có'), findsNWidgets(3));
-    for (final item in _items.take(3)) {
+    expect(find.text('Sắp có'), findsNWidgets(2));
+    for (final item in _items.skip(1).take(2)) {
       expect(
         tester.getSemantics(find.bySemanticsLabel('$item, Sắp có')),
         isSemantics(isButton: true, hasEnabledState: true, isEnabled: false),

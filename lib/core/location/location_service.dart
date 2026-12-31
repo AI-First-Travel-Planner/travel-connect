@@ -25,6 +25,9 @@ abstract interface class LocationService {
   /// Mở hộp xin quyền của hệ điều hành. Chỉ gọi khi người dùng bấm nút.
   Future<LocationAccess> request();
 
+  /// Đang được cấp mức chính xác. Đọc lại sau mỗi lần xin: từ chối nâng mức thì quyền vẫn là đã cho.
+  Future<bool> isPrecise();
+
   /// Đọc một lần; `null` khi chưa được dùng vị trí, lỗi hoặc quá giờ.
   Future<GeoPoint?> current({required LocationPrecision precision});
 

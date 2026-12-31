@@ -5,11 +5,14 @@ library;
 
 /// Một ảnh: máy chủ trả [url]; dữ liệu mẫu dùng [assetKey] trong `assets/photos`.
 class CommunityPhoto {
-  const CommunityPhoto.asset(String this.assetKey) : url = null;
-  const CommunityPhoto.network(String this.url) : assetKey = null;
+  const CommunityPhoto.asset(String this.assetKey) : url = null, mediaId = null;
+  const CommunityPhoto.network(String this.url, {this.mediaId}) : assetKey = null;
 
   final String? url;
   final String? assetKey;
+
+  /// Mã ảnh trên máy chủ, dùng khi sửa bài check-in.
+  final String? mediaId;
 }
 
 /// `ProfileSummaryResponse`.
@@ -168,13 +171,26 @@ class SharedTripDetail {
   final List<SharedDay>? days;
 }
 
-/// Nơi của bài check-in. Chưa có trên staging.
+/// Nơi của bài check-in (`CheckIn.place`).
 class PostPlace {
-  const PostPlace({required this.placeId, required this.name, this.address, this.rating, this.ratingCount, this.distanceKm});
+  const PostPlace({
+    required this.placeId,
+    required this.name,
+    this.type = StopType.other,
+    this.address,
+    this.destinationName,
+    this.rating,
+    this.ratingCount,
+    this.distanceKm,
+  });
 
   final String placeId;
   final String name;
+  final StopType type;
   final String? address;
+  final String? destinationName;
+
+  /// Điểm sao và khoảng cách chưa có trong contract.
   final double? rating;
   final int? ratingCount;
   final double? distanceKm;
@@ -190,7 +206,10 @@ class FourRatings {
   final int? service;
 }
 
-/// Một mục bảng tin (`FeedItemResponse`): chuyến chia sẻ, hoặc bài check-in (chưa có trên staging).
+/// Ai xem được bài check-in (`CheckInVisibility`).
+enum PostVisibility { public, followers, private }
+
+/// Một mục bảng tin (`FeedItem`): chuyến chia sẻ, hoặc bài check-in.
 sealed class FeedPost {
   const FeedPost();
 
@@ -248,6 +267,10 @@ final class CheckinPost extends FeedPost {
     this.caption,
     this.photos = const [],
     this.ratings,
+    this.costVnd,
+    this.visibility,
+    this.visitedOn,
+    this.version = 0,
     this.isVerified = false,
     this.likeCount = 0,
     this.commentCount = 0,
@@ -270,6 +293,16 @@ final class CheckinPost extends FeedPost {
   @override
   final List<CommunityPhoto> photos;
   final FourRatings? ratings;
+
+  /// `null` khi người đăng không ghi chi phí.
+  final int? costVnd;
+  final PostVisibility? visibility;
+
+  /// Chỉ có ngày, theo giờ Việt Nam.
+  final DateTime? visitedOn;
+
+  /// Gửi kèm khi sửa bài.
+  final int version;
   final bool isVerified;
   @override
   final int likeCount;

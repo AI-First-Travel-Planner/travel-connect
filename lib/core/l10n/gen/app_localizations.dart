@@ -1582,6 +1582,36 @@ abstract class AppLocalizations {
   /// **'Dịch vụ'**
   String get postMarkService;
 
+  /// RD-09, ngày đi khi khác ngày đăng · TASK-188.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đi ngày {date}'**
+  String postVisitedOn(String date);
+
+  /// RD-09, chi phí của bài check-in · TASK-188.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã chi {amount}'**
+  String postSpent(String amount);
+
+  /// Ai xem được bài check-in · TASK-188.
+  ///
+  /// In vi, this message translates to:
+  /// **'Công khai'**
+  String get postAudiencePublic;
+
+  /// Ai xem được bài check-in · TASK-188.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn bè'**
+  String get postAudienceFollowers;
+
+  /// Ai xem được bài check-in · TASK-188.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ mình tôi'**
+  String get postAudiencePrivate;
+
   /// RD-09 · TASK-091.
   ///
   /// In vi, this message translates to:
@@ -5001,6 +5031,342 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chụp một tấm để thêm vào bài check-in.'**
   String get checkinGridEmptyHint;
+
+  /// RD-50 bước 2 · Tên màn · TASK-191.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đang ở đâu?'**
+  String get checkinPlaceTitle;
+
+  /// RD-50 bước 2 · Chữ mờ ô tìm · TASK-191.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm quán, địa danh, địa chỉ'**
+  String get checkinPlaceSearchHint;
+
+  /// RD-50 bước 2 · Chip xin hoặc đọc lại vị trí · TASK-191.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng vị trí hiện tại'**
+  String get checkinUseLocation;
+
+  /// RD-50 bước 2 · Mục nơi trong lịch hôm nay · TASK-191.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch trình hôm nay'**
+  String get checkinToday;
+
+  /// RD-50 bước 2 · Mục nơi trong 2 km · TASK-191.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gần bạn'**
+  String get checkinNearby;
+
+  /// RD-50 bước 2 · Chỉ được cấp vị trí gần đúng · TASK-191.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang dùng vị trí gần đúng nên bài có thể không được xác thực.'**
+  String get checkinApproximate;
+
+  /// RD-50 bước 2 · Nút xin nâng mức vị trí · TASK-191.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng vị trí chính xác'**
+  String get checkinUsePrecise;
+
+  /// RD-50 bước 2 · Có quyền mà không đọc được vị trí · TASK-191.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa đọc được vị trí của bạn.'**
+  String get checkinLocationUnreadable;
+
+  /// RD-50 bước 2 · Không có gợi ý nào · TASK-191.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có gợi ý. Hãy tìm theo tên nơi.'**
+  String get checkinNoSuggestions;
+
+  /// RD-50 bước 2 · Tìm không ra · TASK-191.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy nơi nào tên “{query}”.'**
+  String checkinNoResults(String query);
+
+  /// RD-50 bước 2 · Câu phụ khi tìm không ra · TASK-191.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ check-in được nơi đã có trong ứng dụng.'**
+  String get checkinNoResultsHint;
+
+  /// RD-50 bước 2 · Trình đọc màn hình đọc khi có kết quả · TASK-191.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} kết quả'**
+  String checkinResultCount(int count);
+
+  /// RD-50 bước 2 · Khoảng cách cho trình đọc màn hình · TASK-191.
+  ///
+  /// In vi, this message translates to:
+  /// **'cách {distance}'**
+  String checkinDistanceAway(String distance);
+
+  /// RD-50 bước 2 · Tiêu đề tấm giải thích trước khi xin quyền · TASK-191.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cho phép dùng vị trí'**
+  String get checkinLocationTitle;
+
+  /// RD-50 bước 2 · Nội dung tấm giải thích · TASK-191.
+  ///
+  /// In vi, this message translates to:
+  /// **'Travel Connect dùng vị trí để gợi ý nơi gần bạn và xác nhận bạn đang ở đó. Vị trí gửi lên máy chủ lúc bạn chọn nơi và đăng bài, không được lưu lại.'**
+  String get checkinLocationBody;
+
+  /// RD-50i · Dòng vị trí, cách tới 1 km và check-in hôm nay · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đang ở đây'**
+  String get checkinHere;
+
+  /// RD-50 bước 3 · Dòng vị trí, xa hơn 1 km · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đang cách địa điểm này {distance}. Bài sẽ ghi “Chưa xác thực vị trí”.'**
+  String checkinFar(String distance);
+
+  /// RD-50 bước 3 · Dòng vị trí, nơi thiếu toạ độ · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nơi này chưa có vị trí trên bản đồ. Bài sẽ ghi “Chưa xác thực vị trí”.'**
+  String get checkinPlaceUnmapped;
+
+  /// RD-50 bước 3 · Dòng vị trí, có toạ độ mà chưa hỏi lại được khoảng cách · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa biết bạn cách địa điểm này bao xa. Bài có thể ghi “Chưa xác thực vị trí”.'**
+  String get checkinDistanceUnknown;
+
+  /// RD-50 bước 3 · Dòng vị trí, chưa có vị trí · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa bật vị trí. Bài sẽ ghi “Chưa xác thực vị trí”.'**
+  String get checkinLocationOff;
+
+  /// RD-50 bước 3 · Dòng vị trí, ngày đã qua · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Check-in cho ngày đã qua. Bài sẽ ghi “Chưa xác thực vị trí”.'**
+  String get checkinPastDay;
+
+  /// RD-50 bước 3 · Thẻ nơi thiếu địa chỉ · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Địa chỉ: chưa xác định'**
+  String get checkinAddressUnknown;
+
+  /// RD-50 bước 3 · Nhãn icon bút trên thẻ nơi cho trình đọc màn hình · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi nơi'**
+  String get checkinChangePlace;
+
+  /// RD-50 bước 3 · Nút về bước 1 · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa ảnh'**
+  String get checkinEditPhotos;
+
+  /// RD-50 bước 3 · Có ảnh tải lỗi hoặc bị từ chối · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Có ảnh chưa dùng được'**
+  String get checkinPhotosUnusable;
+
+  /// RD-50 bước 3 · Tên mục lời kể và chấm điểm · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đánh giá trải nghiệm'**
+  String get checkinRateTitle;
+
+  /// RD-50 bước 3 · Chữ mờ ô lời kể · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cảm nghĩ của bạn thế nào về địa điểm này?'**
+  String get checkinStoryHint;
+
+  /// RD-50 bước 3 · Nút định dạng · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'In đậm'**
+  String get checkinBold;
+
+  /// RD-50 bước 3 · Nút định dạng · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'In nghiêng'**
+  String get checkinItalic;
+
+  /// RD-50 bước 3 · Nút định dạng · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Danh sách'**
+  String get checkinList;
+
+  /// RD-50 bước 3 · Hàng chấm sao cho trình đọc màn hình · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'{aspect}, {value} trên 5'**
+  String checkinMark(String aspect, int value);
+
+  /// RD-50 bước 3 · Hàng chưa chấm cho trình đọc màn hình · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'{aspect}, chưa chấm'**
+  String checkinMarkNone(String aspect);
+
+  /// RD-50 bước 3 · Chip chi phí khi chưa ghi · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghi chi phí'**
+  String get checkinAddCost;
+
+  /// RD-50 bước 3 · Nút chính · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đăng check-in'**
+  String get checkinPost;
+
+  /// RD-50 bước 3 · Nút chính ở mức Chỉ mình tôi · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu check-in'**
+  String get checkinSave;
+
+  /// RD-50 bước 3 · Nút chính khi chờ ảnh · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tải ảnh {current}/{total}'**
+  String checkinSendingPhotos(int current, int total);
+
+  /// RD-50 bước 3 · Nút chính khi đang gửi · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang đăng bài'**
+  String get checkinSending;
+
+  /// RD-50n · Hộp hỏi khi đóng lúc đang gửi · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài đang được gửi, có thể vẫn được đăng.'**
+  String get checkinSendingBody;
+
+  /// RD-50 bước 3 · Mất mạng khi đăng · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có mạng. Bài vẫn còn ở đây, bấm để đăng lại.'**
+  String get checkinPostOffline;
+
+  /// RD-50 bước 3 · Máy chủ không còn ảnh, app đang tải lại · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh đang được tải lại. Hãy bấm đăng lại.'**
+  String get checkinPhotosReloading;
+
+  /// RD-50 bước 3 · Lần gửi trước không có trả lời · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài có thể đã được đăng. Hãy xem ở trang của bạn.'**
+  String get checkinMaybePosted;
+
+  /// RD-50 bước 3 · Mở trang cá nhân · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem'**
+  String get checkinSeeProfile;
+
+  /// RD-50 bước 3 · Ảnh đã gắn vào bài khác · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh này đã nằm trong một bài khác.'**
+  String get checkinPhotoInOtherPost;
+
+  /// RD-50 bước 3 · Nơi không còn, về bước 2 · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn nơi khác'**
+  String get checkinOtherPlace;
+
+  /// RD-50o · Snackbar ở RD-09 · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đăng check-in'**
+  String get checkinPosted;
+
+  /// RD-50o · Snackbar ở RD-09, mức Chỉ mình tôi · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu check-in'**
+  String get checkinSaved;
+
+  /// RD-50 bước 3 · Tên tấm chọn ngày · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Check-in ngày nào?'**
+  String get checkinDayTitle;
+
+  /// RD-50 bước 3 · Chip, tấm chọn ngày · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hôm qua'**
+  String get checkinYesterday;
+
+  /// RD-50 bước 3 · Chip, tấm chọn ngày · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hôm nay'**
+  String get checkinThisDay;
+
+  /// RD-50l · Tên tấm · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ai xem được bài này?'**
+  String get checkinAudienceTitle;
+
+  /// RD-50l · Giải thích mức Công khai · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mọi người xem được ở Khám phá'**
+  String get checkinAudiencePublic;
+
+  /// RD-50l · Giải thích mức Bạn bè · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người đang theo dõi bạn xem được'**
+  String get checkinAudienceFollowers;
+
+  /// RD-50l · Giải thích mức Chỉ mình tôi · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không ai khác thấy bài này'**
+  String get checkinAudiencePrivate;
+
+  /// RD-50m · Tên tấm · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đã chi bao nhiêu?'**
+  String get checkinCostTitle;
+
+  /// RD-50m · Câu dưới ô tiền · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ai xem được bài cũng thấy số tiền này.'**
+  String get checkinCostNote;
+
+  /// RD-50m · Nút bỏ số tiền đã ghi · TASK-192.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ chi phí'**
+  String get checkinCostRemove;
 
   /// RD-15 · Tên màn; RD-11d · dòng mở màn · TASK-043.
   ///

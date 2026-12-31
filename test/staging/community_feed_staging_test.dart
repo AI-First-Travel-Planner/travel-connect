@@ -13,7 +13,6 @@ import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/community/data/feed_api.dart';
 import 'package:travel_connect/core/shared/community/data/remote_feed_repository.dart';
-import 'package:travel_connect/core/shared/community/data/shared_trip_api.dart';
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
 import 'package:travel_connect/core/shared/destinations/data/destination_api.dart';
 
@@ -27,8 +26,7 @@ ApiClient _client(String? token) {
 }
 
 RemoteFeedRepository _repo(String? token) {
-  final client = _client(token);
-  return RemoteFeedRepository(feed: FeedApi(client), trips: SharedTripApi(client));
+  return RemoteFeedRepository(feed: FeedApi(_client(token)));
 }
 
 void main() {

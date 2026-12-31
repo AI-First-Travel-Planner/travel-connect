@@ -17,6 +17,8 @@ import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
+import 'package:travel_connect/core/shared/community/domain/community_models.dart';
 import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/core/shared/notifications/state/notification_inbox_controller.dart';
 import 'package:travel_connect/core/shared/trip_list/data/fake_trip_manage_repository.dart';
@@ -66,6 +68,17 @@ class _Trips extends FakeTripManageRepository {
   }
 }
 
+/// Hết phiên thì ra bản mới như `data_overrides.dart`, để thấy lần đọc check-in sau khi đóng phiên (TASK-189).
+class _People extends MockCommunityRepository {
+  _People() : super(latency: Duration.zero);
+
+  @override
+  Future<Result<CommunityPage<CheckinPost>>> fetchCheckins(String accountId) {
+    _log.add('fetchCheckins');
+    return super.fetchCheckins(accountId);
+  }
+}
+
 /// Lượt AI không bao giờ xong.
 class _Planner implements PlannerRepository {
   static const _job =
@@ -95,6 +108,10 @@ Future<void> _openApp(WidgetTester tester, {required bool planning}) async {
       profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
       avatarOverride,
       communityNavigatorProvider.overrideWithValue(const AppCommunityNavigator()),
+      peopleRepositoryProvider.overrideWith((ref) {
+        ref.watch(communitySessionProvider);
+        return _People();
+      }),
       travelProfileRepositoryProvider.overrideWithValue(FakeTravelProfileRepository()),
       accountDeletionProvider.overrideWithValue(() async => _closed()),
       plannerRepositoryProvider.overrideWithValue(_Planner()),

@@ -13,6 +13,7 @@ class GeolocatorLocationService implements LocationService {
     this._isServiceEnabled = Geolocator.isLocationServiceEnabled,
     this._getCurrentPosition = Geolocator.getCurrentPosition,
     this._openSettings = Geolocator.openAppSettings,
+    this._getAccuracy = Geolocator.getLocationAccuracy,
   });
 
   static const _timeLimit = Duration(seconds: 10);
@@ -23,6 +24,7 @@ class GeolocatorLocationService implements LocationService {
   final Future<bool> Function() _isServiceEnabled;
   final Future<Position> Function({LocationSettings? locationSettings}) _getCurrentPosition;
   final Future<bool> Function() _openSettings;
+  final Future<LocationAccuracyStatus> Function() _getAccuracy;
 
   bool get _consent => _ref.read(locationConsentProvider);
 
@@ -51,18 +53,29 @@ class GeolocatorLocationService implements LocationService {
   }
 
   @override
+  Future<bool> isPrecise() async {
+    try {
+      return await _getAccuracy() == LocationAccuracyStatus.precise;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
   Future<GeoPoint?> current({required LocationPrecision precision}) async {
     // Định vị của máy tắt mà vẫn đọc thì plugin tự bật hộp hệ thống, dù người dùng không bấm gì.
     if (await check() != LocationAccess.granted) return null;
     try {
       final position = await _getCurrentPosition(
-        locationSettings: LocationSettings(
-          accuracy: switch (precision) {
-            LocationPrecision.low => LocationAccuracy.low,
-            LocationPrecision.high => LocationAccuracy.high,
-          },
-          timeLimit: _timeLimit,
-        ),
+        locationSettings: switch (precision) {
+          LocationPrecision.low => const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: _timeLimit),
+          // Qua dịch vụ của Google thì mức này có thể tự bật hộp "Độ chính xác vị trí" (TASK-191, AC-T191-3).
+          LocationPrecision.high => AndroidSettings(
+            accuracy: LocationAccuracy.high,
+            forceLocationManager: true,
+            timeLimit: _timeLimit,
+          ),
+        },
       );
       // Người dùng có thể bấm "Ngừng dùng vị trí" trong lúc đang đọc.
       return _consent ? GeoPoint(position.latitude, position.longitude) : null;

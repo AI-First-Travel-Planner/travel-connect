@@ -5,7 +5,8 @@ import '../../../../core/design_system/tokens/app_dimens.dart';
 import '../../../../core/design_system/tokens/app_typography.dart';
 import '../../../../core/l10n/l10n_context.dart';
 import '../../../../core/l10n/strings.dart';
-import '../../../../core/models/me_content.dart';
+import '../../../../core/shared/community/domain/community_models.dart';
+import '../../../../core/shared/community/presentation/community_widgets.dart';
 import '../../../../core/shared/trip_list/domain/trip_manage.dart';
 import '../../../../core/shared/visited_map/domain/visited_city.dart';
 import '../../../../core/utils/format.dart';
@@ -20,12 +21,14 @@ class CitySheet extends StatelessWidget {
     required this.trips,
     required this.checkins,
     required this.onOpenTrip,
+    required this.onOpenCheckin,
   });
 
   final List<VisitedCity> cities;
   final List<TripSummary> trips;
-  final List<Checkin> checkins;
+  final List<CheckinPost> checkins;
   final ValueChanged<TripSummary> onOpenTrip;
+  final ValueChanged<CheckinPost> onOpenCheckin;
 
   @override
   Widget build(BuildContext context) {
@@ -62,17 +65,20 @@ class CitySheet extends StatelessWidget {
               children: [
                 for (final trip in trips)
                   _Row(
-                    photo: TripCard.tripCover(trip),
+                    photo: PlaceImage(name: TripCard.tripCover(trip)),
                     title: L10n.meTripCity(trip.title ?? context.l10n.notDetermined),
                     sub: TripCard.tripDates(trip) ?? context.l10n.notDetermined,
                     onTap: () => onOpenTrip(trip),
                   ),
                 for (final checkin in checkins)
                   _Row(
-                    photo: checkin.photo,
-                    title: checkin.place,
-                    sub: dayMonth(checkin.at),
-                    onTap: null,
+                    photo: switch (checkin.photos.firstOrNull) {
+                      null => null,
+                      final photo => CommunityImage(photo: photo),
+                    },
+                    title: checkin.place.name,
+                    sub: dayMonth(checkin.publishedAt.toLocal()),
+                    onTap: () => onOpenCheckin(checkin),
                   ),
                 if (trips.isEmpty && checkins.isEmpty)
                   Padding(
@@ -94,10 +100,11 @@ class CitySheet extends StatelessWidget {
 class _Row extends StatelessWidget {
   const _Row({required this.photo, required this.title, required this.sub, required this.onTap});
 
-  final String? photo;
+  /// `null` thì hiện ô có biểu tượng nơi.
+  final Widget? photo;
   final String title;
   final String sub;
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -112,12 +119,11 @@ class _Row extends StatelessWidget {
               child: SizedBox(
                 width: 56,
                 height: 56,
-                child: photo == null
-                    ? ColoredBox(
-                        color: AppColors.surfaceVariant,
-                        child: Icon(Icons.place_outlined, color: AppColors.primary),
-                      )
-                    : PlaceImage(name: photo!),
+                child: photo ??
+                    ColoredBox(
+                      color: AppColors.surfaceVariant,
+                      child: Icon(Icons.place_outlined, color: AppColors.primary),
+                    ),
               ),
             ),
             const SizedBox(width: AppSpace.s3),
@@ -131,8 +137,7 @@ class _Row extends StatelessWidget {
                 ],
               ),
             ),
-            if (onTap != null)
-              Icon(Icons.chevron_right, color: AppColors.textSecondary),
+            Icon(Icons.chevron_right, color: AppColors.textSecondary),
           ],
         ),
       ),
