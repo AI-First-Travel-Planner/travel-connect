@@ -31,3 +31,5 @@
 - Đóng B-39 ở PRD: bỏ hai ghi chú "chờ B-39" ở AC-TK-92.5. Không đổi nội dung AC.
 - Dashboard: gỡ J40, sửa RD-39, F-92. `specs/` mới kéo theo phiếu TASK-197, 235, 236 nên gắn số phiếu vào J51, J48, J45; PR của ba phiếu đó gộp `main` thì giữ bản của mình.
 - **Chưa chạy test** (rule 05), coverage chưa đo. Phiên điều phối chạy lần lượt. SP-45 trên máy thật chưa chạy.
+- Review: lượt một REQUEST CHANGES (nhịp chờ TC-T175-15, nhãn kẹt "Chưa xác minh" khi lượt lấy lại phiên lỗi, thiếu ca đã xác minh), đã sửa. Lượt hai **APPROVE** ở `1901af0c`.
+- Để lại, không chặn: tấm xem bị màn khác che lúc email mất thì có thể mất câu báo; tự bấm lưu lại sau lượt lỗi thì nhãn xác minh đợi tới lần quay lại app; đăng nhập kế tiếp chờ Firebase nếu lần mở phiên trước còn treo (§6 mục 9), cần thử ở SP-45.
