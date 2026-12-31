@@ -119,6 +119,7 @@ export const ROUTE_USE = {
   "GET community/profiles/{accountId}/followers": "RD-36 · TASK-183",
   "GET community/profiles/{accountId}/following": "RD-36 · TASK-183",
   "GET community/profiles/by-username/{username}": "RD-03 · TASK-187",
+  "GET community/profiles/search": "RD-03 · F-69, chưa có phiếu",
   "POST community/shared-trips/{sharedTripId}/copies": "RD-10 · TASK-113",
   "GET community/shared-trips/by-link/{linkToken}": "RD-10 · TASK-195",
   "GET community/trips/{tripId}/share": "RD-14 · TASK-049",
@@ -193,6 +194,7 @@ export const JOBS = [
   {"id":"J33","lane":"write","rank":24,"t":"Nơi chưa xếp giờ, nơi tự thêm theo contract v0.20","rd":"RD-18, 62, 63","f":"F-27, 30","task":"","tst":"Chưa có phiếu","size":"L","rt":["POST itinerary/trips/{tripId}/itinerary/activities","DELETE itinerary/trips/{tripId}/itinerary/unscheduled-suggestions/{suggestionId}"],"d":"CASC-E-044: cất nơi chưa có giờ, xoá gợi ý, cảnh báo khi chọn phương án cũ, không mở trang chi tiết cho nơi tự thêm."},
   {"id":"J43","lane":"ready","rank":29,"t":"Ảnh điểm đến ở So sánh phương án, Lịch từng ngày","rd":"RD-62, 63","f":"F-20, 24","task":"TASK-181","tst":"Đã viết phiếu","size":"S","rt":["GET trip/destinations"],"d":"CASC-E-046 (trip-api v0.5). Dùng lại bộ tải ảnh, nút ⓘ của TASK-180."},
   {"id":"J44","lane":"ready","rank":29,"t":"Ảnh điểm đến ở màn chờ AI","rd":"RD-61","f":"F-19","task":"TASK-182","tst":"Đã viết phiếu","size":"M","rt":["GET trip/destinations"],"d":"CASC-E-046 (trip-api v0.5). Dùng lại bộ tải ảnh, nút ⓘ của TASK-180. Mỗi bước một ảnh khi nơi có đủ bốn ảnh."},
+  {"id":"J56","lane":"write","rank":19,"t":"Tìm bạn bè theo một phần tên người dùng, tên hiển thị","rd":"RD-03","f":"F-65, 69","task":"","tst":"Chưa có phiếu","size":"M?","rt":["GET community/profiles/search"],"d":"Staging đã có route (q, limit, offset; 31/12, travel-backend #185). Màn Tìm bạn bè (TASK-187) đang phải gõ đúng cả tên người dùng, ra tối đa một người."},
   {"id":"J35","lane":"write","rank":30,"t":"Số phút từng chặng khi so thứ tự điểm đến","rd":"RD-31","f":"F-18","task":"","tst":"Chưa có phiếu","size":"M?","rt":["GET routing/destination-order"],"d":"CASC-E-045 (route-api v0.3): inputLegs, suggestedLegs; chặng thiếu dữ liệu là null, không hiện 0."},
   {"id":"J40","lane":"ready","rank":21,"t":"Email liên hệ cho tài khoản số điện thoại","rd":"RD-39","f":"F-92","task":"TASK-175","tst":"Đã viết phiếu","size":"L","rt":["PUT account/me/contact-email","DELETE account/me/contact-email","POST account/me/contact-email/verification"],"d":"Phiếu viết khi contract chưa ký (travel-spec PR #249), chưa được code: account-api v1.3.1 đã ký và Backend đã trả customToken trên staging: ghim specs, rồi chạy lại /task-review."},
 ];
@@ -220,7 +222,6 @@ export const WAIT = [
   {"t":"collab","k":"domain","rd":"RD-13","f":"F-45, 46, 47","b":"B-11","iss":"","d":"Thành viên, mời, bình chọn, nhật ký."},
   {"t":"tour","k":"domain","rd":"RD-19","f":"F-36","b":"","iss":"","d":""},
   {"t":"ontrip","k":"domain","rd":"RD-66","f":"F-52, 53","b":"","iss":"","d":"Hôm nay trên đường, thời tiết."},
-  {"t":"Tìm người theo một phần tên người dùng, tên hiển thị","k":"route","rd":"RD-03","f":"F-65, 69","b":"","iss":"#185","d":"Màn Tìm bạn bè (TASK-187) đang phải gõ đúng cả tên người dùng, ra tối đa một người."},
   {"t":"chat, realtime","k":"domain","rd":"RD-03","f":"F-72, 73, 89","b":"B-27","iss":"#189","d":"Nhắn riêng đã đủ route (chat-api v0.1). Tin tức thì và thông báo đẩy đã lên staging (31/12), app nối ở TASK-199. Còn thiếu: hoàn tác thu hồi, xoá cuộc, báo cáo tin, tìm trong một cuộc, nhóm chuyến, bình chọn (#162)."},
   {"t":"search","k":"domain","rd":"RD-04","f":"F-65","b":"","iss":"","d":""},
   {"t":"event","k":"domain","rd":"RD-25","f":"F-67","b":"","iss":"","d":""},
