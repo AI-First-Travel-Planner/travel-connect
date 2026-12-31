@@ -263,7 +263,7 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
   /// Lỗi khi lưu (MASTER §5, TASK-028 §7): giá trị đã trả về như cũ ở controller; ở đây chọn câu báo. Có
   /// [retryAfterClose] thì "Thử lại" còn ở màn sau khi rời màn này.
   void _handleFailure(Failure failure, {VoidCallback? retry, VoidCallback? retryAfterClose}) {
-    if (!mounted) return;
+    if (!mounted || _left) return;
     final l10n = context.l10n;
     final retryAction = retry == null
         ? null

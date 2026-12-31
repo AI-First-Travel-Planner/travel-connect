@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -189,9 +190,9 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
   Future<Result<Itinerary>?> patchActivity(String activityId, ActivityPatch patch) =>
       _write(() async => _saved(await ref.read(itineraryRepositoryProvider).updateActivity(tripId, activityId, patch)), null);
 
-  /// Gửi ghi chú, ngân sách trong [patch] khi RD-57 đã đóng: đợi lần ghi đang chạy xong rồi gửi. Lịch vừa bị bỏ khỏi bộ
-  /// nhớ thì gửi [ActivityPatch.version] app biết lần cuối, không lấy của bản đang đọc lại, để máy khác đã sửa thì ra
-  /// `409` chứ không ghi đè. [resent]: lần trước chưa rõ kết quả, gặp `409` thì đọc lại xem đã vào chưa.
+  /// Gửi ghi chú, ngân sách trong [patch] khi RD-57 đã đóng: đợi lần ghi đang chạy xong rồi gửi. Chỉ tăng
+  /// [ActivityPatch.version] theo lần ghi của máy này, không lấy của bản vừa đọc về, để máy khác đã sửa thì ra `409` chứ
+  /// không ghi đè. [resent]: lần trước chưa rõ kết quả, gặp `409` thì đọc lại xem đã vào chưa.
   Future<Result<Itinerary>> patchWhenFree(String activityId, ActivityPatch patch, {required bool resent}) async {
     Result<Itinerary>? result;
     while (result == null) {
@@ -200,7 +201,7 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
       }
       result = await patchActivity(
         activityId,
-        ActivityPatch(version: current?.version ?? patch.version, note: patch.note, budgetVnd: patch.budgetVnd),
+        ActivityPatch(version: math.max(patch.version, writtenVersion ?? 0), note: patch.note, budgetVnd: patch.budgetVnd),
       );
     }
     if (result case Err(failure: ApiFailure(code: _versionConflict)) when resent) {
