@@ -27,6 +27,16 @@ class RemoteRecapRepository implements RecapRepository {
     };
   }
 
+  /// `place-api.md` v0.11 §2.2, chỉ đọc `photos[0]`.
+  @override
+  Future<Result<RecapPhoto?>> placePhoto(String placeId) => _client.get(
+    '/api/app/v1/place/places/$placeId',
+    parse: (data) {
+      final photos = (data! as Map<String, dynamic>)['photos'] as List<dynamic>;
+      return photos.isEmpty ? null : _photo(recapPhotoOrNull(photos.first));
+    },
+  );
+
   Future<Result<({RecapFilm film, bool versionsMatch})>> _fetch(String tripId) async {
     final (map, itinerary) = await (
       _client.get(
@@ -59,6 +69,12 @@ const _modes = {
   'taxi_ride_hailing': StopTravel.taxi,
 };
 
+const _origins = {
+  'catalog': RecapPlaceOrigin.catalog,
+  'user_manual': RecapPlaceOrigin.userManual,
+  'user_pinned': RecapPlaceOrigin.userPinned,
+};
+
 /// Nơi không có toạ độ và ngày không còn nơi nào bị bỏ. Giá trị lạ thành `null`, không làm hỏng cả phim.
 RecapFilm _filmFrom(RecapMapDto map, RecapItineraryDto itinerary) {
   final itineraryDays = {for (final d in itinerary.days) d.date: d};
@@ -70,16 +86,7 @@ RecapFilm _filmFrom(RecapMapDto map, RecapItineraryDto itinerary) {
   for (final (index, day) in map.days.indexed) {
     final stops = [
       for (final p in [...day.points]..sort((a, b) => a.order.compareTo(b.order)))
-        if (p.coordinates case final at?)
-          RecapStop(
-            activityId: p.activityId,
-            order: p.order,
-            name: p.name,
-            position: MapLatLng(at.lat, at.lng),
-            address: _trimmed(activities[p.activityId]?.place?.address),
-            startTime: activities[p.activityId]?.startTime,
-            endTime: activities[p.activityId]?.endTime,
-          ),
+        if (p.coordinates case final at?) _stop(p, MapLatLng(at.lat, at.lng), activities[p.activityId]),
     ];
     if (stops.isEmpty) continue;
     final segments = {for (final s in day.segments) (s.fromActivityId, s.toActivityId): s};
@@ -102,6 +109,42 @@ RecapFilm _filmFrom(RecapMapDto map, RecapItineraryDto itinerary) {
     );
   }
   return RecapFilm(days: days);
+}
+
+RecapStop _stop(RecapPointDto point, MapLatLng position, RecapActivityDto? activity) {
+  final place = activity?.place;
+  final origin = _origins[place?.origin] ?? RecapPlaceOrigin.unknown;
+  return RecapStop(
+    activityId: point.activityId,
+    order: point.order,
+    name: point.name,
+    position: position,
+    address: _trimmed(place?.address),
+    startTime: activity?.startTime,
+    endTime: activity?.endTime,
+    placeId: _trimmed(place?.id),
+    origin: origin,
+    // Nơi tự thêm không có ảnh (TASK-223 §6 luật 7).
+    coverPhoto: origin == RecapPlaceOrigin.catalog ? _photo(place?.coverPhoto) : null,
+  );
+}
+
+/// `https` có tên máy chủ, có tác giả để ghi công, có kích thước; trượt một luật thì coi như không có ảnh
+/// (TASK-223 §6 luật 1). Ảnh không giấy phép mà có trang gốc là ảnh ngoài (`place-api.md` §3.7).
+RecapPhoto? _photo(RecapPhotoDto? dto) {
+  if (dto == null || dto.width <= 0 || dto.height <= 0) return null;
+  final url = Uri.tryParse(dto.url);
+  final author = _trimmed(dto.author);
+  if (url == null || url.scheme != 'https' || url.host.isEmpty || author == null) return null;
+  final license = _trimmed(dto.license);
+  return RecapPhoto(
+    url: url,
+    width: dto.width,
+    height: dto.height,
+    author: author,
+    license: license,
+    isExternal: license == null && dto.sourceUrl != null,
+  );
 }
 
 RecapMove _move(String from, String to, RecapSegmentDto? segment, RecapLegDto? leg) => RecapMove(

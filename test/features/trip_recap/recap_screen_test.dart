@@ -141,6 +141,9 @@ class _Repo implements RecapRepository {
     loads++;
     return replies.length > 1 ? replies.removeAt(0)() : replies.single();
   }
+
+  @override
+  Future<Result<RecapPhoto?>> placePhoto(String placeId) async => const Ok(null);
 }
 
 Future<Result<RecapFilm>> Function() _err(Failure failure) =>

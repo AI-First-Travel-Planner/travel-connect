@@ -1,5 +1,6 @@
 // TASK-044 · TC-01 → TC-05, TC-12, TC-16, TC-18, TC-21: thông số video, lượt dựng, khung hình.
 // TASK-222 · TC-T222-11 → 14, 17: nền nghiêng vẽ lại bằng phối cảnh, sáng tối theo giờ.
+// TASK-223 · TC-T223-9, 11: ảnh nơi nằm trong khung dựng ngoài màn.
 
 import 'dart:async';
 import 'dart:typed_data';
@@ -20,8 +21,10 @@ import 'package:travel_connect/core/video/video_exporter.dart';
 import 'package:travel_connect/features/trip_recap/domain/film_timeline.dart';
 import 'package:travel_connect/features/trip_recap/domain/recap_film.dart';
 import 'package:travel_connect/features/trip_recap/domain/video_export.dart';
+import 'package:travel_connect/features/trip_recap/presentation/film_frame.dart';
 import 'package:travel_connect/features/trip_recap/presentation/film_vehicle.dart';
 import 'package:travel_connect/features/trip_recap/presentation/frame_renderer.dart';
+import 'package:travel_connect/features/trip_recap/state/film_photos.dart';
 import 'package:travel_connect/features/trip_recap/state/video_export_controller.dart';
 
 import '../../core/design_system/contrast_test.dart' show contrastRatio;
@@ -194,9 +197,11 @@ FilmFrameSource _source(
   VideoSpec? spec,
   RecapFilm film = _film,
   Future<AppMapController>? darkMap,
+  VideoPhotoLoader? photos,
 }) {
   final timeline = buildFilmTimeline(film);
   return FilmFrameSource(
+    photos: photos,
     darkMap: darkMap,
     view: tester.view,
     theme: AppTheme.light(),
@@ -594,6 +599,74 @@ void main() {
     });
   });
 
+  testWidgets('TC-T223-9 · khung dựng ngoài màn có ảnh nơi và nền tối lại', (tester) async {
+    await tester.runAsync(() async {
+      const red = Color(0xFFD00000);
+      final url = Uri.parse('https://media.test/a.jpg');
+      final film = RecapFilm(
+        days: [
+          RecapDay(
+            dayNumber: 1,
+            stops: [
+              RecapStop(
+                activityId: 'a',
+                order: 1,
+                name: 'Cầu Rồng',
+                position: _a,
+                startTime: '08:00',
+                coverPhoto: RecapPhoto(url: url, width: 320, height: 320, author: 'Balou46'),
+              ),
+            ],
+            moves: const [],
+          ),
+        ],
+      );
+      final recorder = ui.PictureRecorder();
+      Canvas(recorder).drawColor(red, BlendMode.src);
+      final image = await recorder.endRecording().toImage(32, 32);
+      final source = _source(
+        tester,
+        _MarkedMap(),
+        film: film,
+        photos: (_) async => FilmPictures(photos: FilmPhotos(videoReady: {url}), images: {url: image}),
+      );
+      await source.prepare();
+      // Khung 28: 1,17 giây, ảnh đang hiện hẳn.
+      final bytes = (await source.frame(28) as Ok<Uint8List>).value;
+      var reds = 0;
+      for (var p = 0; p < bytes.length; p += 4) {
+        if (bytes[p] > 180 && bytes[p + 1] < 40 && bytes[p + 2] < 40) reds++;
+      }
+      expect(reds, greaterThan(50000), reason: 'polaroid có ảnh');
+      const land = (640 * 720 + 20) * 4;
+      expect(bytes[land], lessThan(0xA0), reason: 'nền tối lại sau polaroid');
+      source.dispose();
+    });
+  });
+
+  testWidgets('TC-T223-11 · chờ tải ảnh mới chuẩn bị xong; bỏ nguồn khung thì báo dừng tải', (tester) async {
+    var stopped = false;
+    final pictures = Completer<FilmPictures?>();
+    final source = _source(
+      tester,
+      RecordingMapController(),
+      photos: (cancelled) {
+        unawaited(cancelled.then((_) => stopped = true));
+        return pictures.future;
+      },
+    );
+    var ready = false;
+    unawaited(source.prepare().then((_) => ready = true));
+    await tester.pump();
+    expect((ready, stopped), (false, false));
+
+    source.dispose();
+    await tester.pump();
+    expect(stopped, isTrue);
+    pictures.complete(null);
+    await tester.pump();
+  });
+
   /// Khung video dựng thẳng trong cây test, cỡ [shape].
   Future<void> pumpFrame(WidgetTester tester, VideoShape shape, RecapFilm film) {
     final timeline = buildFilmTimeline(film);
@@ -644,7 +717,7 @@ void main() {
     }
   });
 
-  testWidgets('TC-12 · khung video có ghi công, không có địa chỉ, điều khiển, tiền', (tester) async {
+  testWidgets('TC-12 · khung video có ghi công, địa chỉ, phương tiện; không điều khiển, tiền', (tester) async {
     final timeline = buildFilmTimeline(_film);
     Future<void> show(double t) => tester.pumpWidget(
       MaterialApp(
@@ -665,20 +738,20 @@ void main() {
     expect(find.text('© Vietmap · © OpenStreetMap contributors'), findsOneWidget);
     expect(find.text('Cầu Rồng'), findsOneWidget);
     expect(find.text('08:00'), findsOneWidget);
-    expect(find.textContaining('Hải Châu'), findsNothing);
+    expect(find.text('Hải Châu, Đà Nẵng'), findsOneWidget);
     expect(find.textContaining('Địa chỉ'), findsNothing);
     expect(find.textContaining(RegExp(r'\d đ')), findsNothing);
     expect(find.byType(Slider), findsNothing);
     expect(find.byType(IconButton), findsNothing);
 
-    // Đang đi: có "Đang đến", không có phương tiện, quãng đường (AC-8).
+    // Đang đi: cùng nội dung với phim trên màn (TASK-223 đổi AC-8).
     await show(2.4);
     expect(find.text('Đang đến'), findsOneWidget);
     expect(find.text('Mỹ Khê'), findsOneWidget);
-    expect(find.textContaining('km'), findsNothing);
-    expect(find.textContaining('Taxi'), findsNothing);
-    // TASK-222: dưới chân La Cà như phim trên màn; chữ ở thẻ vẫn chưa nói phương tiện.
-    expect(find.byIcon(AppIcons.travelTaxi), findsOneWidget);
+    expect(find.text('Taxi, xe công nghệ · 5.0 km'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'\d đ')), findsNothing);
+    // Dưới chân La Cà và ở hàng nhãn của thẻ.
+    expect(find.byIcon(AppIcons.travelTaxi), findsNWidgets(2));
     expect(find.byIcon(AppIcons.mapPinFill), findsNothing);
     expect(find.text('© Vietmap · © OpenStreetMap contributors'), findsOneWidget);
   });

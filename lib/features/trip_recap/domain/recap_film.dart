@@ -2,6 +2,34 @@ import '../../../core/map/map_types.dart';
 import '../../../core/models/models.dart';
 import '../../../core/result/result.dart';
 
+/// Nguồn gốc của nơi (`Place.origin`). Chỉ [catalog] có chi tiết nơi và ảnh.
+enum RecapPlaceOrigin { catalog, userManual, userPinned, unknown }
+
+/// Ảnh của nơi, đã qua luật kiểm ở tầng data (TASK-223 §6 luật 1) nên luôn ghi công được.
+/// [url] là URL ký: chỉ giữ trong bộ nhớ, không ghi nhật ký.
+class RecapPhoto {
+  const RecapPhoto({
+    required this.url,
+    required this.width,
+    required this.height,
+    required this.author,
+    this.license,
+    this.isExternal = false,
+  });
+
+  final Uri url;
+  final int width;
+  final int height;
+  final String author;
+  final String? license;
+
+  /// Ảnh ngoài (Google Maps): chỉ hiện trên màn, không đưa vào video vì video được gửi ra ngoài app.
+  final bool isExternal;
+
+  /// Phần sau chữ "Ảnh:" của dòng ghi công.
+  String get credit => license == null ? author : '$author · $license';
+}
+
 /// Một nơi trong phim: luôn có toạ độ, nơi không định vị được đã bị bỏ từ tầng data.
 class RecapStop {
   const RecapStop({
@@ -12,6 +40,9 @@ class RecapStop {
     this.address,
     this.startTime,
     this.endTime,
+    this.placeId,
+    this.origin = RecapPlaceOrigin.unknown,
+    this.coverPhoto,
   });
 
   final String activityId;
@@ -25,6 +56,12 @@ class RecapStop {
   /// `HH:mm`.
   final String? startTime;
   final String? endTime;
+
+  final String? placeId;
+  final RecapPlaceOrigin origin;
+
+  /// Ảnh nhỏ có sẵn trong lịch trình; ảnh lớn lấy bằng [RecapRepository.placePhoto].
+  final RecapPhoto? coverPhoto;
 }
 
 /// Đường từ một nơi tới nơi kế trong cùng ngày. Thiếu thông tin nào thì `null`, không đoán.
@@ -87,4 +124,7 @@ class RecapFilm {
 
 abstract interface class RecapRepository {
   Future<Result<RecapFilm>> load(String tripId);
+
+  /// Ảnh đầu của chi tiết nơi; `Ok(null)` khi nơi không có ảnh dùng được.
+  Future<Result<RecapPhoto?>> placePhoto(String placeId);
 }

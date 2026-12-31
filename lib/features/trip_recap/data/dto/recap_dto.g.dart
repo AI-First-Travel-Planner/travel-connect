@@ -153,10 +153,39 @@ Map<String, dynamic> _$RecapActivityDtoToJson(_RecapActivityDto instance) =>
     };
 
 _RecapPlaceDto _$RecapPlaceDtoFromJson(Map<String, dynamic> json) =>
-    _RecapPlaceDto(address: json['address'] as String?);
+    _RecapPlaceDto(
+      id: json['id'] as String?,
+      origin: json['origin'] as String?,
+      address: json['address'] as String?,
+      coverPhoto: recapPhotoOrNull(json['coverPhoto']),
+    );
 
 Map<String, dynamic> _$RecapPlaceDtoToJson(_RecapPlaceDto instance) =>
-    <String, dynamic>{'address': instance.address};
+    <String, dynamic>{
+      'id': instance.id,
+      'origin': instance.origin,
+      'address': instance.address,
+    };
+
+_RecapPhotoDto _$RecapPhotoDtoFromJson(Map<String, dynamic> json) =>
+    _RecapPhotoDto(
+      url: json['url'] as String,
+      width: (json['width'] as num).toInt(),
+      height: (json['height'] as num).toInt(),
+      author: json['author'] as String,
+      license: json['license'] as String?,
+      sourceUrl: json['sourceUrl'] as String?,
+    );
+
+Map<String, dynamic> _$RecapPhotoDtoToJson(_RecapPhotoDto instance) =>
+    <String, dynamic>{
+      'url': instance.url,
+      'width': instance.width,
+      'height': instance.height,
+      'author': instance.author,
+      'license': instance.license,
+      'sourceUrl': instance.sourceUrl,
+    };
 
 _RecapLegDto _$RecapLegDtoFromJson(Map<String, dynamic> json) => _RecapLegDto(
   fromActivityId: json['fromActivityId'] as String?,

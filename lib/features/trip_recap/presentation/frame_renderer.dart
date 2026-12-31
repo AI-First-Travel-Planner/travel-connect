@@ -32,7 +32,11 @@ typedef VideoFrameRequest = ({
   String Function(FilmFrame frame) cityOf,
   Future<AppMapController> map,
   Future<AppMapController>? darkMap,
+  VideoPhotoLoader? photos,
 });
+
+/// Tải ảnh cho một lượt dựng, dừng khi [cancelled] xong. `null` khi đã dừng.
+typedef VideoPhotoLoader = Future<FilmPictures?> Function(Future<void> cancelled);
 
 /// Test thay bằng nguồn khung không cần bản đồ.
 final videoFrameSourceProvider = Provider<VideoFrameSource Function(VideoFrameRequest request)>(
@@ -45,6 +49,7 @@ final videoFrameSourceProvider = Provider<VideoFrameSource Function(VideoFrameRe
         cityOf: r.cityOf,
         map: r.map,
         darkMap: r.darkMap,
+        photos: r.photos,
       ),
 );
 
@@ -69,6 +74,7 @@ class FilmFrameSource implements VideoFrameSource {
     required this.cityOf,
     required this.map,
     this.darkMap,
+    this.photos,
   }) {
     _shot = ValueNotifier((frame: timeline.frameAt(0), city: '', backdrop: null, darkBackdrop: null));
     _renderer = FrameRenderer(
@@ -82,6 +88,7 @@ class FilmFrameSource implements VideoFrameSource {
           valueListenable: _shot,
           builder: (_, shot, _) => VideoFrameView(
             timeline: timeline,
+            pictures: _pictures,
             frame: shot.frame,
             city: shot.city,
             backdrop: shot.backdrop,
@@ -101,6 +108,13 @@ class FilmFrameSource implements VideoFrameSource {
   final String Function(FilmFrame frame) cityOf;
   final Future<AppMapController> map;
   final Future<AppMapController>? darkMap;
+  final VideoPhotoLoader? photos;
+
+  /// Ảnh nơi đã tải trước, dùng cho mọi khung.
+  FilmPictures _pictures = const FilmPictures();
+
+  /// Xong khi nguồn khung bị bỏ (huỷ, rời màn, dựng xong): lượt tải ảnh đang dở dừng theo.
+  final _gone = Completer<void>();
 
   late final ValueNotifier<_Shot> _shot;
   late final FrameRenderer _renderer;
@@ -131,7 +145,16 @@ class FilmFrameSource implements VideoFrameSource {
 
   @override
   Future<Result<void>> prepare() async {
-    // Chờ cả hai cùng lúc. Bản đồ tối lỗi thì vẫn dựng được (TASK-222 §7).
+    // Ảnh nơi tải cùng lúc với bản đồ (TASK-223 FR-T223-4).
+    final pictures = photos?.call(_gone.future).then((value) {
+      if (value == null) return;
+      if (_disposed) {
+        value.dispose();
+      } else {
+        _pictures = value;
+      }
+    });
+    // Chờ cả hai bản đồ cùng lúc. Bản đồ tối lỗi thì vẫn dựng được (TASK-222 §7).
     final dark = darkMap
         ?.timeout(_mapTimeout)
         .then<AppMapController?>((controller) => controller, onError: (Object _) => null);
@@ -141,6 +164,7 @@ class FilmFrameSource implements VideoFrameSource {
       return const Err(UnsupportedFailure());
     }
     _darkController = await dark;
+    await pictures;
     return const Ok(null);
   }
 
@@ -207,6 +231,7 @@ class FilmFrameSource implements VideoFrameSource {
   @override
   void dispose() {
     _disposed = true;
+    if (!_gone.isCompleted) _gone.complete();
     _resumed?.complete();
     _resumed = null;
     _lifecycle.dispose();
@@ -214,6 +239,7 @@ class FilmFrameSource implements VideoFrameSource {
     _shot.dispose();
     _light.backdrop?.image.dispose();
     _dark.backdrop?.image.dispose();
+    _pictures.dispose();
   }
 }
 
@@ -234,8 +260,8 @@ Widget videoFrameScope({required ThemeData theme, required Size size, required W
   ),
 );
 
-/// Một khung video: chỉ bản đồ, ngày, thành phố, tên nơi, giờ, hình La Cà và dòng ghi công (AC-8, AC-9). Đang chuyển sáng tối thì
-/// ảnh tối chồng lên ảnh sáng theo độ tối.
+/// Một khung video: bản đồ, ngày, thành phố, ảnh và thẻ nơi như phim trên màn, hình La Cà và dòng ghi công; không chi
+/// phí, người đi cùng, thanh điều khiển. Đang chuyển sáng tối thì ảnh tối chồng lên ảnh sáng theo độ tối.
 class VideoFrameView extends StatelessWidget {
   const VideoFrameView({
     super.key,
@@ -244,6 +270,7 @@ class VideoFrameView extends StatelessWidget {
     required this.city,
     this.backdrop,
     this.darkBackdrop,
+    this.pictures = const FilmPictures(),
   });
 
   final FilmTimeline timeline;
@@ -251,9 +278,11 @@ class VideoFrameView extends StatelessWidget {
   final String city;
   final ({ui.Image image, MapViewport viewport})? backdrop;
   final ({ui.Image image, MapViewport viewport})? darkBackdrop;
+  final FilmPictures pictures;
 
   @override
   Widget build(BuildContext context) {
+    final spot = filmSpot(timeline, frame, pictures);
     final night = frame.darkness >= 0.5;
     final ink = night ? AppColorPalette.dark.textPrimary : AppOverlay.photoInk;
     final halo = night ? AppColorPalette.dark.background : AppOverlay.photoWhite;
@@ -263,8 +292,16 @@ class VideoFrameView extends StatelessWidget {
         if (backdrop case final backdrop?) CustomPaint(painter: _BackdropPainter(backdrop, frame, 1)),
         if (darkBackdrop case final dark?)
           CustomPaint(painter: _BackdropPainter(dark, frame, backdrop == null ? 1 : frame.darkness)),
-        FilmLayer(timeline: timeline, frame: frame, dim: darkBackdrop == null ? frame.darkness : 0),
-        FilmLabels(frame: frame, city: city, forVideo: true, bottomRoom: _creditRoom),
+        FilmLayer(timeline: timeline, frame: frame, dim: darkBackdrop == null ? frame.darkness : 0, spot: spot),
+        FilmLabels(
+          frame: frame,
+          city: city,
+          forVideo: true,
+          bottomRoom: _creditRoom,
+          pictures: pictures,
+          spot: spot,
+          enter: filmCardEnter(timeline, frame),
+        ),
         Positioned(
           left: AppSpace.s3,
           right: AppSpace.s3,

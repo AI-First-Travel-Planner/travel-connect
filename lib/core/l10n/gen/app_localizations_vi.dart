@@ -3407,7 +3407,12 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get recapExportNote =>
-      'Video gồm bản đồ, tên các nơi, giờ đến và phương tiện. Không gồm chi phí và người đi cùng.';
+      'Video gồm bản đồ, ảnh, tên, địa chỉ các nơi, giờ đến, phương tiện và quãng đường. Không gồm chi phí và người đi cùng.';
+
+  @override
+  String recapPhotoCredit(String credit) {
+    return 'Ảnh: $credit';
+  }
 
   @override
   String get recapMake => 'Tạo video';
