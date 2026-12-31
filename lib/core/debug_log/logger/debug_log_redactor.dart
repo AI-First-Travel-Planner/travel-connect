@@ -112,9 +112,9 @@ class DebugLogRedactor {
   static const Set<String> _urlKeys = {'url', 'thumburl', 'linkurl', 'joinurl'};
 
   /// Token của link chia sẻ chuyến (mang quyền xem chuyến, TASK-195), mã tham gia ở `/j/` (TASK-037) và tên người dùng
-  /// (BUG-058) nằm ngay trong đường dẫn.
+  /// (BUG-058) nằm ngay trong đường dẫn. `/s/` gồm cả `https://…/s/`, `travelconnect://s/`, `intent://s/` (TASK-235).
   static final RegExp _secretSegment =
-      RegExp(r'''(/by-link/|/by-username/|/usernames/|travelconnect://s/|/j/)[^\s/?#&"'<>,;)\]}]+''');
+      RegExp(r'''(/by-link/|/by-username/|/usernames/|/s/|/j/)[^\s/?#&"'<>,;)\]}]+''');
   static final RegExp _bearer = RegExp(r'''\bBearer\s+[^\s,"']+''', caseSensitive: false);
   static final RegExp _jwt = RegExp(r'\beyJ[\w-]+\.[\w-]+(?:\.[\w-]*)?');
   static final RegExp _email = RegExp(r'[\w.+-]+(?:@|%40)[\w-]+(?:\.[\w-]+)+');

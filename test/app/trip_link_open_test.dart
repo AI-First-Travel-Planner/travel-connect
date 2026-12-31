@@ -221,7 +221,8 @@ void main() {
   testWidgets('TC-T235-11: token đưa qua `open` mở một màn của link; gọi lại khi màn đang ở trên cùng không chồng thêm',
       (tester) async {
     await _open(tester);
-    final links = ProviderScope.containerOf(tester.element(find.byType(TravelConnectApp))).read(tripLinkControllerProvider);
+    final app = tester.element(find.byType(TravelConnectApp));
+    final links = ProviderScope.containerOf(app).read(tripLinkControllerProvider);
     links.open('tok-1');
     await _beat(tester);
     expect(_linkScreens, findsOneWidget);

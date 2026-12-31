@@ -179,7 +179,7 @@ void main() {
   });
 
   group('TASK-235 · dán link chia sẻ chuyến', () {
-    testWidgets('TC-T235-3: "Dán" tin nhắn có link: ô chỉ còn link, "Mở chuyến" giao đúng token, không gửi mã', (tester) async {
+    testWidgets('TC-T235-3: "Dán" tin có link: ô chỉ còn link, "Mở chuyến" giao đúng token, không gửi mã', (tester) async {
       final rig = await pumpCollab(
         tester,
         _screen,
@@ -257,7 +257,7 @@ void main() {
       expect(_typed(tester), 'P4XW8H');
     });
 
-    testWidgets('TC-T235-8: xoá bớt link thì ô về trống, không để mảnh link thành mã; chọn hết rồi gõ thì là mã', (tester) async {
+    testWidgets('TC-T235-8: xoá bớt link thì ô về trống; chọn hết link rồi gõ thì là mã', (tester) async {
       await pumpCollab(tester, _screen);
       for (final left in ['https://a.test/s/', 'abc123', 'xyz']) {
         await _type(tester, 'https://a.test/s/xyzabc123');

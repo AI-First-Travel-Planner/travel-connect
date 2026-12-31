@@ -283,7 +283,7 @@ void main() {
       expect(rig.navigator.calls, ['join-trip']);
     });
 
-    testWidgets('TC-T235-12, 15: chưa có chuyến nào cũng có "Nhập mã hoặc dán link"; chữ 130% không tràn', (tester) async {
+    testWidgets('TC-T235-12, 15: chưa có chuyến nào cũng có lối nhập mã, dán link; chữ 130% không tràn', (tester) async {
       final rig = await _pump(tester, size: const Size(360, 640), textScale: 1.3);
       expect(tester.takeException(), isNull);
       await _tap(tester, find.text('Nhập mã hoặc dán link'));
@@ -291,7 +291,7 @@ void main() {
       expect(rig.navigator.calls, ['join-trip']);
     });
 
-    testWidgets('TC-T235-13: quay lại từ màn nhập mã thì đọc lại chuyến và yêu cầu; hết phiên thì không', (tester) async {
+    testWidgets('TC-T235-13: quay lại từ màn nhập mã thì đọc lại; hết phiên thì không', (tester) async {
       final launch = LaunchStore(onboarded: true, signedIn: true);
       final rig = await _pump(tester, launch: launch);
       int requests() => rig.members.calls.where((call) => call == 'requests').length;
