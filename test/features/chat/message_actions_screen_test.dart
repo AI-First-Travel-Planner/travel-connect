@@ -3,6 +3,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show SemanticsNode;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
@@ -384,6 +385,7 @@ void main() {
         await _open(tester, 'Ừ');
         final menu = tester.getRect(find.ancestor(of: find.text('Thu hồi'), matching: find.byType(Material)).first);
         expect(menu.left, greaterThanOrEqualTo(0));
+        expect(menu.top, greaterThanOrEqualTo(0));
         expect(menu.right, lessThanOrEqualTo(360));
         expect(menu.bottom, lessThanOrEqualTo(844));
         for (final item in find.byWidgetPredicate((w) => w is PopupMenuItem).evaluate()) {

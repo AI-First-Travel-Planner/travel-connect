@@ -18,13 +18,14 @@ const ThreadTarget _target = (accountId: peerId, thread: null, tripId: null);
 class _Chat {
   _Chat(this.repo) {
     container = ProviderContainer(overrides: threadOverrides(repo, timers: timers), retry: (_, _) => null);
-    container.listen(chatThreadControllerProvider(_target), (_, _) {});
+    subscription = container.listen(chatThreadControllerProvider(_target), (_, _) {});
     addTearDown(container.dispose);
   }
 
   final FakeThreadRepository repo;
   final timers = ManualTimers();
   late final ProviderContainer container;
+  late final ProviderSubscription<ChatThreadState> subscription;
 
   ChatThreadController get controller => container.read(chatThreadControllerProvider(_target).notifier);
   ChatThreadState get state => container.read(chatThreadControllerProvider(_target));
@@ -227,6 +228,19 @@ void main() {
       expect(chat['m1'].recalled, isTrue);
     });
 
+    test('Tải lại cả trang bằng bản chụp trước lúc thu hồi thì tin không hiện lại chữ', () async {
+      final repo = FakeThreadRepository(messages: [message(1), message(2, mine: true, text: 'Đi')]);
+      final chat = await _open(repo);
+      final snapshot = repo.page();
+      final reload = Completer<Result<ThreadPage>>();
+      repo.onMessages = (_, since) => since != null ? Future.value(const Err(syncTooOld)) : reload.future;
+      await chat.timers.fire();
+      expect(await chat.controller.recall('m2'), isA<Ok<void>>());
+      reload.complete(Ok(snapshot));
+      await pumpEventQueue();
+      expect((chat['m2'].recalled, chat['m2'].text), (true, null));
+    });
+
     test('Không thu hồi được tin của người khác', () async {
       final repo = FakeThreadRepository(messages: messages(1, 2));
       final chat = await _open(repo);
@@ -343,7 +357,11 @@ void main() {
   });
 
   group('TC-T197-15: kết quả về muộn bị bỏ', () {
-    Future<void> check(Future<void> Function(_Chat chat) leave) async {
+    Future<void> check(
+      Future<void> Function(_Chat chat) leave, {
+      Result<void> lateHeart = const Err(OfflineFailure()),
+      Result<ThreadMessage> lateRecall = const Err(OfflineFailure()),
+    }) async {
       final repo = FakeThreadRepository(messages: [message(1), message(2, mine: true)]);
       final chat = await _open(repo);
       final (heart, recall) = (Completer<Result<void>>(), Completer<Result<ThreadMessage>>());
@@ -357,16 +375,43 @@ void main() {
       await leave(chat);
       expect(chat.state.replyingTo, isNull);
       expect(chat.state.recalling, isEmpty);
+      final before = chat.state.messages;
+      heart.complete(lateHeart);
+      recall.complete(lateRecall);
+      expect(await hearting, isNull);
+      expect(await recalling, isNull);
+      expect(chat.state.messages, same(before));
+    }
+
+    Future<void> block(_Chat chat) async {
+      await chat.container.read(communityInteractionsProvider.notifier).setBlocked(peerId, true);
+      expect(chat.state.phase, ThreadPhase.blocked);
+    }
+
+    test('mình chặn người kia', () => check(block));
+
+    test('mình chặn người kia, máy chủ vẫn nhận', () => check(
+          block,
+          lateHeart: const Ok(null),
+          lateRecall: Ok(message(2, sync: 3, mine: true, recalled: true)),
+        ));
+
+    test('rời màn khi đang chờ', () async {
+      final repo = FakeThreadRepository(messages: [message(1), message(2, mine: true)]);
+      final chat = await _open(repo);
+      final (heart, recall) = (Completer<Result<void>>(), Completer<Result<ThreadMessage>>());
+      repo
+        ..onHeart = ((_, _) => heart.future)
+        ..onRecall = (_) => recall.future;
+      final hearting = chat.controller.setHeart('m1', true);
+      final recalling = chat.controller.recall('m2');
+      chat.subscription.close();
+      await pumpEventQueue();
       heart.complete(const Err(OfflineFailure()));
       recall.complete(const Err(OfflineFailure()));
       expect(await hearting, isNull);
       expect(await recalling, isNull);
-    }
-
-    test('mình chặn người kia', () => check((chat) async {
-          await chat.container.read(communityInteractionsProvider.notifier).setBlocked(peerId, true);
-          expect(chat.state.phase, ThreadPhase.blocked);
-        }));
+    });
 
     test('đổi tài khoản', () => check((chat) async {
           chat.container.invalidate(communitySessionProvider);
