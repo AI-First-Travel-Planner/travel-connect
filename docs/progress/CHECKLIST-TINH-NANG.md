@@ -23,7 +23,7 @@
 - [x] **F-08** Xoá tài khoản 2 bước, đăng xuất sau khi xoá · Must · RD-74 (`account_delete_screen.dart`) · số chuyến sẽ xoá đọc từ máy chủ (TASK-176), SP-40 đạt trên máy thật 30/12 · chỉ đếm chuyến mình làm trưởng nhóm theo `myRole` (TASK-230), chưa thử lại trên máy thật · "Chuyển cho người đi cùng" chờ Backend (B-41)
 - [x] **F-09** Đăng xuất · Must · TASK-015 · còn thử tay với tài khoản thật (BLOCKERS B-07)
 - [ ] **F-10** Quyền riêng tư · Must · Đã có: mở chính sách và điều khoản thật (TASK-103), danh sách người đã chặn (TASK-101), quyền vị trí lúc dùng app (TASK-160). Chưa có: công tắc gửi báo cáo lỗi (`firebase_crashlytics` chưa ghim trong `pubspec.yaml`)
-- [ ] **F-11** Tiền tệ hiển thị, giao diện tối · Could · Giao diện tối đã có (`ThemeMode`); tiền tệ chọn và lưu được ở Cài đặt nhưng chưa màn nào quy đổi số tiền, nguồn tỷ giá chờ OQ-09
+- [ ] **F-11** Tiền tệ hiển thị, giao diện tối · Could · Giao diện tối đã có (`ThemeMode`); tiền tệ ghi "Sắp có" ở Cài đặt (31/12), nguồn tỷ giá chờ OQ-09
 - [x] **F-12** Chọn loại thông báo · Should · TASK-102 · staging chưa có đủ công tắc (B-19) · quyền máy ở RD-39 (AC-TK-12.2, 12.3): TASK-155 xong mã, chưa thử tay trên máy Android 13+ (TC-T155-14)
 - [ ] **F-13** Dùng khi mất mạng: tải trước, hàng đợi, chọn bản khi xung đột · Should · Chờ ADR-AP (kho lưu cục bộ)
 - [ ] **F-15** Góp ý và báo lỗi · Should · Chờ staging (B-19)
@@ -75,7 +75,7 @@
 - [x] **F-51** Nhìn lại chuyến: phim trên bản đồ, xuất video · Could · TASK-043, 044 xong mã; chưa thử bằng chuyến thật và trên máy thật (SP-51, SP-52); phim theo video mẫu: TASK-222, 223, 224 xong mã, chờ SP-67, 68, 69; phim chuyến được chia sẻ xong mã, chờ SP-66 (TASK-221)
 - [ ] **F-52** Hôm nay trên đường: nơi kế tiếp, thời tiết, cảnh báo trễ · Should · TASK-035, 036 (chưa code; package vị trí đã ghim, chờ backend)
 - [ ] **F-53** Nhắc 30 phút trước hoạt động · Should · Nền thông báo đẩy đã có (ADR-AP-02, TASK-153, 154); chờ backend gửi nhắc (F-90), chưa có phiếu
-- [ ] **F-54** Chi tiêu: ghi, sửa, xoá, ngân sách, cảnh báo 80% và 100% · Should · TASK-226: xem tab, ghi khoản chi, ghi từ RD-57 nối staging, SP-71 chưa chạy; TASK-227: sửa, xoá, gắn nơi xong mã, SP-72 chưa chạy; TASK-228: đặt ngân sách, ẩn nút theo vai trò xong mã; đã viết phiếu 229 (ghi nhanh; B-10, B-32), thay TASK-045, 046
+- [x] **F-54** Chi tiêu: ghi, sửa, xoá, ngân sách, cảnh báo 80% và 100% · Should · TASK-226: xem tab, ghi khoản chi, ghi từ RD-57 nối staging, SP-71 chưa chạy; TASK-227: sửa, xoá, gắn nơi xong mã, SP-72 chưa chạy; TASK-228: đặt ngân sách, ẩn nút theo vai trò xong mã; TASK-229: ghi nhanh từ menu nút giữa, nút cộng của lịch xong mã; thay TASK-045, 046; ghi từ check-in chờ phiếu (B-10)
 - [ ] **F-55** Chia tiền nhóm · Could · TASK-047 (chưa code), chờ backend
 - [ ] **F-56** Ví: chi tiêu mọi chuyến · Could · TASK-048 (chưa code), chờ backend (B-08)
 - [ ] **F-57** Quét hoá đơn · Could · TASK-040 (chưa code; package chọn ảnh đã ghim, chờ backend)
@@ -158,7 +158,7 @@
 | RD-56 | Bản đồ chuyến đi | [x] | Một phần | Bản đồ Vietmap, ghim, tuyến theo ngày (TASK-031, 086); giao diện mới, địa chỉ thật, dải ảnh, chuyển động (TASK-143, 145, 147; #184); danh sách chặng, nơi không định vị được (TASK-087); kiểm trên máy thật chờ B-26; mở từ RD-10 xong mã, chưa có tuyến (TASK-221) |
 | RD-66 | Hôm nay trên đường đi | [ ] | — | TASK-035, 036 chưa code |
 | RD-13 | Đi cùng nhau | [x] | Một phần | Thành viên, lời mời, mã tham gia, vai trò, chuyển quyền, rời chuyến xong mã (TASK-230 đến 232), chưa thử với staging và trên máy thật; bình chọn, nhật ký chờ backend (B-27) |
-| RD-22 | Chi tiêu | [x] | Một phần | Xem theo ngày, theo nhóm, cảnh báo ngân sách, ghi khoản chi nối staging (TASK-226), SP-71 chưa chạy; sửa, xoá, gắn nơi (TASK-227), SP-72 chưa chạy; đặt ngân sách, ẩn nút theo vai trò (TASK-228); chuyến chỉ có trong máy giữ bản rút gọn; ghi nhanh ở TASK-229; chia tiền, Ví chờ backend; mục "Thêm chi tiêu" ở menu nút giữa ghi "Sắp có" (B-32) |
+| RD-22 | Chi tiêu | [x] | Một phần | Xem theo ngày, theo nhóm, cảnh báo ngân sách, ghi khoản chi nối staging (TASK-226), SP-71 chưa chạy; sửa, xoá, gắn nơi (TASK-227), SP-72 chưa chạy; đặt ngân sách, ẩn nút theo vai trò (TASK-228); ghi nhanh từ menu nút giữa, nút cộng của lịch (TASK-229); chuyến chỉ có trong máy giữ bản rút gọn; chia tiền, Ví chờ backend |
 | RD-54 | Quét hoá đơn | [ ] | — | TASK-040 chưa code |
 | RD-14 | Chia sẻ chuyến đi | [x] | Một phần | Ba mức, link, đăng, sửa, gỡ bài (TASK-049, 050); Xem bài đăng, menu trên bài của mình (TASK-179), chưa thử máy thật (SP-43); prod ẩn Chỉ link, Công khai |
 | RD-16 | Xuất lịch trình | [x] | Không cần | PDF dựng trên máy từ lịch đã đọc (TASK-041); xin visa (TASK-042) chưa |
@@ -190,7 +190,7 @@
 | RD-36 | Trang cá nhân | [x] | Một phần | Người theo dõi, đang theo dõi TASK-183, SP-46 đạt trên máy thật 30/12, ca tự động TC-T183-20 cần token chưa chạy. Thẻ Check-in: nút tạo TASK-192, bài thật TASK-189 xong, chờ SP-55. Chuyến đi, bản đồ đã tới, mức ai xem được TASK-172 (#249), SP-37 đạt trên máy thật 30/12, ca tự động TC-T172-14 phần cần token chưa chạy. TASK-016; công tắc Hồ sơ công khai TASK-167, SP-33 đạt trên máy thật 30/12; ảnh đại diện: TASK-169 đổi, bỏ, TASK-170 Trang chủ và cộng đồng, TASK-171 Thông báo (SP-34, SP-35, SP-36 đạt trên máy thật 30/12); xin quyền máy ảnh TASK-177, SP-41 đạt trên máy thật 30/12; lưới ảnh trong app TASK-178, SP-42 đạt trên máy thật 30/12, còn khai quyền ảnh trước khi lên Play (B-40) |
 | RD-73 | Hồ sơ du lịch | [x] | Đủ | TASK-014 |
 | RD-05 | Thông báo | [x] | Một phần | Danh sách, đọc một, đọc hết nối staging (TASK-149), số chưa đọc ở chuông (TASK-150), SP-34 đạt trên máy thật 30/12; thông báo đẩy (TASK-152, 153, 154), SP-27 đạt trên máy thật 30/12; Lời mời, Yêu cầu xong mã (TASK-233), chưa thử trên máy thật |
-| RD-39 | Cài đặt | [x] | Một phần | Đăng xuất, loại thông báo, chính sách nối; quyền thông báo của máy (TASK-155); góp ý, ghi nhớ La Cà, tải chuyến offline chưa (B-19); số điện thoại dạng che đã nối (TASK-174), email liên hệ chờ code TASK-175 |
+| RD-39 | Cài đặt | [x] | Một phần | Đăng xuất, loại thông báo, chính sách nối; quyền thông báo của máy (TASK-155); lời mời và yêu cầu mở thẻ ở RD-05 (TASK-233); tiền tệ, tự dịch, dùng khi mất mạng, đóng góp, góp ý ghi "Sắp có" (31/12, B-19); số điện thoại dạng che đã nối (TASK-174), email liên hệ chờ code TASK-175 |
 | RD-47 | Quyền riêng tư | [x] | Một phần | Người đã chặn, loại thông báo, chính sách nối; quyền vị trí thật, gỡ công tắc báo trễ nền (TASK-160); công tắc báo cáo lỗi chưa |
 | RD-74 | Xoá tài khoản | [x] | Một phần | `DELETE /account/me` qua `AuthRepository`. Số chuyến sẽ xoá đọc `GET trip/trips` (TASK-176), SP-40 đạt trên máy thật 30/12; chỉ đếm chuyến mình làm trưởng nhóm (TASK-230). "Chuyển cho người đi cùng" chờ B-41 |
 

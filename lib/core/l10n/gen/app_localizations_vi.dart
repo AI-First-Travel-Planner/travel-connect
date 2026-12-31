@@ -320,6 +320,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get addMenuDining => 'Nhà hàng';
 
   @override
+  String get addMenuExpense => 'Chi tiêu';
+
+  @override
   String get placeCategoryAttraction => 'Địa điểm';
 
   @override
@@ -3907,6 +3910,22 @@ class AppLocalizationsVi extends AppLocalizations {
   String homePinnedOngoing(int day, int total) {
     return 'Đang đi · Ngày $day/$total';
   }
+
+  @override
+  String get expensePickTrip => 'Chi cho chuyến nào?';
+
+  @override
+  String get expenseNoTrips => 'Bạn chưa có chuyến đi nào.';
+
+  @override
+  String get expenseNoEditableTrips =>
+      'Bạn chưa có chuyến nào ghi được chi tiêu.';
+
+  @override
+  String get expenseTripOngoing => 'Đang đi';
+
+  @override
+  String get expenseSee => 'Xem';
 
   @override
   String get expenseBudgetSet => 'Đặt ngân sách';

@@ -8,6 +8,9 @@ import 'package:travel_connect/app/shell/app_tab_bar.dart';
 import 'package:travel_connect/app/shell/ask_la_ca_button.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
+import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
+import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/shared/trip_members/state/trip_members_providers.dart';
 import 'package:travel_connect/core/widgets/app_mascot.dart';
@@ -22,6 +25,18 @@ import '../support/fake_checkin_repository.dart';
 import '../support/fake_trip_members_repository.dart';
 
 const _items = ['Check-in', 'Thêm chi tiêu', 'Tham gia chuyến đi', 'Tạo lịch trình'];
+
+/// Tài khoản chưa có chuyến nào.
+class _NoTrips extends Fake implements TripManageRepository {
+  @override
+  Future<Result<TripListResult>> fetchTrips({TripPhase? phase, int limit = 20, int offset = 0}) async => Ok(
+    TripListResult(
+      items: const [],
+      pagination: (limit: limit, offset: offset, total: 0),
+      counts: (ongoing: 0, upcoming: 0, past: 0),
+    ),
+  );
+}
 
 Future<void> _pump(
   WidgetTester tester, {
@@ -40,6 +55,7 @@ Future<void> _pump(
       overrides: [
         checkinRepositoryProvider.overrideWithValue(FakeCheckinRepository()),
         tripMembersRepositoryProvider.overrideWithValue(FakeTripMembersRepository()),
+        tripManageRepositoryProvider.overrideWith((ref, source) => _NoTrips()),
       ],
       retry: (_, _) => null,
       child: AppScope(
@@ -128,23 +144,26 @@ void main() {
     expect(find.byIcon(AppIcons.navCreate), findsNothing);
   });
 
-  testWidgets('AC3: mục chưa có màn ghi "Sắp có", tắt, chạm không làm gì', (tester) async {
+  testWidgets('TC-01 (TASK-229) · cả bốn mục bấm được, không còn "Sắp có"', (tester) async {
     final handle = tester.ensureSemantics();
     await _pump(tester);
     await _open(tester);
 
-    expect(find.text('Sắp có'), findsOneWidget);
-    for (final item in _items.skip(1).take(1)) {
-      expect(
-        tester.getSemantics(find.bySemanticsLabel('$item, Sắp có')),
-        isSemantics(isButton: true, hasEnabledState: true, isEnabled: false),
-        reason: item,
-      );
-      await tester.tap(find.text(item));
-      await tester.pumpAndSettle();
-      expect(find.text('Tạo lịch trình'), findsOneWidget, reason: item);
+    expect(find.text('Sắp có'), findsNothing);
+    for (final item in _items) {
+      expect(tester.getSemantics(find.bySemanticsLabel(item)), isSemantics(isButton: true, hasTapAction: true));
     }
     handle.dispose();
+  });
+
+  testWidgets('TASK-229 · "Thêm chi tiêu" đóng menu và hỏi chi cho chuyến nào', (tester) async {
+    await _pump(tester);
+    await _open(tester);
+    await tester.tap(find.text('Thêm chi tiêu'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Chi cho chuyến nào?'), findsOneWidget);
+    expect(find.byIcon(AppIcons.close), findsNothing);
   });
 
   group('AC4: đóng menu', () {

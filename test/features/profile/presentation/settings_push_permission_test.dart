@@ -11,7 +11,6 @@ import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/design_system/tokens/app_colors.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/shared/push_device/domain/push_device.dart';
-import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
 import 'package:travel_connect/features/profile/presentation/settings_screen.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
@@ -79,7 +78,7 @@ Future<void> _pump(
   await tester.pumpAndSettle();
 }
 
-final _row = find.ancestor(of: find.text(L10n.settingsNotifications), matching: find.byType(AppRowLayout));
+final _row = find.ancestor(of: find.text(L10n.settingsNotifications), matching: find.byType(InkWell)).first;
 final _off = find.descendant(of: _row, matching: find.text(L10n.settingsNotificationsOff));
 
 Future<void> _openPush(WidgetTester tester) async {
