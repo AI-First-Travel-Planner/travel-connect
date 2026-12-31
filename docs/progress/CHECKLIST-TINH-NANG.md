@@ -66,7 +66,7 @@
 - [ ] **F-42** Đổi ảnh bìa chuyến · Could · Chưa có phiếu
 - [ ] **F-43** Ghi chú và việc cần làm của chuyến · Could · Chưa có phiếu, chờ backend (B-35)
 - [ ] **F-44** Kỷ niệm: ảnh, tiêu đề, lời kể · Could · Chưa có phiếu; staging mới có đọc ảnh từ bài check-in gắn chuyến (31/12), phần còn lại chờ backend (B-35)
-- [x] **F-45** Đi cùng nhau: thành viên, mời, xin vào bằng mã, rời chuyến · Should · TASK-037 nối staging (`collab-api` v0.1): thành viên, vai trò, lời mời, mã tham gia, chuyển quyền, rời chuyến; chưa thử với staging và trên máy thật; mời từ RD-08, mở app bằng link mời chưa có phiếu; chỗ đặt mã dùng chung chờ Sang duyệt (B-11)
+- [ ] **F-45** Đi cùng nhau: thành viên, mời, xin vào bằng mã, rời chuyến · Should · TASK-037 nối staging (`collab-api` v0.1): thành viên, vai trò, lời mời, mã tham gia, chuyển quyền, rời chuyến; chưa thử với staging và trên máy thật; mời từ RD-08, mở app bằng link mời chưa có phiếu; chỗ đặt mã dùng chung chờ Sang duyệt (B-11)
 - [ ] **F-46** Bình chọn · Could · TASK-038 (chưa code), chờ backend (B-27)
 - [ ] **F-47** Nhật ký thay đổi, hai người cùng sửa · Should · TASK-039 (chưa code); nhật ký thay đổi chờ backend
 - [ ] **F-48** Chia sẻ chuyến 3 mức, đăng lên Khám phá · Should · TASK-049: RD-14 Riêng tư, Chỉ link (chép, gửi, đổi link), Người xem thấy gì qua staging; cờ `SHARE_LEVELS_ENABLED` tắt ở prod. TASK-050: Công khai, đăng lên Khám phá, sửa, gỡ bài. Mở được từ RD-11, menu RD-63 và thẻ chuyến ở RD-36 (TASK-172). TASK-179: Xem bài đăng, menu trên bài của mình ở Khám phá, xong mã, chưa thử máy thật (SP-43). Mở chuyến từ link: TASK-195 xong, TC-T195-18, 24 đạt trên máy thật 31/12, trang chờ đã có, SP-53 chưa chạy (B-42)
@@ -196,8 +196,8 @@
 
 ### Tổng 41 màn
 
-- **Đã code: 35 màn** · **Chưa code: 6 màn** (RD-19, 66, 54, 15, 25, 42).
-- Trong 35 màn đã code: **Đủ 6** (RD-31, 61, 62, 64, 06, 73) · **Một phần 24** (RD-01, 63, 65, 28, 11, 57, 58, 18, 56, 60, 02, 09, 10, 08, 39, 47, 14, 05, 36, 50, 71, 72, 74, 13) · **Mẫu hoặc chưa có API 3** (RD-22, 04, 03) · **Không cần API 2** (RD-16, 70).
+- **Đã code: 36 màn** · **Chưa code: 5 màn** (RD-19, 66, 54, 25, 42).
+- Trong 36 màn đã code: **Đủ 6** (RD-31, 61, 62, 64, 06, 73) · **Một phần 26** (RD-01, 63, 65, 28, 11, 57, 58, 18, 56, 60, 02, 09, 10, 08, 39, 47, 14, 05, 36, 50, 71, 72, 74, 13, 15, 03) · **Mẫu hoặc chưa có API 2** (RD-22, 04) · **Không cần API 2** (RD-16, 70).
 - Chưa nối được vì backend thiếu: xem BLOCKERS B-08, B-13, B-14, B-18, B-19, B-24, B-25, B-27, B-29, B-31, B-35, B-41, B-43.
 
 ## Đang làm
@@ -206,4 +206,4 @@ Xem trang "Phiếu và bug" của dashboard (`node scripts/dashboard/build.mjs -
 
 ## Tổng
 
-**32 / 78 mã F đã xong** (41%). Chưa xong 46 mã, trong đó nhiều mã đã có giao diện trên dữ liệu mẫu hoặc làm một phần (ghi ở từng dòng). Mục 6 (kỹ thuật, phát hành) không tính vào số này.
+**31 / 78 mã F đã xong** (40%). Chưa xong 47 mã, trong đó nhiều mã đã có giao diện trên dữ liệu mẫu hoặc làm một phần (ghi ở từng dòng). Mục 6 (kỹ thuật, phát hành) không tính vào số này.

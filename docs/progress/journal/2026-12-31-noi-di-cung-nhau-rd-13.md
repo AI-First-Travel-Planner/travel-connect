@@ -50,6 +50,7 @@
 - `man-13.js` để mặc định Người sửa; contract §1.4 chốt mặc định Người xem. Câu phụ của hai vai trò ở `man-13.js` nhắc chi tiêu, bình chọn chưa có; app ghi "Sửa được lịch trình", "Chỉ xem được lịch trình".
 - "Nhắc lại" lời mời: máy chủ gia hạn 7 ngày nhưng chỉ báo tối đa một lần trong 24 giờ, nên app báo "Đã gia hạn lời mời của {tên}", không báo "Đã nhắc".
 - "Dùng được trong 7 ngày": mã đang dùng có thể còn ít hơn, app ghi số ngày còn lại theo `expiresAt`.
+- `TASK-176.md`: FR-T176-1, §5, TC-T176-1 còn ghi `limit=1` và đọc `pagination.total`; app nay đọc hết các trang và chỉ đếm chuyến mình làm trưởng nhóm.
 - `TASK-037.md`: contract nháp, giá trị giả, mã 4 đến 32 ký tự đã bị thay.
 
 ## Test
@@ -91,3 +92,19 @@ Mỗi chỗ có test đỏ trước khi sửa (11 ca).
 | Nhắc lại lời mời có vai trò lạ thì gửi `unknown` | Mời làm Người xem |
 
 Không sửa: `trip_manage.dart` và `trip_access.dart` import lẫn nhau (Dart cho phép, tách ra phải chuyển `TripRole`); Trang chủ vẫn ghi trạng thái chờ chọn phương án với người không phải Trưởng nhóm vì đó là trạng thái của chuyến, chạm vào thì mở lịch.
+
+## Review lần 2: APPROVE phần mã, sửa thêm
+
+| Góp ý | Sửa |
+|---|---|
+| Mở lịch từ La Cà (đã có tên chuyến) mà đọc chuyến lỗi thì vẫn là Trưởng nhóm | Mọi lối mở phải đọc chuyến mới biết vai trò thì chỉ xem tới khi đọc được |
+| Chuyển quyền rồi chạm thông báo phương án cũ vẫn mở RD-62 | Đọc `myRole` vào `TripDetail`; không phải Trưởng nhóm thì xem lịch |
+| Từ chối liên tiếp rồi màn khác dọn thanh báo thì lời từ chối mất (test tái hiện: mất 2 trong 3) | Thanh mới thay hẳn thanh cũ, không xếp hàng |
+| F-45 ghi xong khi còn mời từ RD-08, link mời; số màn trong checklist lệch bảng; B-32 còn ghi chưa có màn | Sửa sổ; đếm lại 36 màn đã code, 31 mã F xong |
+
+Không sửa: chép chuyến hoặc mở chuyến chung từ RD-08 mà đọc chuyến lỗi thì tạm chỉ xem được, mở lại màn là đọc lại.
+La Cà mở từ Trò chuyện mà đọc chuyến lỗi thì vẫn hiện nút Đồng ý của đề xuất, máy chủ chặn khi không có quyền.
+
+## Review lần 3: APPROVE
+
+Chỉ phần sửa sau lần 2, không còn lỗi phải sửa.
