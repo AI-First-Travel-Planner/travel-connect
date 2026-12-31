@@ -443,6 +443,7 @@ void main() {
       expect(find.textContaining(L10n.notDetermined), findsNothing);
       expect(find.text(L10n.tripIdle), findsNothing);
       expect(find.byType(DayPlanView), findsNothing);
+      expect(find.byType(Skeleton), findsWidgets);
 
       trips.gate!.complete();
       await tester.pumpAndSettle();
@@ -471,6 +472,32 @@ void main() {
       trips.status = 200;
       await _tap(tester, find.text(_vi.stateRetry));
 
+      expect(tester.widget<DayPlanView>(find.byType(DayPlanView)).title, 'Đà Nẵng');
+    });
+
+    _test('AC-3: đọc lại tên sau khi lỗi thì giữ lịch và ngày đang xem', (tester) async {
+      final repo = _Repo()..replies.add(() => Ok(_itinerary()));
+      final trips = _TripAdapter()..status = 500;
+      await tester.pumpWidget(_host(unnamed, repo: repo, trips: trips, manage: true));
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text('2 thg 12'));
+      expect(find.text(L10n.emptyDay), findsOneWidget);
+
+      await _tap(tester, find.byTooltip(_vi.itineraryTripOptions));
+      await _tap(tester, find.text(_vi.tripsManage));
+      expect(find.byType(TripManageScreen), findsOneWidget);
+      trips
+        ..status = 200
+        ..gate = Completer<void>();
+      Navigator.of(tester.element(find.byType(TripManageScreen))).pop();
+      await _settle(tester);
+
+      expect(find.byType(TripManageScreen), findsNothing);
+      expect(find.text(L10n.emptyDay), findsOneWidget);
+
+      trips.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(L10n.emptyDay), findsOneWidget);
       expect(tester.widget<DayPlanView>(find.byType(DayPlanView)).title, 'Đà Nẵng');
     });
 

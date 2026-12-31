@@ -182,6 +182,9 @@ class _ServerItinerary extends ConsumerStatefulWidget {
 class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
   String _tab = 'itinerary';
 
+  /// Lịch đã hiện thì đọc lại tên không được thay lịch bằng khung tải: sẽ mất ngày đang chọn.
+  bool _planShown = false;
+
   @override
   Widget build(BuildContext context) {
     final tripId = widget.tripId;
@@ -190,7 +193,7 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
     // Nơi mở không đưa tên thì đọc chuyến (BUG-050). Đọc lỗi thì vẫn hiện lịch, chỗ tên ghi "chưa xác định".
     final tripProvider = itineraryTripProvider((source: AppTripSource.of(AppScope.read(context)), tripId: tripId));
     final named = widget.title == null ? ref.watch(tripProvider) : null;
-    final naming = named != null && named.isLoading && !named.hasValue;
+    final naming = named != null && named.isLoading && !named.hasValue && !_planShown;
     final trip = named?.value;
     final title = widget.title ?? trip?.title;
     final city = widget.city ?? (trip == null ? null : ItineraryScreen._firstDestination(trip));
@@ -229,6 +232,7 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
     final plan = value.error == null || _isTransient(value.error) ? value.value : null;
     final now = ref.watch(itineraryClockProvider)();
     if (plan != null && plan.days.isNotEmpty && !naming) {
+      _planShown = true;
       // Có lịch: ảnh bìa có thanh trên riêng, không có AppBar (TASK-052 FR-T052-1).
       return Scaffold(
         backgroundColor: AppColors.background,
