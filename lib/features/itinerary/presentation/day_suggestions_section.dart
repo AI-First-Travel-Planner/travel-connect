@@ -39,6 +39,7 @@ class DaySuggestionsSection extends ConsumerStatefulWidget {
     required this.dayIndex,
     required this.city,
     required this.destinations,
+    required this.canAdd,
     required this.addressOf,
     required this.onPick,
     required this.onSeeAll,
@@ -54,6 +55,9 @@ class DaySuggestionsSection extends ConsumerStatefulWidget {
 
   /// Các điểm đến của chuyến theo thứ tự ngày, để chọn ở RD-19; tên `null` khi chưa biết.
   final List<({String id, String? name})> destinations;
+
+  /// Vai trò sửa được lịch. `false` thì chỉ còn dải tour.
+  final bool canAdd;
 
   /// Địa chỉ gọn trên thẻ.
   final String Function(String? address) addressOf;
@@ -75,6 +79,25 @@ class _DaySuggestionsSectionState extends ConsumerState<DaySuggestionsSection> w
     final l10n = context.l10n;
     final DaySuggestionsSection(:itinerary, :city) = widget;
     final day = itinerary.days[widget.dayIndex];
+    final tours = TourStrip(
+      destinationId: day.destinationId,
+      destinationName: widget.destinations.where((d) => d.id == day.destinationId).firstOrNull?.name,
+      builder: (cards) => cards == null
+          ? const SizedBox(height: _pendingHeight)
+          : _Strip(
+              title: l10n.tourStripTitle(city),
+              seeAllLabel: l10n.tourSeeAll,
+              onSeeAll: () => openTourList(
+                context,
+                destinations: widget.destinations,
+                initialDestinationId: day.destinationId,
+              ),
+              children: cards,
+            ),
+    );
+    // Người xem không thêm được nơi vào lịch; tour chỉ để xem nên vẫn hiện.
+    if (!widget.canAdd) return tours;
+
     // Nơi tự nhập, tự ghim không có trong danh mục nên máy chủ không tìm quanh được.
     final anchor = day.activities
         .map((a) => a.place)
@@ -129,22 +152,7 @@ class _DaySuggestionsSectionState extends ConsumerState<DaySuggestionsSection> w
           all: l10n.suggestDiningAll,
           near: l10n.suggestDiningNear,
         ),
-        TourStrip(
-          destinationId: day.destinationId,
-          destinationName: widget.destinations.where((d) => d.id == day.destinationId).firstOrNull?.name,
-          builder: (cards) => cards == null
-              ? const SizedBox(height: _pendingHeight)
-              : _Strip(
-                  title: l10n.tourStripTitle(city),
-                  seeAllLabel: l10n.tourSeeAll,
-                  onSeeAll: () => openTourList(
-                    context,
-                    destinations: widget.destinations,
-                    initialDestinationId: day.destinationId,
-                  ),
-                  children: cards,
-                ),
-        ),
+        tours,
         _Strip(
           title: l10n.suggestTripsTitle(city),
           subtitle: l10n.suggestTripsHint,

@@ -40,7 +40,8 @@ import 'widgets/explore_sample_layers.dart';
 import 'widgets/explore_tour_grid.dart';
 import 'widgets/explore_trip_layers.dart';
 
-const _destinationNotFound = 'PLACE_DESTINATION_NOT_FOUND';
+/// `place-api` và `tour-api` báo điểm đến không còn.
+const _destinationNotFound = {'PLACE_DESTINATION_NOT_FOUND', 'TRIP_DESTINATION_NOT_FOUND'};
 
 const double _gap = AppSpace.s2;
 const double _barHeight = AppSize.touchMin;
@@ -142,9 +143,13 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
     _reloadFailedSaved();
   }
 
+  /// Điểm đến không còn: danh mục đang giữ đã cũ.
+  void _dropStaleCatalog(Object error) {
+    if (error is ApiFailure && _destinationNotFound.contains(error.code)) ref.invalidate(destinationCatalogProvider);
+  }
+
   void _retryPlaces(String destinationId, Object error) {
-    // Điểm đến không còn: danh mục đang giữ đã cũ.
-    if (error is ApiFailure && error.code == _destinationNotFound) ref.invalidate(destinationCatalogProvider);
+    _dropStaleCatalog(error);
     for (final kind in ExplorePlaceKind.values) {
       final provider = explorePlacesProvider((destinationId: destinationId, kind: kind));
       if (ref.read(provider).hasError) ref.invalidate(provider);
@@ -515,6 +520,7 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
           context,
           value.error!,
           onRetry: () {
+            _dropStaleCatalog(value.error!);
             ref.invalidate(provider);
             setState(() => _reloadCount++);
           },

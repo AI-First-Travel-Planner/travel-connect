@@ -67,7 +67,7 @@ class TourPhoto extends StatelessWidget {
   }
 }
 
-/// Tên nhà cung cấp, kèm nhãn "Dữ liệu mẫu" khi tour là dữ liệu mẫu (AC-LT-36.4).
+/// Tên nhà cung cấp, kèm nhãn "Dữ liệu mẫu" khi tour là dữ liệu mẫu (`tour-api.md` §3.1 `isSample`).
 class TourProviderLine extends StatelessWidget {
   const TourProviderLine({super.key, required this.providerName, required this.isSample});
 

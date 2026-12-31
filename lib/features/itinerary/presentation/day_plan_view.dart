@@ -1135,7 +1135,7 @@ class DayPlanViewState extends State<DayPlanView> {
                           ),
                         ),
                       ),
-                    if (_canAdd) SliverList.list(children: [_suggestions(day)]),
+                    if (_onServer) SliverList.list(children: [_suggestions(day)]),
                     // Chừa chỗ cho nút cộng nổi để không che dòng cuối.
                     const SliverToBoxAdapter(child: SizedBox(height: 96)),
                   ],
@@ -1424,6 +1424,7 @@ class DayPlanViewState extends State<DayPlanView> {
             dayIndex: index,
             city: city == context.l10n.notDetermined ? context.l10n.suggestThisPlace : city,
             destinations: _destinations(),
+            canAdd: _canAdd,
             addressOf: _addressOf(day),
             onPick: _pickSuggestion,
             onSeeAll: _openAddSheet,
