@@ -15,6 +15,11 @@ class SharedTripRecapRepository implements RecapRepository {
     Ok(:final value) => Ok(_toFilm(value)),
     Err(:final failure) => Err(failure),
   };
+
+  /// Chuyến được chia sẻ không cho biết ảnh và nguồn gốc của nơi, nên không nơi nào chắc là `catalog`: không gọi chi
+  /// tiết, không có ảnh (TASK-223 §11 A4).
+  @override
+  Future<Result<RecapPhoto?>> placePhoto(String placeId) async => const Ok(null);
 }
 
 RecapFilm _toFilm(SharedTripDetail trip) {
