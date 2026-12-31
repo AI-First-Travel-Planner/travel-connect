@@ -217,6 +217,7 @@ export const WAIT = [
   {"t":"WalletTrip thiếu spendingBudgetVnd","k":"field","rd":"RD-22","f":"F-56","b":"B-08","iss":"#118","d":"Ví không hiện ngân sách, thanh tiến độ."},
   {"t":"expense","k":"domain","rd":"RD-22","f":"F-54, 55, 56","b":"B-09","iss":"","d":"Chi tiêu, chia tiền, Ví."},
   {"t":"Kỷ niệm, ghi chú và việc cần làm của chuyến","k":"route","rd":"RD-63, 11","f":"F-43, 44","b":"B-35","iss":"","d":"Hai tab ở RD-63 đang hiện \"Sắp có\"; tab Chi tiêu chờ domain expense."},
+  {"t":"Giờ nhận phòng, giờ ăn của ngày (Day.timeline)","k":"field","rd":"RD-63","f":"F-24","b":"B-46","iss":"","d":"CR-016 §5.8, chưa có phiếu Backend. App tạm tự xếp nhận phòng trong 14:00–17:00, ghi \"dự kiến\". Chờ Sang duyệt handoff."},
   {"t":"Lượt thêm, lượt ghé của địa điểm; thời tiết theo ngày; giấy tờ của chuyến; ảnh ở SharedTripSummary","k":"field","rd":"RD-63","f":"F-24","b":"","iss":"","d":"Dải \"Mọi người hay đến\", dòng thời tiết, mục giấy tờ theo ảnh mẫu Sang gửi 29/12. Chưa có thì không hiện."},
   {"t":"receipt","k":"domain","rd":"RD-54","f":"F-57","b":"","iss":"","d":"Quét hoá đơn."},
   {"t":"collab","k":"domain","rd":"RD-13","f":"F-45, 46, 47","b":"B-11","iss":"","d":"Thành viên, mời, bình chọn, nhật ký."},

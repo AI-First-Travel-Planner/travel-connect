@@ -70,16 +70,19 @@ typedef MealSpot = ({int index, int? time});
 
 /// Khoảng trống dài nhất giữa các nơi trong khung bữa, bằng nhau thì lấy khoảng sớm hơn. Giờ ăn là giờ thường lệ, dời
 /// vào trong khoảng đó nếu lệch. Chưa biết giờ tới của ngày đầu và giờ về của ngày cuối nên hai đầu đó không có giờ.
+/// Có [checkIn] thì bữa chỉ được xếp sau khi nhận phòng xong.
 MealSpot mealSpot(
   List<Stop> stops,
   ({int from, int to, int usual}) window, {
   required bool firstDay,
   required bool lastDay,
+  MealSpot? checkIn,
 }) {
   var from = window.from;
   var best = 0;
   MealSpot? spot;
   for (var i = 0; i <= stops.length; i++) {
+    if (checkIn case (:final index, time: final time?) when index == i) from = max(from, time + _mealMinutes);
     final to = i < stops.length ? min(stops[i].time, window.to) : window.to;
     if (to - from > best) {
       best = to - from;
@@ -92,6 +95,49 @@ MealSpot mealSpot(
   if (spot != null) return spot;
   final next = stops.indexWhere((s) => s.time >= window.from);
   return (index: next < 0 ? stops.length : next, time: null);
+}
+
+/// Khung giờ nhận phòng: từ 14:00 (CR-016 §5.2), xong trước 17:00 (journal 2026-12-31-rd-63-nhan-phong).
+const _checkInWindow = (from: 14 * 60, to: 17 * 60, usual: 14 * 60);
+
+/// Chỗ của thẻ nhận phòng, dài 60 phút như một bữa. Khung không còn chỗ thì đứng sau các nơi bắt đầu trước 17:00 và
+/// không có giờ. Contract chưa trả giờ nhận phòng của Backend nên app tự xếp.
+MealSpot checkInSpot(List<Stop> stops) {
+  final spot = mealSpot(stops, _checkInWindow, firstDay: false, lastDay: false);
+  if (spot.time != null) return spot;
+  final next = stops.indexWhere((s) => s.time >= _checkInWindow.to);
+  return (index: next < 0 ? stops.length : next, time: null);
+}
+
+/// Thẻ nhận phòng ở ngày đầu của mỗi điểm đến, chỉ để xem: địa chỉ, giá và đổi chỗ ở nằm ở dòng "Đêm".
+class CheckInRow extends StatelessWidget {
+  const CheckInRow({super.key, required this.lodging, required this.time, required this.leg});
+
+  final StayChoice lodging;
+  final int? time;
+  final TimelineLeg? leg;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return MergeSemantics(
+      child: TimelineRow(
+        leg: leg,
+        label: switch (time) {
+          final minutes? => clock(minutes),
+          null => l10n.stayCheckIn,
+        },
+        note: time == null ? null : l10n.stayMealPlanned,
+        child: TimelineCard(
+          icon: AppIcons.suitcase,
+          name: l10n.stayCheckInAt(lodging.name),
+          address: l10n.stayCheckInHint,
+          addressMaxLines: null,
+          onTap: null,
+        ),
+      ),
+    );
+  }
 }
 
 /// Quán trưa, cà phê hoặc quán tối, cùng kiểu thẻ với các nơi trong ngày. Máy chủ không gán giờ ăn: [time] do app tính.

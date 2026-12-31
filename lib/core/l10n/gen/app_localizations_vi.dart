@@ -1607,6 +1607,18 @@ class AppLocalizationsVi extends AppLocalizations {
   String get stayMealPlanned => 'dự kiến';
 
   @override
+  String get stayCheckIn => 'Nhận phòng';
+
+  @override
+  String stayCheckInAt(String place) {
+    return 'Nhận phòng · $place';
+  }
+
+  @override
+  String get stayCheckInHint =>
+      'Giờ nhận phòng thường từ 14:00, hỏi lại khách sạn';
+
+  @override
   String get stayNight => 'Đêm';
 
   @override
