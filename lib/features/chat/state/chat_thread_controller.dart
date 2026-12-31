@@ -48,6 +48,7 @@ class PendingMessage {
     required this.idempotencyKey,
     required this.text,
     required this.createdAt,
+    this.replyTo,
     this.failure,
   });
 
@@ -55,6 +56,9 @@ class PendingMessage {
   final String idempotencyKey;
   final String text;
   final DateTime createdAt;
+
+  /// Tin được trả lời.
+  final ThreadMessage? replyTo;
 
   /// `null` là đang gửi hoặc chờ tới lượt.
   final Failure? failure;
@@ -69,11 +73,16 @@ class PendingMessage {
         _ => true,
       };
 
-  PendingMessage _withFailure(Failure? failure) => PendingMessage(
+  PendingMessage _withFailure(Failure? failure) => _copy(replyTo: replyTo, failure: failure);
+
+  PendingMessage _withReplyTo(ThreadMessage? replyTo) => _copy(replyTo: replyTo, failure: failure);
+
+  PendingMessage _copy({required ThreadMessage? replyTo, required Failure? failure}) => PendingMessage(
         clientMessageId: clientMessageId,
         idempotencyKey: idempotencyKey,
         text: text,
         createdAt: createdAt,
+        replyTo: replyTo,
         failure: failure,
       );
 }
@@ -90,6 +99,9 @@ class ChatThreadState {
     this.failure,
     this.recipientGone = false,
     this.openedAt = 0,
+    this.hearts = const {},
+    this.recalling = const {},
+    this.replyingTo,
   });
 
   final ThreadPhase phase;
@@ -115,6 +127,21 @@ class ChatThreadState {
   /// `seq` mới nhất lúc mở cuộc; tin có `seq` lớn hơn là tin đến trong lúc đang xem.
   final int openedAt;
 
+  /// Ý muốn mới nhất về tim đang chờ máy chủ, theo id tin.
+  final Map<String, bool> hearts;
+
+  /// Id các tin đang chờ máy chủ thu hồi.
+  final Set<String> recalling;
+
+  /// Tin đang được trả lời ở ô nhập.
+  final ThreadMessage? replyingTo;
+
+  /// Tim hiện trên màn: số của máy chủ, cộng hoặc trừ phần của mình đang chờ.
+  ({int count, bool mine}) heartOf(ThreadMessage message) {
+    final shown = message.isGone ? message : message.withHeart(hearts[message.id] ?? message.isHeartedByMe);
+    return (count: shown.heartCount, mine: shown.isHeartedByMe);
+  }
+
   bool get canSend => !recipientGone && (thread?.canSend ?? false);
 
   ChatThreadState _copy({
@@ -124,6 +151,9 @@ class ChatThreadState {
     bool? loadingOlder,
     Failure? Function()? olderFailure,
     bool? recipientGone,
+    Map<String, bool>? hearts,
+    Set<String>? recalling,
+    ThreadMessage? Function()? replyingTo,
   }) =>
       ChatThreadState(
         phase: phase,
@@ -136,6 +166,9 @@ class ChatThreadState {
         failure: failure,
         recipientGone: recipientGone ?? this.recipientGone,
         openedAt: openedAt,
+        hearts: hearts ?? this.hearts,
+        recalling: recalling ?? this.recalling,
+        replyingTo: replyingTo == null ? this.replyingTo : replyingTo(),
       );
 }
 
@@ -146,7 +179,7 @@ final chatThreadControllerProvider =
   retry: (_, _) => null,
 );
 
-/// Cuộc trò chuyện riêng với một người (TASK-136 §6).
+/// Cuộc trò chuyện riêng với một người (TASK-136 §6), và thao tác trên từng tin (TASK-197 §6).
 class ChatThreadController extends Notifier<ChatThreadState> {
   ChatThreadController(this.target) : accountId = target.accountId ?? target.thread?.other?.accountId;
 
@@ -166,6 +199,12 @@ class ChatThreadController extends Notifier<ChatThreadState> {
 
   /// Tin cũ vừa đổi mà chưa tải tới trang của nó (quy tắc 3).
   final _held = <String, ThreadMessage>{};
+
+  /// Id mọi tin đã biết là thu hồi, kể cả tin chưa tải tới, để đổi dòng trích (TASK-197 quy tắc 5).
+  final _recalled = <String>{};
+
+  /// Id các tin đang có một lời gọi tim: không gọi chồng (TASK-197 quy tắc 2).
+  final _hearting = <String>{};
 
   final _queue = Queue<String>();
   Future<void>? _sending;
@@ -241,8 +280,9 @@ class ChatThreadController extends Notifier<ChatThreadState> {
       idempotencyKey: generateUuidV7(),
       text: text,
       createdAt: ref.read(chatClockProvider)(),
+      replyTo: state.replyingTo,
     );
-    state = state._copy(pending: [...state.pending, message]);
+    state = state._copy(pending: [...state.pending, message], replyingTo: () => null);
     await _enqueue(message.clientMessageId);
   }
 
@@ -251,6 +291,77 @@ class ChatThreadController extends Notifier<ChatThreadState> {
     if (!(_pendingOf(clientMessageId)?.canResend ?? false)) return;
     _setFailure(clientMessageId, null);
     await _enqueue(clientMessageId);
+  }
+
+  // --- Thao tác trên một tin (TASK-197 §6) ---
+
+  /// Bản mới nhất của tin nếu còn thao tác được; không thì `null`.
+  ThreadMessage? usable(String id) {
+    if (state.phase != ThreadPhase.ready || state.recalling.contains(id)) return null;
+    final message = state.messages.where((m) => m.id == id).firstOrNull;
+    return message == null || message.isGone ? null : message;
+  }
+
+  /// Chọn tin khác thì thay.
+  void startReply(String id) {
+    final message = usable(id);
+    if (message != null && state.canSend) state = state._copy(replyingTo: () => message);
+  }
+
+  void stopReply() => state = state._copy(replyingTo: () => null);
+
+  /// Đổi trên màn ngay rồi mới gọi máy chủ. Trả lỗi cho màn báo; `null` là xong, hoặc kết quả không còn cần báo.
+  Future<Failure?> setHeart(String id, bool on) async {
+    if (usable(id) == null) return null;
+    state = state._copy(hearts: {...state.hearts, id: on});
+    // Lượt đang chạy về rồi sẽ gửi ý mới nhất.
+    if (!_hearting.add(id)) return null;
+    final epoch = _epoch;
+    while (true) {
+      final wanted = state.hearts[id]!;
+      final result = await _repository.setHeart(state.thread!.id, id, wanted);
+      if (!_isCurrent(epoch)) return null;
+      final now = state.hearts[id];
+      // Tin đã thu hồi trong lúc chờ.
+      if (now == null) {
+        _hearting.remove(id);
+        return null;
+      }
+      final failure = switch (result) { Err(:final failure) => failure, Ok() => null };
+      if (failure != null && _isGone(failure)) {
+        _becomeUnavailable(failure);
+        return null;
+      }
+      if (failure == null) {
+        state = state._copy(messages: [for (final m in state.messages) m.id == id ? m.withHeart(wanted) : m]);
+      }
+      if (now != wanted) continue;
+      _hearting.remove(id);
+      state = state._copy(hearts: {...state.hearts}..remove(id));
+      return failure;
+    }
+  }
+
+  /// Chỉ gọi sau khi người dùng đã xác nhận. `null` là không làm, hoặc kết quả đã bị bỏ: không báo gì.
+  Future<Result<void>?> recall(String id) async {
+    if (!(usable(id)?.isMine ?? false)) return null;
+    state = state._copy(hearts: {...state.hearts}..remove(id), recalling: {...state.recalling, id});
+    final epoch = _epoch;
+    final result = await _repository.recall(state.thread!.id, id);
+    if (!_isCurrent(epoch)) return null;
+    if (result case Err(:final failure) when _isGone(failure)) {
+      _becomeUnavailable(failure);
+      return null;
+    }
+    state = state._copy(recalling: {...state.recalling}..remove(id));
+    switch (result) {
+      case Ok(:final value):
+        _merge([value]);
+        return const Ok(null);
+      case Err(:final failure):
+        // Lượt bù đã báo thu hồi xong, chỉ mất response.
+        return _recalled.contains(id) ? const Ok(null) : Err(failure);
+    }
   }
 
   /// `inactive` là kéo thanh thông báo, app vẫn ở trước mặt (quy tắc 5).
@@ -308,6 +419,8 @@ class ChatThreadController extends Notifier<ChatThreadState> {
     _syncing = _syncAgain = _mustReload = false;
     _failures = 0;
     _held.clear();
+    _recalled.clear();
+    _hearting.clear();
     _queue.clear();
     _sending = null;
     _visibleSeq = null;
@@ -438,6 +551,7 @@ class ChatThreadController extends Notifier<ChatThreadState> {
   /// [older] là trang nối liền vào đầu đoạn đang có.
   void _merge(List<ThreadMessage> incoming, {bool older = false}) {
     if (incoming.isEmpty) return;
+    _noteRecalled(incoming);
     final byId = {for (final m in state.messages) m.id: m};
     final oldest = state.messages.firstOrNull?.seq;
     for (final m in incoming) {
@@ -449,37 +563,77 @@ class ChatThreadController extends Notifier<ChatThreadState> {
         byId[m.id] = newest;
       }
     }
-    state = state._copy(messages: _sorted(byId.values), pending: _unconfirmed(incoming));
+    final messages = _sorted(byId.values);
+    state = state._copy(
+      messages: messages,
+      pending: _unconfirmed(incoming, messages),
+      hearts: _liveHearts(messages),
+      replyingTo: () => _latest(state.replyingTo, messages),
+    );
   }
 
   void _replace(ThreadPage page) {
     _page = Object();
     _held.clear();
     _syncSeq = page.latestSyncSeq;
+    _noteRecalled(page.messages);
     final last = page.messages.lastOrNull?.seq ?? 0;
+    final messages = _sorted([
+      ...page.messages,
+      // Tin vừa gửi xong trong lúc chờ: bản chụp của máy chủ chưa có, lượt bù sau mới trả.
+      ...state.messages.where((m) => m.seq > last && m.syncSeq > page.latestSyncSeq),
+    ]);
     state = ChatThreadState(
       phase: ThreadPhase.ready,
       thread: state.thread,
-      messages: _sorted([
-        ...page.messages,
-        // Tin vừa gửi xong trong lúc chờ: bản chụp của máy chủ chưa có, lượt bù sau mới trả.
-        ...state.messages.where((m) => m.seq > last && m.syncSeq > page.latestSyncSeq),
-      ]),
-      pending: _unconfirmed(page.messages),
+      messages: messages,
+      pending: _unconfirmed(page.messages, messages),
       hasMore: page.hasMore,
       recipientGone: state.recipientGone,
       openedAt: state.phase == ThreadPhase.ready ? state.openedAt : last,
+      hearts: _liveHearts(messages),
+      recalling: state.recalling,
+      replyingTo: _latest(state.replyingTo, messages),
     );
   }
 
-  static List<ThreadMessage> _sorted(Iterable<ThreadMessage> messages) =>
-      [...messages]..sort((a, b) => a.seq.compareTo(b.seq));
+  void _noteRecalled(List<ThreadMessage> incoming) {
+    for (final m in incoming) {
+      if (m.recalled) _recalled.add(m.id);
+      if (m.replyTo case final quote? when quote.recalled) _recalled.add(quote.messageId);
+    }
+  }
 
-  /// Máy chủ đã trả tin nào thì tin đó không còn chờ nữa.
-  List<PendingMessage> _unconfirmed(List<ThreadMessage> incoming) {
+  /// `seq` tăng dần, dòng trích của tin đã thu hồi đổi theo.
+  List<ThreadMessage> _sorted(Iterable<ThreadMessage> messages) => [
+        for (final m in messages) _recalled.contains(m.replyTo?.messageId) ? m.withRecalledQuote() : m,
+      ]..sort((a, b) => a.seq.compareTo(b.seq));
+
+  /// Bản mới nhất đã biết của tin đang được trả lời.
+  ThreadMessage? _latest(ThreadMessage? original, List<ThreadMessage> messages) {
+    if (original == null) return null;
+    final known = messages.where((m) => m.id == original.id).firstOrNull ?? original;
+    return _recalled.contains(known.id) ? known.asRecalled() : known;
+  }
+
+  /// Tin vừa bị thu hồi hoặc bị ẩn thì bỏ ý tim đang chờ.
+  Map<String, bool> _liveHearts(List<ThreadMessage> messages) {
+    if (state.hearts.isEmpty) return state.hearts;
+    final gone = {for (final m in messages) if (m.isGone) m.id};
+    return {
+      for (final MapEntry(:key, :value) in state.hearts.entries)
+        if (!gone.contains(key)) key: value,
+    };
+  }
+
+  /// Máy chủ đã trả tin nào thì tin đó không còn chờ nữa. [messages] để lấy bản mới của tin được trả lời.
+  List<PendingMessage> _unconfirmed(List<ThreadMessage> incoming, List<ThreadMessage> messages) {
     if (state.pending.isEmpty) return state.pending;
     final confirmed = {for (final m in incoming) ?m.clientMessageId};
-    return [...state.pending.where((p) => !confirmed.contains(p.clientMessageId))];
+    return [
+      for (final p in state.pending)
+        if (!confirmed.contains(p.clientMessageId)) p._withReplyTo(_latest(p.replyTo, messages)),
+    ];
   }
 
   // --- Hàng gửi (quy tắc 7) ---
@@ -507,6 +661,7 @@ class ChatThreadController extends Notifier<ChatThreadState> {
         clientMessageId: message.clientMessageId,
         text: message.text,
         idempotencyKey: message.idempotencyKey,
+        replyToMessageId: message.replyTo?.id,
       );
       if (!_isCurrent(epoch)) return;
       switch (result) {
@@ -516,7 +671,9 @@ class ChatThreadController extends Notifier<ChatThreadState> {
           return _becomeUnavailable(failure);
         case Err(:final failure):
           _setFailure(message.clientMessageId, failure);
-          if (failure case ApiFailure(code: 'CHAT_RECIPIENT_UNAVAILABLE')) state = state._copy(recipientGone: true);
+          if (failure case ApiFailure(code: 'CHAT_RECIPIENT_UNAVAILABLE')) {
+            state = state._copy(recipientGone: true, replyingTo: () => null);
+          }
       }
     }
     _sending = null;

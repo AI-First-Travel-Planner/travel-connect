@@ -1415,9 +1415,282 @@ as String,
 
 
 /// @nodoc
+mixin _$ReplyToDto {
+
+ String get messageId; String get preview; String? get senderId; bool get isMine; bool get recalled;
+/// Create a copy of ReplyToDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ReplyToDtoCopyWith<ReplyToDto> get copyWith => _$ReplyToDtoCopyWithImpl<ReplyToDto>(this as ReplyToDto, _$identity);
+
+  /// Serializes this ReplyToDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as ReplyToDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ReplyToDto&&(identical(other.messageId, _this.messageId) || other.messageId == _this.messageId)&&(identical(other.preview, _this.preview) || other.preview == _this.preview)&&(identical(other.senderId, _this.senderId) || other.senderId == _this.senderId)&&(identical(other.isMine, _this.isMine) || other.isMine == _this.isMine)&&(identical(other.recalled, _this.recalled) || other.recalled == _this.recalled));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as ReplyToDto;
+  return Object.hash(runtimeType,_this.messageId,_this.preview,_this.senderId,_this.isMine,_this.recalled);
+}
+
+
+
+}
+
+/// @nodoc
+abstract mixin class $ReplyToDtoCopyWith<$Res>  {
+  factory $ReplyToDtoCopyWith(ReplyToDto value, $Res Function(ReplyToDto) _then) = _$ReplyToDtoCopyWithImpl;
+@useResult
+$Res call({
+ String messageId, String preview, String? senderId, bool isMine, bool recalled
+});
+
+
+
+
+}
+/// @nodoc
+class _$ReplyToDtoCopyWithImpl<$Res>
+    implements $ReplyToDtoCopyWith<$Res> {
+  _$ReplyToDtoCopyWithImpl(this._self, this._then);
+
+  final ReplyToDto _self;
+  final $Res Function(ReplyToDto) _then;
+
+/// Create a copy of ReplyToDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? messageId = null,Object? preview = null,Object? senderId = freezed,Object? isMine = null,Object? recalled = null,}) {
+  return _then(ReplyToDto(
+messageId: null == messageId ? _self.messageId : messageId // ignore: cast_nullable_to_non_nullable
+as String,preview: null == preview ? _self.preview : preview // ignore: cast_nullable_to_non_nullable
+as String,senderId: freezed == senderId ? _self.senderId : senderId // ignore: cast_nullable_to_non_nullable
+as String?,isMine: null == isMine ? _self.isMine : isMine // ignore: cast_nullable_to_non_nullable
+as bool,recalled: null == recalled ? _self.recalled : recalled // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [ReplyToDto].
+extension ReplyToDtoPatterns on ReplyToDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ReplyToDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _ReplyToDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ReplyToDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _ReplyToDto():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ReplyToDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _ReplyToDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String messageId,  String preview,  String? senderId,  bool isMine,  bool recalled)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _ReplyToDto() when $default != null:
+return $default(_that.messageId,_that.preview,_that.senderId,_that.isMine,_that.recalled);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String messageId,  String preview,  String? senderId,  bool isMine,  bool recalled)  $default,) {final _that = this;
+switch (_that) {
+case _ReplyToDto():
+return $default(_that.messageId,_that.preview,_that.senderId,_that.isMine,_that.recalled);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String messageId,  String preview,  String? senderId,  bool isMine,  bool recalled)?  $default,) {final _that = this;
+switch (_that) {
+case _ReplyToDto() when $default != null:
+return $default(_that.messageId,_that.preview,_that.senderId,_that.isMine,_that.recalled);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _ReplyToDto implements ReplyToDto {
+  const _ReplyToDto({required this.messageId, required this.preview, this.senderId, required this.isMine, required this.recalled});
+  factory _ReplyToDto.fromJson(Map<String, dynamic> json) => _$ReplyToDtoFromJson(json);
+
+@override final  String messageId;
+@override final  String preview;
+@override final  String? senderId;
+@override final  bool isMine;
+@override final  bool recalled;
+
+/// Create a copy of ReplyToDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ReplyToDtoCopyWith<_ReplyToDto> get copyWith => __$ReplyToDtoCopyWithImpl<_ReplyToDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$ReplyToDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ReplyToDto&&(identical(other.messageId, messageId) || other.messageId == messageId)&&(identical(other.preview, preview) || other.preview == preview)&&(identical(other.senderId, senderId) || other.senderId == senderId)&&(identical(other.isMine, isMine) || other.isMine == isMine)&&(identical(other.recalled, recalled) || other.recalled == recalled));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,messageId,preview,senderId,isMine,recalled);
+}
+
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ReplyToDtoCopyWith<$Res> implements $ReplyToDtoCopyWith<$Res> {
+  factory _$ReplyToDtoCopyWith(_ReplyToDto value, $Res Function(_ReplyToDto) _then) = __$ReplyToDtoCopyWithImpl;
+@override @useResult
+$Res call({
+ String messageId, String preview, String? senderId, bool isMine, bool recalled
+});
+
+
+
+
+}
+/// @nodoc
+class __$ReplyToDtoCopyWithImpl<$Res>
+    implements _$ReplyToDtoCopyWith<$Res> {
+  __$ReplyToDtoCopyWithImpl(this._self, this._then);
+
+  final _ReplyToDto _self;
+  final $Res Function(_ReplyToDto) _then;
+
+/// Create a copy of ReplyToDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? messageId = null,Object? preview = null,Object? senderId = freezed,Object? isMine = null,Object? recalled = null,}) {
+  return _then(_ReplyToDto(
+messageId: null == messageId ? _self.messageId : messageId // ignore: cast_nullable_to_non_nullable
+as String,preview: null == preview ? _self.preview : preview // ignore: cast_nullable_to_non_nullable
+as String,senderId: freezed == senderId ? _self.senderId : senderId // ignore: cast_nullable_to_non_nullable
+as String?,isMine: null == isMine ? _self.isMine : isMine // ignore: cast_nullable_to_non_nullable
+as bool,recalled: null == recalled ? _self.recalled : recalled // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
 mixin _$ChatMessageDto {
 
- String get id; String? get clientMessageId; int get seq; int get syncSeq; String get kind; bool get isMine; String? get text; ChatPlaceDto? get place; bool get recalled; DateTime get createdAt; ProfileSummaryDto? get sender; bool get hiddenByBlock;
+ String get id; String? get clientMessageId; int get seq; int get syncSeq; String get kind; bool get isMine; String? get text; ChatPlaceDto? get place; bool get recalled; DateTime get createdAt; ProfileSummaryDto? get sender; bool get hiddenByBlock; int get heartCount; bool get isHeartedByMe; ReplyToDto? get replyTo;
 /// Create a copy of ChatMessageDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1431,14 +1704,14 @@ $ChatMessageDtoCopyWith<ChatMessageDto> get copyWith => _$ChatMessageDtoCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as ChatMessageDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChatMessageDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.clientMessageId, _this.clientMessageId) || other.clientMessageId == _this.clientMessageId)&&(identical(other.seq, _this.seq) || other.seq == _this.seq)&&(identical(other.syncSeq, _this.syncSeq) || other.syncSeq == _this.syncSeq)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.isMine, _this.isMine) || other.isMine == _this.isMine)&&(identical(other.text, _this.text) || other.text == _this.text)&&(identical(other.place, _this.place) || other.place == _this.place)&&(identical(other.recalled, _this.recalled) || other.recalled == _this.recalled)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.sender, _this.sender) || other.sender == _this.sender)&&(identical(other.hiddenByBlock, _this.hiddenByBlock) || other.hiddenByBlock == _this.hiddenByBlock));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChatMessageDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.clientMessageId, _this.clientMessageId) || other.clientMessageId == _this.clientMessageId)&&(identical(other.seq, _this.seq) || other.seq == _this.seq)&&(identical(other.syncSeq, _this.syncSeq) || other.syncSeq == _this.syncSeq)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.isMine, _this.isMine) || other.isMine == _this.isMine)&&(identical(other.text, _this.text) || other.text == _this.text)&&(identical(other.place, _this.place) || other.place == _this.place)&&(identical(other.recalled, _this.recalled) || other.recalled == _this.recalled)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.sender, _this.sender) || other.sender == _this.sender)&&(identical(other.hiddenByBlock, _this.hiddenByBlock) || other.hiddenByBlock == _this.hiddenByBlock)&&(identical(other.heartCount, _this.heartCount) || other.heartCount == _this.heartCount)&&(identical(other.isHeartedByMe, _this.isHeartedByMe) || other.isHeartedByMe == _this.isHeartedByMe)&&(identical(other.replyTo, _this.replyTo) || other.replyTo == _this.replyTo));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ChatMessageDto;
-  return Object.hash(runtimeType,_this.id,_this.clientMessageId,_this.seq,_this.syncSeq,_this.kind,_this.isMine,_this.text,_this.place,_this.recalled,_this.createdAt,_this.sender,_this.hiddenByBlock);
+  return Object.hash(runtimeType,_this.id,_this.clientMessageId,_this.seq,_this.syncSeq,_this.kind,_this.isMine,_this.text,_this.place,_this.recalled,_this.createdAt,_this.sender,_this.hiddenByBlock,_this.heartCount,_this.isHeartedByMe,_this.replyTo);
 }
 
 
@@ -1450,11 +1723,11 @@ abstract mixin class $ChatMessageDtoCopyWith<$Res>  {
   factory $ChatMessageDtoCopyWith(ChatMessageDto value, $Res Function(ChatMessageDto) _then) = _$ChatMessageDtoCopyWithImpl;
 @useResult
 $Res call({
- String id, String? clientMessageId, int seq, int syncSeq, String kind, bool isMine, String? text, ChatPlaceDto? place, bool recalled, DateTime createdAt, ProfileSummaryDto? sender, bool hiddenByBlock
+ String id, String? clientMessageId, int seq, int syncSeq, String kind, bool isMine, String? text, ChatPlaceDto? place, bool recalled, DateTime createdAt, ProfileSummaryDto? sender, bool hiddenByBlock, int heartCount, bool isHeartedByMe, ReplyToDto? replyTo
 });
 
 
-$ChatPlaceDtoCopyWith<$Res>? get place;$ProfileSummaryDtoCopyWith<$Res>? get sender;
+$ChatPlaceDtoCopyWith<$Res>? get place;$ProfileSummaryDtoCopyWith<$Res>? get sender;$ReplyToDtoCopyWith<$Res>? get replyTo;
 
 }
 /// @nodoc
@@ -1467,7 +1740,7 @@ class _$ChatMessageDtoCopyWithImpl<$Res>
 
 /// Create a copy of ChatMessageDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? clientMessageId = freezed,Object? seq = null,Object? syncSeq = null,Object? kind = null,Object? isMine = null,Object? text = freezed,Object? place = freezed,Object? recalled = null,Object? createdAt = null,Object? sender = freezed,Object? hiddenByBlock = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? clientMessageId = freezed,Object? seq = null,Object? syncSeq = null,Object? kind = null,Object? isMine = null,Object? text = freezed,Object? place = freezed,Object? recalled = null,Object? createdAt = null,Object? sender = freezed,Object? hiddenByBlock = null,Object? heartCount = null,Object? isHeartedByMe = null,Object? replyTo = freezed,}) {
   return _then(ChatMessageDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,clientMessageId: freezed == clientMessageId ? _self.clientMessageId : clientMessageId // ignore: cast_nullable_to_non_nullable
@@ -1481,7 +1754,10 @@ as ChatPlaceDto?,recalled: null == recalled ? _self.recalled : recalled // ignor
 as bool,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,sender: freezed == sender ? _self.sender : sender // ignore: cast_nullable_to_non_nullable
 as ProfileSummaryDto?,hiddenByBlock: null == hiddenByBlock ? _self.hiddenByBlock : hiddenByBlock // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,heartCount: null == heartCount ? _self.heartCount : heartCount // ignore: cast_nullable_to_non_nullable
+as int,isHeartedByMe: null == isHeartedByMe ? _self.isHeartedByMe : isHeartedByMe // ignore: cast_nullable_to_non_nullable
+as bool,replyTo: freezed == replyTo ? _self.replyTo : replyTo // ignore: cast_nullable_to_non_nullable
+as ReplyToDto?,
   ));
 }
 /// Create a copy of ChatMessageDto
@@ -1507,6 +1783,18 @@ $ProfileSummaryDtoCopyWith<$Res>? get sender {
 
   return $ProfileSummaryDtoCopyWith<$Res>(_self.sender!, (value) {
     return _then(_self.copyWith(sender: value));
+  });
+}/// Create a copy of ChatMessageDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$ReplyToDtoCopyWith<$Res>? get replyTo {
+    if (_self.replyTo == null) {
+    return null;
+  }
+
+  return $ReplyToDtoCopyWith<$Res>(_self.replyTo!, (value) {
+    return _then(_self.copyWith(replyTo: value));
   });
 }
 }
@@ -1590,10 +1878,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String? clientMessageId,  int seq,  int syncSeq,  String kind,  bool isMine,  String? text,  ChatPlaceDto? place,  bool recalled,  DateTime createdAt,  ProfileSummaryDto? sender,  bool hiddenByBlock)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String? clientMessageId,  int seq,  int syncSeq,  String kind,  bool isMine,  String? text,  ChatPlaceDto? place,  bool recalled,  DateTime createdAt,  ProfileSummaryDto? sender,  bool hiddenByBlock,  int heartCount,  bool isHeartedByMe,  ReplyToDto? replyTo)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ChatMessageDto() when $default != null:
-return $default(_that.id,_that.clientMessageId,_that.seq,_that.syncSeq,_that.kind,_that.isMine,_that.text,_that.place,_that.recalled,_that.createdAt,_that.sender,_that.hiddenByBlock);case _:
+return $default(_that.id,_that.clientMessageId,_that.seq,_that.syncSeq,_that.kind,_that.isMine,_that.text,_that.place,_that.recalled,_that.createdAt,_that.sender,_that.hiddenByBlock,_that.heartCount,_that.isHeartedByMe,_that.replyTo);case _:
   return orElse();
 
 }
@@ -1611,10 +1899,10 @@ return $default(_that.id,_that.clientMessageId,_that.seq,_that.syncSeq,_that.kin
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String? clientMessageId,  int seq,  int syncSeq,  String kind,  bool isMine,  String? text,  ChatPlaceDto? place,  bool recalled,  DateTime createdAt,  ProfileSummaryDto? sender,  bool hiddenByBlock)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String? clientMessageId,  int seq,  int syncSeq,  String kind,  bool isMine,  String? text,  ChatPlaceDto? place,  bool recalled,  DateTime createdAt,  ProfileSummaryDto? sender,  bool hiddenByBlock,  int heartCount,  bool isHeartedByMe,  ReplyToDto? replyTo)  $default,) {final _that = this;
 switch (_that) {
 case _ChatMessageDto():
-return $default(_that.id,_that.clientMessageId,_that.seq,_that.syncSeq,_that.kind,_that.isMine,_that.text,_that.place,_that.recalled,_that.createdAt,_that.sender,_that.hiddenByBlock);case _:
+return $default(_that.id,_that.clientMessageId,_that.seq,_that.syncSeq,_that.kind,_that.isMine,_that.text,_that.place,_that.recalled,_that.createdAt,_that.sender,_that.hiddenByBlock,_that.heartCount,_that.isHeartedByMe,_that.replyTo);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1631,10 +1919,10 @@ return $default(_that.id,_that.clientMessageId,_that.seq,_that.syncSeq,_that.kin
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String? clientMessageId,  int seq,  int syncSeq,  String kind,  bool isMine,  String? text,  ChatPlaceDto? place,  bool recalled,  DateTime createdAt,  ProfileSummaryDto? sender,  bool hiddenByBlock)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String? clientMessageId,  int seq,  int syncSeq,  String kind,  bool isMine,  String? text,  ChatPlaceDto? place,  bool recalled,  DateTime createdAt,  ProfileSummaryDto? sender,  bool hiddenByBlock,  int heartCount,  bool isHeartedByMe,  ReplyToDto? replyTo)?  $default,) {final _that = this;
 switch (_that) {
 case _ChatMessageDto() when $default != null:
-return $default(_that.id,_that.clientMessageId,_that.seq,_that.syncSeq,_that.kind,_that.isMine,_that.text,_that.place,_that.recalled,_that.createdAt,_that.sender,_that.hiddenByBlock);case _:
+return $default(_that.id,_that.clientMessageId,_that.seq,_that.syncSeq,_that.kind,_that.isMine,_that.text,_that.place,_that.recalled,_that.createdAt,_that.sender,_that.hiddenByBlock,_that.heartCount,_that.isHeartedByMe,_that.replyTo);case _:
   return null;
 
 }
@@ -1646,7 +1934,7 @@ return $default(_that.id,_that.clientMessageId,_that.seq,_that.syncSeq,_that.kin
 @JsonSerializable()
 
 class _ChatMessageDto implements ChatMessageDto {
-  const _ChatMessageDto({required this.id, this.clientMessageId, required this.seq, required this.syncSeq, required this.kind, required this.isMine, this.text, this.place, required this.recalled, required this.createdAt, this.sender, this.hiddenByBlock = false});
+  const _ChatMessageDto({required this.id, this.clientMessageId, required this.seq, required this.syncSeq, required this.kind, required this.isMine, this.text, this.place, required this.recalled, required this.createdAt, this.sender, this.hiddenByBlock = false, this.heartCount = 0, this.isHeartedByMe = false, this.replyTo});
   factory _ChatMessageDto.fromJson(Map<String, dynamic> json) => _$ChatMessageDtoFromJson(json);
 
 @override final  String id;
@@ -1661,6 +1949,9 @@ class _ChatMessageDto implements ChatMessageDto {
 @override final  DateTime createdAt;
 @override final  ProfileSummaryDto? sender;
 @override@JsonKey() final  bool hiddenByBlock;
+@override@JsonKey() final  int heartCount;
+@override@JsonKey() final  bool isHeartedByMe;
+@override final  ReplyToDto? replyTo;
 
 /// Create a copy of ChatMessageDto
 /// with the given fields replaced by the non-null parameter values.
@@ -1675,13 +1966,13 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ChatMessageDto&&(identical(other.id, id) || other.id == id)&&(identical(other.clientMessageId, clientMessageId) || other.clientMessageId == clientMessageId)&&(identical(other.seq, seq) || other.seq == seq)&&(identical(other.syncSeq, syncSeq) || other.syncSeq == syncSeq)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.isMine, isMine) || other.isMine == isMine)&&(identical(other.text, text) || other.text == text)&&(identical(other.place, place) || other.place == place)&&(identical(other.recalled, recalled) || other.recalled == recalled)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.sender, sender) || other.sender == sender)&&(identical(other.hiddenByBlock, hiddenByBlock) || other.hiddenByBlock == hiddenByBlock));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ChatMessageDto&&(identical(other.id, id) || other.id == id)&&(identical(other.clientMessageId, clientMessageId) || other.clientMessageId == clientMessageId)&&(identical(other.seq, seq) || other.seq == seq)&&(identical(other.syncSeq, syncSeq) || other.syncSeq == syncSeq)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.isMine, isMine) || other.isMine == isMine)&&(identical(other.text, text) || other.text == text)&&(identical(other.place, place) || other.place == place)&&(identical(other.recalled, recalled) || other.recalled == recalled)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.sender, sender) || other.sender == sender)&&(identical(other.hiddenByBlock, hiddenByBlock) || other.hiddenByBlock == hiddenByBlock)&&(identical(other.heartCount, heartCount) || other.heartCount == heartCount)&&(identical(other.isHeartedByMe, isHeartedByMe) || other.isHeartedByMe == isHeartedByMe)&&(identical(other.replyTo, replyTo) || other.replyTo == replyTo));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,clientMessageId,seq,syncSeq,kind,isMine,text,place,recalled,createdAt,sender,hiddenByBlock);
+    return Object.hash(runtimeType,id,clientMessageId,seq,syncSeq,kind,isMine,text,place,recalled,createdAt,sender,hiddenByBlock,heartCount,isHeartedByMe,replyTo);
 }
 
 
@@ -1693,11 +1984,11 @@ abstract mixin class _$ChatMessageDtoCopyWith<$Res> implements $ChatMessageDtoCo
   factory _$ChatMessageDtoCopyWith(_ChatMessageDto value, $Res Function(_ChatMessageDto) _then) = __$ChatMessageDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String? clientMessageId, int seq, int syncSeq, String kind, bool isMine, String? text, ChatPlaceDto? place, bool recalled, DateTime createdAt, ProfileSummaryDto? sender, bool hiddenByBlock
+ String id, String? clientMessageId, int seq, int syncSeq, String kind, bool isMine, String? text, ChatPlaceDto? place, bool recalled, DateTime createdAt, ProfileSummaryDto? sender, bool hiddenByBlock, int heartCount, bool isHeartedByMe, ReplyToDto? replyTo
 });
 
 
-@override $ChatPlaceDtoCopyWith<$Res>? get place;@override $ProfileSummaryDtoCopyWith<$Res>? get sender;
+@override $ChatPlaceDtoCopyWith<$Res>? get place;@override $ProfileSummaryDtoCopyWith<$Res>? get sender;@override $ReplyToDtoCopyWith<$Res>? get replyTo;
 
 }
 /// @nodoc
@@ -1710,7 +2001,7 @@ class __$ChatMessageDtoCopyWithImpl<$Res>
 
 /// Create a copy of ChatMessageDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? clientMessageId = freezed,Object? seq = null,Object? syncSeq = null,Object? kind = null,Object? isMine = null,Object? text = freezed,Object? place = freezed,Object? recalled = null,Object? createdAt = null,Object? sender = freezed,Object? hiddenByBlock = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? clientMessageId = freezed,Object? seq = null,Object? syncSeq = null,Object? kind = null,Object? isMine = null,Object? text = freezed,Object? place = freezed,Object? recalled = null,Object? createdAt = null,Object? sender = freezed,Object? hiddenByBlock = null,Object? heartCount = null,Object? isHeartedByMe = null,Object? replyTo = freezed,}) {
   return _then(_ChatMessageDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,clientMessageId: freezed == clientMessageId ? _self.clientMessageId : clientMessageId // ignore: cast_nullable_to_non_nullable
@@ -1724,7 +2015,10 @@ as ChatPlaceDto?,recalled: null == recalled ? _self.recalled : recalled // ignor
 as bool,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,sender: freezed == sender ? _self.sender : sender // ignore: cast_nullable_to_non_nullable
 as ProfileSummaryDto?,hiddenByBlock: null == hiddenByBlock ? _self.hiddenByBlock : hiddenByBlock // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,heartCount: null == heartCount ? _self.heartCount : heartCount // ignore: cast_nullable_to_non_nullable
+as int,isHeartedByMe: null == isHeartedByMe ? _self.isHeartedByMe : isHeartedByMe // ignore: cast_nullable_to_non_nullable
+as bool,replyTo: freezed == replyTo ? _self.replyTo : replyTo // ignore: cast_nullable_to_non_nullable
+as ReplyToDto?,
   ));
 }
 
@@ -1751,6 +2045,18 @@ $ProfileSummaryDtoCopyWith<$Res>? get sender {
 
   return $ProfileSummaryDtoCopyWith<$Res>(_self.sender!, (value) {
     return _then(_self.copyWith(sender: value));
+  });
+}/// Create a copy of ChatMessageDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$ReplyToDtoCopyWith<$Res>? get replyTo {
+    if (_self.replyTo == null) {
+    return null;
+  }
+
+  return $ReplyToDtoCopyWith<$Res>(_self.replyTo!, (value) {
+    return _then(_self.copyWith(replyTo: value));
   });
 }
 }
