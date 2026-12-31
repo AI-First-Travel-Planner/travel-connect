@@ -127,6 +127,9 @@ class DayPlanView extends StatefulWidget {
   State<DayPlanView> createState() => DayPlanViewState();
 }
 
+/// Dòng chen trước nơi thứ [index] của ngày: bữa ăn, nhận phòng.
+typedef _Insert = ({int index, MapLatLng? position, Widget Function(TimelineLeg? leg) row});
+
 class DayPlanViewState extends State<DayPlanView> {
   int _day = 0;
 
@@ -1160,19 +1163,48 @@ class DayPlanViewState extends State<DayPlanView> {
   String Function(String?) _addressOf(PlanDay day) =>
       (address) => cardAddress(address, coverCity: widget.city, dayCity: _cityOf(day));
 
-  /// Dòng thời gian của ngày: các nơi, quán trưa, cà phê và quán tối chen giữa; kèm chặng về chỗ ở, `null` khi ngày chưa có
-  /// dòng nào. Chuyến cục bộ không có quán (TASK-096 AC-07).
+  /// Dòng thời gian của ngày: các nơi, quán trưa, nhận phòng, cà phê và quán tối chen giữa; kèm chặng về chỗ ở, `null` khi
+  /// ngày chưa có dòng nào hoặc đang ở đó. Chuyến cục bộ không có quán, chỗ ở (TASK-096 AC-07).
   (List<Widget>, TimelineLeg?) _timeline(PlanDay day) {
     final stops = day.stops;
-    final meals = [
-      if (widget.serverBacked)
-        for (final MapEntry(key: meal, value: window) in mealWindows.entries)
-          if ([for (final c in day.dining) if (c.meal == meal) c] case final choices when choices.isNotEmpty)
-            (
-              meal: meal,
-              choices: choices,
-              spot: mealSpot(stops, window, firstDay: _day == 0, lastDay: _day == _days.length - 1),
-            ),
+    final lodging = day.lodging?.shown.firstOrNull;
+    final firstNight = _day == 0 || _days[_day - 1].destinationId != day.destinationId;
+    final checkIn = widget.serverBacked && lodging != null && firstNight ? checkInSpot(stops) : null;
+    _Insert? meal(DiningMeal meal) {
+      final choices = [for (final c in day.dining) if (c.meal == meal) c];
+      if (!widget.serverBacked || choices.isEmpty) return null;
+      final spot = mealSpot(
+        stops,
+        mealWindows[meal]!,
+        firstDay: _day == 0,
+        lastDay: _day == _days.length - 1,
+        checkIn: meal == DiningMeal.cafe ? checkIn : null,
+      );
+      return (
+        index: spot.index,
+        position: choices.shown.first.position,
+        row: (leg) => MealRow(
+          meal: meal,
+          choices: choices,
+          addressOf: _addressOf(day),
+          time: spot.time,
+          leg: leg,
+          onChange: _canAdd ? () => _changeMeal(meal) : null,
+        ),
+      );
+    }
+
+    // Đúng thứ tự trong ngày khi cùng một khoảng trống.
+    final inserts = [
+      ?meal(DiningMeal.lunch),
+      if (checkIn != null)
+        (
+          index: checkIn.index,
+          position: lodging!.position,
+          row: (TimelineLeg? leg) => CheckInRow(lodging: lodging, time: checkIn.time, leg: leg),
+        ),
+      ?meal(DiningMeal.cafe),
+      ?meal(DiningMeal.dinner),
     ];
     final rows = <Widget>[];
     MapLatLng? previous;
@@ -1184,21 +1216,11 @@ class DayPlanViewState extends State<DayPlanView> {
     }
 
     for (var i = 0; i <= stops.length; i++) {
-      final here = meals.where((m) => m.spot.index == i);
+      final here = inserts.where((m) => m.index == i);
       final mode = i < stops.length ? stops[i].legMode : null;
       for (final m in here) {
-        final position = m.choices.shown.first.position;
-        rows.add(
-          MealRow(
-            meal: m.meal,
-            choices: m.choices,
-            addressOf: _addressOf(day),
-            time: m.spot.time,
-            leg: estimate(position, mode: mode),
-            onChange: _canAdd ? () => _changeMeal(m.meal) : null,
-          ),
-        );
-        previous = position;
+        rows.add(m.row(estimate(m.position, mode: mode)));
+        previous = m.position;
       }
       if (i == stops.length) break;
       final stop = stops[i];
@@ -1213,7 +1235,7 @@ class DayPlanViewState extends State<DayPlanView> {
               : i == 0
               ? null
               : (meters: stop.legMeters, mode: mode, estimated: false),
-          // Quán chen trước nơi này thì chặng đang ghi là ước tính từ quán, máy chủ không có số cho RD-58.
+          // Quán, chỗ ở chen trước nơi này thì chặng đang ghi là ước tính từ đó, máy chủ không có số cho RD-58.
           onLeg: here.isNotEmpty || i == 0 || onOpenLeg == null || activityId == null
               ? null
               : () => onOpenLeg(activityId),
@@ -1225,7 +1247,7 @@ class DayPlanViewState extends State<DayPlanView> {
       );
       previous = stop.position;
     }
-    return (rows, estimate(day.lodging?.shown.firstOrNull?.position));
+    return (rows, rows.lastOrNull is CheckInRow ? null : estimate(lodging?.position));
   }
 
   Widget _emptyDay() => Padding(

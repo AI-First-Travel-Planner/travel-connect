@@ -2752,6 +2752,24 @@ abstract class AppLocalizations {
   /// **'dự kiến'**
   String get stayMealPlanned;
 
+  /// RD-63 · Cột trái của thẻ nhận phòng khi chưa tính được giờ.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhận phòng'**
+  String get stayCheckIn;
+
+  /// RD-63 · Tên thẻ nhận phòng ở ngày đầu mỗi điểm đến.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhận phòng · {place}'**
+  String stayCheckInAt(String place);
+
+  /// RD-63 · Giờ nhận phòng là mức mặc định, chưa có giờ riêng của khách sạn (CR-016 §5.2).
+  ///
+  /// In vi, this message translates to:
+  /// **'Giờ nhận phòng thường từ 14:00, hỏi lại khách sạn'**
+  String get stayCheckInHint;
+
   /// RD-63 · TASK-096.
   ///
   /// In vi, this message translates to:
@@ -5085,6 +5103,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chưa có gợi ý. Hãy tìm theo tên nơi.'**
   String get checkinNoSuggestions;
+
+  /// RD-50 bước 2 · Đã có vị trí mà không có gợi ý nào · BUG-059.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có nơi nào trong 2 km quanh bạn. Hãy tìm theo tên nơi.'**
+  String get checkinNothingNearby;
 
   /// RD-50 bước 2 · Tìm không ra · TASK-191.
   ///

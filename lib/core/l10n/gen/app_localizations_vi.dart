@@ -1607,6 +1607,18 @@ class AppLocalizationsVi extends AppLocalizations {
   String get stayMealPlanned => 'dự kiến';
 
   @override
+  String get stayCheckIn => 'Nhận phòng';
+
+  @override
+  String stayCheckInAt(String place) {
+    return 'Nhận phòng · $place';
+  }
+
+  @override
+  String get stayCheckInHint =>
+      'Giờ nhận phòng thường từ 14:00, hỏi lại khách sạn';
+
+  @override
   String get stayNight => 'Đêm';
 
   @override
@@ -3017,6 +3029,10 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get checkinNoSuggestions => 'Chưa có gợi ý. Hãy tìm theo tên nơi.';
+
+  @override
+  String get checkinNothingNearby =>
+      'Không có nơi nào trong 2 km quanh bạn. Hãy tìm theo tên nơi.';
 
   @override
   String checkinNoResults(String query) {
