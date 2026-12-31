@@ -39,6 +39,9 @@ abstract class StagingTripSummaryDto with _$StagingTripSummaryDto {
     required bool itineraryMismatch,
     StagingTripPlanningDto? planning,
     String? updatedAt,
+    // v0.6: vắng ở máy chủ cũ.
+    String? myRole,
+    int? memberCount,
   }) = _StagingTripSummaryDto;
   factory StagingTripSummaryDto.fromJson(Map<String, dynamic> json) => _$StagingTripSummaryDtoFromJson(json);
 }
@@ -50,6 +53,7 @@ abstract class StagingTripStateDto with _$StagingTripStateDto {
     required String id,
     required bool hasItinerary,
     StagingTripPlanningDto? planning,
+    int? memberCount,
   }) = _StagingTripStateDto;
   factory StagingTripStateDto.fromJson(Map<String, dynamic> json) => _$StagingTripStateDtoFromJson(json);
 }

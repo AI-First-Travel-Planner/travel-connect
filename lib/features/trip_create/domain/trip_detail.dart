@@ -3,6 +3,8 @@ library;
 
 import 'dart:convert';
 
+import '../../../core/shared/trip_list/domain/trip_manage.dart';
+
 class TripStop {
   const TripStop({required this.destinationId, required this.name, required this.order});
 
@@ -37,6 +39,7 @@ class TripDetail {
     required this.hasItinerary,
     required this.itineraryMismatch,
     this.planning,
+    this.myRole,
   });
 
   final String id;
@@ -62,6 +65,9 @@ class TripDetail {
   /// Máy chủ tính (AC-AI-23.2, 23.3); banner ở RD-63 thuộc phiếu lịch trình.
   final bool itineraryMismatch;
   final TripPlanning? planning;
+
+  /// Vai trò của tài khoản trong chuyến.
+  final TripRole? myRole;
 }
 
 /// Merge patch: field vắng là giữ nguyên, giá trị `null` là xoá. Nên giữ dạng map, tên khoá theo contract.

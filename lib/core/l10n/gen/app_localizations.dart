@@ -298,12 +298,6 @@ abstract class AppLocalizations {
   /// **'Rời chuyến đi'**
   String get tripsLeaveAction;
 
-  /// RD-11 · Rời chuyến sẽ làm ở màn Đi cùng nhau (RD-13)
-  ///
-  /// In vi, this message translates to:
-  /// **'Rời chuyến sẽ làm ở màn Đi cùng nhau (RD-13)'**
-  String get tripsLeavePlaceholder;
-
   /// RD-11 · Kể cho AI
   ///
   /// In vi, this message translates to:
@@ -321,12 +315,6 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Nhập mã tham gia'**
   String get tripsJoinByCode;
-
-  /// RD-11 · Sẽ làm ở màn Đi cùng nhau (RD-13)
-  ///
-  /// In vi, this message translates to:
-  /// **'Sẽ làm ở màn Đi cùng nhau (RD-13)'**
-  String get tripsJoinByCodeSubtitle;
 
   /// RD-11 · Chuyến của {name}
   ///
@@ -5716,22 +5704,22 @@ abstract class AppLocalizations {
   /// **'Tốc độ'**
   String get recapSpeed;
 
-  /// RD-15e · TASK-044.
+  /// RD-15e · TASK-044, TASK-222.
   ///
   /// In vi, this message translates to:
-  /// **'Chậm'**
+  /// **'0.5x'**
   String get recapSpeedSlow;
 
-  /// RD-15e · Tốc độ mặc định · TASK-044.
+  /// RD-15e · Tốc độ mặc định · TASK-044, TASK-222.
   ///
   /// In vi, this message translates to:
-  /// **'Vừa'**
+  /// **'1x'**
   String get recapSpeedNormal;
 
-  /// RD-15e · TASK-044.
+  /// RD-15e · TASK-044, TASK-222.
   ///
   /// In vi, this message translates to:
-  /// **'Nhanh'**
+  /// **'1.5x'**
   String get recapSpeedFast;
 
   /// RD-15e · Nhóm chọn ngày · TASK-044.
@@ -5770,10 +5758,10 @@ abstract class AppLocalizations {
   /// **'Vuông 1:1'**
   String get recapSquare;
 
-  /// RD-15f · TASK-044.
+  /// RD-15f · TASK-044, TASK-222.
   ///
   /// In vi, this message translates to:
-  /// **'Video gồm bản đồ, tên các nơi và giờ đến. Không gồm chi phí và người đi cùng.'**
+  /// **'Video gồm bản đồ, tên các nơi, giờ đến và phương tiện. Không gồm chi phí và người đi cùng.'**
   String get recapExportNote;
 
   /// RD-15f · TASK-044.
@@ -5937,6 +5925,552 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Lịch trình mọi người đã đi'**
   String get homeSharedTrips;
+
+  /// RD-03 · Tên người gửi đã xoá tài khoản, trong nhóm của chuyến (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Người dùng đã xoá'**
+  String get chatDeletedUser;
+
+  /// RD-03 · Thay nội dung tin trong nhóm của người đã chặn (chat-api v0.3 §3.2, TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tin nhắn từ người bạn đã chặn'**
+  String get chatHiddenByBlock;
+
+  /// RD-13 · Tên màn khi chưa biết tên chuyến, và dòng ở RD-11d (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Thành viên'**
+  String get collabMembers;
+
+  /// RD-13 · Tên của chính mình trong danh sách thành viên (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn'**
+  String get collabMe;
+
+  /// RD-13 · Vai trò owner (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Trưởng nhóm'**
+  String get collabRoleOwner;
+
+  /// RD-13 · Vai trò editor (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Người sửa'**
+  String get collabRoleEditor;
+
+  /// RD-13 · Vai trò viewer (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Người xem'**
+  String get collabRoleViewer;
+
+  /// RD-13 · Dòng phụ của một thành viên (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'{role}, @{username}'**
+  String collabRoleAndHandle(String role, String username);
+
+  /// RD-13 · Dòng phụ của người chỉ có tên (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có tài khoản'**
+  String get collabNoAccount;
+
+  /// RD-13 · Nút nổi của trưởng nhóm (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm người'**
+  String get collabAdd;
+
+  /// RD-13 · Mục trong menu Thêm người (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Người chưa có tài khoản'**
+  String get collabAddNamed;
+
+  /// RD-13 · Mục trong menu Thêm người (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Mời bằng tên người dùng'**
+  String get collabInviteByUsername;
+
+  /// RD-13 · Mục trong menu Thêm người và tiêu đề tấm mã (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Mời bằng mã'**
+  String get collabInviteByCode;
+
+  /// RD-13 · Chỉ có mình trong chuyến (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Rủ thêm người đi cùng'**
+  String get collabAlone;
+
+  /// RD-13 · Câu phụ khi chỉ có mình (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Mọi người cùng sửa lịch, bình chọn và chia tiền.'**
+  String get collabAloneBody;
+
+  /// RD-13 · Khối người xin vào (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} muốn tham gia chuyến đi'**
+  String collabWantsToJoin(String name);
+
+  /// RD-13 · Báo sau khi đồng ý (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} đã vào chuyến'**
+  String collabJoined(String name);
+
+  /// RD-13 · Báo sau khi từ chối, kèm Hoàn tác (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã từ chối {name}'**
+  String collabRejected(String name);
+
+  /// RD-13 · Tấm một thành viên (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem trang cá nhân'**
+  String get collabViewProfile;
+
+  /// RD-13 · Mục đổi vai trò (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Vai trò'**
+  String get collabRoleTitle;
+
+  /// RD-13 · Câu phụ của vai trò Người sửa (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa được lịch trình'**
+  String get collabEditorHint;
+
+  /// RD-13 · Câu phụ của vai trò Người xem (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ xem lịch trình'**
+  String get collabViewerHint;
+
+  /// RD-13 · Báo sau khi đổi vai trò, chuyển quyền (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} giờ là {role}'**
+  String collabRoleChanged(String name, String role);
+
+  /// RD-13 · Tấm một thành viên (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyển quyền trưởng nhóm'**
+  String get collabTransfer;
+
+  /// RD-13 · Hộp hỏi chuyển quyền (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyển quyền trưởng nhóm cho {name}?'**
+  String collabTransferTitle(String name);
+
+  /// RD-13 · Hộp hỏi chuyển quyền (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} sẽ quyết định ai được vào và sửa chuyến. Bạn thành Người sửa. Bài chia sẻ của chuyến chuyển về Riêng tư.'**
+  String collabTransferBody(String name);
+
+  /// RD-13 · Nút của hộp hỏi chuyển quyền (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyển quyền'**
+  String get collabTransferConfirm;
+
+  /// RD-13 · Tấm một thành viên (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đưa ra khỏi chuyến'**
+  String get collabRemove;
+
+  /// RD-13 · Hộp hỏi đưa ra (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đưa {name} ra khỏi chuyến?'**
+  String collabRemoveTitle(String name);
+
+  /// RD-13 · Hộp hỏi đưa ra (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} sẽ không xem và sửa được lịch trình nữa.'**
+  String collabRemoveBody(String name);
+
+  /// RD-13 · Nút của hộp hỏi đưa ra (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đưa ra'**
+  String get collabRemoveConfirm;
+
+  /// RD-13 · Tấm một người chỉ có tên (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ khỏi chuyến'**
+  String get collabRemoveNamed;
+
+  /// RD-13 · Hộp hỏi bỏ người chỉ có tên (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ {name}?'**
+  String collabRemoveNamedTitle(String name);
+
+  /// RD-13 · Hộp hỏi bỏ người chỉ có tên (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên này sẽ không còn trong chuyến đi.'**
+  String get collabRemoveNamedBody;
+
+  /// RD-13 · Nút của hộp hỏi bỏ người chỉ có tên (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ'**
+  String get collabRemoveNamedConfirm;
+
+  /// RD-13 · Báo sau khi đưa ra hoặc bỏ (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã bỏ {name} khỏi chuyến'**
+  String collabRemoved(String name);
+
+  /// RD-13 · Tấm một người chỉ có tên (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Mời vào chuyến đi'**
+  String get collabInviteNamed;
+
+  /// RD-13 · Tiêu đề tấm (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm người chưa có tài khoản'**
+  String get collabAddNamedTitle;
+
+  /// RD-13 · Câu phụ của tấm (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Để chia tiền và tính số người. Người này không xem được chuyến đi.'**
+  String get collabAddNamedBody;
+
+  /// RD-13 · Nhãn ô tên, tối đa 30 ký tự (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên'**
+  String get collabNameLabel;
+
+  /// RD-13 · Nút của tấm Thêm người chưa có tài khoản (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm'**
+  String get collabAddConfirm;
+
+  /// RD-13 · Báo sau khi thêm người chỉ có tên (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã thêm {name}'**
+  String collabAdded(String name);
+
+  /// RD-13 · Tiêu đề tấm mời (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Mời ai đi cùng?'**
+  String get collabInviteTitle;
+
+  /// RD-13 · Ô tìm ở tấm mời (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên hoặc tên người dùng'**
+  String get collabInviteField;
+
+  /// RD-13 · Tấm mời khi chưa theo dõi ai (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Gõ đúng tên người dùng để tìm.'**
+  String get collabInviteStart;
+
+  /// RD-13 · Nút mời một người (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Mời'**
+  String get collabInviteAction;
+
+  /// RD-13 · Nhãn trình đọc màn hình của nút mời (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Mời {name}'**
+  String collabInviteLabel(String name);
+
+  /// RD-13 · Người này đã ở trong chuyến (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tham gia'**
+  String get collabAlreadyIn;
+
+  /// RD-13 · Người này đang có lời mời; cũng là tiêu đề mục lời mời đã gửi (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã mời'**
+  String get collabInvited;
+
+  /// RD-13 · Câu phụ khi không tìm thấy người (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm tra lại tên người dùng, hoặc mời bằng mã.'**
+  String get collabInviteNotFoundBody;
+
+  /// RD-13 · Câu phụ của mục Đã mời (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa nhận lời thì chưa xem được lịch trình'**
+  String get collabInvitedHint;
+
+  /// RD-13 · Trạng thái lời mời (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chờ trả lời'**
+  String get collabStatusPending;
+
+  /// RD-13 · Trạng thái lời mời (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã từ chối'**
+  String get collabStatusDeclined;
+
+  /// RD-13 · Trạng thái lời mời (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Lời mời đã hết hạn'**
+  String get collabStatusExpired;
+
+  /// RD-13 · Tấm một lời mời đang chờ (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhắc lại'**
+  String get collabRemind;
+
+  /// RD-13 · Báo sau Nhắc lại (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gia hạn lời mời của {name}'**
+  String collabReminded(String name);
+
+  /// RD-13 · Tấm một lời mời đã từ chối hoặc hết hạn (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Mời lại'**
+  String get collabInviteAgain;
+
+  /// RD-13 · Báo sau Mời lại (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã mời {name}'**
+  String collabInvitedName(String name);
+
+  /// RD-13 · Tấm một lời mời đang chờ (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Thu hồi lời mời'**
+  String get collabRevoke;
+
+  /// RD-13 · Báo sau khi thu hồi (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã thu hồi lời mời'**
+  String get collabRevoked;
+
+  /// RD-13 · Tấm một lời mời đã từ chối hoặc hết hạn (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá khỏi danh sách'**
+  String get collabForget;
+
+  /// RD-13 · Báo sau khi xoá khỏi danh sách (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xoá'**
+  String get collabForgotten;
+
+  /// RD-13 · Câu phụ của tấm mã (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Ai nhập mã này cũng cần bạn đồng ý mới vào được'**
+  String get collabCodeBody;
+
+  /// RD-13 · Hạn của mã (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng được trong {days} ngày'**
+  String collabCodeDays(int days);
+
+  /// RD-13 · Tấm mã (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Sao chép'**
+  String get collabCodeCopy;
+
+  /// RD-13 · Báo trong tấm mã (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã sao chép mã'**
+  String get collabCodeCopied;
+
+  /// RD-13 · Tấm mã (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi mã'**
+  String get collabCodeSend;
+
+  /// RD-13 · Chữ gửi đi khi bấm Gửi mã (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Mời bạn vào chuyến đi của mình. Mã tham gia: {code}\n{url}'**
+  String collabCodeMessage(String code, String url);
+
+  /// RD-13 · Tấm mã (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi mã khác'**
+  String get collabCodeRenew;
+
+  /// RD-13 · Báo trong tấm mã (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã cũ không dùng được nữa'**
+  String get collabCodeRenewed;
+
+  /// RD-13 · Khối số người tính chi phí (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chi phí đang tính cho {count} người'**
+  String collabCostNow(int count);
+
+  /// RD-13 · Nút của khối số người tính chi phí (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tính cho {count} người'**
+  String collabCostFor(int count);
+
+  /// RD-13 · Báo sau khi đổi số người, kèm Hoàn tác (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chi phí tính cho {count} người'**
+  String collabCostDone(int count);
+
+  /// RD-13 · Hộp hỏi khi còn phương án đang tạo hoặc chờ chọn (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tính lại cho {count} người?'**
+  String collabCostAskTitle(int count);
+
+  /// RD-13 · Hộp hỏi khi còn phương án đang tạo hoặc chờ chọn (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Phương án đang tạo hoặc đang chờ chọn sẽ bị bỏ.'**
+  String get collabCostAskBody;
+
+  /// RD-13 · Nút của hộp hỏi tính lại (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tính lại'**
+  String get collabCostAskConfirm;
+
+  /// RD-13 · Hộp hỏi rời chuyến, dùng cả ở RD-11, RD-11d (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Rời chuyến {title}?'**
+  String collabLeaveTitle(String title);
+
+  /// RD-13 · Hộp hỏi rời chuyến (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn sẽ không xem và sửa được lịch trình nữa. Muốn vào lại thì cần được mời.'**
+  String get collabLeaveBody;
+
+  /// RD-13 · Nút của hộp hỏi rời chuyến (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Rời chuyến'**
+  String get collabLeaveConfirm;
+
+  /// RD-13 · Báo sau khi rời (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã rời chuyến đi.'**
+  String get collabLeft;
+
+  /// RD-13 · Tấm một yêu cầu đang chờ, mở từ RD-05, RD-11 (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Được đồng ý thì chuyến đi hiện ở Chuyến đi của tôi'**
+  String get collabWaitBody;
+
+  /// RD-05 · Báo sau khi nhận lời mời (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đã vào chuyến {title}'**
+  String collabInvitationAccepted(String title);
+
+  /// RD-05 · Báo sau khi từ chối lời mời, kèm Hoàn tác (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã từ chối lời mời của {name}'**
+  String collabInvitationDeclined(String name);
+
+  /// RD-13k · Tiêu đề màn nhập mã (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tham gia chuyến đi'**
+  String get joinTripTitle;
+
+  /// RD-13k · Câu hướng dẫn (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập mã do người tạo chuyến gửi cho bạn.'**
+  String get joinTripBody;
+
+  /// RD-13k · Chữ mờ trong ô mã (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã 6 ký tự'**
+  String get joinTripHint;
+
+  /// RD-13k · Nút dán mã (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Dán mã'**
+  String get joinTripPaste;
+
+  /// RD-13k · Dòng lỗi dưới ô (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đã ở trong chuyến này.'**
+  String get joinTripAlreadyIn;
+
+  /// RD-13k · Đã xin vào chuyến này từ trước (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đã gửi yêu cầu, đang chờ {name}.'**
+  String joinTripWaiting(String name);
+
+  /// RD-13k · Báo sau khi gửi (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gửi yêu cầu tới {name}'**
+  String joinTripSent(String name);
+
+  /// RD-11d · Mở nhóm trò chuyện của chuyến (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Trò chuyện'**
+  String get tripManageChat;
 
   /// Vé chuyến đi ở RD-11, RD-36.
   ///

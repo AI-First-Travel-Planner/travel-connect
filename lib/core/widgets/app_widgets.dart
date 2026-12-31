@@ -276,6 +276,7 @@ class AppField extends StatelessWidget {
     required this.child,
     this.help,
     this.error,
+    this.childReadsLabel = false,
   });
 
   final String label;
@@ -283,13 +284,16 @@ class AppField extends StatelessWidget {
   final String? help;
   final String? error;
 
+  /// [child] đã mang tên này cho trình đọc màn hình: chữ ở trên không đọc thêm lần nữa.
+  final bool childReadsLabel;
+
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label, style: AppTypography.label),
+        ExcludeSemantics(excluding: childReadsLabel, child: Text(label, style: AppTypography.label)),
         const SizedBox(height: 6),
         Container(
           constraints: const BoxConstraints(minHeight: AppMetrics.field),

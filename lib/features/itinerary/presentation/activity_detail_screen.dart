@@ -179,11 +179,15 @@ class ActivityDetailScreen extends ConsumerStatefulWidget {
     required this.activityId,
     this.city,
     this.serverBacked = false,
+    this.canEdit = true,
   });
 
   final String tripId;
   final String activityId;
   final String? city;
+
+  /// Người xem của chuyến chỉ đọc: không menu, không đổi ngày giờ, không cố định, không ghi chú, dự phòng, ngân sách.
+  final bool canEdit;
 
   /// Lịch đọc từ máy chủ (TASK-051): sửa qua [savedItineraryProvider], dùng chung với RD-63 (TASK-120, TASK-029).
   final bool serverBacked;
@@ -568,7 +572,7 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
           ),
           title: Text(activity?.place.name ?? '', maxLines: 1, overflow: TextOverflow.ellipsis),
           actions: [
-            if (activity != null && day != null)
+            if (activity != null && day != null && widget.canEdit)
               ActivityOptionsButton(
                 canMoveUp: day.activities.first.id != activity.id,
                 canMoveDown: day.activities.last.id != activity.id,
@@ -594,6 +598,7 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
               day: hit.day,
               activity: hit.activity,
               city: widget.city,
+              canEdit: widget.canEdit,
               onDay: () => _pickDay(itinerary, hit.day, hit.activity),
               onTime: () => _pickTime(hit.activity),
               onStay: () => _pickStay(hit.activity),
@@ -604,6 +609,7 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
               onPin: (pinned) => _patch(ActivityPatch(version: hit.activity.version, isPinned: pinned)),
               extras: _Extras(
                 activity: hit.activity,
+                canEdit: widget.canEdit,
                 // Máy chủ tạm tính 1 người thì chưa biết số người.
                 travelers: switch (itinerary.costEstimate) {
                   final cost? when !cost.isTravelerCountAssumed => cost.travelerCountUsed,
@@ -633,6 +639,7 @@ class _Body extends StatelessWidget {
     required this.day,
     required this.activity,
     required this.city,
+    required this.canEdit,
     required this.onDay,
     required this.onTime,
     required this.onStay,
@@ -645,6 +652,7 @@ class _Body extends StatelessWidget {
   final ItineraryDay day;
   final ItineraryActivity activity;
   final String? city;
+  final bool canEdit;
   final VoidCallback onDay;
   final VoidCallback onTime;
   final VoidCallback onStay;
@@ -677,9 +685,25 @@ class _Body extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           child: Row(
             children: [
-              _InfoChip(icon: Icons.calendar_today_outlined, name: L10n.activityChipDay, value: dayLabel, caret: true, onTap: onDay),
-              _InfoChip(icon: Icons.schedule, name: L10n.activityChipStart, value: startLabel, onTap: onTime),
-              _InfoChip(icon: Icons.hourglass_empty, name: L10n.activityChipStay, value: stayLabel, onTap: onStay),
+              _InfoChip(
+                icon: Icons.calendar_today_outlined,
+                name: L10n.activityChipDay,
+                value: dayLabel,
+                caret: canEdit,
+                onTap: canEdit ? onDay : null,
+              ),
+              _InfoChip(
+                icon: Icons.schedule,
+                name: L10n.activityChipStart,
+                value: startLabel,
+                onTap: canEdit ? onTime : null,
+              ),
+              _InfoChip(
+                icon: Icons.hourglass_empty,
+                name: L10n.activityChipStay,
+                value: stayLabel,
+                onTap: canEdit ? onStay : null,
+              ),
               // Nơi đầu ngày không có chặng tới; chip chỉ hiển thị, đổi phương tiện ở RD-58.
               if (!first)
                 _InfoChip(
@@ -730,7 +754,7 @@ class _Body extends StatelessWidget {
                                 ],
                               ),
                             ),
-                          if (suggestion != null)
+                          if (suggestion != null && canEdit)
                             Padding(
                               padding: const EdgeInsets.only(top: 4),
                               child: AppButton(
@@ -748,13 +772,14 @@ class _Body extends StatelessWidget {
               extras.actions(),
               extras.backupRow(),
               const SizedBox(height: 8),
-              SwitchListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-                value: activity.isPinned,
-                onChanged: onPin,
-                title: Text(L10n.pin, style: AppTypography.body.copyWith(fontWeight: FontWeight.w600)),
-                subtitle: Text(L10n.activityPinHint, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-              ),
+              if (canEdit)
+                SwitchListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                  value: activity.isPinned,
+                  onChanged: onPin,
+                  title: Text(L10n.pin, style: AppTypography.body.copyWith(fontWeight: FontWeight.w600)),
+                  subtitle: Text(L10n.activityPinHint, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+                ),
               extras.budget(),
               ...extras.noteSection(),
               ...extras.expenseSection(context),
@@ -1038,6 +1063,7 @@ String _transportLabel(TransportMode? mode) => switch (mode) {
 class _Extras {
   const _Extras({
     required this.activity,
+    required this.canEdit,
     required this.travelers,
     required this.expenses,
     required this.onNote,
@@ -1051,6 +1077,8 @@ class _Extras {
   });
 
   final ItineraryActivity activity;
+
+  final bool canEdit;
 
   /// Số người máy chủ dùng để tính chi phí; `null` là chưa biết.
   final int? travelers;
@@ -1074,7 +1102,8 @@ class _Extras {
       spacing: 8,
       runSpacing: 8,
       children: [
-        AppButton(label: L10n.activityNote, icon: Icons.edit_note, variant: AppButtonVariant.tonal, onPressed: onNote),
+        if (canEdit)
+          AppButton(label: L10n.activityNote, icon: Icons.edit_note, variant: AppButtonVariant.tonal, onPressed: onNote),
         if (expenses != null)
           AppButton(
             label: L10n.activityExpense,
@@ -1089,6 +1118,7 @@ class _Extras {
   /// Một dự phòng mỗi hoạt động (contract §3.3): có thì một dòng, chưa có thì chip "Thêm dự phòng".
   Widget backupRow() {
     final backup = activity.backup;
+    if (backup == null && !canEdit) return const SizedBox.shrink();
     if (backup == null) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -1113,12 +1143,14 @@ class _Extras {
               ],
             ),
           ),
-          AppButton(label: L10n.activityBackupSwap, variant: AppButtonVariant.text, onPressed: onSwapBackup),
-          IconButton(
-            tooltip: L10n.activityBackupRemove(backup.name),
-            icon: const Icon(Icons.close),
-            onPressed: onRemoveBackup,
-          ),
+          if (canEdit) ...[
+            AppButton(label: L10n.activityBackupSwap, variant: AppButtonVariant.text, onPressed: onSwapBackup),
+            IconButton(
+              tooltip: L10n.activityBackupRemove(backup.name),
+              icon: const Icon(Icons.close),
+              onPressed: onRemoveBackup,
+            ),
+          ],
         ],
       ),
     );
@@ -1154,11 +1186,12 @@ class _Extras {
                 ],
               ),
             ),
-            AppButton(
-              label: activity.budgetVnd == null ? L10n.activityBudgetSet : L10n.activityBudgetEdit,
-              variant: AppButtonVariant.text,
-              onPressed: onBudget,
-            ),
+            if (canEdit)
+              AppButton(
+                label: activity.budgetVnd == null ? L10n.activityBudgetSet : L10n.activityBudgetEdit,
+                variant: AppButtonVariant.text,
+                onPressed: onBudget,
+              ),
           ],
         ),
       ),
@@ -1167,6 +1200,8 @@ class _Extras {
 
   List<Widget> noteSection() {
     final note = activity.note;
+    // Người xem không thêm được ghi chú nên mục trống không có gì để đọc.
+    if (!canEdit && (note == null || note.isEmpty)) return const [];
     return [
       AppSection(title: L10n.activityNote),
       if (note == null || note.isEmpty)
@@ -1180,7 +1215,8 @@ class _Extras {
           child: Row(
             children: [
               Expanded(child: Text(note, style: AppTypography.body)),
-              IconButton(tooltip: L10n.delete, icon: const Icon(Icons.delete_outline), onPressed: onRemoveNote),
+              if (canEdit)
+                IconButton(tooltip: L10n.delete, icon: const Icon(Icons.delete_outline), onPressed: onRemoveNote),
             ],
           ),
         ),

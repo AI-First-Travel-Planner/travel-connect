@@ -23,6 +23,7 @@ import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/shared/trip_list/domain/trip_manage.dart';
 import '../../../core/shared/notifications/state/unread_count_controller.dart';
 import '../../../core/shared/trip_list/state/trip_list_controller.dart';
+import '../../../core/shared/trip_members/domain/trip_access.dart';
 import '../../assistant/presentation/assistant_screen.dart';
 import '../../assistant/state/assistant_chat_controller.dart'
     show assistantClockProvider, assistantMaxLength, nextVietnamMidnight;
@@ -39,9 +40,12 @@ import 'home_shared_trips.dart';
 import 'trip_info_screen.dart';
 
 /// Màn của một chuyến trong danh sách máy chủ. Lượt AI mới đang chạy hoặc chờ chọn mà không có trong phiên: vẫn mở lịch
-/// đã lưu. Chưa có lịch thì mở thông tin chuyến theo mã máy chủ (BUG-028 AC 3, Sang chốt 28/12).
+/// đã lưu. Chưa có lịch thì mở thông tin chuyến theo mã máy chủ (BUG-028 AC 3, Sang chốt 28/12); chỉ Trưởng nhóm sửa
+/// được thông tin chuyến nên vai trò khác vẫn vào RD-63.
 Widget tripSummaryScreen(TripSummary trip) {
-  return tripHasItinerary(trip) ? ItineraryScreen.summary(summary: trip) : TripInfoScreen.server(tripId: trip.id);
+  return tripHasItinerary(trip) || !trip.myRole.canManageTrip
+      ? ItineraryScreen.summary(summary: trip)
+      : TripInfoScreen.server(tripId: trip.id);
 }
 
 /// Trang chủ (RD-01): kể một câu để AI lên lịch, chuyến của bạn, ý tưởng, lịch trình mọi người đã đi.

@@ -1,4 +1,5 @@
 // TASK-044 · TC-06 → TC-11, TC-15, TC-19, TC-20: tuỳ chọn phim và xuất video ở RD-15.
+// TASK-222 · TC-T222-16, 22: tốc độ 0.5x 1x 1.5x và câu ở tấm Xuất video.
 
 import 'dart:async';
 import 'dart:typed_data';
@@ -32,7 +33,7 @@ const _q = MapLatLng(10.35, 107.10);
 RecapStop _stop(String id, MapLatLng at) =>
     RecapStop(activityId: id, order: 1, name: 'Nơi $id', position: at, startTime: '08:00', endTime: '10:00');
 
-/// Ngày 1: 1,4 + 2,0 + 1,4 giây; sang ngày 1,2; ngày 2: 1,4 giây. Tổng 7,4.
+/// Ngày 1: 2,3 + 2,78 + 2,3 giây; sang ngày 1,6; ngày 2: 2,3 giây. Tổng 11,28.
 final _film = RecapFilm(
   days: [
     RecapDay(
@@ -196,43 +197,45 @@ void main() {
     await _tap(tester, _label('Tuỳ chọn phim'));
     expect(_button('Phát'), findsOneWidget);
     expect(find.text('Tốc độ'), findsOneWidget);
-    expect((_selected(tester, 'Chậm'), _selected(tester, 'Vừa'), _selected(tester, 'Nhanh')), (false, true, false));
+    expect((_selected(tester, '0.5x'), _selected(tester, '1x'), _selected(tester, '1.5x')), (false, true, false));
     expect(_selected(tester, 'Cả chuyến'), isTrue);
+    expect(tester.getSize(find.widgetWithText(AppChip, '0.5x')).height, greaterThanOrEqualTo(48));
+    expect(tester.getSemantics(find.text('1x')), isSemantics(label: '1x', isButton: true, isSelected: true));
 
-    await _tap(tester, find.text('Nhanh'));
-    expect(_selected(tester, 'Nhanh'), isTrue);
+    await _tap(tester, find.text('1.5x'));
+    expect(_selected(tester, '1.5x'), isTrue);
 
     await _tap(tester, find.widgetWithText(AppChip, 'Ngày 2'));
     expect(find.text('Tốc độ'), findsNothing);
-    expect(find.text('0:00 / 0:01'), findsOneWidget);
+    expect(find.text('0:00 / 0:02'), findsOneWidget);
     expect(find.text('Nơi c'), findsOneWidget);
     expect(_button('Phát'), findsOneWidget);
   });
 
-  testWidgets('TC-06 · đổi tốc độ giữ nguyên thời điểm; Nhanh chạy gấp 1,6', (tester) async {
+  testWidgets('TC-06, TC-T222-16 · đổi tốc độ giữ nguyên thời điểm; 1.5x chạy gấp rưỡi', (tester) async {
     await _open(tester);
     await tester.pump(const Duration(seconds: 2));
     await _tap(tester, _label('Tuỳ chọn phim'));
-    await _tap(tester, find.text('Nhanh'));
+    await _tap(tester, find.text('1.5x'));
     Navigator.of(tester.element(find.text('Tốc độ'))).pop();
     await tester.pumpAndSettle();
-    expect(find.text('0:02 / 0:07'), findsOneWidget);
+    expect(find.text('0:02 / 0:11'), findsOneWidget);
 
     await tester.tap(_label('Phát'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 2500));
-    // 2 + 2,5 × 1,6 = 6.
-    expect(find.text('0:06 / 0:07'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    // 2 + 2 × 1,5 = 5.
+    expect(find.text('0:05 / 0:11'), findsOneWidget);
   });
 
   testWidgets('TC-07 · tấm Xuất video', (tester) async {
     await _open(tester);
     await _tap(tester, find.text('Xuất video'));
     expect(_button('Phát'), findsOneWidget);
-    expect(find.text('0:07 · Cả chuyến'), findsOneWidget);
+    expect(find.text('0:11 · Cả chuyến'), findsOneWidget);
     expect((_selected(tester, 'Dọc 9:16'), _selected(tester, 'Vuông 1:1')), (true, false));
     expect(
-      find.text('Video gồm bản đồ, tên các nơi và giờ đến. Không gồm chi phí và người đi cùng.'),
+      find.text('Video gồm bản đồ, tên các nơi, giờ đến và phương tiện. Không gồm chi phí và người đi cùng.'),
       findsOneWidget,
     );
   });
@@ -245,7 +248,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text(_making), findsOneWidget);
-    expect(find.text('Giữ ứng dụng mở trong lúc tạo, khoảng 0:07.'), findsOneWidget);
+    expect(find.text('Giữ ứng dụng mở trong lúc tạo, khoảng 0:11.'), findsOneWidget);
     expect(_label('Tiến độ tạo video'), findsOneWidget);
     expect(find.textContaining(RegExp(r'^\d+%$')), findsOneWidget);
 
@@ -433,15 +436,20 @@ class _WhiteMap extends RecordingMapController {
   int count = 0;
 
   @override
-  Future<Result<MapSnapshot>> capture(MapLatLng center, double zoom) async {
+  Future<Result<MapSnapshot>> capture(MapCamera camera) async {
     count++;
     final size = VideoShape.portrait.mapSize;
     final recorder = ui.PictureRecorder();
     Canvas(recorder).drawColor(const Color(0xFFFFFFFF), BlendMode.src);
     final image = await recorder.endRecording().toImage(size.width.round(), size.height.round());
     final png = await image.toByteData(format: ui.ImageByteFormat.png);
-    return Ok(
-      MapSnapshot(image: png!.buffer.asUint8List(), viewport: MapViewport(center: center, zoom: zoom, size: size)),
+    final viewport = MapViewport(
+      center: camera.center,
+      zoom: camera.zoom,
+      size: size,
+      pitch: camera.pitch,
+      bearing: camera.bearing,
     );
+    return Ok(MapSnapshot(image: png!.buffer.asUint8List(), viewport: viewport));
   }
 }

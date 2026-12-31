@@ -209,6 +209,10 @@ _SharedPlaceDto _$SharedPlaceDtoFromJson(Map<String, dynamic> json) =>
       name: json['name'] as String?,
       type: json['type'] as String?,
       category: json['category'] as String?,
+      coordinates: json['coordinates'],
+      address: json['address'],
+      rating: json['rating'],
+      ratingCount: json['ratingCount'],
     );
 
 Map<String, dynamic> _$SharedPlaceDtoToJson(_SharedPlaceDto instance) =>
@@ -217,6 +221,10 @@ Map<String, dynamic> _$SharedPlaceDtoToJson(_SharedPlaceDto instance) =>
       'name': instance.name,
       'type': instance.type,
       'category': instance.category,
+      'coordinates': instance.coordinates,
+      'address': instance.address,
+      'rating': instance.rating,
+      'ratingCount': instance.ratingCount,
     };
 
 _SharedActivityDto _$SharedActivityDtoFromJson(Map<String, dynamic> json) =>
@@ -236,6 +244,7 @@ Map<String, dynamic> _$SharedActivityDtoToJson(_SharedActivityDto instance) =>
 _SharedDayDto _$SharedDayDtoFromJson(Map<String, dynamic> json) =>
     _SharedDayDto(
       date: json['date'] as String?,
+      destinationId: json['destinationId'],
       activities:
           (json['activities'] as List<dynamic>?)
               ?.map(
@@ -246,7 +255,11 @@ _SharedDayDto _$SharedDayDtoFromJson(Map<String, dynamic> json) =>
     );
 
 Map<String, dynamic> _$SharedDayDtoToJson(_SharedDayDto instance) =>
-    <String, dynamic>{'date': instance.date, 'activities': instance.activities};
+    <String, dynamic>{
+      'date': instance.date,
+      'destinationId': instance.destinationId,
+      'activities': instance.activities,
+    };
 
 _SharedItineraryDto _$SharedItineraryDtoFromJson(Map<String, dynamic> json) =>
     _SharedItineraryDto(

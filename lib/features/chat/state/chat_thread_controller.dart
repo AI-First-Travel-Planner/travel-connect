@@ -25,7 +25,7 @@ const _pollDelay = Duration(seconds: 2);
 const _retryDelays = [Duration(seconds: 4), Duration(seconds: 8), Duration(seconds: 16), Duration(seconds: 30)];
 
 const _conversationGone = 'CHAT_CONVERSATION_NOT_FOUND';
-const _unavailableCodes = {_conversationGone, 'COMMUNITY_PROFILE_NOT_FOUND', 'CHAT_SELF_TARGET'};
+const _unavailableCodes = {_conversationGone, 'COMMUNITY_PROFILE_NOT_FOUND', 'CHAT_SELF_TARGET', 'TRIP_NOT_FOUND'};
 
 enum ThreadPhase {
   loading,
@@ -34,7 +34,7 @@ enum ThreadPhase {
   /// Lỗi có thể thử lại.
   failed,
 
-  /// Đã chặn nhau hoặc tài khoản không còn; không nói là bên nào.
+  /// Đã chặn nhau, tài khoản không còn, hoặc không còn trong chuyến; không nói là bên nào.
   unavailable,
 
   /// Chính mình đang chặn người này.
@@ -318,7 +318,10 @@ class ChatThreadController extends Notifier<ChatThreadState> {
     final epoch = _epoch;
     var thread = target.thread;
     if (thread == null) {
-      final opened = await _repository.openDirect(accountId!);
+      final opened = await switch (target.tripId) {
+        final tripId? => _repository.openTripGroup(tripId),
+        null => _repository.openDirect(accountId!),
+      };
       if (!_isCurrent(epoch)) return;
       switch (opened) {
         case Err(:final failure):
