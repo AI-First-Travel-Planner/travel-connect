@@ -9,34 +9,57 @@ import 'package:travel_connect/core/design_system/tokens/app_dimens.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/models/notice.dart';
+import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/core/shared/notifications/state/notification_inbox_controller.dart';
 import 'package:travel_connect/core/shared/push_device/domain/push_device.dart';
 import 'package:travel_connect/core/shared/push_device/state/push_registration_controller.dart';
+import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart' show TripRole;
+import 'package:travel_connect/core/shared/trip_members/domain/trip_members.dart';
+import 'package:travel_connect/core/shared/trip_members/state/trip_members_providers.dart';
 import 'package:travel_connect/core/utils/format.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
-import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
 import 'package:travel_connect/features/notifications/data/lock_reminder.dart';
 import 'package:travel_connect/features/notifications/presentation/notifications_screen.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
 
+import 'support/fake_community_navigator.dart';
 import 'support/fake_notification_repository.dart';
 import 'support/fake_push_client.dart';
+import 'support/fake_trip_members_repository.dart';
 import 'support/profile_scope.dart';
+
+const _invite = MyTripInvitation(
+  id: 'i-quochuy',
+  tripTitle: 'Hội An',
+  startDate: '2027-02-01',
+  endDate: '2027-02-02',
+  inviter: minhRef,
+  role: TripRole.viewer,
+);
+
+/// Máy chủ có một lời mời và một yêu cầu đang chờ (TASK-037).
+FakeTripMembersRepository _collab() => FakeTripMembersRepository(
+  invitations: const [_invite],
+  requests: const [MyJoinRequest(id: 'r1', ownerName: 'Nam Phong')],
+);
 
 /// Hộp thông báo máy chủ rỗng cho các ca có từ trước TASK-149; quyền thông báo và đăng ký máy giả (TASK-153).
 Widget _emptyInbox(Widget child, _Push push) => ProviderScope(
   overrides: [
     notificationRepositoryProvider.overrideWithValue(FakeNotificationRepository()),
     ...pushOverrides(client: push.client, store: push.store, repository: push.repository),
+    tripMembersRepositoryProvider.overrideWithValue(push.collab),
+    communityNavigatorProvider.overrideWithValue(FakeCommunityNavigator()),
   ],
   child: child,
 );
 
-/// Ba bản giả của đăng ký máy, giữ nguyên qua các lần dựng lại `_Host`.
+/// Các bản giả của đăng ký máy và lời mời, giữ nguyên qua các lần dựng lại `_Host`.
 class _Push {
   _Push([FakePushClient? client]) : client = client ?? FakePushClient();
 
   final FakePushClient client;
+  final collab = _collab();
   final store = MemorySecureStore();
   final repository = FakePushDeviceRepository();
 }
@@ -130,7 +153,7 @@ void main() {
     expect(find.text('Có phương án mới'), findsOneWidget);
     expect(find.text('Hai người cùng sửa'), findsOneWidget);
     expect(find.text(L10n.noticeEarlier), findsOneWidget);
-    expect(state.unreadNotices, 4);
+    expect(state.unreadNotices, 2);
   });
 
   _test('a: chưa đọc có chấm, bấm một dòng thì đọc và mất chấm', (tester, state, _) async {
@@ -138,7 +161,7 @@ void main() {
     await _tap(tester, find.text('Có phương án mới'));
     expect(state.notices.where((n) => n.unread).length, 1);
     expect(state.notices.firstWhere((n) => n.id == 'n-plan').unread, isFalse);
-    expect(find.bySemanticsLabel(L10n.noticeUnread), findsNWidgets(3));
+    expect(find.bySemanticsLabel(L10n.noticeUnread), findsNWidgets(1));
   });
 
   _test('a: Đọc hết xoá mọi chấm, hoàn tác trả lại', (tester, state, _) async {
@@ -146,7 +169,7 @@ void main() {
     expect(state.unreadNotices, 0);
     expect(find.bySemanticsLabel(L10n.noticeUnread), findsNothing);
     await _tap(tester, find.text(L10n.undo));
-    expect(state.unreadNotices, 4);
+    expect(state.unreadNotices, 2);
   });
 
   _test('a: không còn thông báo nào thì hiện trạng thái rỗng', (tester, _, _) async {
@@ -154,92 +177,6 @@ void main() {
     expect(find.text(L10n.noticeEmptyBody), findsOneWidget);
     expect(find.text(L10n.noticeReadAll), findsNothing);
   }, state: AppState(seedNotices: false));
-
-  _test('a: dòng lời mời, yêu cầu trong Tất cả mở đúng thẻ và thành đã đọc', (tester, state, _) async {
-    expect(find.text(L10n.noticeFeedInvite('Hội An', dateRange(state.invites.first.start, state.invites.first.end))), findsOneWidget);
-    expect(find.text(L10n.noticeFeedRequest('Đà Nẵng 3 ngày')), findsOneWidget);
-    await _tap(tester, find.text(L10n.noticeFeedRequest('Đà Nẵng 3 ngày')));
-    expect(find.text(L10n.noticeWaitingTitle), findsOneWidget);
-    await _tap(tester, find.text(L10n.noticeTabAll));
-    expect(find.text(L10n.noticeFeedRequest('Đà Nẵng 3 ngày')), findsOneWidget);
-    expect(find.bySemanticsLabel(L10n.noticeUnread), findsNWidgets(3));
-  });
-
-  _test('h: nhận lời lời mời thì mở chuyến bạn bè vừa vào', (tester, state, _) async {
-    await _tap(tester, find.text(L10n.noticeTabInvites));
-    await _tap(tester, find.text(L10n.noticeJoin));
-    expect(find.byType(ItineraryScreen), findsOneWidget);
-    expect(state.trips.single.title, 'Hội An');
-  });
-
-  _test('b: người đã chặn không hiện lời mời, yêu cầu', (tester, state, _) async {
-    state.block('Quốc Huy');
-    state.block('Nam Phong');
-    await _tap(tester, find.text(L10n.noticeTabInvites));
-    expect(find.text(L10n.noticeInvitesEmpty), findsOneWidget);
-    await _tap(tester, find.text(L10n.noticeTabRequests));
-    expect(find.text(L10n.noticeWantsToJoin('Nam Phong', 'Đà Nẵng 3 ngày')), findsNothing);
-  });
-
-  _test('b: Lời mời có thẻ chuyến, nhận lời thì vào chuyến của tôi', (tester, state, _) async {
-    await _tap(tester, find.text(L10n.noticeTabInvites));
-    expect(find.text('Hội An'), findsOneWidget);
-    expect(find.text(L10n.noticeInvitedYou('Quốc Huy')), findsOneWidget);
-    expect(find.text(L10n.noticeJoin), findsOneWidget);
-    await _tap(tester, find.text(L10n.noticeJoin));
-    expect(state.invites, isEmpty);
-    expect(state.trips.map((t) => t.title), contains('Hội An'));
-    expect(find.text('${L10n.noticeInviteJoined}Hội An'), findsOneWidget);
-  });
-
-  _test('b: từ chối lời mời rồi hoàn tác thì lời mời trở lại', (tester, state, _) async {
-    await _tap(tester, find.text(L10n.noticeTabInvites));
-    await _tap(tester, find.text(L10n.noticeDecline));
-    expect(state.invites, isEmpty);
-    expect(find.text('${L10n.noticeInviteDeclined}Quốc Huy'), findsOneWidget);
-    await _tap(tester, find.text(L10n.undo));
-    expect(state.invites, hasLength(1));
-  });
-
-  _test('b: không có lời mời thì hiện trạng thái rỗng', (tester, _, _) async {
-    await _tap(tester, find.text(L10n.noticeTabInvites));
-    expect(find.text(L10n.noticeInvitesEmpty), findsOneWidget);
-    expect(find.text(L10n.noticeInvitesEmptyBody), findsOneWidget);
-  }, state: AppState(uncontractedNotices: true));
-
-  _test('c: Yêu cầu đồng ý thì xoá khỏi danh sách chờ', (tester, state, _) async {
-    await _tap(tester, find.text(L10n.noticeTabRequests));
-    expect(find.text(L10n.noticeWaitingTitle), findsOneWidget);
-    expect(find.text(L10n.noticeWantsToJoin('Nam Phong', 'Đà Nẵng 3 ngày')), findsOneWidget);
-    await _tap(tester, find.text(L10n.noticeAccept));
-    expect(state.requests, isEmpty);
-    expect(find.text('${L10n.noticeRequestAccepted}Nam Phong'), findsOneWidget);
-  });
-
-  _test('c: Yêu cầu từ chối rồi hoàn tác thì yêu cầu trở lại', (tester, state, _) async {
-    await _tap(tester, find.text(L10n.noticeTabRequests));
-    await _tap(tester, find.text(L10n.noticeDecline));
-    expect(state.requests, isEmpty);
-    await _tap(tester, find.text(L10n.undo));
-    expect(state.requests, hasLength(1));
-  });
-
-  _test('c: Yêu cầu đã gửi hiện Chờ đồng ý và thu hồi được', (tester, state, _) async {
-    await _tap(tester, find.text(L10n.noticeTabRequests));
-    expect(find.text(L10n.noticeSentTitle), findsOneWidget);
-    expect(find.text('Chuyến của Nam Phong'), findsOneWidget);
-    await _tap(tester, find.text('Chuyến của Nam Phong'));
-    await _tap(tester, find.text(L10n.noticeWithdraw));
-    expect(state.sentRequests, isEmpty);
-    expect(find.text(L10n.noticeWithdrawn), findsOneWidget);
-  });
-
-  _test('d: Không có yêu cầu thì hiện trạng thái rỗng và nút nhập mã', (tester, _, _) async {
-    await _tap(tester, find.text(L10n.noticeTabRequests));
-    expect(find.text(L10n.noticeRequestsEmpty), findsOneWidget);
-    expect(find.text(L10n.noticeRequestsEmptyBody), findsOneWidget);
-    expect(find.text(L10n.noticeJoinByCode), findsOneWidget);
-  }, state: AppState(uncontractedNotices: true));
 
   _test('e: chưa bật thông báo thì hiện thẻ xin quyền', (tester, _, _) async {
     expect(find.text(L10n.noticePermissionTitle), findsOneWidget);
@@ -326,25 +263,6 @@ void main() {
     await tester.pumpWidget(_Host(store: LaunchStore(), state: AppState(seedNotices: true), push: _Push(), home: const LockReminderScreen()));
     await tester.pumpAndSettle();
     expect(find.text(L10n.noticeLockEmpty), findsOneWidget);
-  });
-
-  test('handleNoticeAction là lối duy nhất cho Nhận lời/Từ chối, đổi hàm là nối được RD-13', () {
-    final state = AppState(seedNotices: true);
-    addTearDown(state.dispose);
-    final join = state.handleNoticeAction(NoticeAcceptInvite(state.invites.first.id));
-    expect(join?.message, startsWith(L10n.noticeInviteJoined));
-    expect(state.invites, isEmpty);
-    expect(state.trips, hasLength(1));
-
-    final decline = state.handleNoticeAction(NoticeDeclineInvite('i-quochuy'));
-    expect(decline, isNull);
-
-    final accept = state.handleNoticeAction(NoticeAcceptRequest(state.requests.first.id));
-    expect(accept?.message, startsWith(L10n.noticeRequestAccepted));
-    expect(state.requests, isEmpty);
-
-    state.handleNoticeAction(const NoticeDeclineInvite('missing'));
-    expect(state.invites, isEmpty);
   });
 
   test('nhắc lịch chọn hoạt động kế tiếp, không phụ thuộc ngày chạy', () {
@@ -460,19 +378,14 @@ void main() {
     }
   });
 
-  group('BUG-007: contract thông báo chưa có', () {
-    _test('AC1: bản thật không có hàng thẻ, không có lối nhập mã, rỗng thì hiện trạng thái rỗng', (tester, _, _) async {
-      expect(find.text(L10n.noticeTabAll), findsNothing);
-      expect(find.text(L10n.noticeTabInvites), findsNothing);
-      expect(find.text(L10n.noticeTabRequests), findsNothing);
-      expect(find.text(L10n.noticeJoinByCode), findsNothing);
+  group('BUG-007: chỉ hiện dòng có nguồn dữ liệu', () {
+    _test('AC1: không có thông báo mẫu thì hiện trạng thái rỗng', (tester, _, _) async {
       expect(find.text(L10n.noticeEmpty), findsOneWidget);
     }, state: AppState());
 
     _test('AC2: chỉ hiện và chỉ đếm dòng có nguồn dữ liệu', (tester, state, _) async {
       expect(find.text('Có phương án mới'), findsOneWidget);
       expect(find.text('Hai người cùng sửa'), findsNothing);
-      expect(find.text(L10n.noticeFeedRequest('Đà Nẵng 3 ngày')), findsNothing);
       expect(state.unreadNotices, 1);
       await tester.pumpWidget(withFakeProfile(_Host(store: LaunchStore(notificationsOn: true), state: state, home: const HomeScreen(), push: _Push())));
       await tester.pumpAndSettle();
@@ -502,18 +415,6 @@ void main() {
       expect(find.text(L10n.noticeEmpty), findsNothing);
       expect(state.unreadNotices, 1);
     }, state: AppState());
-
-    _test('AC4: gửi yêu cầu bằng mã thì chủ chuyến ghi "chưa xác định", không gán tên cố định', (tester, state, _) async {
-      await _tap(tester, find.text(L10n.noticeTabRequests));
-      await _tap(tester, find.text(L10n.noticeJoinByCode));
-      await tester.enterText(find.byType(TextField), 'abc123');
-      await _tap(tester, find.text(L10n.noticeSendRequest));
-      expect(state.sentRequests.single.owner, L10n.notDetermined);
-      expect(find.text('${L10n.noticeRequestSent}${L10n.notDetermined}'), findsOneWidget);
-      await _tap(tester, find.text(L10n.tripOf(L10n.notDetermined)));
-      expect(find.text(L10n.noticeWithdraw), findsOneWidget);
-      expect(find.textContaining('Nam Phong'), findsNothing);
-    }, state: AppState(uncontractedNotices: true));
   });
 
   _test('chuông Trang chủ hiện số chưa đọc, mở màn Thông báo', (tester, state, _) async {

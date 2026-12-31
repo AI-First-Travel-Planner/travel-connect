@@ -338,6 +338,7 @@ void main() {
     expect(find.text('Rời chuyến đi'), findsOneWidget);
     expect(find.text('Xoá chuyến đi'), findsNothing);
     await _tap(tester, find.text('Rời chuyến đi'));
+    await _tap(tester, find.text('Huỷ'));
     await tester.drag(find.byType(ListView), const Offset(0, -520));
     await tester.pumpAndSettle();
     expect(find.text('10/01 – 12/01/2027'), findsOneWidget);

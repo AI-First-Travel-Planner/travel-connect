@@ -455,13 +455,16 @@ void main() {
       expect(find.text(_info), findsNothing);
     });
 
-    testWidgets('TC-15 · không phải Chủ chuyến: không có Chia sẻ, Xoá; có Rời chuyến đi', (tester) async {
+    testWidgets('TC-15 · không phải Trưởng nhóm: không có Chia sẻ, Điểm đến, Xoá; Rời chuyến đi hỏi trước (TASK-037)', (
+      tester,
+    ) async {
       await _pump(tester, trips: _RoleRepo());
 
       expect(find.text(_share), findsNothing);
+      expect(find.text(_info), findsNothing);
       expect(find.text(_delete), findsNothing);
       await _tap(tester, find.text('Rời chuyến đi'));
-      expect(find.text(_vi.tripsLeavePlaceholder), findsOneWidget);
+      expect(find.text('Rời chuyến Đà Nẵng?'), findsOneWidget);
     });
 
     testWidgets('TC-18 · chữ 130%, màn 360 × 640: không tràn, dòng cao ≥ 48dp, là nút có nhãn', (tester) async {
