@@ -1,10 +1,12 @@
 // TASK-044 · TC-06 → TC-11, TC-15, TC-19, TC-20: tuỳ chọn phim và xuất video ở RD-15.
 // TASK-222 · TC-T222-16, 22: tốc độ 0.5x 1x 1.5x và câu ở tấm Xuất video.
+// TASK-223 · TC-T223-11, 12: tải ảnh trước khi dựng, câu nói đúng video gồm gì.
 
 import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,6 +22,7 @@ import 'package:travel_connect/core/video/video_exporter.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/trip_recap/domain/recap_film.dart';
 import 'package:travel_connect/features/trip_recap/domain/video_export.dart';
+import 'package:travel_connect/features/trip_recap/presentation/film_frame.dart';
 import 'package:travel_connect/features/trip_recap/presentation/frame_renderer.dart';
 import 'package:travel_connect/features/trip_recap/presentation/recap_screen.dart';
 import 'package:travel_connect/features/trip_recap/state/recap_controller.dart';
@@ -58,6 +61,60 @@ class _Repo implements RecapRepository {
   final RecapFilm film;
   @override
   Future<Result<RecapFilm>> load(String tripId) async => Ok(film);
+  @override
+  Future<Result<RecapPhoto?>> placePhoto(String placeId) async => const Ok(null);
+}
+
+/// Ảnh không bao giờ tải xong.
+class _Hanging extends ImageProvider<_Hanging> {
+  @override
+  Future<_Hanging> obtainKey(ImageConfiguration configuration) => SynchronousFuture(this);
+
+  @override
+  ImageStreamCompleter loadImage(_Hanging key, ImageDecoderCallback decode) =>
+      OneFrameImageStreamCompleter(Completer<ImageInfo>().future);
+}
+
+/// Bản đồ riêng chụp lỗi: lượt dựng qua được bước chuẩn bị rồi dừng ở khung đầu.
+class _BrokenMap extends RecordingMapController {
+  @override
+  Future<Result<MapSnapshot>> capture(MapCamera camera) async => const Err(UnsupportedFailure());
+}
+
+final _photoFilm = RecapFilm(
+  days: [
+    RecapDay(
+      dayNumber: 1,
+      stops: [
+        RecapStop(
+          activityId: 'a',
+          order: 1,
+          name: 'Nơi a',
+          position: _p,
+          startTime: '08:00',
+          placeId: 'p1',
+          origin: RecapPlaceOrigin.catalog,
+          coverPhoto: RecapPhoto(
+            url: Uri.parse('https://media.test/a.jpg'),
+            width: 320,
+            height: 320,
+            author: 'Balou46',
+          ),
+        ),
+      ],
+      moves: const [],
+    ),
+  ],
+);
+
+/// Bấm "Tạo video" với khung thật và ảnh treo, cho bản đồ riêng sẵn sàng: chỉ còn chờ ảnh.
+Future<_Rig> _makeWhilePhotosHang(WidgetTester tester) async {
+  final rig = await _open(tester, film: _photoFilm, realFrames: true, images: (_) => _Hanging());
+  await _make(tester);
+  expect(rig.map.mounted, hasLength(2));
+  rig.map.mounted.last.onStyleLoaded(_BrokenMap());
+  await tester.pump();
+  return rig;
 }
 
 class _Exporter implements VideoExporter {
@@ -128,6 +185,7 @@ Future<_Rig> _open(
   bool realFrames = false,
   double textScale = 1,
   void Function(_Rig rig)? setUp,
+  ImageProvider Function(RecapPhoto photo)? images,
 }) async {
   tester.view
     ..devicePixelRatio = 2
@@ -142,6 +200,7 @@ Future<_Rig> _open(
         recapRepositoryProvider.overrideWithValue(_Repo(film ?? _film)),
         videoExporterProvider.overrideWithValue(rig.exporter),
         fileExportServiceProvider.overrideWithValue(rig.files),
+        if (images != null) filmImageProvider.overrideWithValue(images),
         if (!realFrames) videoFrameSourceProvider.overrideWithValue((_) => _Frames()),
         ...rig.map.overrides,
       ],
@@ -228,14 +287,17 @@ void main() {
     expect(find.text('0:05 / 0:11'), findsOneWidget);
   });
 
-  testWidgets('TC-07 · tấm Xuất video', (tester) async {
+  testWidgets('TC-07, TC-T223-12 · tấm Xuất video', (tester) async {
     await _open(tester);
     await _tap(tester, find.text('Xuất video'));
     expect(_button('Phát'), findsOneWidget);
     expect(find.text('0:11 · Cả chuyến'), findsOneWidget);
     expect((_selected(tester, 'Dọc 9:16'), _selected(tester, 'Vuông 1:1')), (true, false));
     expect(
-      find.text('Video gồm bản đồ, tên các nơi, giờ đến và phương tiện. Không gồm chi phí và người đi cùng.'),
+      find.text(
+        'Video gồm bản đồ, ảnh, tên, địa chỉ các nơi, giờ đến, phương tiện và quãng đường. '
+        'Không gồm chi phí và người đi cùng.',
+      ),
       findsOneWidget,
     );
   });
@@ -277,6 +339,28 @@ void main() {
     expect(rig.files.shared, hasLength(1));
     expect(find.text(lookupAppLocalizations(const Locale('vi')).stateErrorMessage), findsOneWidget);
     expect(find.text(_made), findsOneWidget);
+  });
+
+  testWidgets('TC-T223-11 · ảnh không tải xong: 0% trong lúc chờ, sau 15 giây vẫn dựng', (tester) async {
+    final rig = await _makeWhilePhotosHang(tester);
+    await tester.pump(const Duration(seconds: 13));
+    expect(rig.exporter.calls, isEmpty);
+    expect(find.text('0%'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+    expect(rig.exporter.calls, contains('start 720x1280'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('TC-T223-11 · bấm Huỷ lúc đang tải ảnh: dừng ngay', (tester) async {
+    final rig = await _makeWhilePhotosHang(tester);
+    expect(rig.exporter.calls, isEmpty);
+    await tester.tap(find.text('Huỷ'));
+    await tester.pumpAndSettle();
+    expect(find.text(_cancelled), findsOneWidget);
+    expect(rig.exporter.calls, ['cancel']);
+    // Đồng hồ 15 giây phải tắt theo: `testWidgets` báo lỗi nếu còn timer treo.
   });
 
   testWidgets('TC-09 · Huỷ', (tester) async {

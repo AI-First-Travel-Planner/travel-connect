@@ -162,6 +162,9 @@ class _Plans extends Fake implements ItineraryRepository {
 class _EmptyRecap implements RecapRepository {
   @override
   Future<Result<RecapFilm>> load(String tripId) async => const Ok(RecapFilm(days: []));
+
+  @override
+  Future<Result<RecapPhoto?>> placePhoto(String placeId) async => const Ok(null);
 }
 
 class _Shares extends Mock implements TripShareRepository {}
