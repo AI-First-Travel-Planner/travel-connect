@@ -833,6 +833,31 @@ void main() {
       });
     }
 
+    for (final (name, old) in [('ngắn', _run(1, 20)), ('dài', long(20))]) {
+      testWidgets('AC 2: câu trả lời dài vừa về, chưa cuộn tay, tin cũ $name: xoay đi, xoay lại vẫn thấy câu hỏi và câu trả lời',
+          (tester) async {
+        final host = _Host();
+        await host.open(tester, [_page(old)]);
+        await tester.enterText(find.byType(TextField), 'Câu vừa gõ');
+        await tester.pump();
+        await tester.tap(find.byKey(const ValueKey('assistant-send')));
+        await tester.pumpAndSettle();
+        host.repo.fetchReplies.add(Ok(_a('sr1', text: 'Mới. ${'Một câu khá dài về chuyến đi. ' * 120}')));
+        await host.poll(tester);
+        _expectVisible(tester, find.text('Câu vừa gõ'));
+
+        for (final landscape in [true, false]) {
+          await rotate(tester, landscape: landscape);
+          _expectVisible(tester, find.text('Câu vừa gõ'));
+          expect(
+            tester.getTopLeft(find.textContaining('Mới.')).dy,
+            lessThan(tester.getRect(_list).bottom - 24),
+            reason: landscape ? 'ngang' : 'dọc',
+          );
+        }
+      });
+    }
+
     testWidgets('AC 4: đang chờ ở cuối, mở bàn phím, xoay, câu trả lời dài về, đóng bàn phím thì tin đứng yên',
         (tester) async {
       final host = _Host();

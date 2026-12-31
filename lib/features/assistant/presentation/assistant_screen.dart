@@ -755,17 +755,18 @@ class _MessagesState extends State<_Messages> {
   }
 
   /// Vùng tin sắp dàn theo chiều rộng khác (xoay máy, chia đôi màn hình): tin nào cũng đổi chiều cao. Đang ở cuối thì
-  /// vẫn ở cuối, còn lại thì giữ tin đang nằm ở đầu vùng tin (BUG-056). Gọi lúc dàn trang chứ không lúc [MediaQuery] đổi,
-  /// vì đang có màn khác che thì tới khi quay lại mới dàn. Tin mới có thể về cùng lần dàn này.
+  /// vẫn ở cuối; đang thấy câu vừa hỏi cùng câu trả lời thì vẫn thấy cặp đó; còn lại thì giữ tin đang nằm ở đầu vùng tin
+  /// (BUG-056). Gọi lúc dàn trang chứ không lúc [MediaQuery] đổi, vì đang có màn khác che thì tới khi quay lại mới dàn.
+  /// Tin mới có thể về cùng lần dàn này.
   void _keepPlace() {
     if (!_scroll.hasClients || !_scroll.position.hasContentDimensions) return;
     final entries = widget.state.entries;
     final position = _scroll.position;
     final wasDriven = _scroll.isDriven;
     final atEnd = position.extentAfter < 1;
-    final newLast = !_isSame(_laidOut.lastOrNull, entries.lastOrNull);
-    final atStart = position.pixels < 1 && _isSame(_laidOut.firstOrNull, entries.firstOrNull);
-    final top = atEnd || atStart ? null : _topEntry();
+    final toReply = atEnd ? !identical(_laidOut.lastOrNull, entries.lastOrNull) : _showsLatestReply;
+    final atStart = position.pixels < 1 && identical(_laidOut.firstOrNull, entries.firstOrNull);
+    final top = atEnd || toReply || atStart ? null : _topEntry();
     if (atEnd) _scroll.holdDistanceToEnd();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
@@ -777,18 +778,23 @@ class _MessagesState extends State<_Messages> {
         if (wasDriven) _rescroll();
         return;
       }
-      if (atEnd) {
-        if (newLast) _revealReply();
-        return;
-      }
+      if (toReply) return _revealReply(animate: false);
+      if (atEnd) return;
       final target = top == null ? (atStart ? 0.0 : null) : _offsetOfEntry(top.entry, top.passed);
       if (target != null) _scroll.jumpTo(target.clamp(0, _scroll.position.maxScrollExtent));
     });
   }
 
-  /// Cùng một tin, kể cả khi đã đọc lại từ máy chủ. Ba chấm và câu trả lời của nó cùng id nhưng khác loại.
-  static bool _isSame(AssistantChatEntry? a, AssistantChatEntry? b) =>
-      identical(a, b) || (a?.id != null && a?.id == b?.id && a.runtimeType == b.runtimeType);
+  /// Câu vừa hỏi hiện trọn trong vùng tin và dưới nó còn chỗ cho câu trả lời.
+  bool get _showsLatestReply {
+    final question = widget.latestQuestion.currentContext?.findRenderObject();
+    if (question is! RenderBox || !question.attached) return false;
+    final top = _offsetOf(question);
+    final position = _scroll.position;
+    return top != null &&
+        top > position.pixels - 1 &&
+        top + question.size.height < position.pixels + position.viewportDimension;
+  }
 
   List<RenderBox> get _boxes => switch (_column.currentContext?.findRenderObject()) {
     final RenderFlex column => column.getChildrenAsList(),
@@ -822,7 +828,7 @@ class _MessagesState extends State<_Messages> {
 
   /// Đưa câu vừa hỏi lên đầu vùng tin để thấy câu trả lời, như lúc vừa gửi (FR-T121-3). Câu hỏi quá dài thì cuộn thêm
   /// cho tới khi còn chỗ thấy dòng đầu câu trả lời.
-  void _revealReply() {
+  void _revealReply({bool animate = true}) {
     // Từ đây câu hỏi là mốc: đóng bàn phím thì đứng yên, kể cả khi câu đó đã ở đầu sẵn và không phải cuộn.
     _scroll.forgetLift();
     final question = widget.latestQuestion.currentContext?.findRenderObject();
@@ -836,9 +842,9 @@ class _MessagesState extends State<_Messages> {
       position.minScrollExtent,
       position.maxScrollExtent,
     );
-    if ((target - position.pixels).abs() > AppSpace.s3) {
-      position.animateTo(target, duration: AppMotion.base, curve: AppMotion.easeStandard);
-    }
+    if ((target - position.pixels).abs() <= AppSpace.s3) return;
+    if (!animate) return position.jumpTo(target);
+    position.animateTo(target, duration: AppMotion.base, curve: AppMotion.easeStandard);
   }
 
   void _rescroll() {
