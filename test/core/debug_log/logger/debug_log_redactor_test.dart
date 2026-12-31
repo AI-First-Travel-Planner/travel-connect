@@ -387,6 +387,29 @@ void main() {
     });
   });
 
+  test('TC-T192-29: ảnh của nơi check-in: che URL ký, giữ nguồn để ghi công', () {
+    final out = jsonDecode(redactor.body({
+      'data': {
+        'nearbyPlaces': [
+          {
+            'placeId': 'p1',
+            'coverPhoto': {'url': 'https://img.example/a?sig=1', 'author': 'An', 'sourceUrl': 'https://src.example/a'},
+          },
+        ],
+      },
+    }, isRequest: false)!);
+    expect(out, {
+      'data': {
+        'nearbyPlaces': [
+          {
+            'placeId': 'p1',
+            'coverPhoto': {'url': '***', 'author': 'An', 'sourceUrl': 'https://src.example/a'},
+          },
+        ],
+      },
+    });
+  });
+
   // TASK-208: lời chào của La Cà có tên điểm đến (assistant-api §2.5).
   group('TC-T208-27 lời chào La Cà', () {
     test('thân JSON: che lời chào, giữ conversationId và hasMore', () {
