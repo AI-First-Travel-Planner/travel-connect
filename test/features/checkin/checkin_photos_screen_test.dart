@@ -566,6 +566,38 @@ void main() {
       await rig.open(tester, caption: caption);
       await rig.choose(tester, 1);
       expect(_view(tester).caption, caption);
+      await _tap(tester, find.text('Khung ảnh'));
+      final samples = tester.widgetList<PhotoLookView>(
+        find.descendant(of: find.byType(PhotoFrameSheet), matching: find.byType(PhotoLookView)),
+      );
+      expect([for (final sample in samples) sample.caption], List.filled(4, caption));
+    });
+
+    testWidgets('đổi ảnh đang xem thì nhóm và bộ lọc đang chọn cuộn vào trong màn', (tester) async {
+      void expectOnScreen(Finder finder) {
+        final rect = tester.getRect(finder);
+        expect(rect.left, greaterThanOrEqualTo(0));
+        expect(rect.right, lessThanOrEqualTo(360));
+      }
+
+      final handle = tester.ensureSemantics();
+      final rig = _Rig();
+      await rig.open(tester, existing: [_remote.first]);
+      for (var i = 0; i < 2; i++) {
+        await _tap(tester, _add);
+        await _tap(tester, find.text(_take));
+      }
+      await _tapLook(tester, 'Món ngon');
+      await _tap(tester, find.bySemanticsLabel('Ảnh 2'));
+      expectOnScreen(_look('Gốc'));
+
+      await _tapLook(tester, 'Đen trắng');
+      await _tapLook(tester, 'Nâu xưa');
+      await _tap(tester, find.bySemanticsLabel('Ảnh 1'));
+      await _tap(tester, find.bySemanticsLabel('Ảnh 2'));
+      expectOnScreen(_look('Đen trắng').first);
+      expectOnScreen(_look('Nâu xưa'));
+      handle.dispose();
     });
 
     testWidgets('TC-T194-14: ảnh đã có trên máy chủ không có bộ lọc, khung; ảnh mới có', (tester) async {

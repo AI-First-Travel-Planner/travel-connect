@@ -112,7 +112,35 @@ void main() {
     expect([cr, cg, cb], everyElement(greaterThan(235)));
   });
 
+  for (final frame in [PhotoFrame.instant, PhotoFrame.placeCard]) {
+    test('AC-T194-3: $frame có tên nơi và ngày trên ảnh dựng ra', () async {
+      final source = await _source(320, 240);
+      final look = (filter: PhotoFilter.original, frame: frame);
+      final layout = layoutPhotoCaption(const Size(320, 240), frame, _caption);
+      final full = await _render(source, look);
+      final blank = await _render(source, look, caption: (place: null, day: null));
+      for (final text in [layout.placeAt & layout.place.size, layout.dayAt & layout.day.size]) {
+        var different = 0;
+        for (var y = text.top.ceil(); y < text.bottom; y++) {
+          for (var x = text.left.ceil(); x < text.right; x++) {
+            if (full.at(x, y) != blank.at(x, y)) different++;
+          }
+        }
+        expect(different, greaterThan(50));
+      }
+      layout.place.dispose();
+      layout.day.dispose();
+    });
+  }
+
   group('TC-T194-5 · chữ in trên khung', () {
+    test('tên dài bị cắt có dấu ba chấm', () {
+      final layout = layoutPhotoCaption(const Size(320, 240), PhotoFrame.placeCard, (place: 'a' * 80, day: null));
+      expect(layout.place.didExceedMaxLines, isTrue);
+      layout.place.dispose();
+      layout.day.dispose();
+    });
+
     final long = 'Quán ăn gia đình ' * 5;
     for (final frame in [PhotoFrame.instant, PhotoFrame.placeCard]) {
       for (final size in const [Size(320, 240), Size(240, 320), Size(1536, 2048), Size(2048, 512), Size(512, 2048)]) {

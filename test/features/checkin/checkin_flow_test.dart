@@ -260,12 +260,12 @@ void main() {
       expect(tester.widget<PhotoLookView>(view).caption, (place: 'Tên nơi', day: DateTime.utc(2026, 12, 31)));
       await _tap(tester, find.text('Khung ảnh'));
       await _tap(tester, find.text('Thẻ địa điểm'));
-      await _tap(tester, find.text('Tiếp (2)'));
     }
 
     testWidgets('chọn nơi thì dựng; đổi ngày, đổi nơi thì chỉ ảnh có khung dựng lại', (tester) async {
       final rig = _Rig();
       await openWithFrame(tester, rig);
+      await _tap(tester, find.text('Tiếp (2)'));
       expect(rig.media.sent, hasLength(1), reason: 'ảnh không khung tải ngay ở bước 1');
       expect(rig.renderer.calls, isEmpty);
       await _tap(tester, find.text('Mì Quảng Bà Mua'));
@@ -288,13 +288,22 @@ void main() {
     testWidgets('bấm đăng khi còn đang dựng thì chờ, xong mới đăng bản cuối', (tester) async {
       final rig = _Rig();
       final gate = rig.renderer.gates[1] = Completer<void>();
+      final upload = rig.media.sendGates[_pixel.length] = Completer<void>();
       await openWithFrame(tester, rig);
-      await tester.tap(find.text('Mì Quảng Bà Mua'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
+      for (final label in ['Tiếp (2)', 'Mì Quảng Bà Mua']) {
+        await tester.tap(find.text(label));
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
       await _tapWhileSending(tester, _button(_post));
       expect(find.text('Đang tải ảnh 1/2'), findsOneWidget);
       expect(rig.repo.posts, isEmpty);
+      upload.complete();
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(rig.repo.posts, isEmpty, reason: 'ảnh kia tải xong, ảnh có khung còn đang dựng');
       gate.complete();
       await tester.pumpAndSettle();
       expect(rig.lastDraft.mediaIds, ['m2', 'm1']);
