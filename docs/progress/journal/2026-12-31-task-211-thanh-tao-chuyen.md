@@ -11,3 +11,4 @@
 - Gộp `main` có BUG-047: vùng tin thấp đi thì tin được nâng lên, nên thanh hiện ra đẩy câu vừa hỏi khuất 44px. Viết ca tái hiện, đỏ; sửa bằng cách cho thanh nằm đè lên đáy vùng tin, cuối danh sách chừa khoảng cao bằng thanh. Mở, đóng bàn phím tin về đúng chỗ cũ. Chưa review lại, chưa thử máy thật.
 - Ghim travel-spec `23063297` (PR #297 đã merge).
 - Ghi nhận: Sang chốt "review lại e05c8ebf rồi merge 328 luôn" → review `b44fc80f`, `e05c8ebf`: APPROVE, không lỗi chặn; lỗi nhỏ ghi ở BUG-048. Merge khi chưa chạy test toàn bộ, chưa đo coverage, chưa thử máy thật; treo đoạn tạm của rule 05 cho PR này.
+- Ghi nhận: Sang chốt "merge 327 luôn đi" → merge PR #327 cũng khi chưa chạy test toàn bộ, chưa đo coverage. `flutter analyze` chưa chạy lại trên bản #328 đã gộp `main`.
