@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +13,7 @@ import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/shared/assistant_proposal/domain/change_proposal.dart';
+import '../../../core/shared/assistant_proposal/domain/partial_trip.dart';
 import '../../../core/shared/assistant_proposal/domain/planned_trip.dart';
 import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -19,6 +22,7 @@ import '../../../core/widgets/state_view.dart';
 import '../domain/assistant.dart';
 import '../state/assistant_chat_controller.dart';
 import 'assistant_message_view.dart';
+import 'create_trip_bar.dart';
 
 /// Còn cách đầu danh sách chừng này thì tải tin cũ hơn (TASK-208 FR-T208-2).
 const double _olderDistance = 400;
@@ -116,6 +120,26 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }
 
   void _openPlan(PlannedTrip plan) => ref.read(communityNavigatorProvider).openPlannedTrip(context, plan);
+
+  /// Đã có câu trả lời trong cuộc này. Giữ lại khi "Thử lại" bỏ câu lỗi, để thanh Tạo chuyến không biến mất rồi hiện
+  /// lại (TASK-211 §4).
+  bool _answered = false;
+
+  /// Thanh Tạo chuyến, `null` khi không hiện: chưa có câu trả lời, đang gõ, hoặc đã có nút "Xem lại thông tin chuyến".
+  CreateTripBar? _createTripBar(AssistantChatState state) {
+    final locked = state.lockedUntil != null;
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
+    if (_forTrip || typing || state.readyTrip != null || !(_answered || locked)) return null;
+    final trip = state.tripSoFar(unsent: locked ? _input.text : '');
+    final busy = state.isSending || state.isWaiting;
+    return CreateTripBar(trip: trip, onCreate: busy ? null : () => _createTrip(trip));
+  }
+
+  void _createTrip(PartialTrip trip) {
+    if (!_isOnTop) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    ref.read(communityNavigatorProvider).openPartialTrip(context, trip);
+  }
 
   @override
   void dispose() {
@@ -261,6 +285,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   };
 
   void _onState(AssistantChatState? previous, AssistantChatState next) {
+    _answered = _answered || next.entries.any((e) => e is! AssistantUserEntry && e is! AssistantPendingEntry);
     final notice = next.notice;
     // Hết lượt hiện ở chỗ ô nhập, không bằng thanh báo.
     if (notice != null && !identical(notice, previous?.notice) && next.lockedUntil == null) {
@@ -283,7 +308,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     }
   }
 
-  Widget _body(AssistantChatState state, AppLocalizations l10n) {
+  Widget _body(AssistantChatState state, AppLocalizations l10n, CreateTripBar? bar) {
     final failure = state.historyFailure;
     if (state.phase == AssistantHistoryPhase.loading) return const StateView.loading(skeleton: _ChatSkeleton());
     if (state.phase == AssistantHistoryPhase.failed) {
@@ -298,7 +323,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     }
     final suggestions = _suggestions(l10n);
     if (state.entries.isEmpty && !state.hasMore) {
-      return _NewConversation(
+      final intro = _NewConversation(
         forTrip: _forTrip,
         title: _forTrip
             ? l10n.assistantTripGreeting(widget.destinationName ?? l10n.notDetermined)
@@ -307,6 +332,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         suggestions: suggestions,
         onTap: state.canSend ? _sendSuggestion : null,
       );
+      return bar == null ? intro : Column(children: [Expanded(child: intro), bar]);
     }
     final applier = widget.applier;
     return _Messages(
@@ -324,6 +350,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       onKeep: applier == null ? null : _keep,
       onViewItinerary: applier == null ? null : _viewItinerary,
       onReviewTrip: _openPlan,
+      createTripBar: bar,
     );
   }
 
@@ -339,7 +366,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         child: Column(
           children: [
             _TopBar(title: l10n.assistantName),
-            Expanded(child: _body(state, l10n)),
+            Expanded(child: _body(state, l10n, _createTripBar(state))),
             if (state.lockedUntil != null)
               _QuotaPanel(message: _message(state.notice?.failure ?? const ServerFailure(), l10n))
             else
@@ -508,6 +535,11 @@ class _ChatScrollController extends ScrollController {
 
   void release() => _toEnd = null;
 
+  bool get isAtEnd => hasClients && position.hasContentDimensions && position.extentAfter < 1;
+
+  /// Vùng tin đổi chiều cao giữa lúc [isDriven]: đích cũ đã lệch.
+  VoidCallback? onTargetMoved;
+
   /// Đang chạy hoạt ảnh cuộn tới một chỗ đã tính từ trước.
   bool get isDriven => hasClients && (position as _ChatScrollPosition).isDriven;
 
@@ -524,12 +556,47 @@ class _ChatScrollPosition extends ScrollPositionWithSingleContext {
 
   bool get isDriven => activity is DrivenScrollActivity;
 
+  /// Phần tin đã được nâng lên vì vùng tin thấp đi (bàn phím mở, ô nhập giãn dòng). Vùng tin cao lại thì hạ đúng phần
+  /// này; người dùng đã cuộn hoặc gửi câu thì thôi, để đóng bàn phím là thấy thêm phần dưới (BUG-047).
+  double _lifted = 0;
+
+  /// Flutter kéo [pixels] về trong giới hạn mới trước khi báo chiều cao mới; nhớ lại để không bù hai lần.
+  double _clipped = 0;
+
+  @override
+  void correctBy(double correction) {
+    _clipped += correction;
+    super.correctBy(correction);
+  }
+
+  @override
+  bool applyViewportDimension(double viewportDimension) {
+    if (hasPixels && hasViewportDimension && viewportDimension != this.viewportDimension) {
+      if (isDriven) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _controller.onTargetMoved?.call());
+      } else {
+        final shorter = this.viewportDimension - viewportDimension;
+        final lift = shorter > 0 ? shorter : -math.min(_lifted, -shorter);
+        _lifted += lift;
+        correctPixels(pixels - _clipped + lift);
+      }
+    }
+    _clipped = 0;
+    return super.applyViewportDimension(viewportDimension);
+  }
+
   @override
   bool applyContentDimensions(double minScrollExtent, double maxScrollExtent) {
-    if (_controller._toEnd case final toEnd?) {
-      correctPixels((maxScrollExtent - toEnd).clamp(minScrollExtent, maxScrollExtent));
-    }
+    final wanted = _controller._toEnd == null ? pixels : maxScrollExtent - _controller._toEnd!;
+    final inRange = wanted.clamp(minScrollExtent, maxScrollExtent);
+    if (inRange != pixels) correctPixels(inRange);
     return super.applyContentDimensions(minScrollExtent, maxScrollExtent);
+  }
+
+  @override
+  void beginActivity(ScrollActivity? newActivity) {
+    if (newActivity?.isScrolling ?? false) _lifted = 0;
+    super.beginActivity(newActivity);
   }
 }
 
@@ -549,6 +616,7 @@ class _Messages extends StatefulWidget {
     required this.onKeep,
     required this.onViewItinerary,
     required this.onReviewTrip,
+    required this.createTripBar,
   });
 
   final GlobalKey latestQuestion;
@@ -568,6 +636,10 @@ class _Messages extends StatefulWidget {
   final void Function(DateTime? firstChangedDate)? onViewItinerary;
   final void Function(PlannedTrip plan) onReviewTrip;
 
+  /// Nằm đè lên đáy vùng tin, không đẩy vùng tin thấp đi: [_ChatScrollPosition] coi vùng tin thấp đi là bàn phím mở và
+  /// nâng tin lên, nên thanh hiện ra sẽ đẩy câu vừa hỏi khuất ở đầu (TASK-211).
+  final CreateTripBar? createTripBar;
+
   @override
   State<_Messages> createState() => _MessagesState();
 }
@@ -578,7 +650,9 @@ class _MessagesState extends State<_Messages> {
   @override
   void initState() {
     super.initState();
-    _scroll.addListener(_loadNearTop);
+    _scroll
+      ..addListener(_loadNearTop)
+      ..onTargetMoved = _rescroll;
     WidgetsBinding.instance.addPostFrameCallback((_) => _afterLayout());
   }
 
@@ -591,7 +665,10 @@ class _MessagesState extends State<_Messages> {
         before.hasMore != now.hasMore ||
         before.greeting != now.greeting ||
         before.olderFailure != now.olderFailure;
-    if (topChanged) _scroll.holdDistanceToEnd();
+    // Thanh Tạo chuyến hiện hay ẩn lúc đang ở cuối thì vẫn ở cuối, tin cuối không nằm khuất sau thanh.
+    final barChanged = (old.createTripBar == null) != (widget.createTripBar == null);
+    final onlyBarChanged = barChanged && identical(before.entries.lastOrNull, now.entries.lastOrNull);
+    if (topChanged || (onlyBarChanged && _scroll.isAtEnd)) _scroll.holdDistanceToEnd();
     WidgetsBinding.instance.addPostFrameCallback((_) => _afterLayout(topChanged: topChanged));
   }
 
@@ -605,8 +682,12 @@ class _MessagesState extends State<_Messages> {
     if (!mounted) return;
     _scroll.release();
     // Đang cuộn tới câu vừa gửi mà phía trên đổi chiều cao: đích cũ đã lệch, cuộn lại tới đúng câu đó.
-    if (topChanged && _scroll.isDriven) _scrollToQuestion(widget.latestQuestion);
+    if (topChanged) _rescroll();
     _loadNearTop();
+  }
+
+  void _rescroll() {
+    if (mounted && _scroll.isDriven) _scrollToQuestion(widget.latestQuestion);
   }
 
   /// Gần đầu, kể cả khi tin chưa lấp đầy vùng tin, thì tải tiếp.
@@ -619,10 +700,11 @@ class _MessagesState extends State<_Messages> {
   Widget build(BuildContext context) {
     final entries = widget.state.entries;
     final lastQuestion = entries.lastIndexWhere((e) => e is AssistantUserEntry);
-    // Nút mở lại chỉ ở câu lên lịch mới nhất: La Cà đang gom lại thì thông tin cũ không còn đúng (TASK-210 §4).
-    final lastPlanning = entries.lastIndexWhere((e) => e is AssistantAnswerEntry && e.isPlanningTrip);
-    final plan = lastPlanning < 0 ? null : (entries[lastPlanning] as AssistantAnswerEntry).plannedTrip;
-    return SingleChildScrollView(
+    // Nút mở lại chỉ ở câu lên lịch mới nhất.
+    final lastPlanning = widget.state.lastPlanningIndex;
+    final plan = widget.state.readyTrip;
+    final bar = widget.createTripBar;
+    final messages = SingleChildScrollView(
       key: const ValueKey('assistant-messages'),
       controller: _scroll,
       padding: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s3, AppSize.layoutGutter, AppSpace.s5),
@@ -650,8 +732,20 @@ class _MessagesState extends State<_Messages> {
                 onReviewTrip: i == lastPlanning && plan != null ? () => widget.onReviewTrip(plan) : null,
               ),
             ),
+          if (bar != null) CreateTripBarSpace(trip: bar.trip),
         ],
       ),
+    );
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        messages,
+        if (bar != null)
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: ColoredBox(color: AppColors.background, child: bar),
+          ),
+      ],
     );
   }
 

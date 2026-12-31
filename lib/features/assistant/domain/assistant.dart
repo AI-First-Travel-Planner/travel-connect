@@ -1,5 +1,6 @@
 import '../../../core/result/result.dart';
 import '../../../core/shared/assistant_proposal/domain/change_proposal.dart';
+import '../../../core/shared/assistant_proposal/domain/partial_trip.dart';
 import '../../../core/shared/assistant_proposal/domain/planned_trip.dart';
 
 /// Trạng thái câu trả lời của La Cà (assistant-api v0.2 §3.1). Giá trị lạ coi như [failed] (TASK-121 §5).
@@ -79,6 +80,7 @@ final class AssistantReply extends AssistantMessage {
     this.proposal,
     this.isPlanningTrip = false,
     this.plannedTrip,
+    this.partialTrip,
   });
 
   final String conversationId;
@@ -95,6 +97,9 @@ final class AssistantReply extends AssistantMessage {
 
   /// Thông tin chuyến đã gom đủ (§3.8); chưa đủ hoặc đọc sai dạng thì `null` (TASK-210 §6 luật 1).
   final PlannedTrip? plannedTrip;
+
+  /// Phần đã gom của `tripDraft`, kể cả khi đã đủ; đọc sai dạng thì `null` (TASK-211 §6 luật 3).
+  final PartialTrip? partialTrip;
 }
 
 /// Một trang tin cũ của cuộc theo chuyến, cũ trước (§2.5). Mặc định là chuyến chưa nhắn câu nào.
