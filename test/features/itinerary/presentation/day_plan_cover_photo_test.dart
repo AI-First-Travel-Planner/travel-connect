@@ -304,6 +304,9 @@ void main() {
     }
 
     expect(drawn, hasLength(1));
+    // Khung đầy đủ 360 × 264dp (có thanh tab): 396dp × 3,4 = 1347px, lên nấc 1920. Thiếu thanh tab hay lấy khung đã thu
+    // gọn thì chỉ 1280.
+    expect((drawn.single as ResizeImage).width, 1920, reason: 'cỡ theo khung chưa cuộn (§6.2)');
     expect(requests(), 1);
   });
 

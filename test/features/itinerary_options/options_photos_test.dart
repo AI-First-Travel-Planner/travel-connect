@@ -14,6 +14,7 @@ import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/destinations/presentation/destination_photo_loader.dart';
 import 'package:travel_connect/core/shared/destinations/state/destination_photos_provider.dart';
 import 'package:travel_connect/core/shared/photos/photo_info_sheet.dart';
 import 'package:travel_connect/core/widgets/place_image.dart';
@@ -22,7 +23,8 @@ import 'package:travel_connect/features/itinerary_options/domain/plan_options_re
 import 'package:travel_connect/features/itinerary_options/presentation/options_screen.dart';
 import 'package:travel_connect/features/itinerary_options/state/plan_options_controller.dart';
 
-import '../../core/shared/destinations/destination_photo_loader_test.dart' show settleImages, testWithPhotos;
+import '../../core/shared/destinations/destination_photo_loader_test.dart'
+    show destinationPhoto, settleImages, testWithPhotos;
 import '../../support/destination_photos.dart';
 
 PlanOption _option(String name, int rank) => PlanOption(
@@ -159,17 +161,27 @@ void main() {
     tester,
   ) async {
     final requests = _countImageRequests();
-    await _open(tester, FakeDestinationPhotos(Ok(photoCatalog)));
+    // Ảnh rất ngang (1920 × 900): khung thẻ mở 328 × 208dp lên nấc giải mã 1920, khung thẻ thu 104dp chỉ tới 1280
+    // (TASK-180 §6.3), nên lấy cỡ theo từng thẻ hay theo hiệu ứng mở là lộ ngay.
+    final hoiAn = Destination(
+      id: 'd-ha',
+      name: 'Hội An',
+      province: '',
+      photos: [destinationPhoto('HA0', height: 900), destinationPhoto('HA1')],
+    );
+    await _open(tester, FakeDestinationPhotos(Ok([hoiAn])));
     await settlePhotos(tester);
 
-    expect(drawnPhoto('HA0'), findsNWidgets(3));
+    expect(find.byType(DestinationPhotoLoader), findsOneWidget, reason: 'cả danh sách một bộ tải');
+    final drawn = tester.widgetList<Image>(drawnPhoto('HA0')).toList();
+    expect(drawn, hasLength(3));
     expect(_bundled, findsNothing);
-    final crops = tester.widgetList<Image>(drawnPhoto('HA0')).map((image) => image.alignment).toSet();
-    expect(crops, hasLength(3), reason: 'mỗi thẻ một góc cắt');
+    expect(drawn.map((image) => image.alignment).toSet(), hasLength(3), reason: 'mỗi thẻ một góc cắt');
+    expect(drawn.map((image) => (image.image as ResizeImage).width).toSet(), {1920}, reason: 'cỡ theo thẻ mở');
     expect(find.byType(PhotoInfoButton), findsNWidgets(3));
     expect(requests(), 1);
 
-    // Cỡ giải mã theo thẻ mở nên đổi thẻ không tải lại (FR-T181-2).
+    // Đổi thẻ mở không giải mã lại (FR-T181-2).
     await tester.tap(find.text('Phương án 2'));
     await settlePhotos(tester);
     expect(_openCard(tester), 1);
