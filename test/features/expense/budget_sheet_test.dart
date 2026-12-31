@@ -40,6 +40,7 @@ class _Expenses extends FakeTripExpenseRepository {
   final loadFailures = <Failure>[];
   final saveFailures = <Failure>[];
   Completer<void>? loadGate;
+  Completer<void>? saveGate;
   Failure? summaryFailure;
 
   @override
@@ -58,6 +59,7 @@ class _Expenses extends FakeTripExpenseRepository {
   @override
   Future<Result<SpendingBudget>> setBudget(String tripId, {required int version, required int budgetVnd}) async {
     saves.add((version, budgetVnd));
+    await saveGate?.future;
     if (saveFailures.isNotEmpty) return Err(saveFailures.removeAt(0));
     return super.setBudget(tripId, version: version, budgetVnd: budgetVnd);
   }
@@ -292,6 +294,25 @@ void main() {
     expect(field, findsNothing);
     expect(find.text('Chỉ trưởng nhóm làm được việc này.'), findsOneWidget);
     expect(denied, 1);
+  });
+
+  widgetTest('BUG-065 · đang lưu mà kéo tấm xuống: tấm không đóng, lưu xong vẫn báo và tab theo số mới', (tester) async {
+    await open(tester);
+    await tap(tester, set);
+    await type(tester, '5000000');
+    expenses.saveGate = Completer<void>();
+    await tester.tap(save);
+    await tester.pump();
+    await tester.drag(find.text('Ngân sách cả chuyến'), const Offset(0, 900));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(field, findsOneWidget);
+
+    expenses.saveGate!.complete();
+    await tester.pumpAndSettle();
+    expect(field, findsNothing);
+    expect(find.text('Đã lưu ngân sách'), findsOneWidget);
+    expect(find.text('/ 5.000.000 đ'), findsOneWidget);
   });
 
   widgetTest('TC-10 · lưu được nhưng đọc lại tab lỗi: vẫn báo đã lưu, tab có "Thử lại"', (tester) async {

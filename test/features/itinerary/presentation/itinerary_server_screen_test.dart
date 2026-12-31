@@ -758,13 +758,13 @@ void main() {
     });
   }
 
-  _test('TASK-229 TC-07: nút cộng ở ngày 2 → "Chi tiêu" → lưu → tab Chi tiêu có khoản ở ngày 2', (tester) async {
+  // Xem ngày 1: chuyến đã qua thì ngày mặc định của biểu mẫu là ngày 2, nên chỉ xanh khi biểu mẫu nhận ngày đang xem.
+  _test('TASK-229 TC-07: nút cộng ở ngày 1 → "Chi tiêu" → lưu → tab Chi tiêu có khoản ở ngày 1', (tester) async {
     final expenses = FakeTripExpenseRepository();
     await tester.pumpWidget(
       _host(_server, repo: _Repo()..replies.add(() => Ok(_itinerary())), expenses: expenses),
     );
     await _settle(tester);
-    await _tap(tester, find.text('2 thg 12'));
     await _tap(tester, find.byType(FloatingActionButton));
     for (final item in [_vi.addMenuAttraction, _vi.addMenuTour, _vi.addMenuLodging, _vi.addMenuDining]) {
       expect(find.text(item), findsWidgets);
@@ -776,11 +776,33 @@ void main() {
     await _tap(tester, find.widgetWithText(AppChip, L10n.expenseFood));
     await _tap(tester, find.widgetWithText(AppButton, L10n.expenseAdd));
     expect(find.text(L10n.expenseSaved), findsOneWidget);
-    expect(expenses.debugExpenses(_tripId).single.date, DateTime(2026, 12, 2));
+    expect(expenses.debugExpenses(_tripId).single.date, DateTime(2026, 12, 1));
 
     await tester.tap(find.text(L10n.tabsSpend));
     await _settle(tester);
-    expect(find.byKey(const Key('expense-group-2026-12-02')), findsOneWidget);
+    expect(find.byKey(const Key('expense-group-2026-12-01')), findsOneWidget);
+  });
+
+  _test('TASK-229 TC-05, BUG-065: mở sẵn tab Chi tiêu; nút "+" nằm trong thân màn để không che câu báo', (tester) async {
+    final screen = ItineraryScreen.summary(
+      summary: const TripSummary(
+        id: _tripId,
+        title: 'Đà Nẵng 3 ngày',
+        hasItinerary: true,
+        myRole: TripRole.owner,
+        membership: TripMembership(status: MembershipStatus.active),
+      ),
+      initialTab: 'spend',
+    );
+    await tester.pumpWidget(
+      _host(screen, repo: _Repo()..replies.add(() => Ok(_itinerary())), expenses: FakeTripExpenseRepository()),
+    );
+    await _settle(tester);
+    expect(find.text('Chưa có chi tiêu nào'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(Scaffold), matching: find.byTooltip(L10n.expenseAdd)),
+      findsOneWidget,
+    );
   });
 
   _test('TASK-229 TC-08: chưa gắn kho chi tiêu thì menu nút cộng không có "Chi tiêu"', (tester) async {

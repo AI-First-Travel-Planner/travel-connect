@@ -430,8 +430,10 @@ Future<T?> showAppSheet<T>({
     context: context,
     isScrollControlled: isScrollControlled,
     useSafeArea: true,
-    builder: (_) => Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+    // Đệm theo bàn phím bằng context của tấm: dùng context của màn gọi thì tấm không dựng lại khi bàn phím đóng, mở,
+    // để lại khoảng trống hoặc bị che (BUG-065).
+    builder: (sheetContext) => Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetContext).bottom),
       child: child,
     ),
   );
