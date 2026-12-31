@@ -25,10 +25,10 @@ export const SCREENS = [
   ["Chuyến đi","RD-14","Chia sẻ chuyến đi","F-48","ok","Có","Ba mức, link, đăng, sửa, gỡ bài (TASK-049, 050), Xem bài đăng, menu trên bài của mình (TASK-179) xong mã, chưa thử máy thật (SP-43); prod ẩn hai mức tới khi đủ community-api §1.3"],
   ["Chuyến đi","RD-16","Xuất lịch trình","F-49, 50","na","—","PDF dựng trên máy; visa TASK-042"],
   ["Chuyến đi","RD-15","Nhìn lại chuyến đi","F-51","part","Có","Phim trên bản đồ xong (TASK-043), đã xem trên máy ảo, tuỳ chọn phim, xuất video MP4 trên máy xong mã (TASK-044); chưa thử bằng chuyến thật và trên máy thật (SP-51, SP-52); điều khoản hình bản đồ trong video chờ B-44"],
-  ["Khám phá, cộng đồng","RD-60","Khám phá","F-61, 59, 78","part","Có","Bảng tin, thích, lưu (TASK-109), bình luận (TASK-110), ẩn, báo cáo (TASK-112), menu trên bài của mình (TASK-179) đã nối; tab đầu theo chuyến đang đi, nút Bật vị trí xong (TASK-161); bảng tin theo vị trí TASK-162 chờ B-29; bài check-in hiện, mở, lưu xong (TASK-188), chờ SP-55"],
+  ["Khám phá, cộng đồng","RD-60","Khám phá","F-61, 59, 78","part","Có","Bảng tin, thích, lưu (TASK-109), bình luận (TASK-110), ẩn, báo cáo (TASK-112), menu trên bài của mình (TASK-179) đã nối; tab đầu theo chuyến đang đi, nút Bật vị trí xong (TASK-161); bảng tin theo vị trí TASK-162 chờ B-29; bài check-in hiện, mở, lưu xong (TASK-188), chờ SP-55; ảnh điểm đến cho chuyến chia sẻ (BUG-052)"],
   ["Khám phá, cộng đồng","RD-04","Tìm","F-65","mock","Chưa","UI trên dữ liệu mẫu ở dev, staging (TASK-125); prod mở màn chờ; nối khi có domain search"],
   ["Khám phá, cộng đồng","RD-02","Bản đồ khám phá","F-66","part","Một phần","Ba lớp Đề xuất, Tham quan, Ăn uống (TASK-133), đổi thành phố, lưu nơi, thẻ Đang đi, ảnh bìa (TASK-134) nối staging. Còn bốn lớp còn lại (TASK-164), vị trí (TASK-165)"],
-  ["Khám phá, cộng đồng","RD-06","Chi tiết địa điểm","F-58, 59, 60, 75","ok","Có","Ảnh, ghi công ảnh, liên kết ngoài (TASK-138), lưu địa điểm (TASK-148) đã nối; điểm của người dùng app, chấm sao, viết, sửa, xoá đánh giá đã nối (TASK-184, SP-47 chưa kiểm trên máy thật), số lịch trình công khai có ghé nơi này đã nối (TASK-185, SP-48 chưa kiểm trên máy thật); staging thiếu ảnh 1/85 nơi, chưa xem trên máy thật (B-36), đánh giá của mọi người đã có phiếu (TASK-186), bản đồ nhỏ B-23"],
+  ["Khám phá, cộng đồng","RD-06","Chi tiết địa điểm","F-58, 59, 60, 75","ok","Có","Ảnh, ghi công ảnh, liên kết ngoài (TASK-138), lưu địa điểm (TASK-148) đã nối; điểm của người dùng app, chấm sao, viết, sửa, xoá đánh giá đã nối (TASK-184, SP-47 chưa kiểm trên máy thật), số lịch trình công khai có ghé nơi này đã nối (TASK-185, SP-48 chưa kiểm trên máy thật); staging thiếu ảnh 1/85 nơi, chưa xem trên máy thật (B-36), đánh giá của mọi người đã nối (TASK-186, SP-49 chưa kiểm trên máy thật; B-21 chặn lên Google Play), bản đồ nhỏ B-23"],
   ["Khám phá, cộng đồng","RD-25","Sự kiện","F-67","no","Chưa","UI trên dữ liệu mẫu (kế hoạch 27/12)"],
   ["Khám phá, cộng đồng","RD-09","Bài đăng, bình luận","F-63","part","Có","Đọc bài, thích, lưu (TASK-109), bình luận (TASK-110), báo cáo (TASK-112) đã nối; bài check-in thật, lời kể có định dạng, lưu bài xong (TASK-188), chờ SP-55; menu bài của mình (TASK-193), chờ SP-57; gửi bài, thêm nơi chờ backend"],
   ["Khám phá, cộng đồng","RD-10","Chuyến được chia sẻ","F-64","part","Có","Xem chuyến, tên nơi, chép chuyến rồi mở lịch (TASK-113), ẩn, báo cáo (TASK-112) đã nối; mở từ link chia sẻ xong (TASK-195), TC-T195-18, 24 đạt trên máy thật 31/12, trang chờ đã lên staging, chờ chạy SP-53, tên miền prod chưa chốt (B-42); Nhờ AI chỉnh báo bản sau; lượt dùng, lượt xem, chỗ nghỉ, ảnh chờ backend"],
@@ -65,7 +65,7 @@ export const ROUTE_USE = {
   "POST account/phone-registrations": "RD-71 · TASK-173",
   "POST account/sessions": "RD-71 · TASK-173",
   "POST account/phone-password-resets": "RD-72",
-  "GET trip/destinations": "RD-31",
+  "GET trip/destinations": "RD-31, 60 · TASK-180, BUG-052",
   "GET trip/trips": "RD-11, 01, 60, 74",
   "POST trip/trips": "RD-31",
   "GET trip/trips/{tripId}": "RD-31, 11",
@@ -178,7 +178,6 @@ export const ROUTE_USE = {
 export const JOBS = [
   {"id":"J48","lane":"write","rank":13,"t":"Dán link chia sẻ để mở chuyến","rd":"RD-11","f":"F-48, 64","task":"","tst":"Chưa có phiếu","size":"M?","rt":["GET community/shared-trips/by-link/{linkToken}"],"d":"Sang chốt đặt ở Chuyến đi của tôi (30/12), dự phòng khi trình duyệt trong Zalo, Messenger chặn nút Mở app. Làm sau TASK-195, dùng lại phần mở link."},
   {"id":"J45","lane":"write","rank":7,"t":"Bài của mình ở Chuyến được chia sẻ: mở lịch trình, chia sẻ, ba chấm","rd":"RD-10","f":"F-64","task":"","tst":"Chưa có phiếu","size":"M?","rt":["GET community/me/shares","GET trip/trips/{tripId}"],"d":"RD-10k lệch page spec (TASK-179 §11 A1): Mở lịch trình đang mở danh sách chuyến, nút chia sẻ mở Gửi cho ai?, chưa có ba chấm. Dùng lại phần tra chuyến theo mã bài của TASK-179."},
-  {"id":"J46","lane":"ready","rank":13,"t":"Đánh giá của mọi người","rd":"RD-06","f":"F-60","task":"TASK-186","tst":"Đã viết phiếu","size":"L","rt":["GET community/places/{placeId}/reviews"],"d":"Phiếu thứ ba của chain CH-184 (Sang duyệt 30/12), làm sau TASK-184, 185; chặn Google Play chung với B-21."},
   {"id":"J18","lane":"write","rank":14,"t":"Sự kiện, UI trên dữ liệu mẫu","rd":"RD-25","f":"F-67","task":"","tst":"Chưa có phiếu","size":"L","rt":[],"d":"Kế hoạch 27/12: 2 phiếu, số dự kiến 126, 127."},
   {"id":"J20","lane":"write","rank":16,"t":"Đóng góp địa điểm, UI trên dữ liệu mẫu","rd":"RD-42","f":"F-74","task":"","tst":"Chưa có phiếu","size":"L","rt":[],"d":"Kế hoạch 27/12: 2 phiếu, số dự kiến 131, 132. Cần bản đồ."},
   {"id":"J21","lane":"ready","rank":17,"t":"Bản đồ khám phá","rd":"RD-02","f":"F-66","task":"TASK-164, TASK-165","tst":"Đã viết phiếu","size":"L","rt":["GET community/feed"],"d":"Chain CH-133 (Sang duyệt 29/12), làm lần lượt; TASK-133, 134 đã code. Bạn bè, Lịch trình là danh sách thật chưa có ghim; Sự kiện, Tour & vé dùng mẫu ở dev, staging, prod ẩn. TASK-165 dùng nền vị trí TASK-160 đã vào main."},
@@ -229,6 +228,6 @@ export const WAIT = [
 ];
 
 export const QUESTIONS = [
-  "B-21: bình luận đã mở ở cả 3 bản (TASK-110), đánh giá địa điểm của mọi người sẽ mở như vậy (TASK-186). Trước khi đưa lên Google Play: sửa community-api §1.3 bằng CR, hay ký contract quản trị?",
+  "B-21: bình luận (TASK-110) và đánh giá địa điểm của mọi người (TASK-186) đã mở ở cả 3 bản. Trước khi đưa lên Google Play: sửa community-api §1.3 bằng CR, hay ký contract quản trị?",
   "Tên miền prod cho link chia sẻ chuyến (WEB_BASE_URL) là gì? Chọn một lần vì link đã gửi dùng mãi. Chưa chặn staging."
 ];
