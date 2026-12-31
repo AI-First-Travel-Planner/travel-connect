@@ -414,8 +414,11 @@ class _PlaceRow extends StatelessWidget {
     builder: (context, loaded) => Row(
       children: [
         Expanded(child: _tile(context, loaded)),
-        if (loaded != null) ...[
-          PhotoInfoButton.plain(photo: loaded.photo, placeName: place.name),
+        // Chừa sẵn chỗ từ lúc ảnh chưa về, để dòng không nhảy khi đang bấm.
+        if (place.photo != null) ...[
+          loaded == null
+              ? const SizedBox.square(dimension: AppSize.touchMin)
+              : PhotoInfoButton.plain(photo: loaded.photo, placeName: place.name),
           const SizedBox(width: AppSpace.s2),
         ],
       ],
@@ -444,7 +447,7 @@ class _PlaceRow extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(
               AppSize.layoutGutter,
               AppSpace.s3,
-              loaded == null ? AppSize.layoutGutter : 0,
+              place.photo == null ? AppSize.layoutGutter : 0,
               AppSpace.s3,
             ),
             child: Row(

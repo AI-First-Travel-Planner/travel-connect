@@ -37,6 +37,9 @@ final _pixel = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
 );
 
+/// Mép phải của cột khoảng cách ở dòng có ảnh: màn 360 trừ nút "Thông tin ảnh" 48 và lề 8, dù ảnh đã về hay chưa.
+const _besideInfo = 360.0 - 48 - 8;
+
 final _places = find.byType(CheckinPlaceScreen);
 final _form = find.byType(CheckinFormScreen);
 Finder get _photo => drawnPhoto('Lan', width: 320, height: 320);
@@ -104,6 +107,7 @@ void main() {
     expect(tester.getSize(find.ancestor(of: icon, matching: find.byType(ClipRRect)).first), const Size.square(56));
     expect(tester.getSize(find.ancestor(of: _photo, matching: find.byType(ClipRRect)).first), const Size.square(56));
     expect(tester.getTopLeft(find.text('Biển Mỹ Khê')).dx, tester.getTopLeft(find.text('Mì Quảng Bà Mua')).dx);
+    expect(tester.getTopRight(find.text('12,3 km')).dx, _besideInfo);
   });
 
   testWithPhotos('TC-T192-25: "Thông tin ảnh" ghi công ảnh, không chọn nơi', (tester) async {
@@ -128,6 +132,7 @@ void main() {
     expect(_photo, findsNothing);
     expect(_in(_places, find.byIcon(AppIcons.forkKnife)), findsOneWidget);
     expect(find.byType(PhotoInfoButton), findsNothing);
+    expect(tester.getTopRight(find.text('12,3 km')).dx, _besideInfo);
     await tester.tap(find.text('Mì Quảng Bà Mua'));
     await tester.pumpAndSettle();
     expect(_in(_form, find.byIcon(AppIcons.forkKnife)), findsOneWidget);
