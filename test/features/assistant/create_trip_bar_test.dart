@@ -825,7 +825,7 @@ void main() {
         await host.settle();
         final reply = tester.getRect(find.textContaining('Mới.')).top;
         final view = tester.getRect(messages);
-        expect(reply, inInclusiveRange(view.top - 1, view.bottom - 24));
+        expect(reply, inInclusiveRange(view.top, view.bottom - 24));
       });
     });
 

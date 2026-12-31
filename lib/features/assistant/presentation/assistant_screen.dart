@@ -739,14 +739,22 @@ class _MessagesState extends State<_Messages> {
     _loadNearTop();
   }
 
-  /// Đưa câu vừa hỏi lên đầu vùng tin để thấy câu trả lời, như lúc vừa gửi (FR-T121-3). Câu đó đã ở đầu, hoặc dài tới mức
-  /// không còn chỗ cho câu trả lời, thì để yên.
+  /// Đưa câu vừa hỏi lên đầu vùng tin để thấy câu trả lời, như lúc vừa gửi (FR-T121-3). Câu hỏi quá dài thì cuộn thêm
+  /// cho tới khi còn chỗ thấy dòng đầu câu trả lời.
   void _revealReply() {
     final question = widget.latestQuestion.currentContext?.findRenderObject();
     if (question is! RenderBox || !question.attached) return;
     final top = RenderAbstractViewport.maybeOf(question)?.getOffsetToReveal(question, 0).offset;
-    if (top == null || question.size.height > _scroll.position.viewportDimension - AppSize.touchMin) return;
-    if ((top - _scroll.offset).abs() > AppSpace.s3) _scrollToQuestion(widget.latestQuestion);
+    if (top == null) return;
+    final position = _scroll.position;
+    final roomForQuestion = position.viewportDimension - AppSize.touchMin;
+    final target = (top + math.max(0, question.size.height - roomForQuestion)).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    if ((target - position.pixels).abs() > AppSpace.s3) {
+      position.animateTo(target, duration: AppMotion.base, curve: AppMotion.easeStandard);
+    }
   }
 
   void _rescroll() {
