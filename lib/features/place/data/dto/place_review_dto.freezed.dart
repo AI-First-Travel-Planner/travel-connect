@@ -224,14 +224,14 @@ return $default(_that.id,_that.author,_that.stars,_that.content,_that.isMine,_th
 @JsonSerializable()
 
 class _PlaceReviewDto implements PlaceReviewDto {
-  const _PlaceReviewDto({required this.id, required this.author, required this.stars, this.content, this.isMine = false, required this.createdAt});
+  const _PlaceReviewDto({required this.id, required this.author, required this.stars, this.content, required this.isMine, required this.createdAt});
   factory _PlaceReviewDto.fromJson(Map<String, dynamic> json) => _$PlaceReviewDtoFromJson(json);
 
 @override final  String id;
 @override final  ProfileSummaryDto author;
 @override final  int stars;
 @override final  String? content;
-@override@JsonKey() final  bool isMine;
+@override final  bool isMine;
 @override final  DateTime createdAt;
 
 /// Create a copy of PlaceReviewDto

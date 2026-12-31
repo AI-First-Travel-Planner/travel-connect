@@ -156,7 +156,11 @@ class _PlaceReviewsScreenState extends ConsumerState<PlaceReviewsScreen> {
     ];
     final footer = switch (state) {
       _ when isWaiting => const SizedBox(height: 200, child: Center(child: CircularProgressIndicator())),
-      PlaceReviewListState(:final failure?) => SizedBox(height: 320, child: _failure(context, failure)),
+      // Không đặt chiều cao cứng: chữ 130% hoặc có mã tham chiếu thì nút Thử lại sẽ khuất trong vùng cuộn của StateView.
+      PlaceReviewListState(:final failure?) => ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 320),
+        child: _failure(context, failure),
+      ),
       PlaceReviewListState(list: PlaceReviewList(isLoadingMore: true)) => const Padding(
         padding: EdgeInsets.all(AppSpace.s4),
         child: Center(child: CircularProgressIndicator()),

@@ -280,8 +280,10 @@ class _ClampedTextState extends State<_ClampedText> with AutomaticKeepAliveClien
     if (_expanded) return Text(widget.text, style: style);
     return LayoutBuilder(
       builder: (context, constraints) {
+        // `Text` tự đổi sang chữ đậm khi máy bật; đo bằng kiểu khác thì lời bị cắt mà không có "Xem thêm".
+        final bold = MediaQuery.boldTextOf(context) ? const TextStyle(fontWeight: FontWeight.bold) : null;
         final painter = TextPainter(
-          text: TextSpan(text: widget.text, style: DefaultTextStyle.of(context).style.merge(style)),
+          text: TextSpan(text: widget.text, style: DefaultTextStyle.of(context).style.merge(style).merge(bold)),
           maxLines: _clampedLines,
           textDirection: Directionality.of(context),
           textScaler: MediaQuery.textScalerOf(context),

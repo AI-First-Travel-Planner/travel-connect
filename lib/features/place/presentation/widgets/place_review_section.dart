@@ -308,7 +308,7 @@ class ReviewStarPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final chosen = value ?? 0;
     final change = onChanged;
-    final row = Row(
+    return Row(
       mainAxisAlignment: spread ? MainAxisAlignment.spaceAround : MainAxisAlignment.center,
       children: [
         for (var n = 1; n <= 5; n++)
@@ -336,7 +336,5 @@ class ReviewStarPicker extends StatelessWidget {
           ),
       ],
     );
-    // Khoá thì mờ đi, để người chạm biết là đang chờ.
-    return change == null ? Opacity(opacity: 0.4, child: row) : row;
   }
 }

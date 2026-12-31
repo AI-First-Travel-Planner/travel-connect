@@ -14,7 +14,7 @@ _PlaceReviewDto _$PlaceReviewDtoFromJson(Map<String, dynamic> json) =>
       ),
       stars: (json['stars'] as num).toInt(),
       content: json['content'] as String?,
-      isMine: json['isMine'] as bool? ?? false,
+      isMine: json['isMine'] as bool,
       createdAt: DateTime.parse(json['createdAt'] as String),
     );
 

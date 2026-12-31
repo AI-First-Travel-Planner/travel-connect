@@ -16,7 +16,7 @@ abstract class PlaceReviewDto with _$PlaceReviewDto {
     required ProfileSummaryDto author,
     required int stars,
     String? content,
-    @Default(false) bool isMine,
+    required bool isMine,
     required DateTime createdAt,
   }) = _PlaceReviewDto;
   factory PlaceReviewDto.fromJson(Map<String, dynamic> json) => _$PlaceReviewDtoFromJson(json);
