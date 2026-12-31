@@ -139,6 +139,12 @@ Future<void> _mapReady(WidgetTester tester, RecordingAppMap map) async {
   await tester.pump();
 }
 
+/// Qua 3 giây bìa, đang đứng ở nơi đầu. Lúc còn ở bìa thì không có thẻ ngày, thẻ nơi (TASK-224).
+const double _atFirst = 3.5;
+
+/// Giữa đoạn đi từ nơi đầu tới nơi thứ hai: 3 giây bìa, 2,3 giây đứng, rồi 1,4 giây vào đoạn đi.
+const double _halfwayToSecond = 6.7;
+
 Finder _button(String label) => find.bySemanticsLabel(label);
 
 Future<void> _run(WidgetTester tester, double seconds) =>
@@ -228,7 +234,7 @@ void main() {
 
   testWidgets('TC-T221-13: đang đi thì ghi "Di chuyển", "Đang đến", không có tuyến để vẽ', (tester) async {
     await _open(tester, [() => Ok(_twoDays())]);
-    await _run(tester, 5.2);
+    await _run(tester, _halfwayToSecond);
     expect(find.text('Di chuyển'), findsOneWidget);
     expect(find.text('Đang đến'), findsOneWidget);
     final layer = tester.widget<FilmLayer>(find.byType(FilmLayer));
@@ -285,7 +291,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(tester.getSize(_button('Tạm dừng')).height, greaterThanOrEqualTo(48));
     expect(tester.getSize(_button('Tuỳ chọn phim')).height, greaterThanOrEqualTo(48));
-    await _run(tester, 5.2);
+    await _run(tester, _halfwayToSecond);
     expect(tester.takeException(), isNull);
   });
 
@@ -303,6 +309,7 @@ void main() {
 
   testWidgets('TC-T221-26: chuyến không có điểm đến nào thì thẻ góc trên ghi "chưa xác định"', (tester) async {
     await _open(tester, [() => Ok(_twoDays(destinations: const []))]);
+    await _run(tester, _atFirst);
     expect(find.text('chưa xác định'), findsOneWidget);
   });
 
@@ -313,11 +320,12 @@ void main() {
     expect(find.text('Không tải được bản đồ.'), findsOneWidget);
     expect(find.byType(FilmLayer), findsNothing);
     expect(_button('Phát'), findsOneWidget);
-    expect(find.text('Nơi p1'), findsOneWidget);
 
     await tester.tap(_button('Phát'));
     await tester.pump();
-    await _run(tester, 2.2);
+    await _run(tester, _atFirst);
+    expect(find.text('Nơi p1'), findsOneWidget);
+    await _run(tester, _halfwayToSecond - _atFirst);
     expect(find.text('Nơi p2'), findsOneWidget);
   });
 }
