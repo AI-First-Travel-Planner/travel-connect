@@ -235,7 +235,7 @@ export const JOBS = [
 /** k: route · field · domain. b: mã BLOCKERS, iss: issue travel-backend. */
 export const WAIT = [
   {"t":"Tên miền prod cho link chia sẻ","k":"route","rd":"RD-14, 10","f":"F-48","b":"B-42","iss":"#188","d":"Trang chờ đã lên staging (31/12 trả 200). Nút Tải ứng dụng đã hiện, link mở được. SP-53 chạy được, chưa chạy."},
-  {"t":"GET account/me/deletion-preview","k":"route","rd":"RD-74","f":"F-08","b":"B-41","iss":"","d":"AC-TK-08.1. Chuyến nhóm đã lên staging (31/12): danh sách chuyến gồm cả chuyến của người khác, số chuyến sẽ xoá ở RD-74 (TASK-176) có thể đếm dư."},
+  {"t":"GET account/me/deletion-preview","k":"route","rd":"RD-74","f":"F-08","b":"B-41","iss":"#210","d":"AC-TK-08.1. Chuyến nhóm đã lên staging (31/12): danh sách chuyến gồm cả chuyến của người khác, số chuyến sẽ xoá ở RD-74 (TASK-176) có thể đếm dư."},
   {"t":"Bảng tin tab=nearby theo toạ độ, distanceMeters, tên nơi đang ở","k":"route","rd":"RD-60","f":"F-61","b":"B-29","iss":"","d":"Chờ CR-018 và issue travel-backend. ADR-AP-04 vị trí đã duyệt. Chặn TASK-162."},
   {"t":"POST …/itinerary/activities","k":"route","rd":"RD-18","f":"F-30","b":"B-20","iss":"#117","d":"Thêm nơi tự nhập. App đã code (TASK-033). Backend thử đạt trên staging 30/12, chờ app chạy ca TC-26."},
   {"t":"POST trip/trips/from-narrative","k":"route","rd":"RD-01","f":"F-16","b":"B-14","iss":"#116","d":"Kể một câu rồi lên lịch (Must)."},
@@ -249,7 +249,7 @@ export const WAIT = [
   {"t":"Tối ưu: Gần hơn có đổi quán, Rẻ hơn, tiền đi lại nội thành","k":"field","rd":"RD-65, 64","f":"F-34","b":"B-25","iss":"","d":"Staging chỉ có less_travel_time. Chờ Sang duyệt handoff."},
   {"t":"WalletTrip thiếu spendingBudgetVnd","k":"field","rd":"RD-22","f":"F-56","b":"B-08","iss":"#118","d":"Ví không hiện ngân sách, thanh tiến độ."},
   {"t":"Chia tiền, Ví, ảnh hoá đơn của khoản chi","k":"route","rd":"RD-22","f":"F-55, 56","b":"","iss":"","d":"expense-api v0.1 để làm phiếu sau. Ghi, sửa, xoá khoản chi đã có route, xem J57."},
-  {"t":"Ghi chú, việc cần làm của chuyến; tải ảnh thẳng, tiêu đề, lời kể ở Kỷ niệm","k":"route","rd":"RD-63, 11","f":"F-43, 44","b":"B-35","iss":"","d":"Ba tab ở RD-63 đang hiện \"Sắp có\". Chi tiêu và phần xem ảnh Kỷ niệm đã có route (31/12), xem J57, J61."},
+  {"t":"Ghi chú, việc cần làm của chuyến; tải ảnh thẳng, tiêu đề, lời kể ở Kỷ niệm","k":"route","rd":"RD-63, 11","f":"F-43, 44","b":"B-35","iss":"#209","d":"Ba tab ở RD-63 đang hiện \"Sắp có\". Chi tiêu và phần xem ảnh Kỷ niệm đã có route (31/12), xem J57, J61."},
   {"t":"Lượt thêm, lượt ghé của địa điểm; thời tiết theo ngày; giấy tờ của chuyến; ảnh ở SharedTripSummary","k":"field","rd":"RD-63","f":"F-24","b":"","iss":"","d":"Dải \"Mọi người hay đến\", dòng thời tiết, mục giấy tờ theo ảnh mẫu Sang gửi 29/12. Chưa có thì không hiện."},
   {"t":"receipt","k":"domain","rd":"RD-54","f":"F-57","b":"","iss":"","d":"Quét hoá đơn."},
   {"t":"Bình chọn, nhật ký thay đổi của chuyến","k":"route","rd":"RD-13","f":"F-46, 47","b":"B-27","iss":"#162","d":"collab-api v0.1 để làm phiếu sau. Thành viên, mời, mã tham gia đã có route, xem J58."},

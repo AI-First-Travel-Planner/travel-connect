@@ -35,6 +35,10 @@ Không dòng nào đóng hẳn.
 ## Kiểm
 - `node scripts/dashboard/build.mjs --check`: mã 0. `node --test scripts/dashboard/*.test.mjs`: 13 ca đạt.
 
+## Gửi Backend
+Kiểm lại staging lúc 10:42 cùng ngày: vẫn 153 đường, chưa có ghi chú của chuyến, chưa thêm được ảnh Kỷ niệm, chưa có `deletion-preview`.
+
+Ghi nhận: Sang chốt "duyệt, tạo hai issue trên travel-backend đi" → đã tạo #209 (B-35) và #210 (B-41). Không treo luật nào.
+
 ## Còn lại
-- `ROUTE_USE` có 29 khoá ghi hai lần sau khi #353 và #355 cùng merge: một khối "đang nối", một khối "chưa có phiếu". Khối sau có hiệu lực nên trang vẫn đúng. Chưa xoá vì không rõ nhánh nào đang nối.
-- Phần còn thiếu của B-35, B-41 chưa có issue travel-backend; chờ Sang quyết có gửi không.
+- #209 đề xuất giữ ghi chú của người đã xoá tài khoản trong chuyến chung, bỏ tên người viết. BR-04 chỉ chừa tin trong nhóm, nên cần Sang chốt trước khi ký contract.
