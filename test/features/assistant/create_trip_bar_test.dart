@@ -1053,6 +1053,27 @@ void main() {
       });
     }
 
+    testWidgets('câu hỏi dài, câu trả lời về lúc có màn khác che và máy đã xoay thì thanh không che đầu câu trả lời',
+        (tester) async {
+      final host = _Host(tester);
+      await host.pump(size: const Size(360, 800));
+      await host.ask('Đà Lạt', _reply(text: answer));
+      await host.send(List.filled(5, 'Mình muốn hỏi thật kỹ.').join(' '));
+      final p = tester.state<ScrollableState>(find.descendant(of: messages, matching: find.byType(Scrollable))).position;
+      expect(p.extentAfter, lessThan(1), reason: 'đang ở cuối');
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator))
+        ..push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('màn khác'))));
+      await host.settle();
+      await resize(tester, const Size(800, 360));
+      await host.answer(_reply(text: 'Mới. $answer'));
+      navigator.pop();
+      await host.settle();
+      await host.settle();
+
+      final reply = tester.getRect(find.textContaining('Mới.')).top;
+      expect(reply, inInclusiveRange(tester.getRect(messages).top, tester.getRect(_bar).top - 24));
+    });
+
     // Bàn phím đóng dần, bước cuối ngắn như Android: thanh hiện lại lúc vùng tin gần như đã đủ chiều cao.
     Future<void> closeKeyboard(WidgetTester tester, Size size) async {
       for (final keyboard in [100.0, 60.0, 25.0, 5.0, 0.0]) {

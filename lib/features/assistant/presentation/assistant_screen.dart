@@ -756,13 +756,15 @@ class _MessagesState extends State<_Messages> {
 
   /// Vùng tin sắp dàn theo chiều rộng khác (xoay máy, chia đôi màn hình): tin nào cũng đổi chiều cao. Đang ở cuối thì
   /// vẫn ở cuối, còn lại thì giữ tin đang nằm ở đầu vùng tin (BUG-056). Gọi lúc dàn trang chứ không lúc [MediaQuery] đổi,
-  /// vì đang có màn khác che thì tới khi quay lại mới dàn.
+  /// vì đang có màn khác che thì tới khi quay lại mới dàn. Tin mới có thể về cùng lần dàn này.
   void _keepPlace() {
     if (!_scroll.hasClients || !_scroll.position.hasContentDimensions) return;
     final entries = widget.state.entries;
     final position = _scroll.position;
-    final atEnd = position.extentAfter < 1 && identical(_laidOut.lastOrNull, entries.lastOrNull);
-    final atStart = position.pixels < 1 && identical(_laidOut.firstOrNull, entries.firstOrNull);
+    final wasDriven = _scroll.isDriven;
+    final atEnd = position.extentAfter < 1;
+    final newLast = !_isSame(_laidOut.lastOrNull, entries.lastOrNull);
+    final atStart = position.pixels < 1 && _isSame(_laidOut.firstOrNull, entries.firstOrNull);
     final top = atEnd || atStart ? null : _topEntry();
     if (atEnd) _scroll.holdDistanceToEnd();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -770,12 +772,23 @@ class _MessagesState extends State<_Messages> {
       _scroll
         ..release()
         ..forgetLift();
-      if (_scroll.isDriven) return _rescroll();
-      if (atEnd) return;
+      if (_scroll.isDriven) {
+        // Lệnh cuộn chạy sau lần dàn này đã tính theo chiều rộng mới.
+        if (wasDriven) _rescroll();
+        return;
+      }
+      if (atEnd) {
+        if (newLast) _revealReply();
+        return;
+      }
       final target = top == null ? (atStart ? 0.0 : null) : _offsetOfEntry(top.entry, top.passed);
       if (target != null) _scroll.jumpTo(target.clamp(0, _scroll.position.maxScrollExtent));
     });
   }
+
+  /// Cùng một tin, kể cả khi đã đọc lại từ máy chủ. Ba chấm và câu trả lời của nó cùng id nhưng khác loại.
+  static bool _isSame(AssistantChatEntry? a, AssistantChatEntry? b) =>
+      identical(a, b) || (a?.id != null && a?.id == b?.id && a.runtimeType == b.runtimeType);
 
   List<RenderBox> get _boxes => switch (_column.currentContext?.findRenderObject()) {
     final RenderFlex column => column.getChildrenAsList(),
@@ -894,7 +907,8 @@ class _MessagesState extends State<_Messages> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        messages,
+        // LayoutBuilder vẽ lại theo từng nhịp của ba chấm: không để lan ra cả trang.
+        RepaintBoundary(child: messages),
         if (bar != null && !widget.hidesBar)
           Align(
             alignment: Alignment.bottomCenter,

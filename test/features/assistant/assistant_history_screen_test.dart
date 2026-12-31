@@ -804,7 +804,72 @@ void main() {
       tester.view.physicalSize = const Size(800, 360) * 3;
       await host.poll(tester);
 
-      expect(fromTop(tester, find.text('Câu vừa gõ')), greaterThanOrEqualTo(0));
+      _expectVisible(tester, find.text('Câu vừa gõ'));
+    });
+
+    for (final (name, reply) in [('ngắn', 'Mới.'), ('dài', 'Mới. ${'Một câu khá dài về chuyến đi. ' * 120}')]) {
+      testWidgets('AC 1: đang chờ ở cuối, mở màn khác, xoay ngang, câu trả lời $name về thì quay lại thấy câu trả lời',
+          (tester) async {
+        final host = _Host();
+        await host.open(tester, [_page(_run(1, 20))]);
+        await tester.enterText(find.byType(TextField), 'Câu vừa gõ');
+        await tester.pump();
+        await tester.tap(find.byKey(const ValueKey('assistant-send')));
+        await tester.pumpAndSettle();
+        expect(_toEnd(tester), closeTo(0, 1));
+
+        final navigator = tester.state<NavigatorState>(find.byType(Navigator))
+          ..push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('màn khác'))));
+        await tester.pumpAndSettle();
+        await rotate(tester, landscape: true);
+        host.repo.fetchReplies.add(Ok(_a('sr1', text: reply)));
+        await host.poll(tester);
+        navigator.pop();
+        await tester.pumpAndSettle();
+
+        _expectVisible(tester, find.text('Câu vừa gõ'));
+        final top = tester.getTopLeft(find.textContaining('Mới.')).dy;
+        expect(top, lessThan(tester.getRect(_list).bottom - 24));
+      });
+    }
+
+    testWidgets('AC 4: đang chờ ở cuối, mở bàn phím, xoay, câu trả lời dài về, đóng bàn phím thì tin đứng yên',
+        (tester) async {
+      final host = _Host();
+      await host.open(tester, [_page(long(20))]);
+      await tester.enterText(find.byType(TextField), 'Câu vừa gõ');
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('assistant-send')));
+      await tester.pumpAndSettle();
+      await _keyboard(tester, 300);
+      await rotate(tester, landscape: true, keyboard: 120);
+      host.repo.fetchReplies.add(Ok(_a('sr1', text: 'Một câu khá dài về chuyến đi. ' * 120)));
+      await host.poll(tester);
+      final before = _position(tester).pixels;
+
+      await _keyboard(tester, 0);
+
+      expect(_position(tester).pixels, closeTo(before, 1));
+    });
+
+    testWidgets('AC 3: chỉ chiều rộng đổi (chia đôi màn hình) giữa lúc đang cuộn thì vẫn tới đúng câu vừa gửi',
+        (tester) async {
+      final host = _Host();
+      await host.open(tester, [_page(long(20))], size: const Size(800, 360));
+      await tester.enterText(find.byType(TextField), 'Câu vừa gõ');
+      await tester.pump();
+      _position(tester).jumpTo(0);
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('assistant-send')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 80));
+
+      tester.view.physicalSize = const Size(400, 360) * 3;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+
+      _expectVisible(tester, find.text('Câu vừa gõ'));
     });
   });
 
