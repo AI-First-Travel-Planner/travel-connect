@@ -1,6 +1,6 @@
 # HANDOFF backend · Giờ nhận phòng trong lịch trình (RD-63)
 
-> Trạng thái: **chờ Sang duyệt** · 31/12/2026. Đối chiếu `travel-backend` `896ee44`, `itinerary-api.md` v0.19.
+> Trạng thái: **Sang duyệt 31/12/2026**, đã gửi: travel-backend issue #211. Đối chiếu `travel-backend` `896ee44`, `itinerary-api.md` v0.19.
 > Nguồn: CR-016 §5.2, §5.8, §5.10 mục 3 · AC-BE-23.16 · BRULE-ATP-53 · journal `../journal/2026-12-31-rd-63-nhan-phong.md`.
 
 ## Tóm tắt

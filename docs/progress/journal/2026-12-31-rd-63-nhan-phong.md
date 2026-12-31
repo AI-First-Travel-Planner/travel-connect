@@ -4,7 +4,9 @@ Ghi nhận: Sang chốt 31/12/2026 "theo backend neu backend tra khong trong khu
 
 Cỡ S: một màn có sẵn, không chạm contract. 4 file mã, hơn ngưỡng cỡ S một file: `timeline_row.dart` chỉ thêm tham số để câu nhắc không bị cắt.
 
-Ghi nhận: Sang chốt 31/12/2026 "dung y anh roi, merge PR 357 cho anh" → giữ AC-3 (ngày kín lịch 14:00–17:00 thì thẻ đứng sau các nơi buổi chiều, không ghi giờ) và merge PR #357. Handoff Backend chưa có lời duyệt riêng.
+Ghi nhận: Sang chốt 31/12/2026 "dung y anh roi, merge PR 357 cho anh" → giữ AC-3 (ngày kín lịch 14:00–17:00 thì thẻ đứng sau các nơi buổi chiều, không ghi giờ) và merge PR #357.
+
+Ghi nhận: Sang chốt 31/12/2026 "merge xong thi tao issue handoff cho backend" → PR #357 merge ở `47dd6472`, handoff gửi thành travel-backend issue #211.
 
 ## Căn cứ
 - CR-016 §5.2, S3 (Sang xác nhận 29/12/2026): nhận phòng ở ngày đầu mỗi điểm đến có qua đêm, từ 14:00, dài 60 phút, kèm câu "giờ nhận phòng thường từ 14:00, hỏi lại khách sạn".
@@ -29,6 +31,7 @@ Ghi nhận: Sang chốt 31/12/2026 "dung y anh roi, merge PR 357 cho anh" → gi
 - Ca AC-5 xanh sẵn khi chưa có mã nên đã siết lại; gỡ tạm đoạn mã tương ứng thì ca này đỏ.
 - `dart analyze` toàn dự án: không có cảnh báo.
 - Chưa build APK, chưa thử trên máy thật.
+- Trước khi merge còn 2 ca đỏ ở `test/itinerary_flow_test.dart` (màn RD-11). Chạy file đó trên `main` sạch `4bf37f34` cũng đỏ đúng 2 ca này; bản gộp `main` trước PR #360 thì xanh. Không do việc này, cần sửa riêng.
 
 ## Để lại
 - Ngày chuyển điểm đến tới muộn: contract không có giờ tới nơi, nên thẻ vẫn có thể ghi giờ sớm hơn giờ tới. Giờ ăn hiện nay cũng vậy. Đã hỏi trong handoff.
