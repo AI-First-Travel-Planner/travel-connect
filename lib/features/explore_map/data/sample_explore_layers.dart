@@ -4,7 +4,7 @@ import '../domain/explore_layers.dart';
 
 const _weeksAhead = 8;
 
-/// Dữ liệu mẫu của lớp Sự kiện, Tour & vé cho bản dev, staging (Sang chốt 29/12/2026). Chép từ prototype (`man-04.js`,
+/// Dữ liệu mẫu của lớp Sự kiện cho bản dev, staging (Sang chốt 29/12/2026). Chép từ prototype (`man-04.js`,
 /// `man-25.js`, `man-63.js`), cùng mã với kết quả mẫu của màn Tìm. Ngày sinh theo hôm nay để dữ liệu không hết hạn
 /// (TASK-164 §6.5).
 class SampleExploreLayers implements ExploreSampleLayers {
@@ -94,60 +94,4 @@ class SampleExploreLayers implements ExploreSampleLayers {
       _ => const [],
     };
   }
-
-  @override
-  List<ExploreTour> tours(String city) => switch (city) {
-    'Đà Nẵng' => const [
-      ExploreTour(
-        id: 'tour-0',
-        name: 'Bán đảo Sơn Trà nửa ngày',
-        photo: CommunityPhoto.asset('sontra'),
-        position: MapLatLng(16.1003, 108.2779),
-        priceVnd: 455000,
-        rating: 4.7,
-        ratingCount: 543,
-      ),
-      ExploreTour(
-        id: 'tour-2',
-        name: 'Đà Nẵng trong một ngày',
-        photo: CommunityPhoto.asset('danang'),
-        position: MapLatLng(16.0612, 108.2272),
-        priceVnd: 425000,
-        rating: 4.6,
-        ratingCount: 812,
-      ),
-    ],
-    'Hội An' => const [
-      ExploreTour(
-        id: 'tour-1',
-        name: 'Phố cổ lúc lên đèn',
-        photo: CommunityPhoto.asset('hoianst'),
-        position: MapLatLng(15.8777, 108.3301),
-        priceVnd: 135000,
-        rating: 4.7,
-        ratingCount: 1000,
-      ),
-    ],
-    'Vũng Tàu' => const [
-      ExploreTour(
-        id: 'tour-3',
-        name: 'Hải đăng lúc mặt trời mọc',
-        photo: CommunityPhoto.asset('haidang'),
-        position: MapLatLng(10.3343, 107.0776),
-        priceVnd: 180000,
-        rating: 4.6,
-        ratingCount: 312,
-      ),
-      ExploreTour(
-        id: 'tour-4',
-        name: 'Chèo thuyền quanh Hòn Bà',
-        photo: CommunityPhoto.asset('honba'),
-        position: MapLatLng(10.3238, 107.0889),
-        priceVnd: 350000,
-        rating: 4.5,
-        ratingCount: 204,
-      ),
-    ],
-    _ => const [],
-  };
 }

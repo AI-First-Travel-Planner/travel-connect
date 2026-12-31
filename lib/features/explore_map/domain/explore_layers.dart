@@ -3,11 +3,9 @@ import 'package:flutter/foundation.dart';
 import '../../../core/map/map_types.dart';
 import '../../../core/shared/community/domain/community_models.dart';
 
-/// Hai lớp chưa có API: Sự kiện, Tour & vé (TASK-164). [city] là tên thành phố trong danh mục; không có dữ liệu thì rỗng.
+/// Lớp chưa có API: Sự kiện (TASK-164). [city] là tên thành phố trong danh mục; không có dữ liệu thì rỗng.
 abstract interface class ExploreSampleLayers {
   List<ExploreEvent> events(String city);
-
-  List<ExploreTour> tours(String city);
 }
 
 /// Ngày lịch của [time], bỏ giờ. Mọi ngày trong tệp này đi qua đây nên so sánh được với nhau.
@@ -85,30 +83,6 @@ class ExploreEvent {
     }
     return first;
   }
-}
-
-/// Một tour. Field `null` là chưa biết (BR-01).
-@immutable
-class ExploreTour {
-  const ExploreTour({
-    required this.id,
-    required this.name,
-    this.photo,
-    this.position,
-    this.priceVnd,
-    this.rating,
-    this.ratingCount,
-  });
-
-  final String id;
-  final String name;
-  final CommunityPhoto? photo;
-
-  /// Điểm tham quan chính của tour; `null` thì không có ghim.
-  final MapLatLng? position;
-  final int? priceVnd;
-  final double? rating;
-  final int? ratingCount;
 }
 
 /// Chip lọc của lớp Sự kiện.

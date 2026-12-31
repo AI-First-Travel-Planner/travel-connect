@@ -2618,9 +2618,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get exploreMapEventTimeUnknown => 'Giờ chưa xác định';
 
   @override
-  String get exploreMapPriceUnknown => 'Giá: chưa xác định';
-
-  @override
   String get itineraryAskRearrange => 'Nhờ La Cà xếp lại';
 
   @override

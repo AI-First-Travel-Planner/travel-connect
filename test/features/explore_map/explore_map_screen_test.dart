@@ -1,5 +1,6 @@
 // TASK-133 · TC-T133-3, 10 → 19, 21, 22: màn RD-02 với ba lớp Đề xuất, Tham quan, Ăn uống.
 // TASK-134 · TC-T134-4, 7 → 10, 14, 15, 19, 20: đổi thành phố, lưu nơi, thẻ đầu lớp Đề xuất, ảnh bìa.
+// TASK-034 AC-13: lớp Tour & vé đọc máy chủ.
 // Bản đồ thay bằng `RecordingAppMap` của TASK-031: không cần SDK thật.
 
 import 'dart:async';
@@ -33,13 +34,17 @@ import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.
 import 'package:travel_connect/core/widgets/app_widgets.dart' show AppIconButton;
 import 'package:travel_connect/core/widgets/skeleton.dart';
 import 'package:travel_connect/core/widgets/state_view.dart';
+import 'package:travel_connect/features/explore_map/data/sample_explore_layers.dart';
 import 'package:travel_connect/features/explore_map/domain/explore_map_repository.dart';
 import 'package:travel_connect/features/explore_map/domain/explore_place.dart';
 import 'package:travel_connect/features/explore_map/presentation/explore_map_screen.dart';
 import 'package:travel_connect/features/explore_map/state/explore_map_controller.dart';
+import 'package:travel_connect/features/tour/presentation/tour_list_screen.dart';
+import 'package:travel_connect/features/tour/state/tour_controllers.dart';
 
 import '../../support/fake_community_navigator.dart';
 import '../../support/fake_saved_repository.dart';
+import '../../support/fake_tour_repository.dart';
 import '../../support/recording_app_map.dart';
 
 const _offline = 'Không có kết nối mạng. Kiểm tra kết nối rồi thử lại.';
@@ -130,9 +135,12 @@ const _hoiAnTrip = TripSummary(
 );
 
 class _Env {
-  _Env({_Repo? repo}) : repo = repo ?? _Repo();
+  _Env({_Repo? repo, this.tours}) : repo = repo ?? _Repo();
 
   final _Repo repo;
+
+  /// Khác `null` thì là bản dev, staging: có lớp Sự kiện, Tour & vé.
+  final FakeTourRepository? tours;
   final catalog = _Catalog();
   final map = RecordingAppMap();
   final navigator = FakeCommunityNavigator();
@@ -147,6 +155,10 @@ class _Env {
     communityNavigatorProvider.overrideWithValue(navigator),
     savedRepositoryProvider.overrideWithValue(saved),
     tripManageRepositoryProvider.overrideWith((ref, _) => trips),
+    if (tours case final tours?) ...[
+      tourRepositoryProvider.overrideWithValue(tours),
+      exploreSampleLayersProvider.overrideWithValue(SampleExploreLayers(() => DateTime.utc(2027))),
+    ],
     ...map.overrides,
   ];
 
@@ -864,6 +876,75 @@ void main() {
       findsOneWidget,
       reason: 'chỉ còn khung của nơi không có ảnh',
     );
+  });
+
+  group('TASK-034 AC-13: lớp Tour & vé', () {
+    testWidgets('đọc tour của thành phố đang xem: tên, giá, nhãn mẫu, không ghim, không điểm; chạm mở tour', (
+      tester,
+    ) async {
+      final env = _Env(
+        tours: FakeTourRepository(
+          tours: [
+            tourSummary('a', destinationId: 'd1', name: 'Sơn Trà nửa ngày'),
+            tourSummary('b', destinationId: 'd1', name: 'Tour thiếu giá', priceVnd: null, isSample: false),
+            tourSummary('c', destinationId: 'd2', name: 'Phố cổ lên đèn'),
+          ],
+        ),
+      );
+      await _open(tester, env);
+      expect(env.tours!.calls, isEmpty, reason: 'chưa xem lớp thì chưa đọc');
+      await _pickLayer(tester, 'Tour & vé');
+
+      expect(env.tours!.calls, [(destinationId: 'd1', q: null, limit: 20, offset: 0)]);
+      expect(find.text('Tour & vé tại Đà Nẵng'), findsOneWidget);
+      expect(find.text('Sơn Trà nửa ngày'), findsOneWidget);
+      expect(find.text('390.000 đ'), findsOneWidget);
+      expect(find.text('Giá: chưa xác định'), findsOneWidget);
+      expect(find.text('Dữ liệu mẫu'), findsOneWidget);
+      expect(find.text('Phố cổ lên đèn'), findsNothing);
+      expect(find.textContaining('Đánh giá'), findsNothing);
+      expect(find.text('Xem tất cả Tour'), findsNothing);
+      expect(env.pinIds, isEmpty);
+
+      await tester.tap(find.text('Sơn Trà nửa ngày'));
+      expect(env.navigator.calls.last, 'tour:a');
+    });
+
+    testWidgets('còn tour ở trang sau thì có lối sang RD-19 của thành phố đó', (tester) async {
+      final env = _Env(
+        tours: FakeTourRepository(tours: [for (var i = 0; i < 21; i++) tourSummary('$i', destinationId: 'd1')]),
+      );
+      await _open(tester, env);
+      await _pickLayer(tester, 'Tour & vé');
+      await tester.scrollUntilVisible(
+        find.text('Xem tất cả Tour'),
+        200,
+        scrollable: find.descendant(
+          of: find.byKey(const ValueKey('tours-d1')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await tester.tap(find.text('Xem tất cả Tour'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TourListScreen>(find.byType(TourListScreen)).initialDestinationId, 'd1');
+    });
+
+    testWidgets('không có tour thì ghi chưa có dữ liệu; đọc lỗi thì có Thử lại', (tester) async {
+      final env = _Env(tours: FakeTourRepository()..failure = const OfflineFailure());
+      await _open(tester, env);
+      await _pickLayer(tester, 'Tour & vé');
+      expect(find.text(_offline), findsOneWidget);
+
+      env.tours!.failure = null;
+      await tester.tap(find.text('Thử lại'));
+      await tester.pumpAndSettle();
+      expect(find.text('Chưa có dữ liệu tour ở Đà Nẵng'), findsOneWidget);
+    });
+
+    testWidgets('bản prod không có lớp này', (tester) async {
+      await _open(tester, _Env());
+      expect(_layer('Tour & vé'), findsNothing);
+    });
   });
 
   for (final dark in [false, true]) {

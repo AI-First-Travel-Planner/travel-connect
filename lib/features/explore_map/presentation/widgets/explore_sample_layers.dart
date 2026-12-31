@@ -209,39 +209,3 @@ class _EventRow extends StatelessWidget {
     );
   }
 }
-
-/// Lớp Tour & vé (RD-02g): chỉ để xem, app không đặt tour.
-class ExploreTourGrid extends StatelessWidget {
-  const ExploreTourGrid({super.key, required this.title, required this.tours, required this.onTour});
-
-  final String title;
-  final List<ExploreTour> tours;
-  final ValueChanged<ExploreTour> onTour;
-
-  @override
-  Widget build(BuildContext context) =>
-      ExploreCardGrid(title: title, count: tours.length, card: (i) => _card(context, tours[i]));
-
-  Widget _card(BuildContext context, ExploreTour tour) {
-    final price = tour.priceVnd;
-    return ExploreCard(
-      key: ValueKey('explore-tour-${tour.id}'),
-      image: _image(tour.photo, AppIcons.ticket),
-      title: tour.name,
-      onTap: () => onTour(tour),
-      details: [
-        if (price == null)
-          Text(
-            context.l10n.exploreMapPriceUnknown,
-            style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
-          )
-        else
-          Text(
-            money(price),
-            style: AppTypography.bodySm.copyWith(color: AppColors.primary, fontWeight: FontWeight.w700),
-          ),
-        ExploreRating(rating: tour.rating, count: tour.ratingCount),
-      ],
-    );
-  }
-}

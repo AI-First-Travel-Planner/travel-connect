@@ -4426,12 +4426,6 @@ abstract class AppLocalizations {
   /// **'Giờ chưa xác định'**
   String get exploreMapEventTimeUnknown;
 
-  /// RD-02 · Thẻ tour (TASK-164).
-  ///
-  /// In vi, this message translates to:
-  /// **'Giá: chưa xác định'**
-  String get exploreMapPriceUnknown;
-
   /// RD-63 · Nút dưới hàng ngày, mở RD-28 theo chuyến.
   ///
   /// In vi, this message translates to:

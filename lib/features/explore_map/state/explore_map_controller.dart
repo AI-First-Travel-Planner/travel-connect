@@ -12,7 +12,7 @@ final exploreMapRepositoryProvider = Provider<ExploreMapRepository>(
   (ref) => throw UnimplementedError('exploreMapRepositoryProvider chưa được override'),
 );
 
-/// Sự kiện, Tour & vé. `null` là bản chạy không có hai lớp này (prod); dev, staging gắn ở `sample_overrides.dart`.
+/// Sự kiện mẫu. `null` là bản chạy không có lớp Sự kiện, Tour & vé (prod); dev, staging gắn ở `sample_overrides.dart`.
 final exploreSampleLayersProvider = Provider<ExploreSampleLayers?>((ref) => null);
 
 /// Giờ Việt Nam lúc này, để xếp và lọc sự kiện.

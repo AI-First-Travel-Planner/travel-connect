@@ -1597,8 +1597,6 @@
   "@exploreMapEventTicketUnknown": {"description": "RD-02 · Vé của một sự kiện (TASK-164)."},
   "exploreMapEventTimeUnknown": "Giờ chưa xác định",
   "@exploreMapEventTimeUnknown": {"description": "RD-02 · Giờ của một sự kiện (TASK-164)."},
-  "exploreMapPriceUnknown": "Giá: chưa xác định",
-  "@exploreMapPriceUnknown": {"description": "RD-02 · Thẻ tour (TASK-164)."},
   "itineraryAskRearrange": "Nhờ La Cà xếp lại",
   "@itineraryAskRearrange": {"description": "RD-63 · Nút dưới hàng ngày, mở RD-28 theo chuyến."},
   "suggestAttractionTitle": "Điểm đến quanh {city}",

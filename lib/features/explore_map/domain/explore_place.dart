@@ -27,7 +27,8 @@ enum ExploreLayer {
   const ExploreLayer(this.colorIndex);
   final int colorIndex;
 
-  /// Lớp chưa có API: chỉ hiện khi bản chạy gắn dữ liệu mẫu (FR-T164-1).
+  /// Lớp chỉ hiện khi bản chạy gắn dữ liệu mẫu, tức dev và staging (FR-T164-1). Tour đã đọc máy chủ, vẫn ẩn ở prod theo
+  /// AC-T164-4.
   bool get needsSample => this == events || this == tours;
 }
 
