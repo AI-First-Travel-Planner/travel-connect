@@ -702,6 +702,13 @@ class _MessagesState extends State<_Messages> {
   /// Chỗ trống của thanh Tạo chuyến, để biết thanh cao bao nhiêu.
   final _barSpace = GlobalKey();
 
+  /// Cột chỉ gồm các tin, theo đúng thứ tự [_laidOut].
+  final _column = GlobalKey();
+
+  /// Chiều rộng và các tin của lần dàn trang gần nhất.
+  double? _width;
+  var _laidOut = const <AssistantChatEntry>[];
+
   @override
   void initState() {
     super.initState();
@@ -747,14 +754,86 @@ class _MessagesState extends State<_Messages> {
     _loadNearTop();
   }
 
+  /// Vùng tin sắp dàn theo chiều rộng khác (xoay máy, chia đôi màn hình): tin nào cũng đổi chiều cao. Đang ở cuối thì
+  /// vẫn ở cuối; đang thấy câu vừa hỏi cùng câu trả lời thì vẫn thấy cặp đó; còn lại thì giữ tin đang nằm ở đầu vùng tin
+  /// (BUG-056). Gọi lúc dàn trang chứ không lúc [MediaQuery] đổi, vì đang có màn khác che thì tới khi quay lại mới dàn.
+  /// Tin mới có thể về cùng lần dàn này.
+  void _keepPlace() {
+    if (!_scroll.hasClients || !_scroll.position.hasContentDimensions) return;
+    final entries = widget.state.entries;
+    final position = _scroll.position;
+    final wasDriven = _scroll.isDriven;
+    final atEnd = position.extentAfter < 1;
+    final toReply = atEnd ? !identical(_laidOut.lastOrNull, entries.lastOrNull) : _showsLatestReply;
+    final atStart = position.pixels < 1 && identical(_laidOut.firstOrNull, entries.firstOrNull);
+    final top = atEnd || toReply || atStart ? null : _topEntry();
+    if (atEnd) _scroll.holdDistanceToEnd();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      _scroll
+        ..release()
+        ..forgetLift();
+      if (_scroll.isDriven) {
+        // Lệnh cuộn chạy sau lần dàn này đã tính theo chiều rộng mới.
+        if (wasDriven) _rescroll();
+        return;
+      }
+      if (toReply) return _revealReply(animate: false);
+      if (atEnd) return;
+      final target = top == null ? (atStart ? 0.0 : null) : _offsetOfEntry(top.entry, top.passed);
+      if (target != null) _scroll.jumpTo(target.clamp(0, _scroll.position.maxScrollExtent));
+    });
+  }
+
+  /// Câu vừa hỏi hiện trọn trong vùng tin và dưới nó còn chỗ cho câu trả lời.
+  bool get _showsLatestReply {
+    final question = widget.latestQuestion.currentContext?.findRenderObject();
+    if (question is! RenderBox || !question.attached) return false;
+    final top = _offsetOf(question);
+    final position = _scroll.position;
+    return top != null &&
+        top > position.pixels - 1 &&
+        top + question.size.height < position.pixels + position.viewportDimension;
+  }
+
+  List<RenderBox> get _boxes => switch (_column.currentContext?.findRenderObject()) {
+    final RenderFlex column => column.getChildrenAsList(),
+    _ => const [],
+  };
+
+  /// Tin đang nằm ở đầu vùng tin, đã qua hết các tin thì là tin cuối. `passed` dương là phần của tin đó đã cuộn qua, âm
+  /// là khoảng còn cách tin đó.
+  ({AssistantChatEntry entry, double passed})? _topEntry() {
+    final boxes = _boxes;
+    for (final (i, box) in boxes.indexed) {
+      final passed = _scroll.offset - _offsetOf(box)!;
+      if (passed < box.size.height - 1 || i == boxes.length - 1) {
+        return (entry: _laidOut[i], passed: passed < 0 ? passed : passed / box.size.height);
+      }
+    }
+    return null;
+  }
+
+  /// Mốc cuộn để [entry] về lại chỗ [_topEntry] đã đo; `null` khi tin đó không còn.
+  double? _offsetOfEntry(AssistantChatEntry entry, double passed) {
+    final i = _laidOut.indexWhere((e) => identical(e, entry) || (e.id != null && e.id == entry.id));
+    if (i < 0) return null;
+    final box = _boxes[i];
+    return _offsetOf(box)! + (passed < 0 ? passed : passed * box.size.height);
+  }
+
+  /// Mốc cuộn đưa [target] lên đầu vùng tin, theo lần dàn trang gần nhất.
+  static double? _offsetOf(RenderObject target) =>
+      RenderAbstractViewport.maybeOf(target)?.getOffsetToReveal(target, 0).offset;
+
   /// Đưa câu vừa hỏi lên đầu vùng tin để thấy câu trả lời, như lúc vừa gửi (FR-T121-3). Câu hỏi quá dài thì cuộn thêm
   /// cho tới khi còn chỗ thấy dòng đầu câu trả lời.
-  void _revealReply() {
+  void _revealReply({bool animate = true}) {
     // Từ đây câu hỏi là mốc: đóng bàn phím thì đứng yên, kể cả khi câu đó đã ở đầu sẵn và không phải cuộn.
     _scroll.forgetLift();
     final question = widget.latestQuestion.currentContext?.findRenderObject();
     if (question is! RenderBox || !question.attached) return;
-    final top = RenderAbstractViewport.maybeOf(question)?.getOffsetToReveal(question, 0).offset;
+    final top = _offsetOf(question);
     if (top == null) return;
     final position = _scroll.position;
     final bar = widget.hidesBar ? 0.0 : _barSpace.currentContext?.size?.height ?? 0;
@@ -763,9 +842,9 @@ class _MessagesState extends State<_Messages> {
       position.minScrollExtent,
       position.maxScrollExtent,
     );
-    if ((target - position.pixels).abs() > AppSpace.s3) {
-      position.animateTo(target, duration: AppMotion.base, curve: AppMotion.easeStandard);
-    }
+    if ((target - position.pixels).abs() <= AppSpace.s3) return;
+    if (!animate) return position.jumpTo(target);
+    position.animateTo(target, duration: AppMotion.base, curve: AppMotion.easeStandard);
   }
 
   void _rescroll() {
@@ -786,42 +865,56 @@ class _MessagesState extends State<_Messages> {
     final lastPlanning = widget.state.lastPlanningIndex;
     final plan = widget.state.readyTrip;
     final bar = widget.createTripBar;
-    final messages = SingleChildScrollView(
-      key: const ValueKey('assistant-messages'),
-      controller: _scroll,
-      padding: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s3, AppSize.layoutGutter, AppSpace.s5),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ?_top(context),
-          for (final (i, entry) in entries.indexed)
-            Padding(
-              key: i == lastQuestion ? widget.latestQuestion : null,
-              padding: const EdgeInsets.only(bottom: AppSpace.s3),
-              child: AssistantMessageView(
-                entry: entry,
-                isLast: i == entries.length - 1,
-                enabled: widget.state.canSend,
-                forTrip: widget.forTrip,
-                suggestions: widget.suggestions,
-                onSuggestion: widget.onSuggestion,
-                onRetry: widget.onRetry,
-                onOpenPlace: widget.onOpenPlace,
-                onApply: widget.onApply,
-                onKeep: widget.onKeep,
-                onViewItinerary: widget.onViewItinerary,
-                currentVersion: widget.currentVersion,
-                onReviewTrip: i == lastPlanning && plan != null ? () => widget.onReviewTrip(plan) : null,
+    final messages = LayoutBuilder(
+      builder: (context, box) {
+        if (_width != null && _width != box.maxWidth) _keepPlace();
+        _width = box.maxWidth;
+        _laidOut = entries;
+        return SingleChildScrollView(
+          key: const ValueKey('assistant-messages'),
+          controller: _scroll,
+          padding: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s3, AppSize.layoutGutter, AppSpace.s5),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ?_top(context),
+              Column(
+                key: _column,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (i, entry) in entries.indexed)
+                    Padding(
+                      key: i == lastQuestion ? widget.latestQuestion : null,
+                      padding: const EdgeInsets.only(bottom: AppSpace.s3),
+                      child: AssistantMessageView(
+                        entry: entry,
+                        isLast: i == entries.length - 1,
+                        enabled: widget.state.canSend,
+                        forTrip: widget.forTrip,
+                        suggestions: widget.suggestions,
+                        onSuggestion: widget.onSuggestion,
+                        onRetry: widget.onRetry,
+                        onOpenPlace: widget.onOpenPlace,
+                        onApply: widget.onApply,
+                        onKeep: widget.onKeep,
+                        onViewItinerary: widget.onViewItinerary,
+                        currentVersion: widget.currentVersion,
+                        onReviewTrip: i == lastPlanning && plan != null ? () => widget.onReviewTrip(plan) : null,
+                      ),
+                    ),
+                ],
               ),
-            ),
-          if (bar != null) CreateTripBarSpace(key: _barSpace, trip: bar.trip),
-        ],
-      ),
+              if (bar != null) CreateTripBarSpace(key: _barSpace, trip: bar.trip),
+            ],
+          ),
+        );
+      },
     );
     return Stack(
       fit: StackFit.expand,
       children: [
-        messages,
+        // LayoutBuilder vẽ lại theo từng nhịp của ba chấm: không để lan ra cả trang.
+        RepaintBoundary(child: messages),
         if (bar != null && !widget.hidesBar)
           Align(
             alignment: Alignment.bottomCenter,
