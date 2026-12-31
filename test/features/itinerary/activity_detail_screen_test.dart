@@ -1,6 +1,7 @@
 // TASK-028 · TC-07 → TC-14: màn RD-57 Chi tiết hoạt động (khung 57, 57b, 57d, 57e, 57g, 57i) và lối vào từ RD-63.
 // TASK-142 · TC-T142-7 → 11, 14: ảnh bìa ở thẻ địa điểm.
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -727,7 +728,11 @@ void main() {
       final cauRong = serverActivity('z', 'Cầu Rồng', 0, 60).place;
 
       /// Lịch mẫu với B đã sửa bằng [change]; [people] là số người máy chủ dùng để tính chi phí.
-      FakeServerItinerary serverWith(ItineraryActivity Function(ItineraryActivity b) change, {int? people}) {
+      FakeServerItinerary serverWith(
+        ItineraryActivity Function(ItineraryActivity b) change, {
+        int? people,
+        bool assumed = false,
+      }) {
         final base = serverItinerary();
         final [a, b] = base.days[0].activities;
         return FakeServerItinerary(
@@ -745,7 +750,7 @@ void main() {
                     isIncomplete: false,
                     excludesIntercityTransport: false,
                     travelerCountUsed: people,
-                    isTravelerCountAssumed: false,
+                    isTravelerCountAssumed: assumed,
                     groups: const [],
                   ),
           ),
@@ -818,6 +823,93 @@ void main() {
         expect(find.textContaining('40.000'), findsNothing);
       });
 
+      _test('"Dự kiến" khi máy chủ tạm tính 1 người: "chưa xác định", không ghi giá một người như tiền cả nhóm', (tester) async {
+        await openDetail(
+          tester,
+          server: serverWith((b) => b.copyWith(place: b.place.priced(40000)), people: 1, assumed: true),
+        );
+        expect(find.text(L10n.activityPlannedUnknown), findsOneWidget);
+        expect(find.textContaining('40.000'), findsNothing);
+      });
+
+      _test('đang lưu việc khác mà lưu ghi chú: đợi xong rồi gửi với version mới, không bỏ chữ vừa gõ', (tester) async {
+        final server = await openDetail(tester);
+        final gate = server.gate = Completer<void>();
+        await _tap(tester, _pinSwitch());
+        expect(server.pins, hasLength(1));
+
+        await saveNote(tester, 'Mang áo khoác');
+        expect(server.patches, isEmpty);
+        gate.complete();
+        await tester.pumpAndSettle();
+
+        expect(server.patches.single.patch.note, (value: 'Mang áo khoác'));
+        expect(server.patches.single.patch.version, 6);
+        expect(find.text('Mang áo khoác'), findsOneWidget);
+        expect(find.text(L10n.activityNoteSaved), findsOneWidget);
+      });
+
+      _test('đang Hoàn tác mà đặt ngân sách: đợi xong rồi gửi', (tester) async {
+        final server = await openDetail(tester);
+        await saveNote(tester, 'Mang áo khoác');
+        final gate = server.gate = Completer<void>();
+        await _tap(tester, find.text(L10n.undo));
+
+        await _tap(tester, button(L10n.activityBudgetSet));
+        await tester.enterText(find.byKey(const Key('activity-budget-field')), '450000');
+        await tester.pump();
+        await _tap(tester, button(L10n.activityBudgetSave));
+        gate.complete();
+        await tester.pumpAndSettle();
+
+        expect((server.patches.last.patch.version, server.patches.last.patch.budgetVnd), (7, (value: 450000)));
+        expect(find.text('Dự kiến 450.000 đ'), findsOneWidget);
+      });
+
+      /// Mở RD-57 từ RD-63, gõ ghi chú, rời màn khi máy chủ chưa trả lời.
+      Future<FakeServerItinerary> leaveWhileSaving(WidgetTester tester, Failure failure) async {
+        final server = serverWith((b) => b);
+        await tester.pumpWidget(
+          _host(const ItineraryScreen.server(tripId: tripId, title: 'Đà Nẵng', city: 'Đà Nẵng'), repo: server, saves: server),
+        );
+        await tester.pumpAndSettle();
+        await _tap(tester, _stopRow('Chợ Hàn'));
+        final gate = server.gate = Completer<void>();
+        server.failures.add(failure);
+        await saveNote(tester, 'Mang áo khoác');
+        await _tap(tester, find.byTooltip(L10n.back));
+        expect(find.byType(ActivityDetailScreen), findsNothing);
+        gate.complete();
+        await tester.pumpAndSettle();
+        return server;
+      }
+
+      _test('rời màn khi ghi chú đang lưu mà mất mạng: báo ở RD-63, Thử lại gửi lại đúng chữ đã gõ', (tester) async {
+        final server = await leaveWhileSaving(tester, const OfflineFailure());
+        expect(find.text(_offline), findsOneWidget);
+
+        await _tap(tester, find.text(L10n.retry));
+        expect(server.patches.map((p) => p.patch.note), [(value: 'Mang áo khoác'), (value: 'Mang áo khoác')]);
+        expect(server.current.days.first.activities.last.note, 'Mang áo khoác');
+        expect(find.text(L10n.activityNoteSaved), findsOneWidget);
+      });
+
+      _test('rời màn khi ghi chú đang lưu mà gặp 409: báo câu của máy chủ, có Tải lại', (tester) async {
+        await leaveWhileSaving(tester, versionConflict);
+        expect(find.text(versionConflictMessage), findsOneWidget);
+        expect(find.text(L10n.activityReload), findsOneWidget);
+      });
+
+      _test('ô ghi chú dừng ở 500 mã ký tự như máy chủ đếm, không cắt đôi emoji ghép', (tester) async {
+        await openDetail(tester);
+        await _tap(tester, button(L10n.activityNote));
+        final field = find.byKey(const Key('activity-note-field'));
+        // 👨‍👩‍👧 là 5 mã ký tự, một ký tự hiển thị.
+        await tester.enterText(field, '${'a' * 498}👨‍👩‍👧');
+        await tester.pump();
+        expect(tester.widget<TextField>(field).controller!.text, 'a' * 498);
+      });
+
       _test('ô ngân sách nhận tới 10 tỷ, gõ quá thì giữ số cũ', (tester) async {
         await openDetail(tester);
         await _tap(tester, button(L10n.activityBudgetSet));
@@ -873,6 +965,35 @@ void main() {
         expect(find.byType(AlertDialog), findsNothing);
         expect(title('Cầu Rồng'), findsOneWidget);
         expect(find.text(L10n.activityBackupSwapped('Cầu Rồng')), findsOneWidget);
+      });
+
+      _test('"Thử lại" cũ của Đổi sang sau khi Tải lại đã thấy nơi mới: không đổi ngược', (tester) async {
+        final server = await openDetail(tester, server: serverWith((b) => b.copyWith(backup: (value: cauRong))));
+        server.lateFailures.add(const OfflineFailure());
+        await _tap(tester, button(L10n.activityBackupSwap));
+        await _tap(tester, _pinSwitch());
+        await _tap(tester, find.text(L10n.activityReload));
+        expect(title('Cầu Rồng'), findsOneWidget);
+
+        if (find.text(L10n.retry).evaluate().isNotEmpty) await _tap(tester, find.text(L10n.retry));
+
+        expect(server.swaps, hasLength(1));
+        expect(title('Cầu Rồng'), findsOneWidget);
+      });
+
+      _test('bỏ dự phòng là nơi tự thêm hoặc khác điểm đến của ngày: không mời Hoàn tác', (tester) async {
+        final [mine, far] = [
+          serverActivity('z', 'Nhà cô Ba', 0, 60, origin: PlaceOrigin.userManual).place,
+          serverActivity('y', 'Chùa Cầu', 0, 60, destinationId: 'd-2').place,
+        ];
+        for (final backup in [mine, far]) {
+          await tester.pumpWidget(const SizedBox());
+          final server = await openDetail(tester, server: serverWith((b) => b.copyWith(backup: (value: backup))));
+          await _tap(tester, find.byTooltip(L10n.activityBackupRemove(backup.name)));
+          expect(server.patches.single.patch.backupPlaceId, (value: null));
+          expect(find.text(L10n.activityDeleted), findsOneWidget);
+          expect(find.text(L10n.undo), findsNothing);
+        }
       });
 
       _test('Đổi sang chưa rõ kết quả rồi chọn Xoá: gửi lệnh xoá, không gửi lại lệnh đổi', (tester) async {

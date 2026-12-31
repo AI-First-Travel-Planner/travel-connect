@@ -178,6 +178,28 @@ void main() {
       expect(jsonEncode(json), isNot(contains('p-n1')));
     });
 
+    test('TASK-029: nơi bị xoá trở lại mang ghi chú, ngân sách, dự phòng cũ; hoạt động còn id thì không gửi', () {
+      final base = _before();
+      ItineraryActivity extras(ItineraryActivity a) => a.copyWith(
+        note: (value: 'Vé đã mua'),
+        budgetVnd: (value: 450000),
+        backup: (value: serverActivity('z', 'Cầu Rồng', 0, 60).place),
+      );
+      final before = Itinerary(
+        tripId: base.tripId,
+        version: base.version,
+        days: [base.days[0].copyWith(activities: [for (final a in base.days[0].activities) extras(a)]), base.days[1]],
+      );
+
+      final rows = daysOf(ItinerarySaveDraft.undoProposal(before, _undoable(), _applied()).toJson())[0]['activities']! as List;
+
+      expect((rows[0] as Map).keys, isNot(anyOf(contains('note'), contains('budgetVnd'), contains('backupPlaceId'))));
+      expect(rows[1], {
+        'id': null, 'placeId': 'p-a2', 'startTime': '13:00', 'endTime': '14:00', 'isPinned': false,
+        'note': 'Vé đã mua', 'budgetVnd': 450000, 'backupPlaceId': 'p-z',
+      });
+    });
+
     test('TC-T124-4: chỉ bữa bị đổi có meals, lấy quán chọn và dự phòng cũ theo thứ tự; ngày khác không có meals', () {
       final proposal = _undoable(meals: {1: const [ProposalMeal(meal: ProposalMealKind.dinner, selectedPlaceIds: ['d9'])]});
 

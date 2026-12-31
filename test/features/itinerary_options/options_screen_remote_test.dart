@@ -143,9 +143,13 @@ class _Itineraries implements ItineraryRepository {
   /// Câu trả lời xếp sẵn; hết thì trả lịch một ngày trống.
   final replies = <Result<Itinerary>>[];
 
+  /// Có thì `load` chờ tới khi hoàn tất, như mạng nghẽn.
+  Completer<void>? gate;
+
   @override
   Future<Result<Itinerary>> load(String tripId) async {
     loads.add(tripId);
+    await gate?.future;
     if (replies.isNotEmpty) return replies.removeAt(0);
     return Ok(
       Itinerary(
@@ -648,6 +652,24 @@ void main() {
     testWidgets('không đọc được lịch: nói chưa kiểm tra được, vẫn chọn được', (tester) async {
       final rig = await ask(tester, option([stop('A', placeId: 'p-A')]), const Err(ServerFailure()));
       expect(find.textContaining(L10n.optionsExtrasUnknown), findsOneWidget);
+      await rig.tap(find.descendant(of: find.byType(Dialog), matching: find.text(L10n.optionsChoose)));
+      expect(rig.repo.selects, hasLength(1));
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('đọc lịch quá 5 giây: thôi chờ, nói chưa kiểm tra được, vẫn chọn được', (tester) async {
+      final rig = _Rig(tester);
+      rig.repo.listReplies.add(() => Ok([option([stop('A', placeId: 'p-A')])]));
+      final gate = rig.itineraries.gate = Completer<void>();
+      await rig.open();
+      await rig.choose(0);
+      expect(find.byType(Dialog), findsNothing);
+
+      await tester.pump(const Duration(seconds: 5));
+      await rig.settle();
+      expect(find.textContaining(L10n.optionsExtrasUnknown), findsOneWidget);
+
+      gate.complete();
       await rig.tap(find.descendant(of: find.byType(Dialog), matching: find.text(L10n.optionsChoose)));
       expect(rig.repo.selects, hasLength(1));
       await tester.pumpWidget(const SizedBox());

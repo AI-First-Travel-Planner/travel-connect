@@ -180,6 +180,7 @@ ItineraryActivity serverActivity(
   int start,
   int end, {
   int day = 1,
+  String destinationId = 'd-1',
   PlaceOrigin origin = PlaceOrigin.catalog,
   ActivityKind kind = ActivityKind.attraction,
   Uri? coverPhotoUrl,
@@ -197,7 +198,7 @@ ItineraryActivity serverActivity(
     origin: origin,
     type: kind,
     name: name,
-    destinationId: 'd-1',
+    destinationId: destinationId,
     openingHours: OpeningHours(
       status: DataStatus.known,
       weekly: [
