@@ -24,10 +24,14 @@ Năm ca ở `home_trips_remote_test.dart` (BUG-028) kiểm dòng chuyến thư�
 
 ## Dashboard
 
-Staging có thêm 28 route (chi tiêu, thành viên và lời mời, tour, kỷ niệm, nhóm chuyến, gắn chuyến vào bài). Đã gắn màn ở `ROUTE_USE` để lệnh kiểm qua; `WAIT`, `JOBS` và BLOCKERS (B-09, B-11, B-35, B-41, B-43) chưa soát lại theo các route này.
+28 route mới trên staging đã được PR #353 gắn màn trước; khi gộp `main` giữ bản đó, PR này chỉ còn dòng RD-01.
 
 ## Kiểm
 
 - 17 file test có dựng Trang chủ: 298 ca xanh trên máy (`flutter test` cho `test/features/trip_create/home_*_test.dart` và 6 file liên quan, gộp lượt để chỉ biên dịch một lần) · `flutter analyze` không có lỗi · `node scripts/dashboard/build.mjs --check` mã 0.
 - Chưa build debug, chưa xem trên máy thật.
 - Ghi nhận: Sang chốt (31/12) "test xong thì mở PR luôn đi".
+
+## Merge PR #354
+
+- Ghi nhận: Sang chốt (31/12) "merge PR #354 luôn đi" → merge khi chưa build debug, chưa xem trên máy thật, chưa có kết luận review.
