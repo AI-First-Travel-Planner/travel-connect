@@ -31,6 +31,23 @@ Future<void> showMyPostAudience(
   if (exit == ShareSheetExit.tripGone) feed.reportFailure(_tripGone);
 }
 
+/// "Mở lịch trình" trên bài của mình ở RD-10 (TASK-236): tra ra chuyến trong một khung màn, xong thì hiện màn
+/// [screenOf] ngay trong khung đó. Xong khi khung đã đóng.
+Future<void> openMyPostTrip(
+  BuildContext context, {
+  required LocalTripSource source,
+  required String sharedTripId,
+  required Widget Function(TripSummary trip) screenOf,
+}) async {
+  final feed = _Feed.of(context);
+  final post = (source: source, sharedTripId: sharedTripId, opening: Object());
+  // Màn của chuyến tự đóng với giá trị của nó, nên không ràng kiểu ở đây.
+  final exit = await Navigator.of(context).push(
+    MaterialPageRoute<Object?>(builder: (_) => _TripFrame(post: post, screenOf: screenOf)),
+  );
+  if (exit == ShareSheetExit.tripGone) feed.reportFailure(_tripGone);
+}
+
 /// "Sửa bài đăng" trên bài của mình ở Khám phá (TASK-179): tra ra chuyến rồi hiện màn Sửa bài đăng, báo kết quả ở bảng
 /// tin. Không có tấm Chia sẻ ở dưới, nên ở đây giữ trạng thái chia sẻ của chuyến tới khi hết Hoàn tác.
 Future<void> openMyPostEditor(
@@ -163,6 +180,41 @@ class _AudienceFrameState extends ConsumerState<_AudienceFrame> with _FrozenWhen
     }
     return ShareTripSheet(trip: trip.requireValue!);
   }
+}
+
+/// Tra ra chuyến trong khung màn, xong thì thành màn của chuyến đó.
+class _TripFrame extends ConsumerStatefulWidget {
+  const _TripFrame({required this.post, required this.screenOf});
+
+  final MyPostKey post;
+  final Widget Function(TripSummary trip) screenOf;
+
+  @override
+  ConsumerState<_TripFrame> createState() => _TripFrameState();
+}
+
+class _TripFrameState extends ConsumerState<_TripFrame> with _FrozenWhenClosing {
+  /// Có rồi thì giữ nguyên, màn này tự đọc và tự cập nhật.
+  Widget? _screen;
+
+  @override
+  Widget content() {
+    if (_screen case final screen?) return screen;
+
+    final provider = myPostTripProvider(widget.post);
+    ref.listen(provider, (_, next) {
+      if (_isMissing(next) && !closing) Navigator.of(context).pop(ShareSheetExit.tripGone);
+    });
+    final trip = ref.watch(provider);
+    if (trip.isLoading || _isMissing(trip)) return _frame(const StateView.loading());
+    if (trip.hasError) return _frame(StateView.failure(trip.error!, onRetry: () => ref.invalidate(provider)));
+    return _screen = widget.screenOf(trip.requireValue!);
+  }
+
+  Widget _frame(Widget body) => Scaffold(
+    appBar: AppBar(title: const Text(L10n.tabsItinerary)),
+    body: SafeArea(child: body),
+  );
 }
 
 /// Tra ra chuyến và mức xem trong khung màn, xong thì thành màn Sửa bài đăng.

@@ -1,5 +1,6 @@
 // TASK-113 · TC-T113-9: `openMyTrip` mở lịch của đúng chuyến vừa chép, không mở danh sách chuyến.
 // TASK-179 · TC-T179-16: từ tấm Chia sẻ sang bài, từ mã bài sang tấm Chia sẻ và màn Sửa bài đăng.
+// TASK-236 · TC-T236-11: từ RD-10 bài của mình chạm hai lần liền chỉ mở một màn, đúng chuyến.
 // TASK-221 · TC-T221-15, 22: nút Bản đồ, Video ở RD-10 mở màn thật, chỉ đọc route chuyến chia sẻ.
 
 import 'dart:async';
@@ -8,11 +9,13 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app_itinerary_source.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/app/community_navigator.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/network/api_client.dart';
 import 'package:travel_connect/core/network/api_interceptors.dart';
@@ -21,6 +24,7 @@ import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
 import 'package:travel_connect/core/shared/community/data/remote_shared_trip_repository.dart';
 import 'package:travel_connect/core/shared/community/data/shared_trip_api.dart';
+import 'package:travel_connect/core/shared/community/domain/community_models.dart';
 import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/core/shared/trip_expense/data/trip_expense_repository_provider.dart';
 import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
@@ -46,6 +50,10 @@ import 'package:travel_connect/features/share/state/trip_share_controller.dart';
 import 'package:travel_connect/features/shared_trip/presentation/shared_trip_screen.dart';
 import 'package:travel_connect/features/trip_collab/presentation/join_trip_screen.dart';
 import 'package:travel_connect/features/trip_collab/presentation/trip_members_screen.dart';
+import 'package:travel_connect/features/trip_create/domain/trip_detail.dart';
+import 'package:travel_connect/features/trip_create/domain/trip_edit_repository.dart';
+import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
+import 'package:travel_connect/features/trip_create/state/trip_edit_controller.dart';
 import 'package:travel_connect/features/trip_recap/data/remote_recap_repository.dart';
 import 'package:travel_connect/features/trip_recap/presentation/recap_screen.dart';
 import 'package:travel_connect/features/trip_recap/state/recap_controller.dart';
@@ -76,14 +84,47 @@ class _Shares extends Fake implements MyTripSharesRepository {
 }
 
 class _Trips extends Fake implements TripManageRepository {
+  _Trips([this.status = ScheduleStatus.saved]);
+
+  final ScheduleStatus status;
+
   @override
-  Future<Result<TripSummary>> fetchTrip(String tripId) async => Ok(_summary(tripId));
+  Future<Result<TripSummary>> fetchTrip(String tripId) async => Ok(_summary(tripId, status));
 }
 
-TripSummary _summary(String id) => TripSummary(
+/// `t1` là bài của mình, để RD-10 có nút mở lịch trình.
+class _MyPost extends MockCommunityRepository {
+  _MyPost() : super(latency: Duration.zero);
+
+  @override
+  Future<Result<SharedTripDetail>> fetchSharedTrip(String sharedTripId) async =>
+      switch (await super.fetchSharedTrip(sharedTripId)) {
+        Ok(:final value) => Ok(SharedTripDetail(
+          summary: SharedTripSummary(
+            id: value.summary.id,
+            author: value.summary.author,
+            destinationNames: value.summary.destinationNames,
+            dayCount: value.summary.dayCount,
+            activityCount: value.summary.activityCount,
+            isMine: true,
+            publishedAt: value.summary.publishedAt,
+          ),
+          days: value.days,
+        )),
+        Err(:final failure) => Err(failure),
+      };
+}
+
+/// Chỉ cần màn thông tin chuyến dựng xong.
+class _EditOffline extends Fake implements TripEditRepository {
+  @override
+  Future<Result<TripDetail>> fetch(String tripId) async => const Err(OfflineFailure());
+}
+
+TripSummary _summary(String id, [ScheduleStatus status = ScheduleStatus.saved]) => TripSummary(
   id: id,
   title: 'Biển Đà Nẵng',
-  scheduleStatus: ScheduleStatus.saved,
+  scheduleStatus: status,
   myRole: TripRole.owner,
   membership: const TripMembership(status: MembershipStatus.active),
 );
@@ -252,16 +293,24 @@ void main() {
     const navigator = AppCommunityNavigator();
     late BuildContext host;
 
-    Future<void> open(WidgetTester tester, {bool enabled = true}) async {
+    Future<void> open(
+      WidgetTester tester, {
+      bool enabled = true,
+      MockCommunityRepository? posts,
+      ScheduleStatus status = ScheduleStatus.saved,
+      List<Override> overrides = const [],
+    }) async {
       tester.view.physicalSize = const Size(1200, 2600);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
-      final community = MockCommunityRepository(latency: Duration.zero);
+      final community = posts ?? MockCommunityRepository(latency: Duration.zero);
       final appState = AppState();
       addTearDown(appState.dispose);
       await tester.pumpWidget(ProviderScope(
         retry: (_, _) => null,
         overrides: [
+          ...overrides,
+          localItinerarySourceProvider.overrideWithValue(AppItinerarySource.of(appState)),
           feedRepositoryProvider.overrideWithValue(community),
           peopleRepositoryProvider.overrideWithValue(community),
           commentRepositoryProvider.overrideWithValue(community),
@@ -269,7 +318,7 @@ void main() {
           sharedTripRepositoryProvider.overrideWithValue(community),
           communityNavigatorProvider.overrideWithValue(navigator),
           myTripSharesRepositoryProvider.overrideWithValue(_Shares()),
-          tripManageRepositoryProvider.overrideWith((ref, _) => _Trips()),
+          tripManageRepositoryProvider.overrideWith((ref, _) => _Trips(status)),
           tripShareRepositoryProvider.overrideWithValue(_Share()),
           shareLevelsEnabledProvider.overrideWithValue(enabled),
         ],
@@ -334,6 +383,51 @@ void main() {
 
       expect(tester.widget<PublishPostScreen>(find.byType(PublishPostScreen)).trip.id, 'trip-9');
     });
+
+    for (final (name, status, target) in <(String, ScheduleStatus, Type)>[
+      ('Mở lịch trình, chuyến có lịch', ScheduleStatus.saved, ItineraryScreen),
+      ('Mở lịch trình, chuyến không còn lịch', ScheduleStatus.none, TripInfoScreen),
+      ('nút chia sẻ', ScheduleStatus.saved, ShareTripSheet),
+    ]) {
+      testWidgets('TC-T236-11: RD-10 bài của mình, chạm hai lần liền "$name" chỉ mở một màn', (tester) async {
+        final itineraries = _LoadsOffline();
+        await open(tester, posts: _MyPost(), status: status, overrides: [
+          itineraryRepositoryProvider.overrideWithValue(itineraries),
+          tripExpenseRepositoryProvider.overrideWithValue(FakeTripExpenseRepository()),
+          tripMembersRepositoryProvider.overrideWithValue(FakeTripMembersRepository()),
+          tripEditRepositoryProvider.overrideWith((ref) => _EditOffline()),
+        ]);
+        unawaited(navigator.openSharedTrip(host, 't1'));
+        await tester.pumpAndSettle();
+
+        final button = target == ShareTripSheet ? find.byIcon(AppIcons.shareNetwork) : find.text('Mở lịch trình');
+        if (target != ShareTripSheet) {
+          await Scrollable.ensureVisible(tester.element(button), alignment: 0.5);
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(button);
+        await tester.tap(button, warnIfMissed: false);
+        await tester.pumpAndSettle();
+
+        final opened = find.byType(target, skipOffstage: false);
+        expect(opened, findsOneWidget);
+        expect(find.byType(TripsScreen), findsNothing);
+        switch (tester.widget(opened)) {
+          case ItineraryScreen(:final serverTripId):
+            expect(serverTripId, 'trip-9');
+            expect(itineraries.loaded, ['trip-9']);
+          case TripInfoScreen(:final tripId):
+            expect(tripId, 'trip-9');
+          case ShareTripSheet(:final trip):
+            expect(trip.id, 'trip-9');
+        }
+
+        Navigator.of(tester.element(opened)).pop();
+        await tester.pumpAndSettle();
+        expect(find.byType(target, skipOffstage: false), findsNothing);
+        expect(find.byType(SharedTripScreen), findsOneWidget);
+      });
+    }
 
     for (final enabled in [true, false]) {
       testWidgets('hỏi cho sửa bài khi cờ ${enabled ? 'bật' : 'tắt'}', (tester) async {
