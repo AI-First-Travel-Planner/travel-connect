@@ -65,7 +65,9 @@ void rejectWithUndo(
 }) {
   final root = rootMessengerOf(context);
   final held = rejections.hold(id);
-  root.hideCurrentSnackBar();
+  // Bỏ hẳn thanh cũ, không để thanh này xếp hàng: `clearSnackBars` ở màn khác bỏ thanh đang xếp hàng mà không báo
+  // `closed`, lời từ chối sẽ không bao giờ được gửi.
+  root.removeCurrentSnackBar();
   final shown = root.showSnackBar(
     SnackBar(
       content: Text(message),

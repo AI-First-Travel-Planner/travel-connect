@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/app_state.dart';
 import '../../../core/l10n/l10n_context.dart';
 import '../../../core/result/failure.dart';
+import '../../../core/shared/trip_members/domain/trip_access.dart';
 import '../../../core/widgets/async_state_view.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
@@ -53,14 +54,18 @@ class _ReopenOptionsScreenState extends ConsumerState<ReopenOptionsScreen> {
       }
     });
     final planning = value.value?.planning;
-    // Chuyến đã được chọn ở nơi khác hoặc hết phương án chờ: đọc lịch từ máy chủ như thường.
-    if (value.hasValue && !(planning != null && planning.jobStatus == 'succeeded' && planning.optionsPending)) {
+    final role = value.value?.myRole;
+    final canChoose =
+        role.canManageTrip && planning != null && planning.jobStatus == 'succeeded' && planning.optionsPending;
+    // Chuyến đã được chọn ở nơi khác, hết phương án chờ, hoặc không còn là Trưởng nhóm: đọc lịch từ máy chủ như thường.
+    if (value.hasValue && !canChoose) {
       final trip = AppScope.read(context).previewTrip(draftFromTrip(value.requireValue));
       return ItineraryScreen.server(
         tripId: widget.tripId,
         title: trip.title,
         city: trip.destinations.firstOrNull?.name,
         cityNames: trip.cityNames,
+        role: role,
       );
     }
     if (value.hasValue) {

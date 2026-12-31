@@ -52,7 +52,8 @@ class ItineraryScreen extends StatefulWidget {
       title = summary.title,
       city = _firstDestination(summary),
       cityNames = _namesOf(summary),
-      role = summary.myRole,
+      // Máy chủ cũ không trả vai trò: chuyến là của mình.
+      role = summary.myRole ?? TripRole.owner,
       readTrip = false;
 
   /// Chuyến trên máy chủ theo [tripId], vd ngay sau khi chọn phương án ở RD-62. Không có [title] thì màn tự đọc tên
@@ -63,10 +64,10 @@ class ItineraryScreen extends StatefulWidget {
     this.title,
     this.city,
     this.cityNames = const {},
+    this.role,
     this.readTrip = false,
     this.localTrip,
   }) : trip = null,
-       role = null,
        serverTripId = tripId;
 
   final Trip? trip;
@@ -77,7 +78,8 @@ class ItineraryScreen extends StatefulWidget {
   /// Tên các điểm đến theo `destinationId`; rỗng khi nơi gọi chỉ biết [city].
   final Map<String, String> cityNames;
 
-  /// Vai trò của tài khoản trong chuyến; `null` khi nơi gọi không biết và chuyến chưa được đọc.
+  /// Vai trò của tài khoản trong chuyến; `null` khi nơi gọi không biết. Chuyến phải đọc mới biết ([readTrip], hoặc
+  /// không có [title]) thì chỉ cho xem tới khi đọc được.
   final TripRole? role;
 
   /// Nơi gọi chỉ biết [title], [city]: hiện ngay hai chữ đó rồi đọc chuyến để có đủ [cityNames].
@@ -227,8 +229,9 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
     final naming = widget.title == null && named != null && named.isLoading && !named.hasValue && !_planShown;
     final trip = named?.value;
     final title = trip?.title ?? widget.title;
-    // Nơi mở không biết gì về chuyến (từ lời mời, thông báo) mà chưa đọc được: chưa rõ vai trò thì chỉ cho xem.
-    final role = trip == null && widget.title == null ? TripRole.unknown : trip?.myRole ?? widget.role;
+    // Mở từ lời mời, thông báo, La Cà mà chưa đọc được chuyến: chưa rõ vai trò thì chỉ cho xem.
+    final unread = trip == null && (widget.readTrip || widget.title == null);
+    final role = trip?.myRole ?? widget.role ?? (unread ? TripRole.unknown : null);
     final city = (trip == null ? null : ItineraryScreen._firstDestination(trip)) ?? widget.city;
     final cityNames = _cityNames = {..._cityNames, ...widget.cityNames, if (trip != null) ...ItineraryScreen._namesOf(trip)};
     final error = value.hasError && !value.isLoading ? value.error : null;
