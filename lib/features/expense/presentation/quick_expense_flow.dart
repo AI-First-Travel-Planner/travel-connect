@@ -97,8 +97,10 @@ class _TripSheet extends ConsumerWidget {
     final l10n = context.l10n;
     final provider = quickExpenseTripsProvider(source);
     final value = ref.watch(provider);
-    // Có đúng một chuyến thì không hỏi.
+    // Có đúng một chuyến thì không hỏi. Người dùng vừa bỏ tấm mà danh sách về lúc tấm đang trượt ra thì không pop nữa:
+    // lệnh đó sẽ đóng màn bên dưới (BUG-065).
     ref.listen(provider, (_, next) {
+      if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
       if (next case AsyncData(value: QuickExpenseTrips(trips: [final only]))) Navigator.of(context).pop((trip: only));
     });
     final error = value.hasError && !value.isLoading ? value.error : null;

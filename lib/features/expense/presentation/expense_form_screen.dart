@@ -106,6 +106,9 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   late DateTime _date = _initialDate;
   late String? _placeId = _base?.activityId ?? widget.activity?.id;
 
+  /// Phần đã gửi ở lần sửa gần nhất, để biết lần đó có vào máy chủ không sau khi "Tải lại".
+  ExpensePatch? _sent;
+
   bool _showErrors = false;
 
   /// Đang lưu hoặc đang xoá: khoá cả màn.
@@ -178,6 +181,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
       _fieldErrors = const {};
     });
     if (patch != null) {
+      _sent = patch;
       final result = await widget.actions!.save(patch);
       if (mounted) _saved(result);
       return;
@@ -259,7 +263,8 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
       case Err(:final failure):
         setState(() {
           _reloading = false;
-          _alert = (text: _failureText(failure), action: _BannerAction.reload);
+          final gone = failure is ApiFailure && _closeOnly.contains(failure.code);
+          _alert = (text: _failureText(failure), action: gone ? _BannerAction.close : _BannerAction.reload);
         });
       case Ok(value: null):
         Navigator.of(context).pop(context.l10n.expenseGone);
@@ -269,16 +274,32 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
           _reloading = false;
           _alert = null;
           _base = fresh;
-          if (mine.amountVnd == null) _amount.text = _amountOf(fresh);
+          // Ô tiền đang để trống là người dùng đang sửa dở, không phải chưa đụng.
+          if (mine.amountVnd == null && _amount.text.isNotEmpty) _amount.text = _amountOf(fresh);
           if (mine.category == null) _category = fresh.category;
           if (mine.description == null) _description.text = _descriptionOf(fresh);
           if (mine.date == null) _date = fresh.date;
           if (mine.activityId == null) _placeId = fresh.activityId;
         });
-        // Bản mới đã đúng như phần vừa gửi: lần gửi trước đã vào máy chủ.
-        if (_patchOf(fresh).isEmpty) Navigator.of(context).pop(L10n.expenseSaved);
+        // Bản mới đã đúng như phần vừa gửi và không còn gì khác để lưu: lần gửi trước đã vào máy chủ.
+        final sent = _sent;
+        if (sent != null && _isIn(fresh, sent) && _missing.isEmpty && _patchOf(fresh).isEmpty) {
+          Navigator.of(context).pop(L10n.expenseSaved);
+        }
     }
   }
+
+  /// [expense] đã có đủ các giá trị của [patch].
+  static bool _isIn(TripExpense expense, ExpensePatch patch) =>
+      (patch.amountVnd == null || patch.amountVnd == expense.amountVnd) &&
+      (patch.category == null || patch.category == expense.category) &&
+      (patch.date == null || DateUtils.isSameDay(patch.date, expense.date)) &&
+      (patch.activityId == null || patch.activityId!.value == expense.activityId) &&
+      switch (patch.description) {
+        null => true,
+        (value: null) => expense.hasDefaultDescription,
+        (value: final text) => text == expense.description,
+      };
 
   /// Lỗi theo trường hiện dưới ô của trường đó; trường không có ô thì lên dải lỗi.
   void _showFailure(Failure failure, {required _BannerAction retry}) {

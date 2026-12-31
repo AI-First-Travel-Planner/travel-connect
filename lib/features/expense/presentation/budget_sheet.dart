@@ -25,6 +25,8 @@ Future<String?> showTripBudgetSheet(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
+  // Kéo tấm xuống gọi thẳng pop, `PopScope` không chặn được: đang lưu mà kéo thì mất câu báo (BUG-065).
+  enableDrag: false,
   // Đệm theo bàn phím bằng context của tấm, để tấm được dựng lại khi bàn phím mở.
   builder: (context) => Padding(
     padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -57,6 +59,11 @@ class _BudgetSheetState extends State<_BudgetSheet> {
   bool _conflict = false;
   String? _error;
 
+  /// Đóng tấm. Tấm đã bị đóng từ trước thì thôi, kẻo đóng luôn màn bên dưới.
+  void _close([String? message]) {
+    if (ModalRoute.of(context)?.isCurrent ?? false) Navigator.of(context).pop(message);
+  }
+
   static String _text(int? vnd) => vnd == null ? '' : money(vnd).split(' ').first;
 
   @override
@@ -87,10 +94,10 @@ class _BudgetSheetState extends State<_BudgetSheet> {
         });
         // Lần lưu trước đã vào máy chủ, hoặc người khác đặt đúng số này.
         if (wasConflict && parseMoney(_amount.text) == value.budgetVnd) {
-          Navigator.of(context).pop(context.l10n.expenseBudgetSaved);
+          _close(context.l10n.expenseBudgetSaved);
         }
       case Err(failure: ApiFailure(code: 'TRIP_NOT_FOUND')):
-        Navigator.of(context).pop();
+        _close();
       case Err(:final failure):
         setState(() {
           _loading = false;
@@ -111,12 +118,12 @@ class _BudgetSheetState extends State<_BudgetSheet> {
     if (!mounted) return;
     switch (result) {
       case Ok():
-        Navigator.of(context).pop(context.l10n.expenseBudgetSaved);
+        _close(context.l10n.expenseBudgetSaved);
       case Err(failure: ApiFailure(code: 'TRIP_NOT_FOUND')):
-        Navigator.of(context).pop();
+        _close();
       case Err(failure: ApiFailure(code: 'TRIP_NOT_OWNER') && final failure):
         widget.onDenied();
-        Navigator.of(context).pop(_failureText(failure));
+        _close(_failureText(failure));
       case Err(:final failure):
         setState(() {
           _saving = false;
