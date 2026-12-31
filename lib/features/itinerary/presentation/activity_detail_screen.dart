@@ -11,9 +11,12 @@ import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
 import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/shared/trip_expense/domain/trip_expense.dart';
+import '../../../core/shared/trip_expense/presentation/expense_inputs.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/async_state_view.dart';
+import '../../expense/presentation/expense_form_screen.dart';
+import '../../expense/presentation/expense_tab.dart' show reloadExpenseTab;
 import '../domain/itinerary.dart';
 import '../domain/itinerary_repository.dart';
 import '../domain/start_time_suggestion.dart';
@@ -406,23 +409,17 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
     final expenses = ref.read(activityExpensesProvider(_expenseKey).notifier);
     final added = await Navigator.of(context).push<ExpenseAdded>(
       MaterialPageRoute(
-        builder: (_) => AddExpenseScreen(
-          placeName: activity.place.name,
-          kind: activity.kind,
+        builder: (_) => ExpenseFormScreen.forActivity(
+          activity: (id: activity.id, placeName: activity.place.name),
+          category: expenseCategoryFor(activity.kind),
           date: activity.date,
-          activityId: activity.id,
           onSubmit: expenses.add,
         ),
       ),
     );
     if (added == null || !mounted) return;
-    _snack(switch (added.budgetAlert) {
-      BudgetAlert.reached80 when added.usedPercent != null => L10n.expenseSavedUsed(added.usedPercent!),
-      // Chạm đúng 100% vẫn là `exceeded_100` (`expense.md` §2.3) nhưng chưa vượt đồng nào (Sang chốt 23/12, BUG-021).
-      BudgetAlert.exceeded100 when added.remainingVnd == 0 => L10n.expenseSavedUsed(100),
-      BudgetAlert.exceeded100 when added.remainingVnd != null => L10n.expenseSavedOver(money(-added.remainingVnd!)),
-      _ => L10n.expenseSaved,
-    });
+    reloadExpenseTab(ref, widget.tripId);
+    _snack(expenseSavedText(added));
   }
 
   @override
@@ -1004,13 +1001,15 @@ class _Extras {
 
   /// "Dự kiến" = ngân sách hoạt động, không có thì giá nơi khi biết; không ghi 0 cho thứ chưa biết.
   Widget budget() {
-    if (hideEmpty && activity.budgetVnd == null) return const SizedBox.shrink();
     final price = activity.place.price;
     final planned = activity.budgetVnd ?? (price.status == DataStatus.known ? price.amountVnd : null);
     final expenses = this.expenses;
     final spent = expenses != null && expenses.hasValue && !expenses.hasError
         ? expenses.requireValue.fold<int>(0, (sum, e) => sum + e.amountVnd)
         : null;
+    // Máy chủ chưa nhận ngân sách từng nơi (B-13): chỉ hiện số đã chi khi có (TASK-226 FR-T226-6).
+    final spentOnly = hideEmpty && activity.budgetVnd == null;
+    if (spentOnly && (spent ?? 0) == 0) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Container(
@@ -1022,11 +1021,13 @@ class _Extras {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    planned == null ? L10n.activityPlannedUnknown : L10n.activityPlanned(money(planned)),
-                    style: AppTypography.body.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 2),
+                  if (!spentOnly) ...[
+                    Text(
+                      planned == null ? L10n.activityPlannedUnknown : L10n.activityPlanned(money(planned)),
+                      style: AppTypography.body.copyWith(fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 2),
+                  ],
                   Text(
                     spent == null ? L10n.activitySpentUnknown : L10n.activitySpent(money(spent)),
                     style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
@@ -1034,11 +1035,12 @@ class _Extras {
                 ],
               ),
             ),
-            AppButton(
-              label: activity.budgetVnd == null ? L10n.activityBudgetSet : L10n.activityBudgetEdit,
-              variant: AppButtonVariant.text,
-              onPressed: onBudget,
-            ),
+            if (!spentOnly)
+              AppButton(
+                label: activity.budgetVnd == null ? L10n.activityBudgetSet : L10n.activityBudgetEdit,
+                variant: AppButtonVariant.text,
+                onPressed: onBudget,
+              ),
           ],
         ),
       ),
@@ -1113,7 +1115,7 @@ class _Extras {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(e.description, style: AppTypography.body),
+                        Text(e.title, style: AppTypography.body),
                         Text(dayMonth(e.date), style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
                       ],
                     ),

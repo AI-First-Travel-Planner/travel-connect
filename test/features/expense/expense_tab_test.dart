@@ -13,7 +13,6 @@ import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/trip_expense/data/trip_expense_repository_provider.dart';
 import 'package:travel_connect/core/shared/trip_expense/domain/trip_expense.dart';
-import 'package:travel_connect/core/widgets/app_button.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/core/widgets/skeleton.dart';
 import 'package:travel_connect/features/expense/presentation/expense_form_screen.dart';
@@ -59,6 +58,7 @@ class _Expenses extends FakeTripExpenseRepository {
 
   /// Có thì giữ mọi lời đọc hoặc ghi tới khi hoàn thành.
   Completer<void>? readGate;
+  Completer<void>? listGate;
   Completer<void>? addGate;
 
   /// Lỗi trả lần lượt cho các lần ghi; hết thì ghi thật.
@@ -73,6 +73,12 @@ class _Expenses extends FakeTripExpenseRepository {
       return Err(failure);
     }
     return super.fetchSummary(tripId);
+  }
+
+  @override
+  Future<Result<List<TripExpense>>> fetchAll(String tripId) async {
+    await listGate?.future;
+    return super.fetchAll(tripId);
   }
 
   @override
@@ -243,6 +249,8 @@ void main() {
       ('dưới 80%', 3000000, 13, 'Còn 1.440.000 đ', 0.52),
       ('từ 80%, chuyến chưa kết thúc', 1800000, 14, 'Sắp hết ngân sách, còn 240.000 đ', 0.86),
       ('từ 80%, chuyến đã kết thúc', 1800000, 15, 'Còn 240.000 đ', 0.86),
+      ('đúng 80%, chuyến chưa kết thúc', 1950000, 13, 'Sắp hết ngân sách, còn 390.000 đ', 0.8),
+      ('đúng 80%, chuyến đã kết thúc', 1950000, 15, 'Còn 390.000 đ', 0.8),
       ('đúng 100%', 1560000, 13, 'Đã dùng 100% ngân sách', 1.0),
       ('vượt', 1500000, 13, 'Vượt ngân sách 60.000 đ', 1.0),
       ('vượt, chuyến đã kết thúc', 1500000, 20, 'Vượt ngân sách 60.000 đ', 1.0),
@@ -500,6 +508,25 @@ void main() {
       expect(find.text('Khoản cua-nguoi-khac'), findsOneWidget);
       expect(find.text('453.000 đ'), findsOneWidget);
       expect((expenses.summaryCalls, expenses.listCalls), (1, 2));
+    });
+
+    widgetTest('TC-12 · máy chủ đã nhận thì đóng màn ngay, không chờ đọc lại danh sách', (tester) async {
+      expenses.seedExpenses(_trip, [_e('a', 1000, _first)]);
+      await open(tester);
+      expenses
+        ..seedExpenses(_trip, [_e('a', 1000, _first), _e('b', 2000, _first)])
+        ..listGate = Completer<void>();
+      await tap(tester, add);
+      await fill(tester);
+      await tap(tester, save);
+      expect(find.byType(ExpenseFormScreen), findsNothing);
+      expect(find.text('Đã lưu'), findsOneWidget);
+      expect(find.text('453.000 đ'), findsOneWidget);
+      expect(find.text('Khoản b'), findsNothing);
+
+      expenses.listGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Khoản b'), findsOneWidget);
     });
 
     widgetTest('TC-12 · đọc lại lỗi: giữ danh sách đang có, không chuyển sang trạng thái lỗi', (tester) async {

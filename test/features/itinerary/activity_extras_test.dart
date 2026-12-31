@@ -22,12 +22,12 @@ import '../../support/fake_trip_expense_repository.dart';
 import 'package:travel_connect/core/shared/trip_expense/data/trip_expense_repository_provider.dart';
 import 'package:travel_connect/core/shared/trip_expense/domain/trip_expense.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
+import 'package:travel_connect/features/expense/presentation/expense_form_screen.dart';
 import 'package:travel_connect/features/itinerary/data/fake_itinerary_repository.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_repository.dart';
 import 'package:travel_connect/features/itinerary/presentation/activity_detail_screen.dart';
-import 'package:travel_connect/features/itinerary/presentation/activity_extras_sheets.dart';
 
 const _trip = fixtureItineraryTripId;
 const _cham = '01900000-0000-7000-8000-0000000a1002';
@@ -608,7 +608,7 @@ void main() {
       await rejectWith('split', 'Cách chia chưa hợp lệ.');
       expect(find.text('Cách chia chưa hợp lệ.'), findsOneWidget);
       expect(find.widgetWithText(TextButton, L10n.retry), findsOneWidget);
-      expect(find.byType(AddExpenseScreen), findsOneWidget);
+      expect(find.byType(ExpenseFormScreen), findsOneWidget);
     });
 
     widgetTest('BUG-021 AC-2 · lỗi lẫn lộn: trường có ô hiện dưới ô, phần còn lại lên banner', (tester) async {
@@ -697,7 +697,7 @@ void main() {
       expect(find.widgetWithText(TextButton, L10n.retry), findsNothing);
 
       await tap(tester, find.widgetWithText(TextButton, L10n.close));
-      expect(find.byType(AddExpenseScreen), findsNothing);
+      expect(find.byType(ExpenseFormScreen), findsNothing);
       expect(find.byType(ActivityDetailScreen), findsOneWidget);
       expect(expenses.keys, hasLength(1));
     });

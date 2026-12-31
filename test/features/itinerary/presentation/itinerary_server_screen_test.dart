@@ -709,6 +709,36 @@ void main() {
     expect(find.text('Chưa có chi tiêu nào'), findsNothing);
   });
 
+  _test('TASK-226: đang ở tab Chi tiêu, mở RD-57 qua bản đồ rồi ghi: quay lại tab thấy khoản mới', (tester) async {
+    final expenses = FakeTripExpenseRepository();
+    await tester.pumpWidget(
+      _host(_server, repo: _Repo()..replies.add(() => Ok(_itinerary())), expenses: expenses),
+    );
+    await _settle(tester);
+    await tester.tap(find.text(L10n.tabsSpend));
+    await _settle(tester);
+    expect(find.text('Chưa có chi tiêu nào'), findsOneWidget);
+
+    // Bản đồ RD-56 đè lên RD-63 mà không rời tab, rồi mở RD-57.
+    unawaited(
+      Navigator.of(tester.element(find.byType(DayPlanView))).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const ActivityDetailScreen(tripId: _tripId, activityId: 'a-2', serverBacked: true),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _tap(tester, find.widgetWithText(AppButton, L10n.activityExpense));
+    await tester.enterText(find.byKey(const Key('expense-amount-field')), '90000');
+    await tester.pump();
+    await _tap(tester, find.widgetWithText(AppButton, L10n.expenseAdd));
+    await tester.tap(find.byTooltip(L10n.back).last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Chưa có chi tiêu nào'), findsNothing);
+    expect(find.byKey(const Key('expense-group-2026-12-01')), findsOneWidget);
+  });
+
   testWidgets('Bốn tab: chữ 130% ở khung 360dp, thân "Sắp có" không tràn', (tester) async {
     tester.view.physicalSize = const Size(1080, 1920);
     tester.view.devicePixelRatio = 3;

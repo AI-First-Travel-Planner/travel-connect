@@ -17,8 +17,10 @@ import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/async_state_view.dart';
+import '../../expense/presentation/expense_tab.dart';
 import '../../trip_create/presentation/trip_info_screen.dart';
 import '../../trips/presentation/trip_manage_screen.dart';
+import '../domain/itinerary.dart' show Itinerary;
 import '../domain/itinerary_optimization.dart';
 import '../state/itinerary_optimize_controller.dart';
 import '../state/itinerary_trip_controller.dart';
@@ -196,6 +198,23 @@ class _ServerItinerary extends ConsumerStatefulWidget {
 class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
   String _tab = 'itinerary';
 
+  /// Nút "+" của tab Chi tiêu, đúng chỗ nút cộng của tab Lịch trình.
+  Widget _withAddExpense(Itinerary plan, Widget child) => Stack(
+    children: [
+      child,
+      if (_tab == 'spend')
+        Positioned(
+          right: AppSpace.s4,
+          bottom: AppSpace.s4,
+          child: ExpenseAddButton(
+            tripId: widget.tripId,
+            firstDay: plan.days.first.date,
+            lastDay: plan.days.last.date,
+          ),
+        ),
+    ],
+  );
+
   /// Lịch đã hiện thì đọc lại tên không được thay lịch bằng khung tải: sẽ mất ngày đang chọn.
   bool _planShown = false;
 
@@ -261,28 +280,35 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
       // Có lịch: ảnh bìa có thanh trên riêng, không có AppBar (TASK-052 FR-T052-1).
       return Scaffold(
         backgroundColor: AppColors.background,
-        body: DayPlanView(
-          days: itineraryPlanDays(plan),
-          city: city ?? context.l10n.notDetermined,
-          cityNames: cityNames,
-          title: title,
-          planName: '',
-          start: plan.days.first.date,
-          // `TripSummary` chưa có số người: hiện 1 như dòng "Chưa có số người" của page spec.
-          people: 1,
-          saved: true,
-          tripId: tripId,
-          serverBacked: true,
-          tab: _tab,
-          tabBody: _tab == 'itinerary' ? null : _TabSoon(tab: _tab),
-          onTabs: (tab) => setState(() => _tab = tab),
-          onManageTrip: openManage,
-          // FR-T123-3: lịch không lệch và còn ngày sau hôm nay.
-          onOptimize: !plan.isMismatched && hasUpcomingDay(plan, now) ? () => openOptimize(context, tripId) : null,
-          onOpenLeg: (activityId) {
-            final day = plan.days.where((d) => d.activities.any((a) => a.id == activityId)).firstOrNull;
-            if (day != null) showLegSheet(context, day: day, activityId: activityId);
-          },
+        body: _withAddExpense(
+          plan,
+          DayPlanView(
+            days: itineraryPlanDays(plan),
+            city: city ?? context.l10n.notDetermined,
+            cityNames: cityNames,
+            title: title,
+            planName: '',
+            start: plan.days.first.date,
+            // `TripSummary` chưa có số người: hiện 1 như dòng "Chưa có số người" của page spec.
+            people: 1,
+            saved: true,
+            tripId: tripId,
+            serverBacked: true,
+            tab: _tab,
+            tabBody: switch (_tab) {
+              'itinerary' => null,
+              'spend' => ExpenseTab(tripId: tripId, firstDay: plan.days.first.date, lastDay: plan.days.last.date),
+              _ => _TabSoon(tab: _tab),
+            },
+            onTabs: (tab) => setState(() => _tab = tab),
+            onManageTrip: openManage,
+            // FR-T123-3: lịch không lệch và còn ngày sau hôm nay.
+            onOptimize: !plan.isMismatched && hasUpcomingDay(plan, now) ? () => openOptimize(context, tripId) : null,
+            onOpenLeg: (activityId) {
+              final day = plan.days.where((d) => d.activities.any((a) => a.id == activityId)).firstOrNull;
+              if (day != null) showLegSheet(context, day: day, activityId: activityId);
+            },
+          ),
         ),
       );
     }
@@ -314,7 +340,7 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
   }
 }
 
-/// Tab chưa có API trên máy chủ (B-35): trạng thái rỗng theo RD-22, RD-11, không nhận dữ liệu chưa lưu được.
+/// Tab chưa có API trên máy chủ (B-35): trạng thái rỗng theo RD-11, không nhận dữ liệu chưa lưu được.
 class _TabSoon extends StatelessWidget {
   const _TabSoon({required this.tab});
 
@@ -324,7 +350,6 @@ class _TabSoon extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final (icon, title, message) = switch (tab) {
-      'spend' => (AppIcons.coins, l10n.tripSpendEmpty, l10n.tripSpendEmptyHint),
       'memory' => (AppIcons.camera, l10n.tripMemoryEmpty, l10n.tripMemoryEmptyHint),
       _ => (Icons.sticky_note_2_outlined, l10n.tripNotesEmpty, l10n.tripNotesEmptyHint),
     };
