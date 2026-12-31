@@ -47,6 +47,16 @@ void main() {
     });
   }
 
+  for (final scale in [1.0, 1.3, 2.0]) {
+    testWidgets('vé ngang cao nhất: dòng phụ hai dòng, thông tin không bị thu nhỏ; chữ $scale vẫn vừa', (tester) async {
+      await _pump(tester, textScale: scale, const [
+        TicketCard(title: 'Huế', image: null, line: _line, facts: [(label: 'N', value: '3')]),
+      ]);
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.text(_line.text)).height, greaterThan(18 * scale * 1.5), reason: 'dòng phụ đủ hai dòng');
+    });
+  }
+
   testWidgets('chưa có ảnh thì hiện icon nơi đến', (tester) async {
     await _pump(tester, const [TicketCard(title: 'Côn Đảo', image: null)]);
     expect(find.byIcon(AppIcons.mapPin), findsOneWidget);

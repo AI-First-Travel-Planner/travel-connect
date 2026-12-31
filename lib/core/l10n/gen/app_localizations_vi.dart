@@ -3385,4 +3385,22 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get profileViewList => 'Xem khung';
+
+  @override
+  String homePinnedDaysLeft(int days) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    return 'Còn $daysString ngày';
+  }
+
+  @override
+  String get homePinnedTomorrow => 'Ngày mai đi';
+
+  @override
+  String homePinnedOngoing(int day, int total) {
+    return 'Đang đi · Ngày $day/$total';
+  }
 }

@@ -2028,5 +2028,11 @@
   "profileViewGrid": "Xem lưới",
   "@profileViewGrid": {"description": "RD-08, RD-36 · Nút đổi cách xem danh sách."},
   "profileViewList": "Xem khung",
-  "@profileViewList": {"description": "RD-08, RD-36 · Nút đổi cách xem danh sách."}
+  "@profileViewList": {"description": "RD-08, RD-36 · Nút đổi cách xem danh sách."},
+  "homePinnedDaysLeft": "Còn {days} ngày",
+  "@homePinnedDaysLeft": {"description": "RD-01 · Nhãn thẻ ghim, còn từ hai ngày trở lên tới ngày đi.", "placeholders": {"days": {"type": "int", "format": "decimalPattern"}}},
+  "homePinnedTomorrow": "Ngày mai đi",
+  "@homePinnedTomorrow": {"description": "RD-01 · Nhãn thẻ ghim, hôm trước ngày đi."},
+  "homePinnedOngoing": "Đang đi · Ngày {day}/{total}",
+  "@homePinnedOngoing": {"description": "RD-01 · Nhãn thẻ ghim, từ ngày đi tới hết ngày về.", "placeholders": {"day": {"type": "int"}, "total": {"type": "int"}}}
 }

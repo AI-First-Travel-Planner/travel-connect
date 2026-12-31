@@ -5709,6 +5709,24 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Xem khung'**
   String get profileViewList;
+
+  /// RD-01 · Nhãn thẻ ghim, còn từ hai ngày trở lên tới ngày đi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Còn {days} ngày'**
+  String homePinnedDaysLeft(int days);
+
+  /// RD-01 · Nhãn thẻ ghim, hôm trước ngày đi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày mai đi'**
+  String get homePinnedTomorrow;
+
+  /// RD-01 · Nhãn thẻ ghim, từ ngày đi tới hết ngày về.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang đi · Ngày {day}/{total}'**
+  String homePinnedOngoing(int day, int total);
 }
 
 class _AppLocalizationsDelegate
