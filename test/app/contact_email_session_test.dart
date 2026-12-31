@@ -338,9 +338,10 @@ void main() {
     await _wait(tester, const Duration(seconds: 31));
     expect(_repo.count('GET'), 1);
     for (final (i, minutes) in const [1, 2, 4, 8, 16].indexed) {
-      await _wait(tester, Duration(minutes: minutes) - const Duration(seconds: 5));
+      // Mỗi vòng dài đúng số phút, kể cả nửa giây của `_wait`.
+      await _wait(tester, Duration(minutes: minutes) - const Duration(seconds: 6));
       expect(_repo.count('GET'), 1 + i, reason: 'chưa tới $minutes phút');
-      await _wait(tester, const Duration(seconds: 6));
+      await _wait(tester, const Duration(seconds: 5));
       expect(_repo.count('GET'), 2 + i, reason: 'sau $minutes phút');
     }
     await _wait(tester, const Duration(minutes: 20));
@@ -363,6 +364,38 @@ void main() {
     expect(_repo.log, ['PUT $_a', 'PUT $_a', 'GET', 'PUT $_old', 'OPEN']);
     expect(find.text(_inUseText), findsOneWidget, reason: 'lỗi 4xx giữ tới khi gõ lại');
     expect(_row(_old), findsOneWidget);
+  });
+
+  testWidgets('TC-T175-11 · gửi lại mà email đã xác minh: nhãn đổi ngay, không đọc tài khoản', (tester) async {
+    await _open(tester, contact: _a);
+    _repo.resends.add(const Err(ApiFailure(code: 'ACCOUNT_EMAIL_ALREADY_VERIFIED', messageVi: 'Email đã được xác minh.')));
+    await _tap(tester, _row(L10n.contactEmail));
+    await _tap(tester, _button(L10n.authResendVerification));
+    expect(_sheet, findsNothing);
+    expect(_row(L10n.settingsVerified), findsOneWidget);
+    expect(find.text('Email đã được xác minh.'), findsOneWidget);
+    expect(_repo.log, hasLength(1));
+    expect(_repo.log.single, startsWith('RESEND'));
+  });
+
+  testWidgets('§6 mục 11 · tài khoản không dùng email liên hệ: báo, đọc lại tài khoản, ẩn hàng', (tester) async {
+    const text = 'Tài khoản này dùng email đăng nhập, không cần email liên hệ.';
+    await _open(tester);
+    _repo.changes.add(const Err(ApiFailure(code: 'ACCOUNT_CONTACT_EMAIL_NOT_APPLICABLE', messageVi: text)));
+    _repo.onGet = () async => Ok(AuthAccount(
+          id: 'acc-$_phone',
+          displayName: 'Hoài An',
+          email: _old,
+          signInMethods: const [SignInMethod.emailPassword],
+          emailVerification: EmailVerificationStatus.verified,
+          consent: AuthConsent(termsVersion: '2026-12', acceptedAt: DateTime.utc(2026, 12, 20)),
+          createdAt: DateTime.utc(2026, 12, 20),
+        ));
+    await _save(tester, _a);
+    expect(_repo.log, ['PUT $_a', 'GET!']);
+    expect(find.text(text), findsOneWidget);
+    expect(_sheet, findsNothing);
+    expect(_row(L10n.contactEmail), findsNothing);
   });
 
   for (final (code, text) in [
@@ -524,6 +557,22 @@ void main() {
       await _openSettings(tester);
       expect(_row(L10n.contactEmailNone), findsOneWidget);
       expect(find.text('091•••5678'), findsOneWidget);
+    });
+
+    testWidgets('câu chưa gửi được thư không theo sang tài khoản sau, kể cả trùng email', (tester) async {
+      await _open(tester);
+      _repo.sent = false;
+      await _save(tester, _a);
+      expect(find.text(L10n.contactEmailNotSent), findsOneWidget);
+      unawaited(_launchScope(tester).signOut!());
+      await _beat(tester);
+      await _login(tester, _otherPhone);
+      _repo.account = _account(contact: _a, phone: _otherPhone);
+      await _resume(tester);
+      await _openSettings(tester);
+      await _tap(tester, _row(L10n.contactEmail));
+      expect(find.text(L10n.contactEmailVerifyGuide), findsOneWidget);
+      expect(find.text(L10n.contactEmailNotSent), findsNothing);
     });
 
     testWidgets('đang mở phiên: chờ mở xong, tối đa 5 giây, rồi mới đăng xuất', (tester) async {
@@ -743,6 +792,14 @@ void main() {
       await _beat(tester);
       expect(_repo.log.last, 'GET!');
       expect(find.text(_l.stateRetry), findsOneWidget);
+
+      // Tấm bị màn mở link che lúc có kết quả: quay lại thì lưu xong mới đóng và báo.
+      _repo.log.clear();
+      await tester.binding.handlePopRoute();
+      await _beat(tester);
+      await _beat(tester);
+      expect(_sheet, name == '200' ? findsNothing : findsOneWidget);
+      expect(find.text('Đã gửi email xác minh tới $_a.'), name == '200' ? findsOneWidget : findsNothing);
     });
   }
 
@@ -818,6 +875,22 @@ void main() {
     });
   }
 
+  testWidgets('TC-T175-36 · lượt lúc quay lại app lỗi: phía sau lấy lại được phiên thì vẫn đọc xác minh', (tester) async {
+    await _open(tester, contact: _a);
+    _repo.changes.add(_timeout);
+    await _remove(tester);
+    await _tap(tester, _button(L10n.cancel));
+    await _closeSheet(tester);
+    _repo.onGet = () async => _offline;
+    await _resume(tester);
+    await _wait(tester, const Duration(seconds: 31));
+    expect(_repo.log, ['DELETE', 'GET']);
+    _repo.onGet = () async => Ok(_account(contact: _a, verified: _repo.log.last == 'GET!'));
+    await _wait(tester, const Duration(minutes: 1));
+    expect(_repo.log, ['DELETE', 'GET', 'GET', 'PUT $_a', 'OPEN', 'GET!']);
+    expect(_row(L10n.settingsVerified), findsOneWidget);
+  });
+
   testWidgets('TC-T175-39 · tấm Đổi mở lại mà chưa bấm gì: lấy lại phiên xong vẫn để yên', (tester) async {
     await _open(tester, contact: _old);
     _repo.changes.add(_timeout);
@@ -870,6 +943,30 @@ void main() {
     expect(_repo.count('OPEN'), 4);
     expect(_repo.count('PUT'), 2);
     expect(_row(_b), findsOneWidget);
+  });
+
+  testWidgets('TC-T175-42 · lần mở cũ về muộn đúng lúc đang lưu lần nữa, lần này bị từ chối: lấy lại phiên', (tester) async {
+    await _open(tester);
+    final first = Completer<Result<void>>();
+    _repo.opens.addAll([first.future, _offline]);
+    await _save(tester, _a);
+    await _wait(tester, const Duration(seconds: 10));
+    await _wait(tester, const Duration(seconds: 2));
+    await tester.enterText(_field, _b);
+    await tester.pump();
+    await _tap(tester, _button(L10n.contactEmailSave));
+    expect(_sheet, findsNothing);
+    final third = Completer<Result<ContactEmailChange>>();
+    _repo.changes.add(third.future);
+    await _save(tester, 'c@example.com');
+    _repo.log.clear();
+    first.complete(const Ok(null));
+    await _beat(tester);
+    expect(_repo.log, isEmpty);
+    third.complete(_inUse);
+    await _beat(tester);
+    expect(_repo.log, ['GET', 'PUT $_b', 'OPEN']);
+    expect(find.text(_inUseText), findsOneWidget);
   });
 
   group('TC-T175-43 · bấm Lưu khi phía sau đang mở phiên', () {
