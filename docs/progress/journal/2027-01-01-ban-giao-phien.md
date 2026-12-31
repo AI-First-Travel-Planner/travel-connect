@@ -31,7 +31,7 @@ Mỗi việc một phiên riêng, mở đúng nhánh trong bảng dưới. Sang 
 | 4 | TASK-197, trả lời, thả tim, thu hồi, sao chép tin (RD-03) | #398 nháp `app/feat/task-197` | #314 | Phiếu PASS, chưa có mã | Merge #314, ghim `specs/`, rồi `/implement-task TASK-197` |
 | 5 | TASK-175, email liên hệ của tài khoản số điện thoại (RD-39) | #399 nháp `app/feat/task-175` | #315 nháp | Phiếu đã sửa sau hai lượt NEEDS-FIX, chưa chấm lại; chưa có mã | `/task-review TASK-175` |
 | 6 | TASK-236, bài của mình ở RD-10 | #401 nháp `app/feat/task-236` | #316 nháp | Phiếu đã sửa 7 điểm sau NEEDS-FIX, chưa chấm lại; chưa có mã | `/task-review TASK-236` |
-| 7 | TASK-235, dán link mở chuyến (RD-11) | nhánh `app/feat/task-235`, chưa mở PR lúc ghi | nhánh `app/spec/task-235` (`fd1be19`) | Phiếu đã đẩy; chưa có mã | Đọc dòng "Trạng thái" của phiếu; chưa PASS thì `/task-review TASK-235` |
+| 7 | TASK-235, dán link mở chuyến (RD-11) | #403 nháp `app/feat/task-235` | #317 nháp | Phiếu đã viết, chưa chạy `/task-review`; chưa có mã | `/task-review TASK-235` |
 
 Phiếu chưa PASS thì chưa được code (rule 11).
 
@@ -40,7 +40,7 @@ Phiếu chưa PASS thì chưa được code (rule 11).
 - **Trùng số `SP-76`**: ba nhánh spec `app/spec/task-197`, `app/spec/task-235`, `app/spec/task-236` cùng thêm `SP-76` cho ba ca khác nhau. Đề xuất: TASK-197 giữ `SP-76`, TASK-235 đổi thành `SP-77`, TASK-236 đổi thành `SP-78`; sửa cả trong phiếu.
 - **#396 và #397** cùng sửa `debug_log_redactor_test.dart`: PR vào sau giữ cả hai đoạn.
 - **#396, #400 và TASK-236** có thể đụng nhau ở hai file `community_navigator.dart`: PR vào sau gộp `main` trước.
-- `specs/` ở nhánh app của TASK-197, TASK-236 chưa ghim commit mới vì PR spec chưa merge. Merge PR spec trước, ghim sau.
+- `specs/` ở nhánh app của TASK-197, TASK-235, TASK-236 chưa ghim commit mới vì PR spec chưa merge. Merge PR spec trước, ghim sau.
 
 ## Chờ Sang chốt
 
