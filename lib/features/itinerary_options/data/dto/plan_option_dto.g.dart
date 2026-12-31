@@ -41,6 +41,7 @@ _PlanPlaceDto _$PlanPlaceDtoFromJson(Map<String, dynamic> json) =>
           : PlaceCoordinatesDto.fromJson(
               json['coordinates'] as Map<String, dynamic>,
             ),
+      origin: json['origin'] as String?,
     );
 
 Map<String, dynamic> _$PlanPlaceDtoToJson(_PlanPlaceDto instance) =>
@@ -51,6 +52,7 @@ Map<String, dynamic> _$PlanPlaceDtoToJson(_PlanPlaceDto instance) =>
       'price': instance.price?.toJson(),
       'address': instance.address,
       'coordinates': instance.coordinates?.toJson(),
+      'origin': instance.origin,
     };
 
 _PlanActivityDto _$PlanActivityDtoFromJson(Map<String, dynamic> json) =>

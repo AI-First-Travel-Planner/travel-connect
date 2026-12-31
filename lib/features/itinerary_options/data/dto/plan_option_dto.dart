@@ -34,6 +34,9 @@ abstract class PlanPlaceDto with _$PlanPlaceDto {
     PlacePriceDto? price,
     String? address,
     PlaceCoordinatesDto? coordinates,
+
+    /// `place-api.md` §3.1 (v0.7): khác `catalog` là nơi tự thêm.
+    String? origin,
   }) = _PlanPlaceDto;
   factory PlanPlaceDto.fromJson(Map<String, dynamic> json) => _$PlanPlaceDtoFromJson(json);
 }
