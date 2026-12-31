@@ -30,7 +30,12 @@ class ProfileTitle extends StatelessWidget {
         )..layout(maxWidth: box.maxWidth);
         final fits = !painter.didExceedMaxLines;
         painter.dispose();
-        return Text(text, style: fits ? large : large.copyWith(fontSize: AppTypography.bodyLg.fontSize));
+        final small = AppTypography.bodyLg.copyWith(
+          height: large.height,
+          fontWeight: large.fontWeight,
+          color: large.color,
+        );
+        return Text(text, style: fits ? large : small);
       },
     );
     final line = ConstrainedBox(

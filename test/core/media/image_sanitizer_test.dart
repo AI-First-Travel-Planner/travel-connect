@@ -184,4 +184,33 @@ void main() {
       expect(_error(await throwing.sanitize('/a')), ImageSanitizeError.unsupported);
     });
   });
+
+  group('TC-T194-6 · nén ảnh đã dựng', () {
+    final rendered = Uint8List.fromList([0x89, 0x50, 0x4E, 0x47]);
+
+    test('bình thường: JPEG không EXIF, một lượt chất lượng 85', () async {
+      final output = sampleJpeg(width: 1536, height: 2048);
+      final (sanitizer, calls) = _sanitizer([output]);
+      final result = await sanitizer.encode(rendered) as SanitizedImage;
+      expect(result.bytes, same(output));
+      expect(calls, [(from: 'bytes', minWidth: 2048, minHeight: 2048, quality: 85)]);
+    });
+
+    test('quá 10 MB thì thử chất lượng 70, vẫn quá thì báo quá lớn', () async {
+      final big = sampleJpeg(padding: maxUploadBytes);
+      final (recovers, calls) = _sanitizer([big, sampleJpeg()]);
+      expect(await recovers.encode(rendered), isA<SanitizedImage>());
+      expect(calls.map((c) => c.quality), [85, 70]);
+      expect(_error(await _sanitizer([big]).$1.encode(rendered)), ImageSanitizeError.tooLarge);
+    });
+
+    test('còn EXIF thì chặn; plugin lỗi thì báo, không ném lỗi', () async {
+      final (tagged, _) = _sanitizer([sampleJpeg(app1: jpegExif)]);
+      expect(_error(await tagged.encode(rendered)), ImageSanitizeError.metadataNotRemoved);
+      final throwing = DeviceImageSanitizer(
+        compressBytes: (_, {required minWidth, required minHeight, required quality}) => throw StateError('hỏng'),
+      );
+      expect(_error(await throwing.encode(rendered)), ImageSanitizeError.unsupported);
+    });
+  });
 }

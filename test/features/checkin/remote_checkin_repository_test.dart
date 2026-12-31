@@ -1,5 +1,6 @@
 // TASK-191 · TC-T191-1 → 4, 22: gợi ý nơi check-in qua community-api v0.3 §2.12.
 // TASK-192 · TC-T192-1, 2: đăng bài.
+// TASK-193 · TC-T193-1 → 4: sửa, xoá bài.
 
 import 'dart:convert';
 
@@ -16,14 +17,29 @@ import 'package:travel_connect/features/checkin/data/remote_checkin_repository.d
 import 'package:travel_connect/features/checkin/domain/checkin_repository.dart';
 
 class _Server implements HttpClientAdapter {
-  _Server(this.data);
+  _Server(this.data, {this.error});
 
   final Map<String, Object?> data;
+
+  /// Khác `null` thì trả lỗi này thay cho [data].
+  final ({int status, String code, Map<String, Object?> details})? error;
   final requests = <RequestOptions>[];
 
   @override
   Future<ResponseBody> fetch(RequestOptions options, Stream<List<int>>? requestStream, Future<void>? cancel) async {
     requests.add(options);
+    if (error case (:final status, :final code, :final details)) {
+      return ResponseBody.fromString(
+        jsonEncode({
+          'success': false,
+          'error': {'code': code, 'messageVi': 'câu của máy chủ', 'messageEn': null, 'details': details},
+        }),
+        status,
+        headers: {
+          Headers.contentTypeHeader: ['application/json'],
+        },
+      );
+    }
     return ResponseBody.fromString(
       jsonEncode({'success': true, 'data': data}),
       200,
@@ -55,8 +71,11 @@ Map<String, Object?> _place(String id, {String type = 'dining', String? address 
   List<Object?> found = const [],
 }) => _repoWith({'todayPlaces': today, 'nearbyPlaces': nearby, 'searchResults': found});
 
-(CheckinRepository, _Server) _repoWith(Map<String, Object?> data) {
-  final server = _Server(data);
+(CheckinRepository, _Server) _repoWith(
+  Map<String, Object?> data, {
+  ({int status, String code, Map<String, Object?> details})? error,
+}) {
+  final server = _Server(data, error: error);
   final client = ApiClient(baseUrl: 'https://api.test', tokens: const StaticAccessTokenSource('t'), adapter: server);
   addTearDown(client.close);
   return (RemoteCheckinRepository(CheckinApi(client)), server);
@@ -178,5 +197,67 @@ void main() {
       idempotencyKey: 'khoa-1',
     );
     expect((result as Err).failure, isA<ServerFailure>());
+  });
+
+  test('TC-T193-1: chỉ đổi lời kể thì chỉ gửi lời kể và version', () async {
+    final (repo, server) = _repoWith({'id': 'c1'});
+    final result = await repo.updatePost('c1', const CheckinEdit(version: 3, story: 'Ngon **lắm**'));
+    final request = server.requests.single;
+    expect((request.method, request.path), ('PATCH', '/api/app/v1/community/posts/c1'));
+    expect(request.data, {'version': 3, 'story': 'Ngon **lắm**'});
+    expect(request.headers.containsKey('Idempotency-Key'), isFalse);
+    expect(result, isA<Ok<void>>());
+  });
+
+  test('TC-T193-2: xoá lời kể, bỏ chi phí, bỏ điểm thì gửi null', () async {
+    final (repo, server) = _repoWith({'id': 'c1'});
+    await repo.updatePost('c1', const CheckinEdit(version: 3, story: '', cost: (vnd: null), ratings: {}));
+    expect(server.requests.single.data, {'version': 3, 'story': null, 'ratings': null, 'costVnd': null});
+  });
+
+  test('đổi điểm thì gửi đủ bốn mặt; ảnh, mức xem, chi phí gửi giá trị mới', () async {
+    final (repo, server) = _repoWith({'id': 'c1'});
+    await repo.updatePost(
+      'c1',
+      const CheckinEdit(
+        version: 1,
+        ratings: {CheckinAspect.price: 4},
+        cost: (vnd: 50000),
+        visibility: PostVisibility.private,
+        mediaIds: ['m2', 'm1'],
+      ),
+    );
+    expect(server.requests.single.data, {
+      'version': 1,
+      'ratings': {'food': null, 'price': 4, 'space': null, 'service': null},
+      'costVnd': 50000,
+      'visibility': 'private',
+      'mediaIds': ['m2', 'm1'],
+    });
+  });
+
+  test('TC-T193-3: bài đã đổi ở nơi khác thì giữ mã và câu của máy chủ', () async {
+    final (repo, _) = _repoWith(
+      {},
+      error: (status: 409, code: 'COMMUNITY_POST_VERSION_CONFLICT', details: {'currentVersion': 5}),
+    );
+    final result = await repo.updatePost('c1', const CheckinEdit(version: 3, story: 'a'));
+    final failure = (result as Err).failure as ApiFailure;
+    expect((failure.code, failure.displayMessage), ('COMMUNITY_POST_VERSION_CONFLICT', 'câu của máy chủ'));
+  });
+
+  test('TC-T193-4: xoá bài; bài không còn cũng là đã xoá, lỗi khác thì không', () async {
+    final (repo, server) = _repoWith({'deletedAt': '2026-12-31T03:00:00Z'});
+    expect(await repo.deletePost('c1'), isA<Ok<void>>());
+    expect((server.requests.single.method, server.requests.single.path), (
+      'DELETE',
+      '/api/app/v1/community/posts/c1',
+    ));
+
+    final (gone, _) = _repoWith({}, error: (status: 404, code: 'COMMUNITY_POST_NOT_FOUND', details: {}));
+    expect(await gone.deletePost('c1'), isA<Ok<void>>());
+
+    final (broken, _) = _repoWith({}, error: (status: 500, code: 'COMMON_INTERNAL_ERROR', details: {}));
+    expect(await broken.deletePost('c1'), isA<Err<void>>());
   });
 }
