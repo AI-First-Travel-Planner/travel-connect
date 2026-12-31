@@ -534,10 +534,7 @@ class _ChatScrollController extends ScrollController {
     if (hasClients && position.hasContentDimensions) _toEnd = position.maxScrollExtent - position.pixels;
   }
 
-  /// Không cuộn quá mốc này khi giữ [_toEnd]; `null` là không giới hạn.
-  double? _limit;
-
-  void release() => _toEnd = _limit = null;
+  void release() => _toEnd = null;
 
   bool get isAtEnd => hasClients && position.hasContentDimensions && position.extentAfter < 1;
 
@@ -545,7 +542,17 @@ class _ChatScrollController extends ScrollController {
   /// cuộn, hoặc có tin mới thì bỏ (BUG-048).
   double? _beforeHidden;
 
-  void messagesChanged() => _beforeHidden = null;
+  /// Đang theo câu vừa hỏi: bật khi có câu hỏi mới, hoặc tin mới về lúc đang ở cuối; người dùng tự kéo tin thì thôi.
+  bool followsQuestion = true;
+
+  /// Lần tự cuộn gần nhất dừng ở cuối. Đo lúc đó, vì đóng bàn phím xong thì ở cuối hay ở đầu có thể như nhau.
+  bool _stoppedAtEnd = false;
+
+  void messagesChanged({required bool newQuestion}) {
+    followsQuestion = followsQuestion || newQuestion || isAtEnd;
+    _beforeHidden = null;
+    _stoppedAtEnd = false;
+  }
 
   void barHidden() {
     if (!hasClients || !position.hasContentDimensions) return;
@@ -553,17 +560,17 @@ class _ChatScrollController extends ScrollController {
     if (isAtEnd) _toEnd = 0;
   }
 
-  /// Thanh hiện lại, các tin không đổi. Không còn chỗ cũ để về mà đang ở cuối thì tin nhích lên khỏi thanh, nhưng không
-  /// đẩy câu vừa hỏi đang thấy ra khỏi màn: [question] là mốc cuộn đưa câu đó lên đầu vùng tin.
-  void barShown({required double? question}) {
+  /// Thanh vừa hiện. `true` là phải cuộn tới câu vừa hỏi sau khi dàn trang, để thanh không che câu trả lời.
+  bool barShown() {
     final before = _beforeHidden;
     _beforeHidden = null;
     if (before != null) {
       _toEnd = before;
-    } else if (isAtEnd && !isDriven) {
-      _toEnd = 0;
-      if (question != null && question >= position.pixels) _limit = question;
+      return false;
     }
+    if (followsQuestion) return true;
+    if (_stoppedAtEnd) _toEnd = 0;
+    return false;
   }
 
   /// Vùng tin đổi chiều cao giữa lúc [isDriven]: đích cũ đã lệch.
@@ -616,8 +623,7 @@ class _ChatScrollPosition extends ScrollPositionWithSingleContext {
 
   @override
   bool applyContentDimensions(double minScrollExtent, double maxScrollExtent) {
-    var wanted = _controller._toEnd == null ? pixels : maxScrollExtent - _controller._toEnd!;
-    if (_controller._limit case final limit?) wanted = math.min(wanted, limit);
+    final wanted = _controller._toEnd == null ? pixels : maxScrollExtent - _controller._toEnd!;
     final inRange = wanted.clamp(minScrollExtent, maxScrollExtent);
     if (inRange != pixels) correctPixels(inRange);
     return super.applyContentDimensions(minScrollExtent, maxScrollExtent);
@@ -629,7 +635,14 @@ class _ChatScrollPosition extends ScrollPositionWithSingleContext {
       _lifted = 0;
       _controller._beforeHidden = null;
     }
+    if (newActivity is DragScrollActivity) _controller.followsQuestion = false;
     super.beginActivity(newActivity);
+  }
+
+  @override
+  void didEndScroll() {
+    _controller._stoppedAtEnd = extentAfter < 1;
+    super.didEndScroll();
   }
 }
 
@@ -701,20 +714,24 @@ class _MessagesState extends State<_Messages> {
     final sameMessages = identical(before.entries.lastOrNull, now.entries.lastOrNull);
     final barShown = old.createTripBar == null && widget.createTripBar != null;
     final barHidden = old.createTripBar != null && widget.createTripBar == null;
-    // Thanh hiện cùng câu trả lời mới, đang ở cuối: câu trả lời nằm khuất sau thanh, phải cuộn lên.
-    final coversReply = barShown && !sameMessages && _scroll.isAtEnd;
-    if (!sameMessages) _scroll.messagesChanged();
+    if (!sameMessages) {
+      _scroll.messagesChanged(newQuestion: !identical(_lastQuestion(before.entries), _lastQuestion(now.entries)));
+    }
+    var toQuestion = false;
     if (topChanged) {
       _scroll.holdDistanceToEnd();
     } else if (sameMessages && barHidden) {
       _scroll.barHidden();
-    } else if (sameMessages && barShown) {
-      _scroll.barShown(question: _questionOffset());
+    } else if (barShown) {
+      toQuestion = _scroll.barShown();
     }
     WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _afterLayout(moved: topChanged || barShown, coversReply: coversReply),
+      (_) => _afterLayout(moved: topChanged || barShown, toQuestion: toQuestion),
     );
   }
+
+  static AssistantChatEntry? _lastQuestion(List<AssistantChatEntry> entries) =>
+      entries.whereType<AssistantUserEntry>().lastOrNull;
 
   @override
   void dispose() {
@@ -722,12 +739,12 @@ class _MessagesState extends State<_Messages> {
     super.dispose();
   }
 
-  void _afterLayout({bool moved = false, bool coversReply = false}) {
+  void _afterLayout({bool moved = false, bool toQuestion = false}) {
     if (!mounted) return;
     _scroll.release();
     // Đang cuộn tới câu vừa gửi mà phía trên đổi chiều cao, hoặc thanh hiện ra: đích cũ đã lệch, cuộn lại tới câu đó.
     if (moved) _rescroll();
-    if (coversReply) _revealReply();
+    if (toQuestion) _revealReply();
     _loadNearTop();
   }
 

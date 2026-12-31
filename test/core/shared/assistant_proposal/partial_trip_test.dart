@@ -28,6 +28,10 @@ void main() {
     (['Đà Lạt 4 người, 500k/1 người'], ['Đà Lạt'], 4),
     (['Đà Lạt 5 triệu 4 người'], ['Đà Lạt'], 4),
     (['Đắk Lắk 1 người'], [], 1),
+    (['Đà Lạt, Lâm Đồng 1 người'], ['Đà Lạt'], 1),
+    (['Đà Lạt 3 ngày 2 đêm 1 người'], ['Đà Lạt'], 1),
+    for (final price in ['500.000 VNĐ/', '500.000/', '3tr5 ', '3 triệu rưỡi ', '3 triệu đồng ', '500 nghìn '])
+      (['Đà Lạt 4 người, ${price}1 người'], ['Đà Lạt'], 4),
     ([], [], null),
   ]) {
     test('TC-T211-4: $messages', () {

@@ -60,8 +60,12 @@ class PartialTrip {
   /// Số đứng trọn: không lấy phần đuôi của "45", "1.005".
   static final _people = RegExp(r'(?<!\d)(?<!\d[.,])(\d{1,3})\s*người|một mình', caseSensitive: false);
 
-  /// Giá theo đầu người đứng ngay trước "1 người": "3 triệu 1 người", "500k/1 người".
-  static final _priceBefore = RegExp(r'(?:triệu|nghìn|ngàn|đồng|\d\s*(?:k|tr|đ|vnd))\s*/?\s*$', caseSensitive: false);
+  /// Số tiền đứng ngay trước "1 người" là giá theo đầu người: "3 triệu 1 người", "3tr5 1 người", "500.000 VNĐ/1 người".
+  /// Phải có chữ số, để "Lâm Đồng 1 người" vẫn là một người.
+  static final _priceBefore = RegExp(
+    r'(?:\d\s*(?:triệu|tr|nghìn|ngàn|k|đồng|đ|vnđ|vnd)(?:\d+|\s*rưỡi)?(?:\s*(?:đồng|đ|vnđ|vnd))?\s*/?|\d{3}\s*/)\s*$',
+    caseSensitive: false,
+  );
 
   static int? _peopleIn(String message) => _people
       .allMatches(message)
