@@ -49,29 +49,23 @@ class PartialTrip {
   final String? preferredTransport;
   final String? intercityTransport;
 
-  /// Tối đa [maxDestinations] nơi, theo thứ tự nhắc. `TripDraft.fromPrompt` dò theo chuỗi con nên phải lọc lại: "thuế"
-  /// không phải Huế. TP.HCM có nhiều cách gọi và bộ đó đã tự khớp trọn từ.
+  /// Tối đa [maxDestinations] nơi, theo thứ tự nhắc.
   static List<PartialDestination> _placesIn(String message) => [
     for (final name in {
-      for (final d in TripDraft.fromPrompt(prompt: message).destinations)
-        if (d.name == 'TP.HCM' || _hasWord(message, d.name)) d.name,
+      for (final d in TripDraft.fromPrompt(prompt: message).destinations) d.name,
     }.take(maxDestinations))
       (id: null, name: name),
   ];
 
-  static bool _hasWord(String message, String name) {
-    const letter = r'[\p{L}\p{M}\p{N}]';
-    return RegExp(
-      '(?<!$letter)${RegExp.escape(name.toLowerCase())}(?!$letter)',
-      unicode: true,
-    ).hasMatch(message.toLowerCase());
-  }
-
   /// Số đứng trọn: không lấy phần đuôi của "45", "1.005".
   static final _people = RegExp(r'(?<!\d)(?<!\d[.,])(\d{1,3})\s*người|một mình', caseSensitive: false);
 
+  /// Giá theo đầu người đứng ngay trước "1 người": "3 triệu 1 người", "500k/1 người".
+  static final _priceBefore = RegExp(r'(?:triệu|nghìn|ngàn|đồng|\d\s*(?:k|tr|đ|vnd))\s*/?\s*$', caseSensitive: false);
+
   static int? _peopleIn(String message) => _people
       .allMatches(message)
+      .where((m) => m[1] != '1' || !_priceBefore.hasMatch(message.substring(0, m.start)))
       .map((m) => m[1] == null ? 1 : int.parse(m[1]!))
       .where((count) => count >= 1 && count <= maxTravelers)
       .lastOrNull;

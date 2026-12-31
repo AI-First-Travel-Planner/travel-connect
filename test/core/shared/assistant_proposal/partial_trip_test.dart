@@ -21,6 +21,13 @@ void main() {
       ['Huế', 'Đà Nẵng', 'Hội An', 'Quy Nhơn', 'Nha Trang'],
       null,
     ),
+    // BUG-048.
+    (['Giá gồm thuế chưa, đi Đà Lạt rồi Huế'], ['Đà Lạt', 'Huế'], null),
+    (['Đi TP.HCM rồi Huế, gồm thuế'], ['TP.HCM', 'Huế'], null),
+    (['Đà Lạt 4 người, 3 triệu 1 người'], ['Đà Lạt'], 4),
+    (['Đà Lạt 4 người, 500k/1 người'], ['Đà Lạt'], 4),
+    (['Đà Lạt 5 triệu 4 người'], ['Đà Lạt'], 4),
+    (['Đắk Lắk 1 người'], [], 1),
     ([], [], null),
   ]) {
     test('TC-T211-4: $messages', () {

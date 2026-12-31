@@ -121,7 +121,7 @@ class TripDraft {
     final found = <(int, Destination)>[];
     for (final d in _knownPlaces) {
       final spoken = _spokenNames[d.name];
-      final at = spoken == null ? lower.indexOf(d.name.toLowerCase()) : _firstDestinationMention(lower, spoken);
+      final at = spoken == null ? _firstWord(lower, d.name) : _firstDestinationMention(lower, spoken);
       if (at >= 0) found.add((at, d));
     }
     found.sort((a, b) => a.$1.compareTo(b.$1));
@@ -153,6 +153,12 @@ class TripDraft {
       if (!notGoing.hasMatch(lower.substring(0, mention.start))) return mention.start;
     }
     return -1;
+  }
+
+  /// Vị trí đầu tiên [name] đứng trọn từ trong [lower], không có thì -1: "thuế" không phải Huế (BUG-048).
+  static int _firstWord(String lower, String name) {
+    const letter = r'[\p{L}\p{M}\p{N}]';
+    return lower.indexOf(RegExp('(?<!$letter)${RegExp.escape(name.toLowerCase())}(?!$letter)', unicode: true));
   }
 
   static const _knownPlaces = <Destination>[
