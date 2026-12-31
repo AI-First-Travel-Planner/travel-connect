@@ -16,6 +16,7 @@ final planOptionsRepositoryProvider = Provider<PlanOptionsRepository>(
 /// Trần chờ một lần gửi Chọn. Client chỉ giới hạn từng chặng, không giới hạn tổng, mà RD-62 khoá quay lại
 /// trong lúc chờ (BUG-026). Phải lớn hơn kết nối 15s cộng chờ phản hồi 30s của `ApiClient`.
 const _selectTimeout = Duration(seconds: 60);
+const _extrasTimeout = Duration(seconds: 5);
 
 /// Phương án của một lượt cho RD-62 (TASK-022 FR-T022-1, 4, 5). Khoá theo `jobId`.
 final planOptionsControllerProvider =
@@ -57,9 +58,13 @@ class PlanOptionsController extends AsyncNotifier<List<PlanOption>> {
     idempotencyKey: generateUuidV7(),
   );
 
-  /// Nơi sẽ mất ghi chú, ngân sách, dự phòng nếu chọn [option]; `null` là chưa đọc được lịch đang có.
+  /// Nơi sẽ mất ghi chú, ngân sách, dự phòng nếu chọn [option]; `null` là chưa đọc được lịch đang có. Chỉ để nhắc nên
+  /// chờ tối đa [_extrasTimeout]: trong lúc đọc RD-62 khoá nút và Quay lại.
   Future<List<String>?> lostExtrasOf(String tripId, PlanOption option) async =>
-      switch (await ref.read(activityExtrasLookupProvider).of(tripId)) {
+      switch (await ref
+          .read(activityExtrasLookupProvider)
+          .of(tripId)
+          .timeout(_extrasTimeout, onTimeout: () => const Err(NetworkFailure()))) {
         Ok(:final value) => lostExtras(option, value),
         Err() => null,
       };

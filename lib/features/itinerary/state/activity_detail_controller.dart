@@ -252,10 +252,9 @@ class _ServerEdit {
       patch = null;
 
   /// [patch] mang `version` của [before].
-  const _ServerEdit.patch(this.request, this.activityId, this.before, ActivityPatch this.patch)
+  const _ServerEdit.patch(this.request, this.activityId, this.before, ActivityPatch this.patch, {required this.undoable})
     : kind = UndoKind.patch,
-      draft = null,
-      undoable = true;
+      draft = null;
 
   const _ServerEdit.swap(this.request, this.activityId, this.before)
     : kind = UndoKind.swap,
@@ -374,6 +373,8 @@ class ActivityDetailController extends AsyncNotifier<Itinerary> {
     if (_unclear case final unclear? when identical(unclear.request, patch)) return unclear;
     final before = ref.read(savedItineraryProvider(tripId)).requireValue;
     if (!patch.changesTime) {
+      final hit = before.find(activityId)!;
+      final backup = patch.backupPlaceId == null ? null : hit.activity.backup;
       return _ServerEdit.patch(
         patch,
         activityId,
@@ -385,6 +386,8 @@ class ActivityDetailController extends AsyncNotifier<Itinerary> {
           budgetVnd: patch.budgetVnd,
           backupPlaceId: patch.backupPlaceId,
         ),
+        // Máy chủ chỉ nhận dự phòng là nơi có sẵn, thuộc điểm đến của ngày (§2.9): nơi khác thì không trả lại được.
+        undoable: backup == null || (!_isCustom(backup) && backup.destinationId == hit.day.destinationId),
       );
     }
     final activity = before.find(activityId)!.activity;
@@ -479,10 +482,12 @@ class ActivityDetailController extends AsyncNotifier<Itinerary> {
     final before = ref.read(savedItineraryProvider(tripId)).value;
     if (before?.find(activity.id) == null) return null;
     // Nơi tự nhập có thể không được máy chủ nhận lại qua `placeId` (§6 luật 7).
-    final custom = activity.place.origin == PlaceOrigin.userManual || activity.place.origin == PlaceOrigin.userPinned;
     final draft = ItinerarySaveDraft.from(before!).remove(activity.id);
-    return _send(_ServerEdit.put(activity, activity.id, before, draft, undoable: !custom), closes: true);
+    return _send(_ServerEdit.put(activity, activity.id, before, draft, undoable: !_isCustom(activity.place)), closes: true);
   }
+
+  static bool _isCustom(ActivityPlace place) =>
+      place.origin == PlaceOrigin.userManual || place.origin == PlaceOrigin.userPinned;
 
   /// Đổi [activity] sang nơi dự phòng (§2.13); nơi cũ lui về dự phòng, giờ giữ.
   Future<Result<ItineraryEdit>?> swapBackup(ItineraryActivity activity) async {

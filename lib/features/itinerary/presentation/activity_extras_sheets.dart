@@ -12,6 +12,7 @@ import '../../../core/result/result.dart';
 import '../../../core/shared/trip_expense/domain/trip_expense.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/code_point_limit.dart';
 import '../domain/itinerary.dart';
 
 /// Hậu tố tiền lấy từ [money] (MASTER §8) để ô nhập và chữ hiển thị không lệch nhau.
@@ -212,13 +213,12 @@ class _NoteSheetState extends State<_NoteSheet> {
             autofocus: true,
             minLines: 2,
             maxLines: 5,
-            maxLength: 500,
-            maxLengthEnforcement: MaxLengthEnforcement.enforced,
+            // Máy chủ đếm 500 theo mã ký tự, không theo ký tự hiển thị (itinerary-api §2.9).
+            inputFormatters: const [CodePointLimit(500)],
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
               border: InputBorder.none,
               hintText: L10n.activityNoteHint,
-              counterText: '',
             ),
           ),
         ),

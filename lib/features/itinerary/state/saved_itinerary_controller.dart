@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/result/failure.dart';
@@ -67,6 +69,10 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
   final String tripId;
 
   var _saving = false;
+  Completer<void>? _writing;
+
+  /// Lần ghi đang chạy; `null` là đang rảnh.
+  Future<void>? get writing => _writing?.future;
   Future<Result<Itinerary>>? _reading;
 
   /// Lịch trong phản hồi của lần ghi thành công gần nhất trên máy này.
@@ -192,6 +198,7 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
   Future<Result<Itinerary>?> _write(Future<Result<Itinerary>> Function() send, UnclearSave? unclear) async {
     if (_saving) return null;
     _saving = true;
+    final writing = _writing = Completer<void>();
     final records = ref.read(unclearSavesProvider(tripId).notifier);
     final firstSend = unclear != null && !records.contains(unclear);
     if (unclear != null) records.add(unclear);
@@ -212,6 +219,8 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
       return result;
     } finally {
       _saving = false;
+      _writing = null;
+      writing.complete();
     }
   }
 }
