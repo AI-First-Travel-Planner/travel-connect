@@ -364,7 +364,7 @@ void main() {
     }
   });
 
-  // TASK-037: thẻ Lời mời, Yêu cầu của RD-05 đã nối staging.
+  // TASK-233: thẻ Lời mời, Yêu cầu của RD-05 đã nối staging.
   _test('"Lời mời và yêu cầu" mở thẳng thẻ Lời mời, quay lại về Cài đặt', (tester, _, _) async {
     await _tap(tester, find.text('Lời mời và yêu cầu'));
     expect(tester.widget<NotificationsScreen>(find.byType(NotificationsScreen)).initialTab, NotificationsTab.invites);
