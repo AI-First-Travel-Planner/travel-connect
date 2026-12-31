@@ -113,6 +113,7 @@ class ExpenseTabController extends AsyncNotifier<ExpenseBook> {
         if (ref.mounted) state = AsyncData(value);
         return Ok(value.items.where((e) => e.id == expenseId).firstOrNull);
       case Err(:final failure):
+        if (ref.mounted) _reloadWhenGone(failure);
         return Err(failure);
     }
   }
@@ -120,14 +121,30 @@ class ExpenseTabController extends AsyncNotifier<ExpenseBook> {
   /// Ngân sách và `version` của chuyến, đọc mỗi lần mở tấm vì từ tab này vẫn sửa được chuyến (TASK-228 §5).
   Future<Result<SpendingBudget>> fetchBudget() async {
     final result = await _repository.fetchBudget(tripId);
-    if (result case Err(:final failure) when ref.mounted) _reloadWhenGone(failure);
+    if (!ref.mounted) return result;
+    switch (result) {
+      // Ngân sách trên máy chủ đã khác khối tổng: người khác vừa đổi, hoặc lần lưu trước đã vào.
+      case Ok(:final value) when state.value != null && value.budgetVnd != state.value?.summary.budget?.spendingBudgetVnd:
+        ref.invalidateSelf();
+      case Ok():
+        break;
+      case Err(:final failure):
+        _reloadWhenGone(failure);
+    }
     return result;
   }
 
-  /// Đặt ngân sách. Phản hồi của chuyến không có số đã dùng và ngưỡng nên xong thì tab phải đọc lại.
+  /// Đặt ngân sách. Phản hồi của chuyến không có số đã dùng và ngưỡng nên xong thì tab đọc lại, dù tấm còn mở hay
+  /// không. Đọc lại lỗi thì tab báo lỗi, ngân sách vẫn đã lưu (TASK-228 §6 luật 7).
   Future<Result<void>> setBudget(int version, int budgetVnd) async {
     final result = await _repository.setBudget(tripId, version: version, budgetVnd: budgetVnd);
-    if (result case Err(:final failure) when ref.mounted) _reloadWhenGone(failure);
+    if (!ref.mounted) return result;
+    switch (result) {
+      case Ok():
+        ref.invalidateSelf();
+      case Err(:final failure):
+        _reloadWhenGone(failure);
+    }
     return result;
   }
 

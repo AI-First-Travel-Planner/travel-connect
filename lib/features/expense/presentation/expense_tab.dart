@@ -155,8 +155,7 @@ class _ExpenseTabState extends ConsumerState<ExpenseTab> {
 
   Future<void> _editBudget(int? current) async {
     final messenger = ScaffoldMessenger.of(context);
-    final provider = expenseTabProvider(widget.tripId);
-    final controller = ref.read(provider.notifier);
+    final controller = ref.read(expenseTabProvider(widget.tripId).notifier);
     final message = await showTripBudgetSheet(
       context,
       current: current,
@@ -164,10 +163,8 @@ class _ExpenseTabState extends ConsumerState<ExpenseTab> {
       save: controller.setBudget,
       onDenied: () => widget.onDenied?.call(),
     );
-    if (message == null) return;
-    // Khối tổng cần số đã dùng và ngưỡng theo ngân sách mới. Đọc lại lỗi thì tab báo lỗi, ngân sách vẫn đã lưu.
-    if (mounted) ref.invalidate(provider);
-    if (messenger.mounted) messenger.showSnackBar(SnackBar(content: Text(message)));
+    if (message == null || !messenger.mounted) return;
+    messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
   /// Vai trò vừa bị đổi ở máy khác: báo nơi mở đọc lại để ẩn nút.

@@ -316,64 +316,66 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
       }
 
       // Có lịch: ảnh bìa có thanh trên riêng, không có AppBar (TASK-052 FR-T052-1).
-      final screen = Scaffold(
-        backgroundColor: AppColors.background,
-        body: DayPlanView(
-          days: itineraryPlanDays(plan),
-          city: city ?? context.l10n.notDetermined,
-          cityNames: cityNames,
-          title: title,
-          planName: '',
-          start: plan.days.first.date,
-          // `TripSummary` chưa có số người: hiện 1 như dòng "Chưa có số người" của page spec.
-          people: 1,
-          saved: true,
-          tripId: tripId,
-          serverBacked: true,
-          role: role,
-          tab: _tab,
-          tabBody: switch (_tab) {
-            'itinerary' => null,
-            'spend' => ExpenseTab(
-              tripId: tripId,
-              firstDay: plan.days.first.date,
-              lastDay: plan.days.last.date,
-              places: places,
-              canEdit: role.canEditItinerary,
-              canSetBudget: role.canManageTrip,
-              onDenied: rereadTrip,
-            ),
-            _ => _TabSoon(tab: _tab),
-          },
-          onTabs: (tab) => setState(() => _tab = tab),
-          onManageTrip: openManage,
-          onMembers: openMembers,
-          onAddExpense: role.canEditItinerary && ref.watch(expenseAvailableProvider) ? addExpense : null,
-          // FR-T123-3: lịch không lệch và còn ngày sau hôm nay.
-          onOptimize: !plan.isMismatched && hasUpcomingDay(plan, now) ? () => openOptimize(context, tripId) : null,
-          onOpenLeg: (activityId) {
-            final day = plan.days.where((d) => d.activities.any((a) => a.id == activityId)).firstOrNull;
-            if (day != null) showLegSheet(context, day: day, activityId: activityId);
-          },
-        ),
+      final view = DayPlanView(
+        days: itineraryPlanDays(plan),
+        city: city ?? context.l10n.notDetermined,
+        cityNames: cityNames,
+        title: title,
+        planName: '',
+        start: plan.days.first.date,
+        // `TripSummary` chưa có số người: hiện 1 như dòng "Chưa có số người" của page spec.
+        people: 1,
+        saved: true,
+        tripId: tripId,
+        serverBacked: true,
+        role: role,
+        tab: _tab,
+        tabBody: switch (_tab) {
+          'itinerary' => null,
+          'spend' => ExpenseTab(
+            tripId: tripId,
+            firstDay: plan.days.first.date,
+            lastDay: plan.days.last.date,
+            places: places,
+            canEdit: role.canEditItinerary,
+            canSetBudget: role.canManageTrip,
+            onDenied: rereadTrip,
+          ),
+          _ => _TabSoon(tab: _tab),
+        },
+        onTabs: (tab) => setState(() => _tab = tab),
+        onManageTrip: openManage,
+        onMembers: openMembers,
+        onAddExpense: role.canEditItinerary && ref.watch(expenseAvailableProvider) ? addExpense : null,
+        // FR-T123-3: lịch không lệch và còn ngày sau hôm nay.
+        onOptimize: !plan.isMismatched && hasUpcomingDay(plan, now) ? () => openOptimize(context, tripId) : null,
+        onOpenLeg: (activityId) {
+          final day = plan.days.where((d) => d.activities.any((a) => a.id == activityId)).firstOrNull;
+          if (day != null) showLegSheet(context, day: day, activityId: activityId);
+        },
       );
-      // Nút "+" của tab Chi tiêu, đúng chỗ nút cộng của tab Lịch trình. Luôn bọc Stack để đổi tab không mất ngày đang chọn.
-      return Stack(
-        children: [
-          screen,
-          if (_tab == 'spend' && role.canEditItinerary)
-            Positioned(
-              right: AppSpace.s4,
-              bottom: AppSpace.s4,
-              child: ExpenseAddButton(
-                tripId: tripId,
-                firstDay: plan.days.first.date,
-                lastDay: plan.days.last.date,
-                places: places,
-                onDenied: rereadTrip,
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        // Luôn bọc Stack để đổi tab không mất ngày đang chọn.
+        body: Stack(
+          children: [
+            view,
+            // Nút "+" của tab Chi tiêu, đúng chỗ nút cộng của tab Lịch trình. Nằm trong thân để câu báo đè lên nút như
+            // tab kia, không bị nút che (BUG-065).
+            if (_tab == 'spend' && role.canEditItinerary)
+              Positioned(
+                right: AppSpace.s4,
+                bottom: AppSpace.s4,
+                child: ExpenseAddButton(
+                  tripId: tripId,
+                  firstDay: plan.days.first.date,
+                  lastDay: plan.days.last.date,
+                  places: places,
+                  onDenied: rereadTrip,
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       );
     }
     return Scaffold(

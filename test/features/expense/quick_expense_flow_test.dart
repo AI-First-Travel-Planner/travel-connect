@@ -1,5 +1,7 @@
 // TASK-229 · TC-02 đến TC-06, TC-09: ghi chi tiêu nhanh từ menu nút giữa.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,9 +53,13 @@ class _Trips extends Fake implements TripManageRepository {
   final failures = <Failure>[];
   var calls = 0;
 
+  /// Có thì giữ lời đọc tới khi hoàn thành.
+  Completer<void>? gate;
+
   @override
   Future<Result<TripListResult>> fetchTrips({TripPhase? phase, int limit = 20, int offset = 0}) async {
     calls++;
+    await gate?.future;
     if (failures.isNotEmpty) return Err(failures.removeAt(0));
     return Ok(
       TripListResult(
@@ -81,7 +87,7 @@ void main() {
   late _Expenses expenses;
   setUp(() => expenses = _Expenses());
 
-  Future<void> start(WidgetTester tester, _Trips trips, {double textScale = 1}) async {
+  Future<void> start(WidgetTester tester, _Trips trips, {double textScale = 1, bool settle = true}) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -117,7 +123,13 @@ void main() {
       ),
     );
     await tester.tap(find.text('mở luồng'));
-    await tester.pumpAndSettle();
+    if (settle) {
+      await tester.pumpAndSettle();
+      return;
+    }
+    // Vòng chờ quay mãi nên không chờ lắng được.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
   }
 
   Future<void> tap(WidgetTester tester, Finder finder) async {
@@ -167,6 +179,22 @@ void main() {
     await tap(tester, find.text('Huế'));
     await fillAndSave(tester);
     expect(expenses.trips, ['hue']);
+  });
+
+  testWidgets('BUG-065 · bỏ tấm, danh sách về đúng lúc tấm đang trượt ra: màn bên dưới còn nguyên', (tester) async {
+    final trips = _Trips([hue])..gate = Completer<void>();
+    await start(tester, trips, settle: false);
+    expect(find.text('Chi cho chuyến nào?'), findsOneWidget);
+    await tester.tapAt(const Offset(20, 40));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('Chi cho chuyến nào?'), findsOneWidget, reason: 'tấm còn đang trượt ra');
+    trips.gate!.complete();
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.text('Chi cho chuyến nào?'), findsNothing);
+    expect(find.text('mở luồng'), findsOneWidget);
+    expect(find.byType(ExpenseFormScreen), findsNothing);
   });
 
   testWidgets('TC-04 · chưa có chuyến: báo và mở được màn tạo chuyến', (tester) async {

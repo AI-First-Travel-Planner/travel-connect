@@ -259,6 +259,46 @@ void main() {
     expect(expenses.patches, hasLength(2));
   });
 
+  group('BUG-065 · "Tải lại" khi không còn gì để lưu', () {
+    Future<void> conflict(WidgetTester tester) async {
+      expenses.seedExpenses(_trip, [_e('a', 450000)]);
+      await open(tester, 'a');
+      expenses.seedExpenses(_trip, [_e('a', 700000, version: 5)]);
+      await type(tester, amount, '500000');
+      await tap(tester, save);
+      expect(find.text(_conflict), findsOneWidget);
+    }
+
+    widgetTest('đang xoá trắng ô tiền: ở lại màn, ô vẫn trống, không báo đã lưu', (tester) async {
+      await conflict(tester);
+      await type(tester, amount, '');
+      await tap(tester, find.text('Tải lại'));
+      expect(find.byType(ExpenseFormScreen), findsOneWidget);
+      expect(textOf(tester, amount), isEmpty);
+      expect(find.text('Đã lưu'), findsNothing);
+    });
+
+    widgetTest('đã đặt lại như cũ: theo bản mới, ở lại màn, "Lưu" mờ', (tester) async {
+      await conflict(tester);
+      await type(tester, amount, '450000');
+      await tap(tester, find.text('Tải lại'));
+      expect(find.byType(ExpenseFormScreen), findsOneWidget);
+      expect(textOf(tester, amount), '700.000');
+      expect(canSave(tester), isFalse);
+      expect(find.text('Đã lưu'), findsNothing);
+    });
+
+    widgetTest('chuyến không còn: chỉ có "Đóng", đóng xong tab báo không tìm thấy', (tester) async {
+      await conflict(tester);
+      expenses.readFailure = const ApiFailure(code: 'TRIP_NOT_FOUND', messageVi: 'Chuyến không còn.');
+      await tap(tester, find.text('Tải lại'));
+      expect(find.text('Chuyến không còn.'), findsOneWidget);
+      expect(find.text('Tải lại'), findsNothing);
+      await tap(tester, find.widgetWithText(TextButton, 'Đóng'));
+      expect(find.text('Không tìm thấy chuyến đi.'), findsOneWidget);
+    });
+  });
+
   group('xoá', () {
     widgetTest('TC-08 · "Huỷ" thì không gửi; đồng ý thì khoản biến mất, tổng theo máy chủ', (tester) async {
       expenses.seedExpenses(_trip, [_e('a', 450000), _e('b', 100000, text: 'Nước')]);
