@@ -40,6 +40,18 @@ abstract interface class CommunityNavigator {
   /// Lịch trình một chuyến của mình.
   Future<void> openMyTrip(BuildContext context, String tripId);
 
+  /// Thành viên của một chuyến (RD-13). [title] là tên chuyến nơi gọi đã biết.
+  Future<void> openTripMembers(BuildContext context, String tripId, {String? title});
+
+  /// Màn nhập mã tham gia (RD-13k).
+  Future<void> openJoinTrip(BuildContext context);
+
+  /// Bản này có trò chuyện không. Chưa có thì nơi gọi ẩn lối vào [openTripChat].
+  bool canOpenTripChat(BuildContext context);
+
+  /// Nhóm trò chuyện của một chuyến (RD-03).
+  Future<void> openTripChat(BuildContext context, String tripId);
+
   /// Một chuyến lấy từ danh sách chuyến của máy chủ: có lịch thì mở lịch trình, chưa có thì mở thông tin chuyến.
   Future<void> openTripSummary(BuildContext context, TripSummary trip);
 

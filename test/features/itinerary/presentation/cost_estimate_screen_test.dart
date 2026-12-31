@@ -17,6 +17,7 @@ import 'package:travel_connect/core/network/api_client.dart';
 import 'package:travel_connect/core/network/api_interceptors.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/core/shared/trip_cost/domain/cost_estimate.dart';
 import 'package:travel_connect/core/widgets/state_view.dart';
 import 'package:travel_connect/core/shared/trip_list/data/remote_trip_manage_repository.dart';
@@ -33,6 +34,7 @@ import 'package:travel_connect/features/trip_create/data/trip_edit_api.dart';
 import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
 import 'package:travel_connect/features/trip_create/state/trip_edit_controller.dart';
 
+import '../../../support/fake_community_navigator.dart';
 import '../../../support/sample_plan.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
@@ -173,6 +175,7 @@ Widget _host(Widget home, {required _Repo repo, AppState? state, double textScal
     overrides: [
       itineraryRepositoryProvider.overrideWithValue(repo),
       tripEditRepositoryProvider.overrideWithValue(RemoteTripEditRepository(api: TripEditApi(client))),
+      communityNavigatorProvider.overrideWithValue(FakeCommunityNavigator()),
       tripManageRepositoryProvider.overrideWith((ref, _) => RemoteTripManageRepository(api: TripManageApi(client))),
     ],
     child: AppScope(
