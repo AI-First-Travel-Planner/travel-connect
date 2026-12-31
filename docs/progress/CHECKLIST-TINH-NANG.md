@@ -34,7 +34,7 @@
 
 - [ ] **F-16** Kể một câu rồi lên lịch · Must · câu kể ở RD-01 gửi vào trò chuyện La Cà RD-28 (Sang chốt 31/12), chưa tạo chuyến; `POST /trip/trips/from-narrative` staging chưa có (B-14)
 - [x] **F-17** Tự điền thông tin chuyến, 1 đến 5 điểm đến, giờ đi và về, hỏi số người · Must · TASK-020, 025, 099, 100 · ảnh điểm đến từ máy chủ, có ghi công: TASK-180
-- [x] **F-18** So thứ tự điểm đến với thứ tự AI đề xuất · Should · TASK-083 · số phút từng chặng: staging đã có, chưa có phiếu
+- [x] **F-18** So thứ tự điểm đến với thứ tự AI đề xuất · Should · TASK-083 · số phút từng chặng đã nối 31/12
 - [x] **F-19** Chờ AI lên lịch, quá 60 giây thì dừng cho thử lại · Must · TASK-021, 082, 084, 098 · ảnh nơi đến từ máy chủ: TASK-182 đã viết phiếu · không làm nút Huỷ (Sang chốt 24/12)
 - [x] **F-20** So sánh 3 phương án, chọn thì bỏ phương án còn lại · Must · TASK-022, 085, 097 · ảnh điểm đến từ máy chủ: TASK-181 đã viết phiếu · tên theo nhịp đi: TASK-156 đã vào `main` (#191), ca staging đạt (B-30 đã đóng) · nhãn vượt ngân sách chưa có phiếu
 - [x] **F-21** Báo phương án không phù hợp kèm lý do · Should · TASK-022
@@ -47,7 +47,7 @@
 - [x] **F-25** Sửa hoạt động: thêm, xoá, đổi giờ, chuyển ngày, cố định, hoàn tác · Must · TASK-028, 032, 120, 142 · còn: đổi thứ tự chờ CQ-IT-03, menu giữ lâu RD-63i chưa có phiếu
 - [ ] **F-26** Quản lý ngày: thêm, chuyển, xoá ngày · Should · Chưa có phiếu
 - [ ] **F-27** Gợi ý chưa xếp giờ, kéo vào ngày · Must · Xem nơi chưa xếp giờ và đưa vào ngày xong (TASK-088, #168); cất nơi chưa có giờ vào gợi ý (AC-LT-27.1), xoá gợi ý chưa có phiếu
-- [ ] **F-28** Dự phòng, ghi chú, ngân sách từng hoạt động · Could · Giao diện có (TASK-029); chờ backend (B-13)
+- [x] **F-28** Dự phòng, ghi chú, ngân sách từng hoạt động · Could · TASK-029, nối staging 31/12; ca staging chưa chạy, cần token mới
 - [x] **F-29** Đổi quán ăn hoặc chỗ ở trong 3 lựa chọn · Should · Đổi quán ở RD-63; xem (TASK-096) và đổi (TASK-166) chỗ ở từ RD-63, RD-18 kèm Hoàn tác, chờ thử staging (TC-T166-13) · khoảng cách tới chỗ ở còn "chưa xác định" (CQ-IT-05)
 - [ ] **F-30** Thêm vào lịch · Must · Đã có: tìm nơi, quán, chỗ ở (TASK-032), nhập thủ công (TASK-033; staging vừa có route, chờ thử, B-20). Chưa có: ghim vị trí (TASK-107), tour
 - [ ] **F-31** Chặng di chuyển, đổi phương tiện, báo trễ · Must · Xem chặng, báo trễ xong ở RD-63 (TASK-030); đổi phương tiện chờ backend (B-31)
@@ -144,14 +144,14 @@
 | RD-63 | Lịch từng ngày, tuỳ chỉnh | [x] | Một phần | Đọc và ghi `PUT activities` nối; sửa trong RD-57 (TASK-120); dải gợi ý quanh nơi cuối ngày và chuyến công khai (`nearby`, `destinations/{id}/places`, `feed?destinationId`); thay nơi, đổi quán từng bữa, đổi chỗ ở qua `PUT activities`; đưa nơi chưa xếp giờ vào ngày (TASK-088); quản lý ngày chưa có phiếu; tab Chi tiêu, xem Kỷ niệm: staging đã có route (31/12), chưa có phiếu nối; tab Ghi chú chờ B-35 |
 | RD-64 | Chi phí ước tính | [x] | Đủ | TASK-095; chi tiết từng khoản chờ B-18 |
 | RD-65 | Tối ưu lịch trình | [x] | Một phần | Sắp lại điểm dừng: xem trước `optimizations`, áp dụng `PUT activities`, Hoàn tác (TASK-123); Gần hơn, Rẻ hơn chờ B-25 |
-| RD-28 | Trợ lý AI | [x] | Một phần | Hỏi đáp nối staging (TASK-121); đề xuất sửa lịch, Đồng ý, Giữ nguyên (TASK-122); Hoàn tác (TASK-124); lên lịch qua chat (TASK-210); thanh Tạo chuyến (TASK-211); mở lại tin cũ theo chuyến (TASK-208); gửi ảnh chờ B-24 |
+| RD-28 | Trợ lý AI | [x] | Một phần | Hỏi đáp nối staging (TASK-121); đề xuất sửa lịch, Đồng ý, Giữ nguyên (TASK-122); Hoàn tác (TASK-124); lên lịch qua chat (TASK-210); thanh Tạo chuyến (TASK-211); mở lại tin cũ theo chuyến (TASK-208); ảnh trên thẻ nơi đi (BUG-062); gửi ảnh chờ B-24 |
 
 ### Chuyến đi
 
 | Màn | Tên | Code | API | Ghi chú |
 |---|---|---|---|---|
 | RD-11 | Chuyến đi của tôi | [x] | Một phần | Danh sách, xoá (TASK-004, 019), màn Quản lý chuyến đi RD-11d (TASK-163); đổi ảnh bìa, F-43, F-44 chưa có; chưa đọc vai trò trong chuyến (B-41) |
-| RD-57 | Chi tiết hoạt động | [x] | Một phần | Đọc, đổi giờ, ngày, xoá, cố định trên lịch thật (TASK-051, 120); ảnh bìa ở thẻ địa điểm (TASK-142), staging thiếu ảnh 1/85 nơi, chưa xem trên máy thật (B-36); dự phòng, ghi chú, ngân sách chờ backend (B-13) |
+| RD-57 | Chi tiết hoạt động | [x] | Một phần | Đọc, đổi giờ, ngày, xoá, cố định trên lịch thật (TASK-051, 120); ảnh bìa ở thẻ địa điểm (TASK-142), staging thiếu ảnh 1/85 nơi, chưa xem trên máy thật (B-36); dự phòng, ghi chú, ngân sách đã nối (TASK-029), ca staging chưa chạy |
 | RD-58 | Di chuyển giữa hai nơi | [x] | Một phần | Tấm xem chặng đọc `Day.legs[]` thật, báo trễ (TASK-030); đổi phương tiện, chặng tự nhập chờ backend (B-31) |
 | RD-18 | Thêm vào lịch | [x] | Một phần | Tìm nơi nối (TASK-032); đổi chỗ ở nối (TASK-166); nhập thủ công chờ thử route (B-20); ghim vị trí, tour chưa làm |
 | RD-19 | Tour | [ ] | — | TASK-034 chưa code; staging có danh sách, chi tiết (31/12) |

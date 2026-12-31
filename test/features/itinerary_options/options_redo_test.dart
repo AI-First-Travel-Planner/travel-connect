@@ -15,6 +15,8 @@ import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
+import 'package:travel_connect/core/shared/activity_extras/state/activity_extras_provider.dart';
+import 'package:travel_connect/features/itinerary/data/itinerary_extras_lookup.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_repository.dart';
@@ -161,6 +163,7 @@ class _Rig {
           plannerRepositoryProvider.overrideWithValue(planner),
           planOptionsRepositoryProvider.overrideWithValue(options),
           itineraryRepositoryProvider.overrideWithValue(_Itineraries()),
+          activityExtrasLookupProvider.overrideWithValue(ItineraryExtrasLookup(_Itineraries())),
         ],
         child: AppScope(
           state: state,
