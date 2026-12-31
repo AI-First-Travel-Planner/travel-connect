@@ -1,4 +1,5 @@
 // TASK-044 · TC-01 → TC-05, TC-12, TC-16, TC-18, TC-21: thông số video, lượt dựng, khung hình.
+// TASK-222 · TC-T222-11 → 14, 17: nền nghiêng vẽ lại bằng phối cảnh, sáng tối theo giờ.
 
 import 'dart:async';
 import 'dart:typed_data';
@@ -22,6 +23,7 @@ import 'package:travel_connect/features/trip_recap/presentation/frame_renderer.d
 import 'package:travel_connect/features/trip_recap/state/video_export_controller.dart';
 
 import '../../support/recording_app_map.dart';
+import 'film_timeline_test.dart' show sampleFilm;
 
 class FakeExporter implements VideoExporter {
   bool saveAllowed = true;
@@ -121,29 +123,78 @@ const _mark = MapLatLng(16.0660, 108.2300);
 const _land = Color(0xFFC0E0FF);
 const _markColor = Color(0xFF00C000);
 
-/// Bản đồ giả: nền một màu, một mốc xanh lá đúng chỗ của [_mark].
+/// Bản đồ giả: nền một màu, một mốc xanh lá đúng chỗ của [mark].
 class _MarkedMap extends RecordingMapController {
+  _MarkedMap({this.land = _land, this.mark = _mark, this.fails = false});
+
+  final Color land;
+  final MapLatLng mark;
+  final bool fails;
   final captured = <MapViewport>[];
   Future<void> Function()? onCapture;
 
   @override
-  Future<Result<MapSnapshot>> capture(MapLatLng center, double zoom) async {
-    final viewport = MapViewport(center: center, zoom: zoom, size: VideoShape.portrait.mapSize);
+  Future<Result<MapSnapshot>> capture(MapCamera camera) async {
+    final viewport = MapViewport(
+      center: camera.center,
+      zoom: camera.zoom,
+      size: VideoShape.portrait.mapSize,
+      pitch: camera.pitch,
+      bearing: camera.bearing,
+    );
     captured.add(viewport);
     await onCapture?.call();
+    if (fails) return const Err(UnsupportedFailure());
     final recorder = ui.PictureRecorder();
     Canvas(recorder)
-      ..drawColor(_land, BlendMode.src)
-      ..drawCircle(viewport.project(_mark), 8, Paint()..color = _markColor);
+      ..drawColor(land, BlendMode.src)
+      ..drawCircle(viewport.project(mark), 8, Paint()..color = _markColor);
     final image = await recorder.endRecording().toImage(viewport.size.width.round(), viewport.size.height.round());
     final png = await image.toByteData(format: ui.ImageByteFormat.png);
     return Ok(MapSnapshot(image: png!.buffer.asUint8List(), viewport: viewport));
   }
 }
 
-FilmFrameSource _source(WidgetTester tester, AppMapController map, {VideoSpec? spec}) {
-  final timeline = buildFilmTimeline(_film);
+const _darkLand = Color(0xFF203040);
+
+/// Phim một nơi, giờ [time].
+RecapFilm _oneStop(String time) => RecapFilm(
+  days: [
+    RecapDay(
+      dayNumber: 1,
+      stops: [RecapStop(activityId: 'a', order: 1, name: 'Cầu Rồng', position: _a, startTime: time)],
+      moves: const [],
+    ),
+  ],
+);
+
+/// Màu đất của khung đầu, lấy ở chỗ không có trời, tuyến, ghim hay thẻ.
+Future<(int, int, int)> _landOfFirstFrame(
+  WidgetTester tester,
+  String time, {
+  AppMapController? light,
+  Future<AppMapController>? dark,
+  int? expectedLength,
+}) async {
+  final source = _source(tester, light ?? _MarkedMap(), film: _oneStop(time), darkMap: dark);
+  await source.prepare();
+  final bytes = (await source.frame(0) as Ok<Uint8List>).value;
+  if (expectedLength != null) expect(bytes.length, expectedLength);
+  source.dispose();
+  const p = (640 * 720 + 20) * 4;
+  return (bytes[p], bytes[p + 1], bytes[p + 2]);
+}
+
+FilmFrameSource _source(
+  WidgetTester tester,
+  AppMapController map, {
+  VideoSpec? spec,
+  RecapFilm film = _film,
+  Future<AppMapController>? darkMap,
+}) {
+  final timeline = buildFilmTimeline(film);
   return FilmFrameSource(
+    darkMap: darkMap,
     view: tester.view,
     theme: AppTheme.light(),
     timeline: timeline,
@@ -165,13 +216,19 @@ void main() {
 
   test('TC-02 · số khung và kích thước theo tuỳ chọn', () {
     const fast = VideoSpec(shape: VideoShape.portrait, speed: FilmSpeed.fast, filmSeconds: 30);
-    expect(fast.frameCount, 450);
+    expect(fast.frameCount, 480);
     expect((fast.width, fast.height), (720, 1280));
     const square = VideoSpec(shape: VideoShape.square, speed: FilmSpeed.fast, filmSeconds: 30);
-    expect(square.frameCount, 450);
+    expect(square.frameCount, 480);
     expect((square.width, square.height), (720, 720));
-    expect(fast.seconds, 18.75);
-    expect(fast.filmTimeOf(24), closeTo(1.6, 1e-9));
+    expect(fast.seconds, 20);
+    expect(fast.filmTimeOf(24), closeTo(1.5, 1e-9));
+  });
+
+  test('TC-T222-17 · phim 30 giây: 1.5x ra 480 khung, 0.5x ra 1.440 khung', () {
+    int count(FilmSpeed speed) => VideoSpec(shape: VideoShape.portrait, speed: speed, filmSeconds: 30).frameCount;
+    expect((count(FilmSpeed.slow), count(FilmSpeed.normal), count(FilmSpeed.fast)), (1440, 720, 480));
+    expect([for (final s in FilmSpeed.values) s.factor], [0.5, 1, 1.5]);
   });
 
   group('Lượt dựng', () {
@@ -318,20 +375,22 @@ void main() {
 
   testWidgets('TC-12, TC-18 · khung 720×1280, mốc trên nền rơi đúng chỗ của toạ độ', (tester) async {
     await tester.runAsync(() async {
-      final map = _MarkedMap();
       final timeline = buildFilmTimeline(_film);
+      // 3,5 giây: giữa đoạn đi, camera khác lúc chụp nền.
+      const index = 84;
+      final frame = timeline.frameAt(index / 24);
+      const spec = VideoSpec(shape: VideoShape.portrait, speed: FilmSpeed.normal, filmSeconds: 10);
+      final view = frameViewport(timeline, spec, index);
+      // Mốc đặt ở góc trái giữa khung, xa tuyến, ghim và thẻ.
+      final mark = view.unproject(const Offset(80, 300));
+      final map = _MarkedMap(mark: mark);
       final source = _source(tester, map);
       await source.prepare();
-      // 1,6 giây: đã rời nơi đầu, camera khác lúc chụp nền.
-      const index = 38;
       final bytes = (await source.frame(index) as Ok<Uint8List>).value;
       expect(bytes.length, 720 * 1280 * 4);
 
-      final frame = timeline.frameAt(index / 24);
       expect(map.captured.single.center, isNot(frame.position));
-      final at =
-          MapViewport(center: frame.position, zoom: frame.zoom, size: VideoShape.portrait.size).project(_mark) *
-          videoPixelRatio;
+      final at = view.project(mark) * videoPixelRatio;
       var count = 0;
       var sum = Offset.zero;
       var land = 0;
@@ -406,18 +465,130 @@ void main() {
     }
   });
 
-  test('TC-18 · điểm trên ảnh nền trùng chỗ của toạ độ trong khung, lệch dưới 1 dp', () {
-    const backdrop = MapViewport(center: MapLatLng(16.0611, 108.2272), zoom: 14.6, size: Size(540, 960));
-    const frame = MapViewport(center: MapLatLng(16.0630, 108.2300), zoom: 14.9, size: Size(360, 640));
-    final rect = backdropRect(backdrop, frame);
-    for (final p in const [_a, _b, MapLatLng(16.07, 108.22)]) {
-      final onImage = backdrop.project(p);
-      final drawn = Offset(
-        rect.left + onImage.dx / backdrop.size.width * rect.width,
-        rect.top + onImage.dy / backdrop.size.height * rect.height,
-      );
-      expect((drawn - frame.project(p)).distance, lessThan(1));
+  group('TC-T222-11 · vẽ lại ảnh chụp bằng phối cảnh', () {
+    const center = MapLatLng(16.0611, 108.2272);
+    const zoom = 15.5;
+
+    /// Điểm cách [center] [east], [north] dp ở mức phóng [zoom].
+    MapLatLng ground(double east, double north) =>
+        MapViewport.latLng(MapViewport.world(center) + Offset(east, -north) / MapViewport.worldSize(zoom));
+
+    for (final shape in VideoShape.values) {
+      test('$shape · lệch 10 độ, 100 dp, 0,4 mức phóng: điểm trên ảnh rơi đúng chỗ, lệch dưới 1 dp', () {
+        final backdrop = MapViewport(
+          center: ground(60, 80),
+          zoom: zoom - 0.4,
+          size: shape.mapSize,
+          pitch: 60,
+          bearing: 40,
+        );
+        final frame = MapViewport(center: center, zoom: zoom, size: shape.size, pitch: 60, bearing: 30);
+        expect(covers(backdrop, frame), isTrue);
+        final transform = backdropTransform(backdrop, frame);
+        for (final p in [center, ground(100, 0), ground(0, 300), ground(-80, -60), ground(150, 500)]) {
+          final drawn = transform.map(backdrop.project(p))!;
+          expect((drawn - frame.project(p)).distance, lessThan(1), reason: '$p');
+        }
+      });
     }
+
+    test('phần ảnh sau mắt của khung bị cắt trước khi vẽ', () {
+      final backdrop = MapViewport(center: center, zoom: zoom - 0.4, size: const Size(640, 640), pitch: 60);
+      // Khung vuông phóng gần hơn ảnh: mép dưới ảnh đã ra sau mắt.
+      final frame = MapViewport(center: center, zoom: zoom + 0.5, size: const Size(360, 360), pitch: 60);
+      final transform = backdropTransform(backdrop, frame);
+      expect(transform.weightAt(const Offset(0, 640)), lessThan(0));
+      final clip = backdropClip(backdrop, frame);
+      expect(clip.length, greaterThanOrEqualTo(3));
+      expect(clip, isNot(contains(const Offset(0, 640))));
+      for (final corner in clip) {
+        expect(transform.weightAt(corner), greaterThan(0), reason: '$corner');
+        expect(transform.map(corner), isNotNull);
+      }
+      expect(clip, contains(Offset.zero));
+    });
+
+    test('không dùng lại ảnh khi khác độ nghiêng, lệch quá 0,5 mức phóng hoặc quá 15 độ', () {
+      final backdrop = MapViewport(center: center, zoom: zoom - 0.4, size: const Size(640, 640), pitch: 60);
+      MapViewport frame({double z = zoom, double pitch = 60, double bearing = 0}) =>
+          MapViewport(center: center, zoom: z, size: const Size(360, 360), pitch: pitch, bearing: bearing);
+      expect(covers(backdrop, frame()), isTrue);
+      expect(covers(backdrop, frame(bearing: 350)), isTrue);
+      expect(covers(backdrop, frame(pitch: 0)), isFalse);
+      expect(covers(backdrop, frame(z: zoom + 0.6)), isFalse);
+      expect(covers(backdrop, frame(bearing: 16)), isFalse);
+    });
+  });
+
+  test('TC-T222-12 · mọi khung, ba tốc độ: nền phủ kín, mỗi kiểu chụp dưới một phần tư số khung', () {
+    final timeline = buildFilmTimeline(sampleFilm);
+    for (final shape in VideoShape.values) {
+      for (final speed in FilmSpeed.values) {
+        final spec = VideoSpec(shape: shape, speed: speed, filmSeconds: timeline.total);
+        for (final dark in [false, true]) {
+          MapViewport? base;
+          var captures = 0;
+          for (var i = 0; i < spec.frameCount; i++) {
+            final darkness = timeline.frameAt(spec.filmTimeOf(i)).darkness;
+            if (!(dark ? usesDarkMap(darkness) : usesLightMap(darkness))) continue;
+            final next = backdropFor(timeline, spec, i, base);
+            if (!identical(next, base)) captures++;
+            base = next;
+            final frame = frameViewport(timeline, spec, i);
+            // Bốn góc khung đi ngược về ảnh đều nằm trong ảnh.
+            final back = backdropTransform(base, frame).inverse;
+            for (final corner in [
+              Offset.zero,
+              Offset(frame.size.width, 0),
+              Offset(0, frame.size.height),
+              Offset(frame.size.width, frame.size.height),
+            ]) {
+              final onImage = back.map(corner);
+              expect(onImage, isNotNull, reason: '$shape $speed khung $i');
+              expect((Offset.zero & base.size).inflate(0.5).contains(onImage!), isTrue,
+                  reason: '$shape $speed khung $i: $onImage');
+            }
+          }
+          expect(captures, greaterThan(0), reason: '$shape $speed $dark');
+          expect(captures, lessThan(spec.frameCount / 4), reason: '$shape $speed $dark: $captures/${spec.frameCount}');
+        }
+      }
+    }
+  });
+
+  testWidgets('TC-T222-13 · 12:00 nền sáng, 18:30 nền tối, 17:40 trộn cả hai', (tester) async {
+    await tester.runAsync(() async {
+      Future<(int, int, int)> at(String time) => _landOfFirstFrame(
+        tester,
+        time,
+        dark: Future.value(_MarkedMap(land: _darkLand)),
+        expectedLength: 720 * 1280 * 4,
+      );
+      void near((int, int, int) actual, (int, int, int) expected) {
+        expect(actual.$1, closeTo(expected.$1, 4), reason: '$actual');
+        expect(actual.$2, closeTo(expected.$2, 4), reason: '$actual');
+        expect(actual.$3, closeTo(expected.$3, 4), reason: '$actual');
+      }
+
+      near(await at('12:00'), (0xC0, 0xE0, 0xFF));
+      near(await at('18:30'), (0x20, 0x30, 0x40));
+      near(await at('17:40'), (0x70, 0x88, 0xA0));
+    });
+  });
+
+  testWidgets('TC-T222-14 · bản đồ tối lỗi khi xuất: vẫn dựng, có lớp phủ tối', (tester) async {
+    await tester.runAsync(() async {
+      // Lỗi khi nạp và lỗi khi chụp.
+      for (final dark in [
+        () => Future<AppMapController>.error(const UnsupportedFailure()),
+        () => Future<AppMapController>.value(_MarkedMap(fails: true)),
+      ]) {
+        final (r, g, b) = await _landOfFirstFrame(tester, '18:30', dark: dark());
+        expect(r, lessThan(0xA0), reason: 'đất tối đi: ($r, $g, $b)');
+        expect(g, lessThan(0xB0));
+        expect(b, greaterThan(0x30), reason: 'vẫn còn thấy nền, không đen kịt');
+      }
+    });
   });
 
   testWidgets('TC-12 · khung video có ghi công, không có địa chỉ, điều khiển, tiền', (tester) async {
@@ -453,8 +624,9 @@ void main() {
     expect(find.text('Mỹ Khê'), findsOneWidget);
     expect(find.textContaining('km'), findsNothing);
     expect(find.textContaining('Taxi'), findsNothing);
-    expect(find.byIcon(AppIcons.travelTaxi), findsNothing);
-    expect(find.byIcon(AppIcons.mapPinFill), findsOneWidget);
+    // TASK-222: dưới chân La Cà như phim trên màn; chữ ở thẻ vẫn chưa nói phương tiện.
+    expect(find.byIcon(AppIcons.travelTaxi), findsOneWidget);
+    expect(find.byIcon(AppIcons.mapPinFill), findsNothing);
     expect(find.text('© Vietmap · © OpenStreetMap contributors'), findsOneWidget);
   });
 }
