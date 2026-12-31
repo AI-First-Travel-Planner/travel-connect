@@ -69,7 +69,7 @@
 - [ ] **F-45** Đi cùng nhau: thành viên, mời, xin vào bằng mã, rời chuyến · Should · TASK-037 (chưa code; liên quan B-11)
 - [ ] **F-46** Bình chọn · Could · TASK-038 (chưa code)
 - [ ] **F-47** Nhật ký thay đổi, hai người cùng sửa · Should · TASK-039 (chưa code)
-- [ ] **F-48** Chia sẻ chuyến 3 mức, đăng lên Khám phá · Should · TASK-049: RD-14 Riêng tư, Chỉ link (chép, gửi, đổi link), Người xem thấy gì qua staging; cờ `SHARE_LEVELS_ENABLED` tắt ở prod. TASK-050: Công khai, đăng lên Khám phá, sửa, gỡ bài. Mở được từ RD-11, menu RD-63 và thẻ chuyến ở RD-36 (TASK-172). TASK-179: Xem bài đăng, menu trên bài của mình ở Khám phá, xong mã, chưa thử máy thật (SP-43). Mở chuyến từ link: TASK-195 xong, TC-T195-18, 24 đạt trên máy thật 31/12, chờ trang chờ của Backend (B-42) để thử SP-53
+- [ ] **F-48** Chia sẻ chuyến 3 mức, đăng lên Khám phá · Should · TASK-049: RD-14 Riêng tư, Chỉ link (chép, gửi, đổi link), Người xem thấy gì qua staging; cờ `SHARE_LEVELS_ENABLED` tắt ở prod. TASK-050: Công khai, đăng lên Khám phá, sửa, gỡ bài. Mở được từ RD-11, menu RD-63 và thẻ chuyến ở RD-36 (TASK-172). TASK-179: Xem bài đăng, menu trên bài của mình ở Khám phá, xong mã, chưa thử máy thật (SP-43). Mở chuyến từ link: TASK-195 xong, TC-T195-18, 24 đạt trên máy thật 31/12, trang chờ đã có, SP-53 chưa chạy (B-42)
 - [x] **F-49** Xuất lịch trình PDF, gửi qua ứng dụng khác · Could · TASK-041
 - [ ] **F-50** Lịch trình xin visa tiếng Anh · Could · TASK-042 (chưa code)
 - [x] **F-51** Nhìn lại chuyến: phim trên bản đồ, xuất video · Could · TASK-043, 044 xong mã; chưa thử bằng chuyến thật và trên máy thật (SP-51, SP-52)
@@ -82,7 +82,7 @@
 
 ## 5. Khám phá, cộng đồng, hồ sơ công khai (FL-58 đến FL-79)
 
-- [x] **F-58** Chi tiết địa điểm, nơi gần đó · Must · TASK-114, 119, 138 (ảnh, ghi công ảnh, liên kết ngoài) · bản đồ nhỏ đang ẩn (B-23), chưa kiểm ảnh trên staging (B-36)
+- [x] **F-58** Chi tiết địa điểm, nơi gần đó · Must · TASK-114, 119, 138 (ảnh, ghi công ảnh, liên kết ngoài) · bản đồ nhỏ đang ẩn (B-23), staging thiếu ảnh 1/85 nơi, chưa xem trên máy thật (B-36)
 - [ ] **F-59** Lưu địa điểm, lưu bài, lưu lịch trình, danh sách Đã lưu · Should · Lưu chuyến đã nối staging (TASK-109); lưu địa điểm, danh sách Đã lưu (thẻ Địa điểm, Lịch trình) đã nối staging (TASK-148); lưu bài check-in từ RD-60, RD-09 đã nối (TASK-188), thẻ Bài viết ở Đã lưu chưa có phiếu; lưu sự kiện chưa có trong contract, thẻ giữ trống
 - [ ] **F-60** Chấm sao, viết đánh giá địa điểm · Could · Điểm của người dùng app, chấm sao, viết, sửa, xoá đánh giá đã nối staging (TASK-184), SP-47 chưa kiểm trên máy thật; "Có trong {n} lịch trình" đã nối staging (TASK-185), SP-48 chưa kiểm trên máy thật; đánh giá của mọi người TASK-186: đã viết phiếu, chưa code
 - [ ] **F-61** Bảng tin Khám phá 3 tab · Should · Giao diện TASK-090; Dành cho bạn, Bạn bè đã nối staging (TASK-109); tab nơi đang ở: nền vị trí (TASK-160), bài ở thành phố của chuyến đang đi và nút Bật vị trí (TASK-161) xong; bảng tin theo toạ độ TASK-162 chờ CR-018
@@ -151,7 +151,7 @@
 | Màn | Tên | Code | API | Ghi chú |
 |---|---|---|---|---|
 | RD-11 | Chuyến đi của tôi | [x] | Một phần | Danh sách, xoá (TASK-004, 019), màn Quản lý chuyến đi RD-11d (TASK-163); đổi ảnh bìa, F-43, F-44 chưa có |
-| RD-57 | Chi tiết hoạt động | [x] | Một phần | Đọc, đổi giờ, ngày, xoá, cố định trên lịch thật (TASK-051, 120); ảnh bìa ở thẻ địa điểm (TASK-142), chưa kiểm ảnh trên staging (B-36); dự phòng, ghi chú, ngân sách chờ backend (B-13) |
+| RD-57 | Chi tiết hoạt động | [x] | Một phần | Đọc, đổi giờ, ngày, xoá, cố định trên lịch thật (TASK-051, 120); ảnh bìa ở thẻ địa điểm (TASK-142), staging thiếu ảnh 1/85 nơi, chưa xem trên máy thật (B-36); dự phòng, ghi chú, ngân sách chờ backend (B-13) |
 | RD-58 | Di chuyển giữa hai nơi | [x] | Một phần | Tấm xem chặng đọc `Day.legs[]` thật, báo trễ (TASK-030); đổi phương tiện, chặng tự nhập chờ backend (B-31) |
 | RD-18 | Thêm vào lịch | [x] | Một phần | Tìm nơi nối (TASK-032); đổi chỗ ở nối (TASK-166); nhập thủ công chờ thử route (B-20); ghim vị trí, tour chưa làm |
 | RD-19 | Tour | [ ] | — | TASK-034 chưa code |
@@ -171,7 +171,7 @@
 | RD-60 | Khám phá | [x] | Một phần | Bảng tin, thích, lưu (TASK-109), bình luận (TASK-110) đã nối staging; ẩn, báo cáo đã nối (TASK-112); menu trên bài của mình (TASK-179); tab đầu theo chuyến đang đi xong (TASK-161), theo vị trí TASK-162 chờ B-29; bài check-in thật (TASK-188) |
 | RD-04 | Tìm | [x] | Mẫu | UI trên dữ liệu mẫu ở dev, staging (TASK-125); prod mở màn chờ; chờ domain search |
 | RD-02 | Bản đồ khám phá | [x] | Một phần | Lớp Đề xuất, Tham quan, Ăn uống nối staging (TASK-133); đổi thành phố, lưu nơi, thẻ Đang đi, ảnh bìa (TASK-134); các lớp còn lại, vị trí ở TASK-164, 165 |
-| RD-06 | Chi tiết địa điểm | [x] | Đủ | TASK-114, 138, 184 (chấm sao, viết đánh giá), 185 (lịch trình công khai có ghé); bản đồ nhỏ đang ẩn (B-23), chưa kiểm ảnh trên staging (B-36) |
+| RD-06 | Chi tiết địa điểm | [x] | Đủ | TASK-114, 138, 184 (chấm sao, viết đánh giá), 185 (lịch trình công khai có ghé); bản đồ nhỏ đang ẩn (B-23), staging thiếu ảnh 1/85 nơi, chưa xem trên máy thật (B-36) |
 | RD-25 | Sự kiện | [ ] | — | Chưa có phiếu |
 | RD-09 | Bài đăng và bình luận | [x] | Một phần | Đọc bài, thích, lưu (TASK-109), bình luận (TASK-110) đã nối staging; báo cáo đã nối (TASK-112); bài check-in thật, lưu bài (TASK-188); gửi bài, thêm nơi chờ backend |
 | RD-10 | Chuyến được chia sẻ | [x] | Một phần | Xem chuyến, tên nơi, chép chuyến rồi mở lịch đã nối staging (TASK-113); cổng bình luận (TASK-110); ẩn, báo cáo (TASK-112); mở từ link chia sẻ xong (TASK-195), đạt trên máy thật 31/12, SP-53 chưa chạy (B-42); Nhờ AI chỉnh báo bản sau |
