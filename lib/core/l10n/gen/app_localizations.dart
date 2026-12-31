@@ -5458,22 +5458,22 @@ abstract class AppLocalizations {
   /// **'Tốc độ'**
   String get recapSpeed;
 
-  /// RD-15e · TASK-044.
+  /// RD-15e · TASK-044, TASK-222.
   ///
   /// In vi, this message translates to:
-  /// **'Chậm'**
+  /// **'0.5x'**
   String get recapSpeedSlow;
 
-  /// RD-15e · Tốc độ mặc định · TASK-044.
+  /// RD-15e · Tốc độ mặc định · TASK-044, TASK-222.
   ///
   /// In vi, this message translates to:
-  /// **'Vừa'**
+  /// **'1x'**
   String get recapSpeedNormal;
 
-  /// RD-15e · TASK-044.
+  /// RD-15e · TASK-044, TASK-222.
   ///
   /// In vi, this message translates to:
-  /// **'Nhanh'**
+  /// **'1.5x'**
   String get recapSpeedFast;
 
   /// RD-15e · Nhóm chọn ngày · TASK-044.
@@ -5512,10 +5512,10 @@ abstract class AppLocalizations {
   /// **'Vuông 1:1'**
   String get recapSquare;
 
-  /// RD-15f · TASK-044.
+  /// RD-15f · TASK-044, TASK-222.
   ///
   /// In vi, this message translates to:
-  /// **'Video gồm bản đồ, tên các nơi và giờ đến. Không gồm chi phí và người đi cùng.'**
+  /// **'Video gồm bản đồ, tên các nơi, giờ đến và phương tiện. Không gồm chi phí và người đi cùng.'**
   String get recapExportNote;
 
   /// RD-15f · TASK-044.
