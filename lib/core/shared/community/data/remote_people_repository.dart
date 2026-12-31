@@ -4,11 +4,12 @@ import '../../../result/result.dart';
 import '../domain/community_models.dart';
 import '../domain/community_repository.dart';
 import 'community_mapper.dart';
+import 'dto/community_dto.dart';
 import 'dto/person_profile_dto.dart';
 import 'people_api.dart';
 
 /// Trang người khác (RD-08): hồ sơ, chuyến, bài check-in của họ, theo dõi qua `travel-backend` (community-api v0.1.3,
-/// TASK-111; v0.3 §2.12, TASK-189).
+/// TASK-111; v0.3 §2.12, TASK-189), tìm người (v0.5 §2.1, TASK-187).
 /// Việc staging chưa có thì trả [UnsupportedFailure], không gọi mạng.
 class RemotePeopleRepository implements PeopleRepository {
   const RemotePeopleRepository(this._api);
@@ -31,6 +32,10 @@ class RemotePeopleRepository implements PeopleRepository {
         Err(failure: ApiFailure(code: 'COMMUNITY_PROFILE_NOT_FOUND')) => const Ok(null),
         Err(:final failure) => Err(failure),
       };
+
+  @override
+  Future<Result<CommunityPage<AuthorRef>>> searchPeople(String query, {int limit = 20, int offset = 0}) async =>
+      _toAuthors(await _api.search(query, limit: limit, offset: offset));
 
   @override
   Future<Result<List<FeedPost>>> fetchPosts(String accountId) async =>
@@ -62,11 +67,14 @@ class RemotePeopleRepository implements PeopleRepository {
       FollowListKind.followers => _api.followList(PeoplePaths.followers(accountId), limit: limit, offset: offset),
       FollowListKind.following => _api.followList(PeoplePaths.following(accountId), limit: limit, offset: offset),
     };
-    return switch (result) {
-      Ok(:final value) => Ok(CommunityPage(items: [for (final p in value.items) toAuthor(p)], total: value.total)),
-      Err(:final failure) => Err(failure),
-    };
+    return _toAuthors(result);
   }
+
+  static Result<CommunityPage<AuthorRef>> _toAuthors(Result<({List<ProfileSummaryDto> items, int total})> result) =>
+      switch (result) {
+        Ok(:final value) => Ok(CommunityPage(items: [for (final p in value.items) toAuthor(p)], total: value.total)),
+        Err(:final failure) => Err(failure),
+      };
 
   @override
   Future<Result<List<TogetherTrip>>> fetchTripsTogether(String accountId) async => const Err(UnsupportedFailure());

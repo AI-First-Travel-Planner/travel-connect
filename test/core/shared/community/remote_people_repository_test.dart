@@ -1,5 +1,5 @@
 // TASK-189 · TC-T189-1 đến 3: bài check-in của một người (§2.12).
-// TASK-187 · TC-T187-1 đến 3: tìm người theo một phần tên (v0.5 §2.1).
+// TASK-187 · TC-T187-1 đến 3: tìm theo tên người dùng (§2.1); 29 đến 31: tìm người theo một phần tên (v0.5 §2.1).
 // TASK-111 · TC-T111-1 đến 10, 12: hồ sơ người khác, chuyến của họ, theo dõi qua community-api v0.1.3 §2.1, §2.2, §2.6.
 
 import 'dart:convert';
@@ -94,6 +94,51 @@ Map<String, Object?> _trip(String id) => {
 const _profiles = '/api/app/v1/community/profiles';
 
 void main() {
+  group('tìm theo tên người dùng', () {
+    test('TC-T187-1: đúng đường dẫn, hồ sơ riêng tư vẫn có, ảnh là thumbUrl', () async {
+      final (repo, adapter) = _repo((_) => _data({
+            ..._profile(displayName: 'Bình Nguyễn', visibility: 'private', bio: null, followerCount: null),
+            'username': 'binh_ng',
+            'isFollowing': false,
+            'avatar': {'mediaId': 'm1', 'url': 'https://x.example/l.webp', 'thumbUrl': 'https://x.example/s.webp'},
+          }));
+
+      final person = (await repo.findByUsername('binh_ng') as Ok<PersonProfile?>).value!;
+
+      expect(adapter.requests.single.method, 'GET');
+      expect(adapter.requests.single.uri.path, '$_profiles/by-username/binh_ng');
+      expect(person.accountId, 'a1');
+      expect(person.displayName, 'Bình Nguyễn');
+      expect(person.username, 'binh_ng');
+      expect((person.isMe, person.isFollowing, person.isFollowedBy), (false, false, true));
+      expect(person.avatar?.url, 'https://x.example/s.webp');
+    });
+
+    test('TC-T187-2: không có hoặc mình đã chặn thì là không thấy', () async {
+      for (final reply in [
+        _error(404, 'COMMUNITY_PROFILE_NOT_FOUND', 'Không tìm thấy người dùng.'),
+        _data({..._profile(), 'isBlocked': true}),
+      ]) {
+        final (repo, _) = _repo((_) => reply);
+        expect((await repo.findByUsername('binh_ng') as Ok<PersonProfile?>).value, isNull);
+      }
+    });
+
+    test('TC-T187-3: lỗi khác không thành "không thấy"', () async {
+      final offline = DioException(requestOptions: RequestOptions(), type: DioExceptionType.connectionError);
+      for (final (reply, failure) in <(ResponseBody Function(), TypeMatcher<Failure>)>[
+        (() => _error(404, 'NOT_FOUND', 'Không tìm thấy.'), isA<ApiFailure>()),
+        (() => _error(500, 'INTERNAL_ERROR', 'Lỗi máy chủ.'), isA<ServerFailure>()),
+        (() => throw offline, isA<OfflineFailure>()),
+        (() => _data({'accountId': 1}), isA<ServerFailure>()),
+        (() => _data(null), isA<ServerFailure>()),
+      ]) {
+        final (repo, _) = _repo((_) => reply());
+        expect((await repo.findByUsername('binh_ng') as Err<PersonProfile?>).failure, failure);
+      }
+    });
+  });
+
   group('tìm người', () {
     Map<String, Object?> page(List<Object?> rows, {int total = 42}) => {
           'success': true,
@@ -101,7 +146,7 @@ void main() {
           'pagination': {'limit': 20, 'offset': 0, 'total': total},
         };
 
-    test('TC-T187-1: gửi chữ tìm ở query, giữ thứ tự máy chủ, đọc total, ảnh là thumbUrl', () async {
+    test('TC-T187-29: gửi chữ tìm ở query, giữ thứ tự máy chủ, đọc total, ảnh là thumbUrl', () async {
       final (repo, adapter) = _repo((_) => _json(page([
             {
               'accountId': 'b1',
@@ -127,13 +172,14 @@ void main() {
       expect(second.uri.queryParameters, {'q': 'bình ng', 'limit': '20', 'offset': '20'});
     });
 
-    test('TC-T187-2: không có ai thì là danh sách rỗng', () async {
+    test('TC-T187-30: không có ai thì là danh sách rỗng', () async {
       final (repo, _) = _repo((_) => _json(page(const [], total: 0)));
       final people = (await repo.searchPeople('khong_co') as Ok<CommunityPage<AuthorRef>>).value;
-      expect((people.items, people.total), (isEmpty, 0));
+      expect(people.items, isEmpty);
+      expect(people.total, 0);
     });
 
-    test('TC-T187-3: lỗi không thành "không thấy"', () async {
+    test('TC-T187-31: lỗi không thành "không thấy"', () async {
       final offline = DioException(requestOptions: RequestOptions(), type: DioExceptionType.connectionError);
       for (final (reply, failure) in <(ResponseBody Function(), TypeMatcher<Failure>)>[
         (() => _error(422, 'COMMON_VALIDATION_FAILED', 'Dữ liệu chưa hợp lệ.'), isA<ApiFailure>()),

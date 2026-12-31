@@ -1106,14 +1106,17 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get findPersonGuide =>
-      'Gõ đủ tên người dùng của bạn mình, như hoai_an. Chưa tìm được theo tên hiển thị.';
+      'Gõ tên hoặc tên người dùng của bạn mình, như hoai_an. Tài khoản riêng tư thì phải gõ đủ tên người dùng.';
+
+  @override
+  String get findPersonField => 'Tên hoặc tên người dùng';
+
+  @override
+  String get findPersonTooShort => 'Cần ít nhất 2 ký tự';
 
   @override
   String get findPersonNotFoundBody =>
       'Kiểm tra lại tên người dùng rồi tìm lại.';
-
-  @override
-  String get findPersonIsMe => 'Đây là bạn';
 
   @override
   String personSharedKind(String date) {

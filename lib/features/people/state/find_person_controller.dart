@@ -2,32 +2,71 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
 import '../../../core/shared/community/domain/community_models.dart';
-import '../../../core/shared/community/domain/username_rule.dart';
 import '../../../core/shared/community/state/community_interactions.dart';
 import '../../../core/shared/community/state/community_providers.dart';
 
-class FindPersonState {
-  const FindPersonState({this.query = '', this.problem, this.result});
+/// Những người tìm thấy, gộp các trang đã tải.
+class FoundPeople {
+  const FoundPeople({
+    this.people = const [],
+    this.received = 0,
+    this.hasMore = false,
+    this.loadingMore = false,
+    this.moreFailure,
+  });
 
-  /// Tên trong ô, đã chuẩn hoá.
+  /// Theo thứ tự máy chủ, mỗi người một lần.
+  final List<AuthorRef> people;
+
+  /// Số dòng đã nhận, kể cả dòng trùng: vị trí của trang sau.
+  final int received;
+  final bool hasMore;
+  final bool loadingMore;
+  final Failure? moreFailure;
+
+  FoundPeople append(CommunityPage<AuthorRef> page) {
+    final known = {for (final p in people) p.accountId};
+    final received = this.received + page.items.length;
+    return FoundPeople(
+      people: [...people, for (final p in page.items) if (known.add(p.accountId)) p],
+      received: received,
+      hasMore: page.items.isNotEmpty && received < page.total,
+    );
+  }
+
+  FoundPeople loading() => FoundPeople(people: people, received: received, hasMore: hasMore, loadingMore: true);
+
+  FoundPeople failed(Failure failure) =>
+      FoundPeople(people: people, received: received, hasMore: hasMore, moreFailure: failure);
+}
+
+class FindPersonState {
+  const FindPersonState({this.query = '', this.isTooShort = false, this.result});
+
+  /// Chữ gửi đi, đã chuẩn hoá.
   final String query;
 
-  /// Câu báo dưới ô.
-  final UsernameProblem? problem;
+  /// Đã bấm Tìm mà chưa đủ chữ: báo dưới ô.
+  final bool isTooShort;
 
-  /// `null` là chưa tìm; đang tải gồm cả lúc chờ dừng gõ; dữ liệu `null` là không thấy.
-  final AsyncValue<PersonProfile?>? result;
+  /// `null` là chưa tìm; đang tải gồm cả lúc chờ dừng gõ.
+  final AsyncValue<FoundPeople>? result;
 }
 
 /// Lỗi hiện kèm nút Thử lại nên không để Riverpod tự thử lại.
 final findPersonControllerProvider =
     NotifierProvider.autoDispose<FindPersonController, FindPersonState>(FindPersonController.new, retry: (_, _) => null);
 
-/// Tìm bạn bè theo đúng tên người dùng (RD-03o).
+/// Tìm bạn bè theo một phần tên hiển thị hoặc tên người dùng (RD-03o).
 class FindPersonController extends Notifier<FindPersonState> {
   static const _typingPause = Duration(milliseconds: 400);
+
+  /// Độ dài `q`, đếm theo ký tự Unicode (community-api v0.5 §2.1).
+  static const _minQuery = 2;
+  static const maxQuery = 50;
 
   Timer? _debounce;
 
@@ -51,46 +90,71 @@ class FindPersonController extends Notifier<FindPersonState> {
 
   /// Chữ trong ô vừa đổi: dừng gõ 400 ms mới tìm.
   void setText(String text) {
-    final query = UsernameRule.normalize(text);
+    final query = _normalize(text);
     if (query == state.query) return;
     _debounce?.cancel();
     _search++;
-    state = switch (UsernameRule.check(query)) {
-      UsernameProblem.chars => FindPersonState(query: query, problem: UsernameProblem.chars),
-      UsernameProblem.tooShort => FindPersonState(query: query),
-      null => FindPersonState(query: query, result: const AsyncLoading()),
-    };
-    if (state.result != null) _debounce = Timer(_typingPause, retry);
+    if (_isShort(query)) {
+      state = FindPersonState(query: query);
+      return;
+    }
+    state = FindPersonState(query: query, result: const AsyncLoading());
+    _debounce = Timer(_typingPause, retry);
   }
 
-  /// Phím Tìm trên bàn phím. Đang tìm hoặc đã thấy đúng người đó thì không hỏi lại.
+  /// Phím Tìm trên bàn phím. Đang tìm hoặc đã thấy người thì không hỏi lại.
   void submit() {
     final query = state.query;
     if (query.isEmpty) return;
-    if (UsernameRule.check(query) case final problem?) {
-      state = FindPersonState(query: query, problem: problem);
+    if (_isShort(query)) {
+      state = FindPersonState(query: query, isTooShort: true);
       return;
     }
     final result = state.result;
-    if (!_waiting && (result is AsyncLoading || result?.value != null)) return;
+    if (!_waiting && (result is AsyncLoading || (result?.value?.people.isNotEmpty ?? false))) return;
     retry();
   }
 
-  /// Tìm tên đang có trong ô.
+  /// Tìm lại từ đầu chữ đang có trong ô.
   void retry() => unawaited(_run(state.query));
+
+  /// Trang tiếp theo, và Thử lại khi trang đó lỗi.
+  Future<void> loadMore() async {
+    final found = state.result?.value;
+    if (found == null || !found.hasMore || found.loadingMore) return;
+    final query = state.query;
+    final search = _search;
+    void show(FoundPeople next) => state = FindPersonState(query: query, result: AsyncData(next));
+    show(found.loading());
+    final result = await ref.read(peopleRepositoryProvider).searchPeople(query, offset: found.received);
+    if (!ref.mounted || search != _search) return;
+    show(switch (result) {
+      Ok(:final value) => found.append(value),
+      Err(:final failure) => found.failed(failure),
+    });
+  }
 
   Future<void> _run(String query) async {
     _debounce?.cancel();
     final search = ++_search;
     state = FindPersonState(query: query, result: const AsyncLoading());
-    final result = await ref.read(peopleRepositoryProvider).findByUsername(query);
+    final result = await ref.read(peopleRepositoryProvider).searchPeople(query);
     if (!ref.mounted || search != _search) return;
     state = FindPersonState(
       query: query,
       result: switch (result) {
-        Ok(:final value) => AsyncData(value),
+        Ok(:final value) => AsyncData(const FoundPeople().append(value)),
         Err(:final failure) => AsyncError(failure, StackTrace.current),
       },
     );
   }
+
+  /// Như máy chủ: bỏ khoảng trắng hai đầu và một "@" ở đầu. Chữ thường để đổi hoa thường không phải hỏi lại.
+  static String _normalize(String text) {
+    var query = text.trim();
+    if (query.startsWith('@')) query = query.substring(1).trimLeft();
+    return String.fromCharCodes(query.toLowerCase().runes.take(maxQuery)).trimRight();
+  }
+
+  static bool _isShort(String query) => query.runes.length < _minQuery;
 }
