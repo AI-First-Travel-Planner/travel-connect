@@ -62,13 +62,11 @@ class CheckinHereMap extends StatefulWidget {
   State<CheckinHereMap> createState() => _CheckinHereMapState();
 }
 
-typedef _Camera = ({double lat, double lng, double zoom});
-
 class _CheckinHereMapState extends State<CheckinHereMap> with AutomaticKeepAliveClientMixin {
   AppMapController? _map;
 
   /// Camera đã yêu cầu lần gần nhất.
-  _Camera? _camera;
+  MapCamera? _camera;
   double? _ring;
   int _turn = 0;
   bool _isFront = false;
@@ -124,7 +122,7 @@ class _CheckinHereMapState extends State<CheckinHereMap> with AutomaticKeepAlive
       accuracyMeters: point.accuracyMeters,
       isApproximate: widget.isApproximate,
     );
-    final camera = (lat: point.lat, lng: point.lng, zoom: view.zoom);
+    final camera = MapCamera(center: MapLatLng(point.lat, point.lng), zoom: view.zoom);
     if (camera == _camera) {
       // Chỉ sai số đổi mà mức phóng giữ nguyên: vẽ lại vòng, không dời.
       if (_isPlaced) _ring = view.ring;
@@ -142,9 +140,9 @@ class _CheckinHereMapState extends State<CheckinHereMap> with AutomaticKeepAlive
     });
   }
 
-  static Future<bool> _move(AppMapController map, _Camera camera) async {
+  static Future<bool> _move(AppMapController map, MapCamera camera) async {
     try {
-      await map.moveTo(MapLatLng(camera.lat, camera.lng), camera.zoom);
+      await map.moveTo(camera);
       return true;
     } catch (_) {
       return false;

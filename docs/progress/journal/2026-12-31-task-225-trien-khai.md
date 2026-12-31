@@ -4,6 +4,7 @@
 - Làm: bản đồ 144dp trên đầu danh sách, chấm và vòng sai số vẽ đè ở giữa (`LocationDot`), mức phóng theo sai số, dòng "Vị trí của bạn, sai số khoảng {x}", nút "Đọc lại vị trí", khung chờ lúc đọc lần đầu, câu xin quyền thêm phần Vietmap (§11 A1).
 - Giữ bản đồ khi gõ tìm, cuộn, sang bước 3; chỉ dựng khi màn đang hiện trước mặt. Khung gợi ý bị ẩn chứ không gỡ khi đang tìm.
 - Không gửi sai số cho máy chủ; `toString()` của `GeoPoint` vẫn không in số.
+- Gộp `main` có TASK-222: `moveTo` nhận `MapCamera`, bản đồ nhỏ luôn để nghiêng 0, hướng 0. `dart analyze` sạch ở `lib/core/map`, `lib/core/location`, `lib/features/checkin`, `trip_recap`, `map`.
 - Đổi kỳ vọng test cũ đúng §11 A1: câu xin quyền ở `checkin_place_screen_test.dart`.
 
 ## Còn nợ

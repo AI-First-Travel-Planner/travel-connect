@@ -162,6 +162,14 @@ void main() {
     });
   });
 
+  test('TASK-037 · hộp xoá báo số người khác theo memberCount; máy chủ cũ không có thì là 0', () async {
+    build((_) => _json({'success': true, 'data': {..._trip(_id), 'myRole': 'owner', 'memberCount': 4}}));
+    expect(((await repo.fetchDeletionPreview(_id)) as Ok<TripDeletionPreview>).value.otherMemberCount, 3);
+
+    build((_) => _json({'success': true, 'data': _trip(_id)}));
+    expect(((await repo.fetchDeletionPreview(_id)) as Ok<TripDeletionPreview>).value.otherMemberCount, 0);
+  });
+
   test('TC-05 · phase khác null chưa hỗ trợ, không gọi mạng', () async {
     build((_) => _json(_page(const [])));
 

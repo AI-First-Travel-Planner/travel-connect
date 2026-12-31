@@ -25,6 +25,8 @@ import 'package:travel_connect/core/shared/community/state/community_providers.d
 import 'package:travel_connect/core/shared/trip_expense/data/trip_expense_repository_provider.dart';
 import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
+import 'package:travel_connect/core/shared/trip_members/state/trip_members_providers.dart';
+import 'package:travel_connect/features/chat/presentation/chat_thread_screen.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_repository.dart';
@@ -42,12 +44,16 @@ import 'package:travel_connect/features/share/presentation/share_trip_sheet.dart
 import 'package:travel_connect/features/share/state/my_trip_shares_provider.dart';
 import 'package:travel_connect/features/share/state/trip_share_controller.dart';
 import 'package:travel_connect/features/shared_trip/presentation/shared_trip_screen.dart';
+import 'package:travel_connect/features/trip_collab/presentation/join_trip_screen.dart';
+import 'package:travel_connect/features/trip_collab/presentation/trip_members_screen.dart';
 import 'package:travel_connect/features/trip_recap/data/remote_recap_repository.dart';
 import 'package:travel_connect/features/trip_recap/presentation/recap_screen.dart';
 import 'package:travel_connect/features/trip_recap/state/recap_controller.dart';
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 
+import '../features/chat/chat_thread_harness.dart';
 import '../support/fake_trip_expense_repository.dart';
+import '../support/fake_trip_members_repository.dart';
 import '../support/recording_app_map.dart';
 
 /// Chỉ cần biết màn lịch xin chuyến nào; mất mạng là đủ để màn dựng xong.
@@ -194,6 +200,52 @@ void main() {
     expect(tester.widget<ItineraryScreen>(find.byType(ItineraryScreen)).serverTripId, 'trip-9');
     expect(find.byType(TripsScreen), findsNothing);
     expect(repo.loaded, ['trip-9']);
+  });
+
+  testWidgets('TASK-037 · mở RD-13, màn nhập mã và nhóm chat của đúng chuyến; bản chưa gắn trò chuyện thì không mời',
+      (tester) async {
+    const navigator = AppCommunityNavigator();
+    late BuildContext host;
+    Future<void> pump({required bool chat}) async {
+      await tester.pumpWidget(ProviderScope(
+        key: UniqueKey(),
+        retry: (_, _) => null,
+        overrides: [
+          tripMembersRepositoryProvider.overrideWithValue(FakeTripMembersRepository()),
+          if (chat) ...threadOverrides(FakeThreadRepository()),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          locale: const Locale('vi'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Builder(
+            builder: (context) {
+              host = context;
+              return const Scaffold(body: Text('gốc'));
+            },
+          ),
+        ),
+      ));
+    }
+
+    await pump(chat: false);
+    expect(navigator.canOpenTripChat(host), isFalse);
+    unawaited(navigator.openTripMembers(host, 'trip-9', title: 'Biển Đà Nẵng'));
+    await tester.pumpAndSettle();
+    final members = tester.widget<TripMembersScreen>(find.byType(TripMembersScreen));
+    expect((members.tripId, members.title), ('trip-9', 'Biển Đà Nẵng'));
+    Navigator.of(host).popUntil((route) => route.isFirst);
+    await tester.pumpAndSettle();
+    unawaited(navigator.openJoinTrip(host));
+    await tester.pumpAndSettle();
+    expect(find.byType(JoinTripScreen), findsOneWidget);
+
+    await pump(chat: true);
+    expect(navigator.canOpenTripChat(host), isTrue);
+    unawaited(navigator.openTripChat(host, 'trip-9'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<ChatThreadScreen>(find.byType(ChatThreadScreen)).tripId, 'trip-9');
   });
 
   group('TC-T179-16 · bài của mình', () {

@@ -165,6 +165,27 @@ void main() {
   });
 
   // TASK-143 · TC-03: hai trường của thẻ nổi nằm trong so sánh.
+  group('TASK-222', () {
+    test('TC-T222-21 · quiet ẩn lớp poi và biển số đường, giữ tên đường', () {
+      const ids = ['poi_z14', 'road_shield', 'road_minor_label', 'water_point', 'park_label', 'road_motorway_shield'];
+      expect(
+        quietLayerIds(ids, quiet: true),
+        ['poi_z14', 'road_shield', 'water_point', 'park_label', 'road_motorway_shield'],
+      );
+      expect(quietLayerIds(const ['background', 'road_minor_label'], quiet: true), isEmpty);
+      expect(quietLayerIds(ids, quiet: false), isEmpty);
+    });
+
+    test('MapCamera so sánh theo giá trị, mặc định nhìn thẳng hướng bắc', () {
+      const a = MapCamera(center: MapLatLng(1, 2), zoom: 15);
+      expect((a.pitch, a.bearing), (0, 0));
+      expect(a, const MapCamera(center: MapLatLng(1, 2), zoom: 15));
+      expect(a.hashCode, const MapCamera(center: MapLatLng(1, 2), zoom: 15).hashCode);
+      expect(a, isNot(const MapCamera(center: MapLatLng(1, 2), zoom: 15, pitch: 60)));
+      expect(a, isNot(const MapCamera(center: MapLatLng(1, 2), zoom: 15, bearing: 90)));
+    });
+  });
+
   group('MapPin thẻ nổi', () {
     const base = MapPin(
       id: 'p',

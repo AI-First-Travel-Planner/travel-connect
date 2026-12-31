@@ -29,15 +29,25 @@ const double _topHeight = 96;
 /// Lệch chừng này vẫn coi là đang ở cuối.
 const double _endSlack = 24;
 
-/// Cuộc trò chuyện riêng với một người (RD-03g). Prototype: `spikes/design/man-03.js` (`SCREEN.chat`).
+/// Cuộc trò chuyện riêng với một người (RD-03g), hoặc nhóm của chuyến. Prototype: `spikes/design/man-03.js` (`SCREEN.chat`).
 class ChatThreadScreen extends ConsumerStatefulWidget {
-  const ChatThreadScreen({super.key, required String this.accountId}) : thread = null;
+  const ChatThreadScreen({super.key, required String this.accountId})
+      : thread = null,
+        tripId = null;
 
   /// Mở cuộc đã có, từ danh sách, tìm, "Nhắn cho ai?".
-  const ChatThreadScreen.thread(ChatThread this.thread, {super.key}) : accountId = null;
+  const ChatThreadScreen.thread(ChatThread this.thread, {super.key})
+      : accountId = null,
+        tripId = null;
+
+  /// Mở nhóm của chuyến, từ Quản lý chuyến đi.
+  const ChatThreadScreen.trip(String this.tripId, {super.key})
+      : accountId = null,
+        thread = null;
 
   final String? accountId;
   final ChatThread? thread;
+  final String? tripId;
 
   @override
   ConsumerState<ChatThreadScreen> createState() => _ChatThreadScreenState();
@@ -49,7 +59,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
   late final AppLifecycleListener _lifecycle;
 
   /// Giữ một bản suốt đời màn: route dựng lại có thể đưa vào một [ChatThread] khác cùng nội dung.
-  late final ThreadTarget _target = (accountId: widget.accountId, thread: widget.thread);
+  late final ThreadTarget _target = (accountId: widget.accountId, thread: widget.thread, tripId: widget.tripId);
 
   ChatThreadController get _controller => ref.read(chatThreadControllerProvider(_target).notifier);
 
@@ -280,6 +290,10 @@ class _Entry {
   final DateTime at;
 
   bool isSameDay(_Entry other) => DateUtils.isSameDay(at, other.at);
+
+  /// Cùng người gửi. Cuộc riêng chỉ có hai bên nên người gửi luôn khớp.
+  bool isSameSender(_Entry other) =>
+      mine == other.mine && (mine || message?.sender?.accountId == other.message?.sender?.accountId);
 }
 
 /// Danh sách tin, tin mới ở dưới. Cuộn từ dưới lên nên trang tin cũ nối vào đầu không làm nhảy chỗ đang đọc.
@@ -479,7 +493,7 @@ class _MessageListState extends State<_MessageList> {
     final above = i == 0 ? null : entries[i - 1];
     final below = i == entries.length - 1 ? null : entries[i + 1];
     final newDay = above == null || !above.isSameDay(entry);
-    final sameRun = !newDay && above.mine == entry.mine;
+    final sameRun = !newDay && above.isSameSender(entry);
     final message = entry.message;
     final isNewest = message != null && message.id == widget.state.messages.last.id;
     return Column(
@@ -500,12 +514,25 @@ class _MessageListState extends State<_MessageList> {
             ),
           ),
         if (!sameRun && !newDay) const SizedBox(height: AppSpace.s1),
+        if (widget.state.thread!.isGroup && !entry.mine && !sameRun)
+          Padding(
+            padding: const EdgeInsets.only(left: AppSpace.s3, bottom: AppSpace.s1),
+            // Nhãn của bong bóng đã đọc tên.
+            child: ExcludeSemantics(
+              child: Text(
+                _senderName(context, entry),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+              ),
+            ),
+          ),
         KeyedSubtree(
           key: isNewest ? _newest : null,
           child: _bubble(
             context,
             entry,
-            lastOfRun: below == null || below.mine != entry.mine || !below.isSameDay(entry),
+            lastOfRun: below == null || !below.isSameSender(entry) || !below.isSameDay(entry),
             announce: _fresh.contains(message?.id),
           ),
         ),
@@ -530,21 +557,28 @@ class _MessageListState extends State<_MessageList> {
     return MessageBubble(
       lines: lines,
       semanticsLabel: l10n.chatMessageLabel(
-        entry.mine ? l10n.chatMe : widget.state.thread!.title,
+        entry.mine ? l10n.chatMe : _senderName(context, entry),
         lines.join('. '),
         clock(entry.at.hour * 60 + entry.at.minute),
       ),
       mine: entry.mine,
       lastOfRun: lastOfRun,
-      recalled: entry.message?.recalled ?? false,
+      recalled: (entry.message?.recalled ?? false) || (entry.message?.hiddenByBlock ?? false),
       sending: entry.pending?.isSending ?? false,
       announce: announce,
     );
   }
 
+  String _senderName(BuildContext context, _Entry entry) {
+    final thread = widget.state.thread!;
+    if (!thread.isGroup) return thread.title;
+    return entry.message?.sender?.displayName ?? context.l10n.chatDeletedUser;
+  }
+
   /// Thẻ ảnh, nơi, bài làm ở TASK-198; trước đó hiện câu thay thế rồi tới chữ kèm theo.
   static List<String> _lines(BuildContext context, ThreadMessage message) {
     final l10n = context.l10n;
+    if (message.hiddenByBlock) return [l10n.chatHiddenByBlock];
     if (message.recalled) return [l10n.chatRecalled];
     final text = message.text;
     final hasText = text != null && text.isNotEmpty;

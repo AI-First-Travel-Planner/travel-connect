@@ -17,6 +17,38 @@ class MapLatLng {
   int get hashCode => Object.hash(lat, lng);
 }
 
+/// Camera của bản đồ. [pitch] là độ nghiêng (0 là nhìn thẳng xuống), [bearing] là hướng nhìn theo chiều kim đồng hồ
+/// từ bắc; cả hai tính bằng độ.
+@immutable
+class MapCamera {
+  const MapCamera({required this.center, required this.zoom, this.pitch = 0, this.bearing = 0});
+
+  final MapLatLng center;
+  final double zoom;
+  final double pitch;
+  final double bearing;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MapCamera &&
+      other.center == center &&
+      other.zoom == zoom &&
+      other.pitch == pitch &&
+      other.bearing == bearing;
+
+  @override
+  int get hashCode => Object.hash(center, zoom, pitch, bearing);
+}
+
+const _quietLayers = {'water_point', 'park_label', 'road_shield', 'road_motorway_shield'};
+
+/// Lớp của kiểu bản đồ phải ẩn khi `AppMap.quiet`: địa điểm (`poi…`) và biển số đường làm rối phim; tên đường giữ lại.
+List<String> quietLayerIds(Iterable<String> ids, {required bool quiet}) => [
+  if (quiet)
+    for (final id in ids)
+      if (id.startsWith('poi') || _quietLayers.contains(id)) id,
+];
+
 /// Một ghim: đánh số bằng [label], hoặc có [icon] thì vẽ biểu tượng và tên [title] bên dưới. `colorIndex` chọn màu ngày trong `AppColors.mapDay`, lặp theo độ dài danh sách.
 @immutable
 class MapPin {

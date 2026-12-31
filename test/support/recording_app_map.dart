@@ -36,15 +36,15 @@ class RecordingMapController implements AppMapController {
   Future<void> ensureVisible(MapLatLng point, MapInsets insets) async =>
       ensureInsets.add(insets);
 
-  /// Tâm và mức phóng của từng lần `moveTo` (TASK-043).
-  final List<(MapLatLng, double)> moves = [];
+  /// Camera của từng lần `moveTo` (TASK-043, TASK-222).
+  final List<MapCamera> moves = [];
 
   @override
-  Future<void> moveTo(MapLatLng center, double zoom) async => moves.add((center, zoom));
+  Future<void> moveTo(MapCamera camera) async => moves.add(camera);
 
   /// Chụp nền cho video (TASK-044). Mặc định báo lỗi; test cần ảnh thì ghi đè.
   @override
-  Future<Result<MapSnapshot>> capture(MapLatLng center, double zoom) async => const Err(UnsupportedFailure());
+  Future<Result<MapSnapshot>> capture(MapCamera camera) async => const Err(UnsupportedFailure());
 }
 
 /// Thay `appMapBuilderProvider` và `mapKeyProbeProvider`. `mounts` đếm số lần dựng mới,

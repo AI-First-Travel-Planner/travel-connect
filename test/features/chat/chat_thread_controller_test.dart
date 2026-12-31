@@ -18,7 +18,7 @@ import 'chat_thread_harness.dart';
 const _s = Duration(seconds: 1);
 
 class _Chat {
-  _Chat(this.repo, {MockCommunityRepository? community, this.target = (accountId: peerId, thread: null)}) {
+  _Chat(this.repo, {MockCommunityRepository? community, this.target = (accountId: peerId, thread: null, tripId: null)}) {
     container = ProviderContainer(
       overrides: threadOverrides(repo, timers: timers, community: community),
       retry: (_, _) => null,
@@ -55,7 +55,7 @@ Future<Result<T>> _fail<T>(Failure failure) => Future.value(Err(failure));
 
 void main() {
   group('TC-T196-19: mở bằng cuộc có sẵn', () {
-    const target = (accountId: null, thread: peerThread);
+    const target = (accountId: null, thread: peerThread, tripId: null);
 
     test('tải tin luôn; tải lỗi rồi Thử lại cũng không mở lại cuộc', () async {
       final repo = FakeThreadRepository(messages: messages(1, 3))
@@ -87,7 +87,7 @@ void main() {
 
     test('không rõ người kia: vẫn đọc và gửi được', () async {
       final repo = FakeThreadRepository(messages: messages(1, 3));
-      final chat = _Chat(repo, target: (accountId: null, thread: const ChatThread(id: 'c1', title: 'Minh Anh')));
+      final chat = _Chat(repo, target: (accountId: null, thread: const ChatThread(id: 'c1', title: 'Minh Anh'), tripId: null));
       await pumpEventQueue();
       await chat.controller.send('Chào');
       expect(chat.seqs, [1, 2, 3, 4]);

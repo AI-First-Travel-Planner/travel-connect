@@ -18,12 +18,14 @@ import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/network/api_client.dart';
 import 'package:travel_connect/core/network/api_interceptors.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/core/shared/destinations/data/destination_api.dart';
 import 'package:travel_connect/core/shared/destinations/data/remote_destination_catalog_repository.dart';
 import 'package:travel_connect/core/shared/destinations/state/destination_catalog_provider.dart';
 import 'package:travel_connect/core/shared/trip_list/data/remote_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/data/trip_manage_api.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
+import 'package:travel_connect/core/shared/trip_members/state/trip_members_providers.dart';
 import 'package:travel_connect/core/utils/format.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/core/widgets/skeleton.dart';
@@ -38,7 +40,9 @@ import 'package:travel_connect/features/trip_create/state/destination_order_cont
 import 'package:travel_connect/features/trip_create/state/trip_edit_controller.dart';
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 
+import '../../support/fake_community_navigator.dart';
 import '../../support/fake_destination_order_repository.dart';
+import '../../support/fake_trip_members_repository.dart';
 import '../../support/trip_dates.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
@@ -234,6 +238,8 @@ Future<_Rig> _pump(
     plannerRepositoryProvider.overrideWithValue(_Planner((id) => rig.planStarts.add((id, adapter.patches.length)))),
     // TASK-083: giả để adapter không đếm thêm request thứ tự điểm đến.
     destinationOrderRepositoryProvider.overrideWithValue(order ?? FakeDestinationOrderRepository()),
+    communityNavigatorProvider.overrideWithValue(FakeCommunityNavigator()),
+    tripMembersRepositoryProvider.overrideWithValue(FakeTripMembersRepository()),
   ];
   await tester.pumpWidget(
     appRoot(

@@ -9,14 +9,17 @@ import 'package:travel_connect/app/shell/ask_la_ca_button.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
+import 'package:travel_connect/core/shared/trip_members/state/trip_members_providers.dart';
 import 'package:travel_connect/core/widgets/app_mascot.dart';
 import 'package:travel_connect/core/widgets/motion_clock.dart';
 import 'package:travel_connect/features/assistant/presentation/assistant_screen.dart';
 import 'package:travel_connect/features/checkin/presentation/checkin_photos_screen.dart';
 import 'package:travel_connect/features/checkin/state/checkin_places_controller.dart';
+import 'package:travel_connect/features/trip_collab/presentation/join_trip_screen.dart';
 import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
 
 import '../support/fake_checkin_repository.dart';
+import '../support/fake_trip_members_repository.dart';
 
 const _items = ['Check-in', 'Thêm chi tiêu', 'Tham gia chuyến đi', 'Tạo lịch trình'];
 
@@ -34,7 +37,10 @@ Future<void> _pump(
   addTearDown(state.dispose);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [checkinRepositoryProvider.overrideWithValue(FakeCheckinRepository())],
+      overrides: [
+        checkinRepositoryProvider.overrideWithValue(FakeCheckinRepository()),
+        tripMembersRepositoryProvider.overrideWithValue(FakeTripMembersRepository()),
+      ],
       retry: (_, _) => null,
       child: AppScope(
         state: state,
@@ -112,13 +118,23 @@ void main() {
     expect(find.byIcon(AppIcons.navCreate), findsNothing);
   });
 
-  testWidgets('AC3: hai mục chưa có màn ghi "Sắp có", tắt, chạm không làm gì', (tester) async {
+  testWidgets('TASK-037 · "Tham gia chuyến đi" đóng menu và mở màn nhập mã', (tester) async {
+    await _pump(tester);
+    await _open(tester);
+    await tester.tap(find.text('Tham gia chuyến đi'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(JoinTripScreen), findsOneWidget);
+    expect(find.byIcon(AppIcons.navCreate), findsNothing);
+  });
+
+  testWidgets('AC3: mục chưa có màn ghi "Sắp có", tắt, chạm không làm gì', (tester) async {
     final handle = tester.ensureSemantics();
     await _pump(tester);
     await _open(tester);
 
-    expect(find.text('Sắp có'), findsNWidgets(2));
-    for (final item in _items.skip(1).take(2)) {
+    expect(find.text('Sắp có'), findsOneWidget);
+    for (final item in _items.skip(1).take(1)) {
       expect(
         tester.getSemantics(find.bySemanticsLabel('$item, Sắp có')),
         isSemantics(isButton: true, hasEnabledState: true, isEnabled: false),

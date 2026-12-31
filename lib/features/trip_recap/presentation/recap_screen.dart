@@ -44,6 +44,9 @@ const _osmName = 'openstreetmap';
 
 const double _emptyMascot = 132;
 
+/// Độ đục của bản đồ tối lúc chưa dùng: gần như không thấy nhưng SDK vẫn vẽ, để lên hình ngay khi trời bắt đầu tối.
+const double _parked = 1 / 255;
+
 /// RD-15 · Nhìn lại chuyến đi: phim ngắn trên bản đồ, La Cà đi qua các nơi của lịch đã lưu (TASK-043); chọn tốc độ,
 /// ngày và xuất video (TASK-044).
 class RecapScreen extends StatelessWidget {
@@ -212,8 +215,8 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
   FilmSpeed _speed = FilmSpeed.normal;
   int? _dayNumber;
 
-  /// Bản đồ riêng của lượt xuất video; chỉ có khi đang dựng.
-  ({Size size, Completer<AppMapController> ready})? _capture;
+  /// Bản đồ riêng của lượt xuất video; chỉ có khi đang dựng. Bản kiểu tối chỉ có khi phim cần.
+  ({Size size, Completer<AppMapController> ready, Completer<AppMapController>? darkReady})? _capture;
 
   /// Thời điểm trong phim, giây. Chỉ các phần nghe giá trị này dựng lại theo từng khung hình.
   final ValueNotifier<double> _time = ValueNotifier(0);
@@ -221,31 +224,23 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
   /// Thời điểm phim lúc bấm phát; `Ticker` đếm lại từ 0 sau mỗi lần chạy.
   double _startedAt = 0;
 
+  /// Bản đồ của phim: kiểu sáng, và kiểu tối chồng lên khi phim có khung cần tới.
   AppMapController? _map;
+  AppMapController? _darkMap;
+
+  /// Cỡ khung phim: camera tính theo cỡ này để La Cà đứng đúng chỗ.
+  Size _filmSize = Size.zero;
 
   /// Đã hết lượt tự phát: phim tự chạy một lần, hoặc người dùng đã tự bấm, kéo trước đó.
   bool _autoPlayDone = false;
-  Brightness? _brightness;
   bool _movingCamera = false;
-  (MapLatLng, double)? _wantedCamera;
+  MapCamera? _wantedCamera;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _time.addListener(_syncCamera);
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final brightness = Theme.of(context).brightness;
-    if (_brightness != null && brightness != _brightness) {
-      // `AppMap` dựng lại bản đồ với kiểu nền mới: lớp phim chờ tới khi bản đồ đó sẵn sàng.
-      _map = null;
-      _ticker.stop();
-    }
-    _brightness = brightness;
   }
 
   @override
@@ -259,6 +254,7 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
   void _rebuildFilm() {
     _ticker.stop();
     _timeline = buildFilmTimeline(widget.film, dayNumber: _dayNumber);
+    if (!_timeline.needsDarkMap) _darkMap = null;
     _time.value = 0;
     _syncCamera();
   }
@@ -337,7 +333,8 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
     if (shape == null || !mounted) return;
 
     final ready = Completer<AppMapController>();
-    setState(() => _capture = (size: shape.mapSize, ready: ready));
+    final darkReady = _timeline.needsDarkMap ? Completer<AppMapController>() : null;
+    setState(() => _capture = (size: shape.mapSize, ready: ready, darkReady: darkReady));
     final spec = VideoSpec(shape: shape, speed: _speed, filmSeconds: _timeline.total);
     final run = ref
         .read(videoExportControllerProvider.notifier)
@@ -351,6 +348,7 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
             spec: spec,
             cityOf: _cityOf,
             map: ready.future,
+            darkMap: darkReady?.future,
           )),
         );
     unawaited(showVideoProgressSheet(context, length: length));
@@ -374,17 +372,32 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
     if (!_autoPlayDone && !MediaQuery.disableAnimationsOf(context)) _play();
   }
 
-  /// Đặt camera theo khung hiện tại. Lệnh trước chưa xong thì chỉ giữ vị trí mới nhất, không xếp hàng.
+  void _onDarkMapReady(AppMapController controller) {
+    if (!mounted) return;
+    setState(() => _darkMap = controller);
+    _syncCamera();
+  }
+
+  void _resize(Size size) {
+    if (size == _filmSize) return;
+    _filmSize = size;
+    // Đang trong lúc dựng khung hình: đặt camera sau.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _syncCamera();
+    });
+  }
+
+  /// Đặt camera theo khung hiện tại cho cả hai bản đồ. Lệnh trước chưa xong thì chỉ giữ vị trí mới nhất, không xếp hàng.
   Future<void> _syncCamera() async {
-    final frame = _timeline.frameAt(_time.value);
-    _wantedCamera = (frame.position, frame.zoom);
+    if (_filmSize.isEmpty) return;
+    _wantedCamera = filmCamera(_timeline.frameAt(_time.value), _filmSize);
     if (_movingCamera) return;
     _movingCamera = true;
     try {
       while (_wantedCamera != null && _map != null && mounted) {
-        final (center, zoom) = _wantedCamera!;
+        final camera = _wantedCamera!;
         _wantedCamera = null;
-        await _map!.moveTo(center, zoom);
+        await Future.wait([_map!.moveTo(camera), ?_darkMap?.moveTo(camera)]);
       }
     } on PlatformException {
       // Bản đồ vừa bị gỡ hoặc đang nạp lại kiểu: khung sau đặt lại camera.
@@ -417,44 +430,49 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
           Expanded(
             child: ClipRRect(
               borderRadius: BorderRadius.circular(AppRadius.lg),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  if (_capture case final capture?) _captureMap(capture.size, capture.ready),
-                  ExcludeSemantics(
-                    key: const ValueKey('recap-map'),
-                    // Lúc lỗi thì giữ, để đọc và bấm được "Thử lại" của bản đồ.
-                    excluding: ready,
-                    child: LayoutBuilder(
-                      builder: (context, constraints) => AppMap(
-                        pins: const [],
-                        routes: const [],
-                        insets: MapInsets(
-                          bottom: ready
-                              ? math.max(0, constraints.maxHeight - _topRowHeight * textScale - _logoHeight)
-                              : math.min(_cardRoom * textScale, constraints.maxHeight / 2),
-                        ),
-                        onPinTap: (_) {},
-                        onReady: _onMapReady,
-                        dark: Theme.of(context).brightness == Brightness.dark,
-                        interactive: false,
+              child: LayoutBuilder(
+                builder: (context, frameBox) {
+                  _resize(frameBox.biggest);
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (_capture case final capture?) ...[
+                        _captureMap(capture.size, capture.ready, dark: false),
+                        if (capture.darkReady case final darkReady?)
+                          _captureMap(capture.size, darkReady, dark: true),
+                      ],
+                      ExcludeSemantics(
+                        key: const ValueKey('recap-map'),
+                        // Lúc lỗi thì giữ, để đọc và bấm được "Thử lại" của bản đồ.
+                        excluding: ready,
+                        child: _filmMap(textScale, dark: false, onReady: _onMapReady),
                       ),
-                    ),
-                  ),
-                  ValueListenableBuilder(
-                    valueListenable: _time,
-                    builder: (_, at, _) {
-                      final frame = _timeline.frameAt(at);
-                      return Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          if (ready) FilmLayer(timeline: _timeline, frame: frame, keepClear: _logoArea(textScale)),
-                          FilmLabels(frame: frame, city: _cityOf(frame)),
-                        ],
-                      );
-                    },
-                  ),
-                ],
+                      // Gắn sau khi bản đồ sáng lên để không dò khoá lần hai (ADR-E05 S23).
+                      if (ready && _timeline.needsDarkMap) _darkLayer(textScale),
+                      ValueListenableBuilder(
+                        valueListenable: _time,
+                        builder: (context, at, _) {
+                          final frame = _timeline.frameAt(at);
+                          final logo = ready ? _logoArea(textScale) : null;
+                          return Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              if (ready)
+                                FilmLayer(
+                                  timeline: _timeline,
+                                  frame: frame,
+                                  keepClear: logo,
+                                  still: MediaQuery.disableAnimationsOf(context),
+                                  dim: _darkMap == null ? frame.darkness : 0,
+                                ),
+                              FilmLabels(frame: frame, city: _cityOf(frame), keepClear: logo),
+                            ],
+                          );
+                        },
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ),
@@ -483,9 +501,46 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
     );
   }
 
+  /// Bản đồ nền của phim. Kiểu sáng, tối theo giờ trong phim, không theo giao diện của app.
+  Widget _filmMap(double textScale, {required bool dark, required ValueChanged<AppMapController> onReady}) =>
+      LayoutBuilder(
+        builder: (context, constraints) => AppMap(
+          pins: const [],
+          routes: const [],
+          insets: MapInsets(
+            bottom: _map != null
+                ? math.max(0, constraints.maxHeight - _topRowHeight * textScale - _logoHeight)
+                : math.min(_cardRoom * textScale, constraints.maxHeight / 2),
+          ),
+          onPinTap: (_) {},
+          onReady: onReady,
+          dark: dark,
+          quiet: true,
+          interactive: false,
+        ),
+      );
+
+  /// Bản đồ tối nằm trên bản đồ sáng, đậm dần theo độ tối của khung. Chưa sẵn sàng thì để gần như trong suốt.
+  Widget _darkLayer(double textScale) => IgnorePointer(
+    key: const ValueKey('recap-dark-layer'),
+    child: ExcludeSemantics(
+      child: ValueListenableBuilder(
+        valueListenable: _time,
+        builder: (_, at, map) => Opacity(
+          opacity: _darkMap == null ? _parked : math.max(_parked, _timeline.frameAt(at).darkness),
+          child: map,
+        ),
+        child: KeyedSubtree(
+          key: const ValueKey('recap-dark-map'),
+          child: _filmMap(textScale, dark: true, onReady: _onDarkMapReady),
+        ),
+      ),
+    ),
+  );
+
   /// Nằm dưới bản đồ của phim, người dùng không thấy và không chạm được. Lớn hơn khung phim nên phải tràn ra ngoài.
-  Widget _captureMap(Size size, Completer<AppMapController> ready) => IgnorePointer(
-    key: const ValueKey('recap-capture-map'),
+  Widget _captureMap(Size size, Completer<AppMapController> ready, {required bool dark}) => IgnorePointer(
+    key: ValueKey(dark ? 'recap-capture-dark-map' : 'recap-capture-map'),
     child: ExcludeSemantics(
       child: OverflowBox(
         minWidth: size.width,
@@ -500,7 +555,8 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
           onReady: (controller) {
             if (!ready.isCompleted) ready.complete(controller);
           },
-          dark: Theme.of(context).brightness == Brightness.dark,
+          dark: dark,
+          quiet: true,
           interactive: false,
         ),
       ),

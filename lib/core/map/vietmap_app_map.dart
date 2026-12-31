@@ -93,14 +93,31 @@ class _VietmapViewState extends State<_VietmapView> {
     if (_styleHandled) {
       // Plugin dựng lại bộ quản lý tuyến mỗi lần SDK nạp kiểu bản đồ (ví dụ sau khi mất mạng rồi có lại):
       // tuyến đã vẽ mất theo. Vẽ lại, nhưng không báo sẵn sàng lần nữa (Sang chốt 26/12/2026).
+      await _hideNoise();
       await _redrawRoutes();
       return;
     }
     _styleHandled = true;
+    // Ẩn xong mới báo sẵn sàng, để ảnh chụp đầu tiên không dính lớp phải ẩn.
+    await _hideNoise();
     await _redrawRoutes();
     if (!mounted) return;
     setState(() => _ready = true);
     widget.args.onStyleLoaded(_facade!);
+  }
+
+  Future<void> _hideNoise() async {
+    final controller = _controller;
+    if (!widget.args.quiet || controller == null || !mounted) return;
+    try {
+      final ids = await controller.getLayerIds();
+      for (final id in quietLayerIds(ids.whereType<String>(), quiet: true)) {
+        await controller.setLayerVisibility(id, false);
+      }
+    } catch (e) {
+      // Không ẩn được thì bản đồ chỉ nhiều chữ hơn, không chặn phim. Chỉ ghi kiểu lỗi.
+      if (kDebugMode) debugPrint('Ẩn lớp bản đồ lỗi: ${e.runtimeType}');
+    }
   }
 
   Future<void> _redrawRoutes() {
@@ -274,9 +291,18 @@ class _VietmapAppMapController implements AppMapController {
   }
 
   @override
-  Future<void> moveTo(MapLatLng center, double zoom) async {
+  Future<void> moveTo(MapCamera camera) async {
     if (disposed) return;
-    await _controller.moveCamera(CameraUpdate.newLatLngZoom(_toLatLng(center), zoom));
+    await _controller.moveCamera(
+      CameraUpdate.newCameraPosition(
+        CameraPosition(
+          target: _toLatLng(camera.center),
+          zoom: camera.zoom,
+          tilt: camera.pitch,
+          bearing: camera.bearing % 360,
+        ),
+      ),
+    );
   }
 
   static const _idleTimeout = Duration(seconds: 2);
@@ -293,11 +319,11 @@ class _VietmapAppMapController implements AppMapController {
   }
 
   @override
-  Future<Result<MapSnapshot>> capture(MapLatLng center, double zoom) async {
+  Future<Result<MapSnapshot>> capture(MapCamera camera) async {
     if (disposed || _size.isEmpty) return const Err(UnsupportedFailure());
     final size = _size;
     try {
-      await moveTo(center, zoom);
+      await moveTo(camera);
       // Sau `moveTo`, để tín hiệu của camera trước không bị nhận nhầm.
       final idle = _idle = Completer<void>();
       await idle.future.timeout(_idleTimeout, onTimeout: () {});
@@ -313,7 +339,7 @@ class _VietmapAppMapController implements AppMapController {
       return Ok(
         MapSnapshot(
           image: image,
-          viewport: MapViewport(center: center, zoom: zoom, size: size),
+          viewport: MapViewport.of(camera, size),
         ),
       );
     } on PlatformException {
