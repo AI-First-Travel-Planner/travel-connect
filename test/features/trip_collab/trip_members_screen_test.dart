@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:travel_connect/core/shared/community/presentation/community_widgets.dart';
 import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
 import 'package:travel_connect/core/shared/trip_members/domain/trip_members.dart';
 import 'package:travel_connect/core/widgets/state_view.dart';
@@ -144,6 +145,40 @@ void main() {
       expect(find.text('Nam muốn tham gia chuyến đi'), findsNothing);
       expect(find.text('Người xem, @nam_ng'), findsOneWidget);
       expect(find.text('Nam đã vào chuyến'), findsOneWidget);
+    });
+
+    testWidgets('bấm Đồng ý hai lần liền chỉ gửi một', (tester) async {
+      final rig = await _open(tester, members: ownedTrip(joinRequests: const [_request]));
+
+      final gate = rig.repo.gates['approve'] = Completer();
+      await tester.tap(find.text('Đồng ý'));
+      await tester.tap(find.text('Đồng ý'));
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(rig.repo.calls.where((c) => c == 'approve:r1'), hasLength(1));
+    });
+
+    testWidgets('từ chối nhiều người thật nhanh rồi màn khác dọn thanh báo: vẫn gửi đủ', (tester) async {
+      const requests = [
+        _request,
+        TripJoinRequest(id: 'r2', applicant: haRef),
+        TripJoinRequest(id: 'r3', applicant: minhRef),
+      ];
+      final rig = await _open(tester, members: ownedTrip(others: const [], joinRequests: requests));
+
+      await tapOn(tester, find.text('Từ chối').first);
+      // Thanh báo đầu còn đang trượt xuống khi từ chối hai người sau.
+      for (var i = 1; i < requests.length; i++) {
+        await tester.tap(find.text('Từ chối').first);
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      // Lịch trình (RD-63) bỏ hết thanh báo đang chờ khi đổi chỗ ở.
+      rootMessengerOf(tester.element(find.byType(TripMembersScreen))).clearSnackBars();
+      await tester.pumpAndSettle();
+      await waitSnackGone(tester);
+
+      expect(rig.repo.calls.where((c) => c.startsWith('reject:')), unorderedEquals(['reject:r1', 'reject:r2', 'reject:r3']));
     });
 
     testWidgets('Từ chối: ẩn ngay, hết giờ hoàn tác mới gửi', (tester) async {

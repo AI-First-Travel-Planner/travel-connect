@@ -201,6 +201,30 @@ void main() {
     expect(find.text(_vi.itineraryMenuShare), findsNothing);
   });
 
+  testWidgets('mở từ La Cà đã có tên chuyến mà đọc chuyến lỗi: vẫn chỉ xem', (tester) async {
+    final rig = _Rig(TripRole.viewer)..trips.failure = const OfflineFailure();
+    const screen = ItineraryScreen.server(tripId: _tripId, title: 'Đà Nẵng', city: 'Đà Nẵng', readTrip: true);
+    await _open(tester, TripRole.viewer, screen: screen, rig: rig);
+
+    expect(find.text('Bảo tàng'), findsOneWidget);
+    for (final MapEntry(key: name, value: finder) in _editControls.entries) {
+      expect(finder, findsNothing, reason: name);
+    }
+  });
+
+  testWidgets('mở từ danh sách chuyến: vai trò đã biết, đọc lại chuyến lỗi vẫn giữ nút sửa', (tester) async {
+    final rig = _Rig(TripRole.owner)..trips.failure = const OfflineFailure();
+    final unnamed = TripSummary(
+      id: _tripId,
+      myRole: TripRole.owner,
+      hasItinerary: true,
+      membership: const TripMembership(status: MembershipStatus.active),
+    );
+    await _open(tester, TripRole.owner, screen: ItineraryScreen.summary(summary: unnamed), rig: rig);
+
+    expect(find.text(L10n.addDay), findsOneWidget);
+  });
+
   testWidgets('đổi vai trò ở RD-13 rồi quay lại: nút sửa đổi theo', (tester) async {
     final rig = _Rig(TripRole.owner);
     await _open(tester, TripRole.owner, rig: rig);
