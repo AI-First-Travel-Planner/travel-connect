@@ -9,3 +9,7 @@
 - Chưa làm: TC-T186-19 với token staging, SP-49 trên máy thật, coverage.
 - Review lần 1 (`6e016a57`): REQUEST CHANGES, không có lỗi chặn. Đã sửa: "Thử lại" bị khuất ở màn "Đánh giá" khi chữ 130%; lời bị cắt mà thiếu "Xem thêm" khi máy bật chữ đậm; thêm test chặn khi đang mở màn "Đánh giá"; `isMine` thiếu thì bỏ mục, không coi là của người khác.
 - Đã bỏ phần làm mờ năm sao lúc bị khoá: ngoài phiếu và chưa có câu chốt của Sang.
+- Review lần 2 (`8d88e01a`, bốn mặt soát): thêm hai điểm nên sửa, đã sửa kèm test đỏ trước.
+  - Màn "Đánh giá" bị màn khác che vẫn tự tải nối đuôi tới hết danh sách: `ref.listen` của Riverpod không dừng khi màn bị che, số đo cuộn thì cũ. Đổi sang kiểm trong `build`, chỉ khi màn đang hiện.
+  - Trình đọc màn hình gộp tiêu đề, thời gian, lời của cả ba đánh giá thành một câu: tách từng đánh giá, đọc theo thứ tự tên, sao, thời gian, lời.
+- Để lại, không chặn: trang sau mà mọi mục đều sai hình dạng thì hiện lỗi và "Thử lại" (máy chủ trả sai contract mới gặp), giống TASK-185.

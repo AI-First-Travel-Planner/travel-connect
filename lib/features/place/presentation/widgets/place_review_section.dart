@@ -104,17 +104,25 @@ class ReviewBlock extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: AppSize.layoutGutter, vertical: AppSpace.s4),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (title case final title?) ...[
-          Text(title, style: AppTypography.titleSm.copyWith(color: AppColors.textPrimary)),
-          const SizedBox(height: AppSpace.s1),
+  Widget build(BuildContext context) => Semantics(
+    // Không tách thì tiêu đề và chữ của mọi đánh giá trong khối gộp thành một câu dài.
+    container: true,
+    explicitChildNodes: true,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSize.layoutGutter, vertical: AppSpace.s4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (title case final title?) ...[
+            Semantics(
+              header: true,
+              child: Text(title, style: AppTypography.titleSm.copyWith(color: AppColors.textPrimary)),
+            ),
+            const SizedBox(height: AppSpace.s1),
+          ],
+          child,
         ],
-        child,
-      ],
+      ),
     ),
   );
 }
@@ -205,56 +213,61 @@ class ReviewTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final author = review.author;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Semantics(
-                container: true,
-                button: true,
-                label: author.displayName,
-                excludeSemantics: true,
-                onTap: onOpenAuthor,
-                child: InkWell(
+    return Semantics(
+      // Tên, số sao, thời gian, lời đọc lần lượt trong cùng một đánh giá, không lẫn sang người khác.
+      container: true,
+      explicitChildNodes: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  container: true,
+                  button: true,
+                  label: author.displayName,
+                  excludeSemantics: true,
                   onTap: onOpenAuthor,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: AppSize.touchMin),
-                    child: Row(
-                      children: [
-                        CommunityAvatar(name: author.displayName, photo: author.avatar),
-                        const SizedBox(width: AppSpace.s3),
-                        Expanded(
-                          child: Text(
-                            author.displayName,
-                            style: AppTypography.label.copyWith(color: AppColors.textPrimary),
+                  child: InkWell(
+                    onTap: onOpenAuthor,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: AppSize.touchMin),
+                      child: Row(
+                        children: [
+                          CommunityAvatar(name: author.displayName, photo: author.avatar),
+                          const SizedBox(width: AppSpace.s3),
+                          Expanded(
+                            child: Text(
+                              author.displayName,
+                              style: AppTypography.label.copyWith(color: AppColors.textPrimary),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            // Không tách thì nút gộp với tên, sao, lời thành một nút lớn cho trình đọc màn hình.
-            if (trailing case final trailing?) Semantics(container: true, child: trailing),
-          ],
-        ),
-        const SizedBox(height: AppSpace.s1),
-        Wrap(
-          spacing: AppSpace.s2,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            ReviewStars(value: review.stars.toDouble(), label: '${review.stars}'),
-            Text(
-              reviewTimeLabel(l10n, utcNow, review.createdAt),
-              style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
-            ),
-          ],
-        ),
-        if (content case final content?) ...[const SizedBox(height: AppSpace.s1), content],
-      ],
+              // Không tách thì nút gộp với tên, sao, lời thành một nút lớn cho trình đọc màn hình.
+              if (trailing case final trailing?) Semantics(container: true, child: trailing),
+            ],
+          ),
+          const SizedBox(height: AppSpace.s1),
+          Wrap(
+            spacing: AppSpace.s2,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              ReviewStars(value: review.stars.toDouble(), label: '${review.stars}'),
+              Text(
+                reviewTimeLabel(l10n, utcNow, review.createdAt),
+                style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+              ),
+            ],
+          ),
+          if (content case final content?) ...[const SizedBox(height: AppSpace.s1), content],
+        ],
+      ),
     );
   }
 }

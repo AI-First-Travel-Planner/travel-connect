@@ -229,6 +229,6 @@ export const WAIT = [
 ];
 
 export const QUESTIONS = [
-  "B-21: bình luận đã mở ở cả 3 bản (TASK-110), đánh giá địa điểm của mọi người sẽ mở như vậy (TASK-186). Trước khi đưa lên Google Play: sửa community-api §1.3 bằng CR, hay ký contract quản trị?",
+  "B-21: bình luận (TASK-110) và đánh giá địa điểm của mọi người (TASK-186) đã mở ở cả 3 bản. Trước khi đưa lên Google Play: sửa community-api §1.3 bằng CR, hay ký contract quản trị?",
   "Tên miền prod cho link chia sẻ chuyến (WEB_BASE_URL) là gì? Chọn một lần vì link đã gửi dùng mãi. Chưa chặn staging."
 ];

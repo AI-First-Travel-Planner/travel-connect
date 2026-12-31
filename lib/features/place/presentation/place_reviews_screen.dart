@@ -52,12 +52,6 @@ class _PlaceReviewsScreenState extends ConsumerState<PlaceReviewsScreen> {
   final _scroll = ScrollController();
 
   @override
-  void initState() {
-    super.initState();
-    _checkAfterLayout();
-  }
-
-  @override
   void dispose() {
     _scroll.dispose();
     super.dispose();
@@ -87,7 +81,9 @@ class _PlaceReviewsScreenState extends ConsumerState<PlaceReviewsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(placeReviewListProvider(widget.placeId), (_, _) => _checkAfterLayout());
+    // Không dùng `ref.listen`: lúc màn bị che nó vẫn chạy mà số đo cuộn thì cũ, thành tải nối đuôi tới hết danh sách.
+    // `ref.watch` dừng khi bị che; hiện lại thì `TickerMode` đổi, dựng lại và kiểm bằng số đo mới.
+    if (TickerMode.valuesOf(context).enabled) _checkAfterLayout();
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
