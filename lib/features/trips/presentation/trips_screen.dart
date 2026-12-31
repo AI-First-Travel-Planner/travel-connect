@@ -22,9 +22,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/app.dart';
 import '../../../core/l10n/l10n_context.dart';
 import '../../../core/format/date_time_format.dart';
+import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/shared/trip_list/domain/trip_manage.dart';
 import '../../../core/shared/trip_list/presentation/trip_ticket.dart';
 import '../../../core/shared/trip_list/state/trip_list_controller.dart';
+import '../../../core/shared/trip_members/domain/trip_access.dart';
+import '../../../core/shared/trip_members/domain/trip_members.dart';
+import '../../../core/shared/trip_members/presentation/trip_member_actions.dart';
+import '../../../core/shared/trip_members/state/my_join_requests_controller.dart';
+import '../../../core/shared/trip_members/state/trip_members_providers.dart';
 import '../../../core/widgets/async_state_view.dart';
 import '../../../core/widgets/app_mascot.dart';
 import 'reopen_options_screen.dart';
@@ -55,6 +61,8 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
     final l = context.l10n;
     final provider = tripListControllerProvider(source);
     final value = ref.watch(provider);
+    // Lỗi đọc yêu cầu thì ẩn dòng chờ, danh sách chuyến vẫn dùng được.
+    final requests = ref.watch(myJoinRequestsProvider).value ?? const <MyJoinRequest>[];
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(title: Text(l.tripsTitle)),
@@ -77,7 +85,7 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
               onRetry: () => ref.invalidate(provider),
               // RD-11b có thêm câu hướng dẫn và hành động phụ.
               isEmpty: (_) => false,
-              data: (page) => page.items.isEmpty ? _empty() : _list(page.items),
+              data: (page) => page.items.isEmpty ? _empty(requests) : _list(page.items, requests),
             ),
           ),
         ],
@@ -99,7 +107,17 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
     );
   }
 
-  Widget _empty() {
+  /// Chuyến người khác tôi đã xin vào, chờ đồng ý.
+  List<Widget> _waiting(List<MyJoinRequest> requests) => [
+    for (final request in requests)
+      Padding(
+        key: ValueKey(request.id),
+        padding: const EdgeInsets.only(bottom: AppSpace.s3),
+        child: JoinRequestRow(request: request),
+      ),
+  ];
+
+  Widget _empty(List<MyJoinRequest> requests) {
     final l = context.l10n;
     void create() => _push(const TripInfoScreen());
     return Center(
@@ -107,6 +125,7 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
         padding: const EdgeInsets.all(24),
         child: Column(
           children: [
+            ..._waiting(requests),
             const ExcludeSemantics(child: AppMascot(size: 132, mood: MascotMood.hi)),
             Text(l.tripsEmpty, style: AppTypography.titleMd, textAlign: TextAlign.center),
             const SizedBox(height: 8),
@@ -120,10 +139,10 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
     );
   }
 
-  Widget _list(List<TripSummary> items) {
+  Widget _list(List<TripSummary> items, List<MyJoinRequest> requests) {
     final l = context.l10n;
     final groups = <TripPhase, List<TripSummary>>{};
-    final children = <Widget>[];
+    final children = _waiting(requests);
     for (final item in items) {
       if (item.isPending) {
         final name = item.membership.ownerDisplayName ?? l.notDetermined;
@@ -163,6 +182,7 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
     // Hết phiên thì mọi màn cùng đóng: màn này còn trượt ra nhưng không phải người dùng quay lại (BUG-041).
     if (mounted && LaunchScope.maybeOf(context)?.store.signedIn != false) {
       ref.invalidate(tripListControllerProvider(source));
+      ref.invalidate(myJoinRequestsProvider);
     }
   }
 
@@ -181,10 +201,10 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
       _push(PlanningScreen(draft: job.draft, existingJob: job));
     } else if (trip != null && state.results?.trip.id == trip.id) {
       _push(OptionsScreen(job: state.results!));
-    } else if (row.scheduleStatus == ScheduleStatus.optionsReady) {
+    } else if (row.scheduleStatus == ScheduleStatus.optionsReady && row.myRole.canManageTrip) {
       // Phiên không còn `results` nhưng máy chủ còn phương án chờ chọn: mở lại RD-62 theo `planning.jobId` (BUG-029).
       _push(ReopenOptionsScreen(tripId: row.id, title: row.title));
-    } else if (_range(row) == null) {
+    } else if (_range(row) == null && row.myRole.canManageTrip) {
       _push(const TripInfoScreen());
     } else {
       _push(ItineraryScreen.summary(summary: row, localTrip: trip));
@@ -199,12 +219,11 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
       builder: (ctx) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (row.canDelete)
-            ListTile(
-              leading: const Icon(Icons.tune),
-              title: Text(l.tripsManage),
-              onTap: () => Navigator.pop(ctx, _TripMenuAction.manage),
-            ),
+          ListTile(
+            leading: const Icon(Icons.tune),
+            title: Text(l.tripsManage),
+            onTap: () => Navigator.pop(ctx, _TripMenuAction.manage),
+          ),
           // Chủ chuyến luôn có dòng này, kể cả khi cờ mức chia sẻ tắt, để luôn có lối về Riêng tư (TASK-049).
           if (row.canDelete)
             ListTile(
@@ -236,7 +255,14 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
       return;
     }
     if (!row.canDelete) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.tripsLeavePlaceholder)));
+      final left = await confirmAndLeaveTrip(
+        context,
+        ref.read(tripMembersRepositoryProvider),
+        tripId: row.id,
+        title: row.title,
+      );
+      // Rời lỗi thì vai trò có thể vừa đổi ở máy khác.
+      if (mounted && left != null) ref.invalidate(tripListControllerProvider(source));
       return;
     }
     await confirmAndDeleteTrip(context, ref, source: source, tripId: row.id, title: row.title);
@@ -271,9 +297,11 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
             ListTile(
               leading: Icon(Icons.key_outlined, color: AppColors.primary),
               title: Text(context.l10n.tripsJoinByCode),
-              subtitle: Text(context.l10n.tripsJoinByCodeSubtitle),
-              enabled: false,
-              onTap: () {},
+              onTap: () async {
+                Navigator.pop(ctx);
+                await ref.read(communityNavigatorProvider).openJoinTrip(this.context);
+                if (mounted) ref.invalidate(myJoinRequestsProvider);
+              },
             ),
           ],
         ),

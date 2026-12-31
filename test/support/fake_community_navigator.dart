@@ -27,6 +27,9 @@ class FakeCommunityNavigator implements CommunityNavigator {
   /// Trả lời của [canEditSharedTrip], như cờ `SHARE_LEVELS_ENABLED`.
   bool canEdit = true;
 
+  /// Trả lời của [canOpenTripChat], như bản có hay chưa gắn cổng trò chuyện.
+  bool tripChatReady = false;
+
   /// Trả lời của [deleteCheckin].
   bool deletes = true;
   VoidCallback? onDelete;
@@ -60,6 +63,14 @@ class FakeCommunityNavigator implements CommunityNavigator {
   Future<void> openMyTrips(BuildContext context) => _log('my-trips');
   @override
   Future<void> openMyTrip(BuildContext context, String tripId) => _log('my-trip:$tripId');
+  @override
+  Future<void> openTripMembers(BuildContext context, String tripId, {String? title}) => _log('members:$tripId');
+  @override
+  Future<void> openJoinTrip(BuildContext context) => _log('join-trip');
+  @override
+  bool canOpenTripChat(BuildContext context) => tripChatReady;
+  @override
+  Future<void> openTripChat(BuildContext context, String tripId) => _log('trip-chat:$tripId');
   @override
   Future<void> openTripSummary(BuildContext context, TripSummary trip) => _log('trip-summary:${trip.id}');
   @override

@@ -20,6 +20,7 @@ import 'package:travel_connect/core/network/api_interceptors.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/widgets/skeleton.dart';
+import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/core/shared/trip_list/data/fake_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/data/remote_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/data/trip_manage_api.dart';
@@ -47,6 +48,7 @@ import 'package:travel_connect/features/trip_create/state/trip_edit_controller.d
 import 'package:travel_connect/features/trips/presentation/trip_manage_screen.dart';
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 
+import '../../../support/fake_community_navigator.dart';
 import '../../../support/fake_server_itinerary.dart';
 import '../../../support/optimization_fixture.dart';
 import '../../../support/sample_plan.dart';
@@ -218,6 +220,7 @@ Widget _host(
   _TripAdapter? trips,
   bool manage = false,
   _Shares? shares,
+  FakeCommunityNavigator? navigator,
 }) {
   final appState = state ?? AppState();
   final client = ApiClient(
@@ -238,6 +241,7 @@ Widget _host(
             : FakeTripManageRepository(source: source),
       ),
       if (shares != null) tripShareRepositoryProvider.overrideWithValue(shares),
+      communityNavigatorProvider.overrideWithValue(navigator ?? FakeCommunityNavigator()),
     ],
     child: AppScope(
       state: appState,
@@ -592,7 +596,8 @@ void main() {
     });
   });
 
-  _test('TC-08: chạm nơi → RD-57 với Activity.id của máy chủ; ẩn Ghi chú, Ngân sách, Dự phòng khi null', (tester) async {
+  // Type B (contract v0.21, Sang chốt 31/12): đã có route để thêm mới nên ba hàng trống phải hiện.
+  _test('TC-08: chạm nơi → RD-57 với Activity.id của máy chủ; Ghi chú, Ngân sách, Dự phòng trống vẫn hiện', (tester) async {
     final repo = _Repo()..replies.add(() => Ok(_itinerary()));
     await tester.pumpWidget(_host(_server, repo: repo));
     await tester.pumpAndSettle();
@@ -602,10 +607,10 @@ void main() {
     final detail = tester.widget<ActivityDetailScreen>(find.byType(ActivityDetailScreen));
     expect(detail.activityId, 'a-1');
     expect(detail.tripId, _tripId);
-    expect(find.text(L10n.activityNoteEmpty), findsNothing);
-    expect(find.text(L10n.activityBackupAdd), findsNothing);
-    expect(find.text(L10n.activityBudgetSet), findsNothing);
-    expect(find.text(L10n.activityPlannedUnknown), findsNothing);
+    expect(find.text(L10n.activityNoteEmpty), findsOneWidget);
+    expect(find.text(L10n.activityBackupAdd), findsOneWidget);
+    expect(find.text(L10n.activityBudgetSet), findsOneWidget);
+    expect(find.text(L10n.activityPlannedUnknown), findsOneWidget);
   });
 
   _test('TC-09: RD-57 nhánh server đổi giờ → snackbar chưa hỗ trợ, giờ giữ nguyên', (tester) async {
@@ -722,7 +727,7 @@ void main() {
   });
 
   group('TASK-052 TC-13 · menu Tuỳ chọn chuyến đi', () {
-    _test('có chuyến cục bộ: bốn mục; Chi phí mở RD-64 (TASK-095), Chia sẻ mở tấm RD-14, Thành viên mở màn chờ RD-13; Quản lý mở RD-31 của chuyến', (tester) async {
+    _test('có chuyến cục bộ: bốn mục; Chi phí mở RD-64 (TASK-095), Chia sẻ mở tấm RD-14, Thành viên mở RD-13 (TASK-037); Quản lý mở RD-31 của chuyến', (tester) async {
       final state = AppState();
       final trip = state.addTrip(
         TripDraft(
@@ -733,9 +738,11 @@ void main() {
       );
       final repo = _Repo()..replies.add(() => Ok(_itinerary()));
       final trips = _TripAdapter();
+      final navigator = FakeCommunityNavigator();
       await tester.pumpWidget(
         _host(
           ItineraryScreen.server(tripId: _tripId, title: 'Đà Nẵng', localTrip: trip),
+          navigator: navigator,
           repo: repo,
           state: state,
           trips: trips,
@@ -763,9 +770,10 @@ void main() {
       await _tap(tester, find.byTooltip(_vi.itineraryTripOptions));
       expect(find.text(_vi.itineraryMenuManage), findsOneWidget);
       await _tap(tester, find.text(_vi.itineraryMenuMembers));
-      expect(tester.widget<PlaceholderScreen>(find.byType(PlaceholderScreen)).code, 'RD-13');
-      Navigator.of(tester.element(find.byType(PlaceholderScreen))).pop();
-      await tester.pumpAndSettle();
+      expect(find.byType(PlaceholderScreen), findsNothing);
+      expect(navigator.calls, ['members:$_tripId']);
+      // Về từ RD-13 thì đọc lại chuyến: vai trò có thể vừa đổi.
+      expect(trips.calls, [_detailCall]);
 
       await _tap(tester, find.byTooltip(_vi.itineraryTripOptions));
       await _tap(tester, find.text(_vi.itineraryMenuManage));
@@ -773,7 +781,7 @@ void main() {
       expect(tester.widget<TripManageScreen>(find.byType(TripManageScreen)).tripId, _tripId);
       expect(find.byType(TripInfoScreen), findsNothing);
       await _tap(tester, find.text('Điểm đến và ngày đi'));
-      _expectServerForm(tester, trips, calls: [_detailCall, _detailCall]);
+      _expectServerForm(tester, trips, calls: [_detailCall, _detailCall, _detailCall]);
     });
 
     _test('không có chuyến cục bộ: vẫn bốn mục, hiện Quản lý chuyến đi', (tester) async {

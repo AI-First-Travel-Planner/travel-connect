@@ -1,6 +1,7 @@
 // TASK-026 · TC-01: đọc `Trip` (trip-api v0.2 §3.4) của `GET /trip/trips/{id}`.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
 import 'package:travel_connect/features/trip_create/data/dto/trip_detail_dto.dart';
 import 'package:travel_connect/features/trip_create/domain/trip_patch_builder.dart';
 
@@ -52,6 +53,12 @@ void main() {
     expect(trip.planning?.jobStatus, 'running');
     expect(trip.planning?.jobId, '01900000-0000-7000-8000-0000000c0002');
     expect(trip.planning?.optionsPending, isFalse);
+  });
+
+  test('TASK-037 · myRole: đọc vai trò; vắng là Trưởng nhóm; giá trị lạ là không rõ', () {
+    expect(TripDetailDto.fromJson(_json).toDomain().myRole, TripRole.owner);
+    expect(TripDetailDto.fromJson({..._json, 'myRole': 'viewer'}).toDomain().myRole, TripRole.viewer);
+    expect(TripDetailDto.fromJson({..._json, 'myRole': 'guide'}).toDomain().myRole, TripRole.unknown);
   });
 
   test('TASK-099 TC-12 · departureTime null, returnTime 18:00', () {

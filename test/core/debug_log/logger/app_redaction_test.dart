@@ -24,7 +24,7 @@ void main() {
 
   test('che theo giá trị dù khoá lạ: email, điện thoại, JWT, cặp toạ độ', () {
     final out = redactor.body({
-      'note': 'liên hệ a.b+c@mail.com hoặc +84 901 234 567',
+      'memo': 'liên hệ a.b+c@mail.com hoặc +84 901 234 567',
       'raw': jwt,
       'near': 'ở 15.8771, 108.3260',
     }, isRequest: false)!;
@@ -47,6 +47,61 @@ void main() {
   test('TC-T196-21: từ khoá tìm trong trò chuyện bị che, tham số khác giữ nguyên', () {
     final url = redactor.url(Uri.parse('https://api.test/api/app/v1/chat/search?q=minh%20anh&limit=50'));
     expect(url, 'https://api.test/api/app/v1/chat/search?q=***&limit=50');
+  });
+
+  test('TASK-037 · mã tham gia, link mời, tên người trong chuyến và người mời bị che; mã lỗi, tên nơi vẫn đọc được', () {
+    final members = redactor.body(
+      '{"success":true,"data":{"myRole":"owner","members":[{"id":"m1","role":"named_only","name":"Bà ngoại",'
+      '"profile":null,"isMe":false,"joinedAt":"2026-12-31T02:00:00Z"}]}}',
+      isRequest: false,
+    )!;
+    expect(members, isNot(contains('Bà ngoại')));
+    expect(members, contains('"role": "named_only"'));
+
+    final code = redactor.body(
+      '{"success":true,"data":{"code":"K7M29Q","joinUrl":"https://x.test/j/K7M29Q","expiresAt":"2027-01-07T02:00:00Z"}}',
+      isRequest: false,
+    )!;
+    expect(code, isNot(contains('K7M29Q')));
+    expect(code, contains('expiresAt'));
+
+    expect(redactor.body({'name': 'Bà ngoại'}, isRequest: true), isNot(contains('Bà ngoại')));
+    expect(redactor.body({'code': 'K7M29Q'}, isRequest: true), isNot(contains('K7M29Q')));
+    final mine = redactor.body({'id': 'r1', 'ownerName': 'Minh Anh', 'username': 'minhanh'}, isRequest: false)!;
+    expect(mine, isNot(contains('Minh Anh')));
+    expect(mine, isNot(contains('minhanh')));
+
+    expect(redactor.body({'error': {'code': 'TRIP_JOIN_CODE_INVALID'}}, isRequest: false), contains('TRIP_JOIN_CODE_INVALID'));
+    expect(redactor.body({'id': 'p1', 'name': 'Chùa Cầu'}, isRequest: false), contains('Chùa Cầu'));
+  });
+
+  test('TASK-037 · câu thông báo có tên người, tên hội thoại bị che; tên nơi, tên phương án vẫn đọc được', () {
+    final notice = redactor.body(
+      '{"data":[{"id":"n1","type":"trip.invitation.received","title":"Minh Anh mời bạn đi cùng",'
+      '"body":"Đà Nẵng, 01/02","actor":null,"target":{"kind":"trip_invitations"}}]}',
+      isRequest: false,
+    )!;
+    expect(notice, isNot(contains('Minh Anh')));
+    expect(notice, isNot(contains('Đà Nẵng')));
+    expect(notice, contains('trip.invitation.received'));
+
+    final chat = redactor.body(
+      {'id': 'c1', 'kind': 'direct', 'title': 'Hà Trần', 'participants': const <Object?>[]},
+      isRequest: false,
+    )!;
+    expect(chat, isNot(contains('Hà Trần')));
+
+    expect(redactor.body({'id': 'o1', 'title': 'Nhịp chậm'}, isRequest: false), contains('Nhịp chậm'));
+  });
+
+  test('TASK-037 · mã tham gia và tên người dùng nằm trong đường dẫn cũng bị che', () {
+    expect(
+      redactor.url(Uri.parse('https://api.test/api/app/v1/community/profiles/by-username/minhanh')),
+      'https://api.test/api/app/v1/community/profiles/by-username/***',
+    );
+    for (final link in ['https://x.test/j/K7M29Q', 'travelconnect://j/K7M29Q']) {
+      expect(redactor.text('mở $link rồi'), isNot(contains('K7M29Q')), reason: link);
+    }
   });
 
   test('mã OTP chỉ che ở chiều gửi, mã lỗi trả về vẫn đọc được', () {

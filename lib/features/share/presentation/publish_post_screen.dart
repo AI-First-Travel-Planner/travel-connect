@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/design_system/tokens/app_colors.dart';
@@ -13,6 +12,7 @@ import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
 import '../../../core/shared/trip_list/domain/trip_manage.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/code_point_limit.dart';
 import '../../../core/widgets/place_image.dart';
 import '../domain/trip_share.dart';
 import '../state/trip_share_controller.dart';
@@ -216,7 +216,7 @@ class _PublishPostScreenState extends ConsumerState<PublishPostScreen> {
         minLines: 2,
         maxLines: 6,
         textCapitalization: TextCapitalization.sentences,
-        inputFormatters: const [_CodePointLimit(_captionMax)],
+        inputFormatters: const [CodePointLimit(_captionMax)],
         onChanged: (_) => setState(() => _captionError = null),
         decoration: InputDecoration(
           hintText: L10n.sharePostCaptionHint,
@@ -284,35 +284,6 @@ class _Cover extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Chặn quá [max] code point: chỉ cắt phần vừa chèn (gõ, dán) trước con trỏ, giữ chữ sau con trỏ, không cắt đôi
-/// emoji ghép. `LengthLimitingTextInputFormatter` đếm theo ký tự hiển thị
-/// nên 300 emoji ghép vẫn lọt và máy chủ trả 422.
-class _CodePointLimit extends TextInputFormatter {
-  const _CodePointLimit(this.max);
-
-  final int max;
-
-  @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
-    final text = newValue.text;
-    if (text.runes.length <= max) return newValue;
-    final cursor = newValue.selection.isValid ? newValue.selection.end : text.length;
-    final after = text.substring(cursor);
-    var room = max - after.runes.length;
-    if (room < 0) return oldValue;
-    final before = StringBuffer();
-    for (final character in text.substring(0, cursor).characters) {
-      room -= character.runes.length;
-      if (room < 0) break;
-      before.write(character);
-    }
-    return TextEditingValue(
-      text: '$before$after',
-      selection: TextSelection.collapsed(offset: before.length),
     );
   }
 }

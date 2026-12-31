@@ -7,6 +7,7 @@ import '../../features/checkin/presentation/checkin_flow.dart';
 import '../../features/checkin/state/checkin_form_controller.dart' show CheckinPosted;
 import '../../features/post/presentation/post_screen.dart';
 import '../../features/share/state/trip_share_controller.dart' show shareLevelsEnabledProvider;
+import '../../features/trip_collab/presentation/join_trip_screen.dart';
 import '../../features/trip_create/presentation/trip_info_screen.dart';
 import 'app_bottom_nav.dart';
 import 'quick_action_menu.dart';
@@ -60,8 +61,10 @@ class _AppTabBarState extends State<AppTabBar> {
         Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TripInfoScreen()));
       case QuickAction.checkIn:
         await openCheckinFlow(context);
+      case QuickAction.joinTrip:
+        Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const JoinTripScreen()));
       // Chưa có màn, menu không cho chọn.
-      case QuickAction.addExpense || QuickAction.joinTrip || null:
+      case QuickAction.addExpense || null:
         break;
     }
   }

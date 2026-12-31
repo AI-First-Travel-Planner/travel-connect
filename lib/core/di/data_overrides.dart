@@ -19,6 +19,7 @@ import '../../features/explore_map/data/remote_explore_map_repository.dart';
 import '../../features/explore_map/state/explore_map_controller.dart';
 import '../../features/itinerary/data/itinerary_api.dart';
 import '../../features/itinerary/data/itinerary_day_destination_lookup.dart';
+import '../../features/itinerary/data/itinerary_extras_lookup.dart';
 import '../../features/itinerary/data/itinerary_repository_provider.dart';
 import '../../features/itinerary/data/remote_itinerary_repository.dart';
 import '../../features/itinerary_options/data/planner_api.dart';
@@ -82,6 +83,7 @@ import '../network/api_client.dart';
 import '../network/api_interceptors.dart';
 import '../security/secure_key_value_store.dart';
 import '../push/local_banner_client.dart';
+import '../shared/activity_extras/state/activity_extras_provider.dart';
 import '../shared/push_device/data/push_device_api.dart';
 import '../shared/push_device/data/remote_push_device_repository.dart';
 import '../shared/push_device/state/push_banner_controller.dart';
@@ -115,6 +117,9 @@ import '../shared/trip_list/data/remote_trip_manage_repository.dart';
 import '../shared/trip_list/data/trip_manage_api.dart';
 import '../shared/trip_list/state/day_destination_provider.dart';
 import '../shared/trip_list/state/trip_list_controller.dart';
+import '../shared/trip_members/data/remote_trip_members_repository.dart';
+import '../shared/trip_members/data/trip_members_api.dart';
+import '../shared/trip_members/state/trip_members_providers.dart';
 import 'account_display_name.dart';
 import 'debug_hooks.dart';
 
@@ -196,6 +201,11 @@ List<Override> _authOverrides(IdentityClient identity) => [
 /// Chuyến tạo ở app chưa lên máy chủ không hiện ở RD-11 cho đến TASK-020.
 final _tripOverride = tripManageRepositoryProvider.overrideWith(
   (ref, _) => RemoteTripManageRepository(api: TripManageApi(ref.watch(apiClientProvider))),
+);
+
+/// Thành viên, lời mời, mã tham gia của chuyến (TASK-037).
+final _tripMembersOverride = tripMembersRepositoryProvider.overrideWith(
+  (ref) => RemoteTripMembersRepository(TripMembersApi(ref.watch(apiClientProvider))),
 );
 
 /// Danh mục điểm đến ở RD-31 đọc `GET /trip/destinations` ở mọi bản (TASK-020, Sang chốt 22/12: lấy hết từ máy chủ).
@@ -290,7 +300,7 @@ final _travelProfileOverride = travelProfileRepositoryProvider.overrideWith(
 );
 
 /// Lịch trình đã lưu (RD-63, RD-57) đọc `GET /itinerary/trips/{tripId}/itinerary` ở mọi bản (TASK-051).
-/// Backend chưa có route sửa (B-13): repository trả "chưa hỗ trợ" cho mọi thao tác sửa.
+/// Sửa bằng `PUT`, `PATCH`, `backup-swap`: xem [RemoteItineraryRepository] (TASK-120, TASK-029).
 /// `FakeItineraryRepository` chỉ còn test dùng.
 final _itineraryOverride = itineraryRepositoryProvider.overrideWith(
   (ref) => RemoteItineraryRepository(api: ItineraryApi(ref.watch(apiClientProvider))),
@@ -299,6 +309,12 @@ final _itineraryOverride = itineraryRepositoryProvider.overrideWith(
 /// Khám phá hỏi điểm đến của hôm nay qua lịch trình đã lưu (TASK-161), `explore` không import `itinerary`.
 final _dayDestinationOverride = dayDestinationLookupProvider.overrideWith(
   (ref) => ItineraryDayDestinationLookup(ref.watch(itineraryRepositoryProvider)),
+);
+
+/// RD-62 hỏi nơi nào của lịch đang có mang ghi chú, ngân sách, dự phòng (TASK-029), `itinerary_options` không import
+/// `itinerary`.
+final _activityExtrasOverride = activityExtrasLookupProvider.overrideWith(
+  (ref) => ItineraryExtrasLookup(ref.watch(itineraryRepositoryProvider)),
 );
 
 /// Ghi lịch bằng `PUT …/itinerary/activities` và tìm nơi khi thêm hoạt động (TASK-032).
@@ -410,6 +426,7 @@ final _mediaOverrides = <Override>[
 /// `FakeTripManageRepository`, `FakeItineraryRepository` và [fixtureLoaderProvider] còn lại cho test, không gắn vào app.
 List<Override> devOverridesWith(IdentityClient identity) => [
       _tripOverride,
+      _tripMembersOverride,
       _destinationOverride,
       _destinationPhotosOverride,
       _tripCreateOverride,
@@ -417,6 +434,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _destinationOrderOverride,
       _itineraryOverride,
       _dayDestinationOverride,
+      _activityExtrasOverride,
       _itinerarySaveOverride,
       _customActivityOverride,
       _placeSearchOverride,
@@ -452,6 +470,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
 /// khởi tạo được, ngược lại dùng [UnconfiguredIdentityClient] (báo "chưa cấu hình").
 List<Override> remoteOverridesWith(IdentityClient identity) => [
       _tripOverride,
+      _tripMembersOverride,
       _destinationOverride,
       _destinationPhotosOverride,
       _tripCreateOverride,
@@ -459,6 +478,7 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _destinationOrderOverride,
       _itineraryOverride,
       _dayDestinationOverride,
+      _activityExtrasOverride,
       _itinerarySaveOverride,
       _customActivityOverride,
       _placeSearchOverride,

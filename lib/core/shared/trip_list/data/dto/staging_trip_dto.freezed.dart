@@ -565,7 +565,7 @@ as bool,
 /// @nodoc
 mixin _$StagingTripSummaryDto {
 
- String get id; List<StagingTripStopDto> get destinations; String? get startDate; String? get endDate; int? get calendarDays; bool get hasItinerary; bool get itineraryMismatch; StagingTripPlanningDto? get planning; String? get updatedAt;
+ String get id; List<StagingTripStopDto> get destinations; String? get startDate; String? get endDate; int? get calendarDays; bool get hasItinerary; bool get itineraryMismatch; StagingTripPlanningDto? get planning; String? get updatedAt; String? get myRole; int? get memberCount;
 /// Create a copy of StagingTripSummaryDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -579,20 +579,20 @@ $StagingTripSummaryDtoCopyWith<StagingTripSummaryDto> get copyWith => _$StagingT
 @override
 bool operator ==(Object other) {
   final _this = this as StagingTripSummaryDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is StagingTripSummaryDto&&(identical(other.id, _this.id) || other.id == _this.id)&&const DeepCollectionEquality().equals(other.destinations, _this.destinations)&&(identical(other.startDate, _this.startDate) || other.startDate == _this.startDate)&&(identical(other.endDate, _this.endDate) || other.endDate == _this.endDate)&&(identical(other.calendarDays, _this.calendarDays) || other.calendarDays == _this.calendarDays)&&(identical(other.hasItinerary, _this.hasItinerary) || other.hasItinerary == _this.hasItinerary)&&(identical(other.itineraryMismatch, _this.itineraryMismatch) || other.itineraryMismatch == _this.itineraryMismatch)&&(identical(other.planning, _this.planning) || other.planning == _this.planning)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is StagingTripSummaryDto&&(identical(other.id, _this.id) || other.id == _this.id)&&const DeepCollectionEquality().equals(other.destinations, _this.destinations)&&(identical(other.startDate, _this.startDate) || other.startDate == _this.startDate)&&(identical(other.endDate, _this.endDate) || other.endDate == _this.endDate)&&(identical(other.calendarDays, _this.calendarDays) || other.calendarDays == _this.calendarDays)&&(identical(other.hasItinerary, _this.hasItinerary) || other.hasItinerary == _this.hasItinerary)&&(identical(other.itineraryMismatch, _this.itineraryMismatch) || other.itineraryMismatch == _this.itineraryMismatch)&&(identical(other.planning, _this.planning) || other.planning == _this.planning)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt)&&(identical(other.myRole, _this.myRole) || other.myRole == _this.myRole)&&(identical(other.memberCount, _this.memberCount) || other.memberCount == _this.memberCount));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as StagingTripSummaryDto;
-  return Object.hash(runtimeType,_this.id,const DeepCollectionEquality().hash(_this.destinations),_this.startDate,_this.endDate,_this.calendarDays,_this.hasItinerary,_this.itineraryMismatch,_this.planning,_this.updatedAt);
+  return Object.hash(runtimeType,_this.id,const DeepCollectionEquality().hash(_this.destinations),_this.startDate,_this.endDate,_this.calendarDays,_this.hasItinerary,_this.itineraryMismatch,_this.planning,_this.updatedAt,_this.myRole,_this.memberCount);
 }
 
 @override
 String toString() {
   final _this = this as StagingTripSummaryDto;
-  return 'StagingTripSummaryDto(id: ${_this.id}, destinations: ${_this.destinations}, startDate: ${_this.startDate}, endDate: ${_this.endDate}, calendarDays: ${_this.calendarDays}, hasItinerary: ${_this.hasItinerary}, itineraryMismatch: ${_this.itineraryMismatch}, planning: ${_this.planning}, updatedAt: ${_this.updatedAt})';
+  return 'StagingTripSummaryDto(id: ${_this.id}, destinations: ${_this.destinations}, startDate: ${_this.startDate}, endDate: ${_this.endDate}, calendarDays: ${_this.calendarDays}, hasItinerary: ${_this.hasItinerary}, itineraryMismatch: ${_this.itineraryMismatch}, planning: ${_this.planning}, updatedAt: ${_this.updatedAt}, myRole: ${_this.myRole}, memberCount: ${_this.memberCount})';
 }
 
 
@@ -603,7 +603,7 @@ abstract mixin class $StagingTripSummaryDtoCopyWith<$Res>  {
   factory $StagingTripSummaryDtoCopyWith(StagingTripSummaryDto value, $Res Function(StagingTripSummaryDto) _then) = _$StagingTripSummaryDtoCopyWithImpl;
 @useResult
 $Res call({
- String id, List<StagingTripStopDto> destinations, String? startDate, String? endDate, int? calendarDays, bool hasItinerary, bool itineraryMismatch, StagingTripPlanningDto? planning, String? updatedAt
+ String id, List<StagingTripStopDto> destinations, String? startDate, String? endDate, int? calendarDays, bool hasItinerary, bool itineraryMismatch, StagingTripPlanningDto? planning, String? updatedAt, String? myRole, int? memberCount
 });
 
 
@@ -620,7 +620,7 @@ class _$StagingTripSummaryDtoCopyWithImpl<$Res>
 
 /// Create a copy of StagingTripSummaryDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? destinations = null,Object? startDate = freezed,Object? endDate = freezed,Object? calendarDays = freezed,Object? hasItinerary = null,Object? itineraryMismatch = null,Object? planning = freezed,Object? updatedAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? destinations = null,Object? startDate = freezed,Object? endDate = freezed,Object? calendarDays = freezed,Object? hasItinerary = null,Object? itineraryMismatch = null,Object? planning = freezed,Object? updatedAt = freezed,Object? myRole = freezed,Object? memberCount = freezed,}) {
   return _then(StagingTripSummaryDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,destinations: null == destinations ? _self.destinations : destinations // ignore: cast_nullable_to_non_nullable
@@ -631,7 +631,9 @@ as int?,hasItinerary: null == hasItinerary ? _self.hasItinerary : hasItinerary /
 as bool,itineraryMismatch: null == itineraryMismatch ? _self.itineraryMismatch : itineraryMismatch // ignore: cast_nullable_to_non_nullable
 as bool,planning: freezed == planning ? _self.planning : planning // ignore: cast_nullable_to_non_nullable
 as StagingTripPlanningDto?,updatedAt: freezed == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,myRole: freezed == myRole ? _self.myRole : myRole // ignore: cast_nullable_to_non_nullable
+as String?,memberCount: freezed == memberCount ? _self.memberCount : memberCount // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 /// Create a copy of StagingTripSummaryDto
@@ -728,10 +730,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  List<StagingTripStopDto> destinations,  String? startDate,  String? endDate,  int? calendarDays,  bool hasItinerary,  bool itineraryMismatch,  StagingTripPlanningDto? planning,  String? updatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  List<StagingTripStopDto> destinations,  String? startDate,  String? endDate,  int? calendarDays,  bool hasItinerary,  bool itineraryMismatch,  StagingTripPlanningDto? planning,  String? updatedAt,  String? myRole,  int? memberCount)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _StagingTripSummaryDto() when $default != null:
-return $default(_that.id,_that.destinations,_that.startDate,_that.endDate,_that.calendarDays,_that.hasItinerary,_that.itineraryMismatch,_that.planning,_that.updatedAt);case _:
+return $default(_that.id,_that.destinations,_that.startDate,_that.endDate,_that.calendarDays,_that.hasItinerary,_that.itineraryMismatch,_that.planning,_that.updatedAt,_that.myRole,_that.memberCount);case _:
   return orElse();
 
 }
@@ -749,10 +751,10 @@ return $default(_that.id,_that.destinations,_that.startDate,_that.endDate,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  List<StagingTripStopDto> destinations,  String? startDate,  String? endDate,  int? calendarDays,  bool hasItinerary,  bool itineraryMismatch,  StagingTripPlanningDto? planning,  String? updatedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  List<StagingTripStopDto> destinations,  String? startDate,  String? endDate,  int? calendarDays,  bool hasItinerary,  bool itineraryMismatch,  StagingTripPlanningDto? planning,  String? updatedAt,  String? myRole,  int? memberCount)  $default,) {final _that = this;
 switch (_that) {
 case _StagingTripSummaryDto():
-return $default(_that.id,_that.destinations,_that.startDate,_that.endDate,_that.calendarDays,_that.hasItinerary,_that.itineraryMismatch,_that.planning,_that.updatedAt);case _:
+return $default(_that.id,_that.destinations,_that.startDate,_that.endDate,_that.calendarDays,_that.hasItinerary,_that.itineraryMismatch,_that.planning,_that.updatedAt,_that.myRole,_that.memberCount);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -769,10 +771,10 @@ return $default(_that.id,_that.destinations,_that.startDate,_that.endDate,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  List<StagingTripStopDto> destinations,  String? startDate,  String? endDate,  int? calendarDays,  bool hasItinerary,  bool itineraryMismatch,  StagingTripPlanningDto? planning,  String? updatedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  List<StagingTripStopDto> destinations,  String? startDate,  String? endDate,  int? calendarDays,  bool hasItinerary,  bool itineraryMismatch,  StagingTripPlanningDto? planning,  String? updatedAt,  String? myRole,  int? memberCount)?  $default,) {final _that = this;
 switch (_that) {
 case _StagingTripSummaryDto() when $default != null:
-return $default(_that.id,_that.destinations,_that.startDate,_that.endDate,_that.calendarDays,_that.hasItinerary,_that.itineraryMismatch,_that.planning,_that.updatedAt);case _:
+return $default(_that.id,_that.destinations,_that.startDate,_that.endDate,_that.calendarDays,_that.hasItinerary,_that.itineraryMismatch,_that.planning,_that.updatedAt,_that.myRole,_that.memberCount);case _:
   return null;
 
 }
@@ -784,7 +786,7 @@ return $default(_that.id,_that.destinations,_that.startDate,_that.endDate,_that.
 @JsonSerializable()
 
 class _StagingTripSummaryDto implements StagingTripSummaryDto {
-  const _StagingTripSummaryDto({required this.id, required  List<StagingTripStopDto> destinations, this.startDate, this.endDate, this.calendarDays, required this.hasItinerary, required this.itineraryMismatch, this.planning, this.updatedAt}): _destinations = destinations;
+  const _StagingTripSummaryDto({required this.id, required  List<StagingTripStopDto> destinations, this.startDate, this.endDate, this.calendarDays, required this.hasItinerary, required this.itineraryMismatch, this.planning, this.updatedAt, this.myRole, this.memberCount}): _destinations = destinations;
   factory _StagingTripSummaryDto.fromJson(Map<String, dynamic> json) => _$StagingTripSummaryDtoFromJson(json);
 
 @override final  String id;
@@ -802,6 +804,8 @@ class _StagingTripSummaryDto implements StagingTripSummaryDto {
 @override final  bool itineraryMismatch;
 @override final  StagingTripPlanningDto? planning;
 @override final  String? updatedAt;
+@override final  String? myRole;
+@override final  int? memberCount;
 
 /// Create a copy of StagingTripSummaryDto
 /// with the given fields replaced by the non-null parameter values.
@@ -816,18 +820,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _StagingTripSummaryDto&&(identical(other.id, id) || other.id == id)&&const DeepCollectionEquality().equals(other.destinations, _destinations)&&(identical(other.startDate, startDate) || other.startDate == startDate)&&(identical(other.endDate, endDate) || other.endDate == endDate)&&(identical(other.calendarDays, calendarDays) || other.calendarDays == calendarDays)&&(identical(other.hasItinerary, hasItinerary) || other.hasItinerary == hasItinerary)&&(identical(other.itineraryMismatch, itineraryMismatch) || other.itineraryMismatch == itineraryMismatch)&&(identical(other.planning, planning) || other.planning == planning)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _StagingTripSummaryDto&&(identical(other.id, id) || other.id == id)&&const DeepCollectionEquality().equals(other.destinations, _destinations)&&(identical(other.startDate, startDate) || other.startDate == startDate)&&(identical(other.endDate, endDate) || other.endDate == endDate)&&(identical(other.calendarDays, calendarDays) || other.calendarDays == calendarDays)&&(identical(other.hasItinerary, hasItinerary) || other.hasItinerary == hasItinerary)&&(identical(other.itineraryMismatch, itineraryMismatch) || other.itineraryMismatch == itineraryMismatch)&&(identical(other.planning, planning) || other.planning == planning)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.myRole, myRole) || other.myRole == myRole)&&(identical(other.memberCount, memberCount) || other.memberCount == memberCount));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,const DeepCollectionEquality().hash(_destinations),startDate,endDate,calendarDays,hasItinerary,itineraryMismatch,planning,updatedAt);
+    return Object.hash(runtimeType,id,const DeepCollectionEquality().hash(_destinations),startDate,endDate,calendarDays,hasItinerary,itineraryMismatch,planning,updatedAt,myRole,memberCount);
 }
 
 @override
 String toString() {
-    return 'StagingTripSummaryDto(id: $id, destinations: $destinations, startDate: $startDate, endDate: $endDate, calendarDays: $calendarDays, hasItinerary: $hasItinerary, itineraryMismatch: $itineraryMismatch, planning: $planning, updatedAt: $updatedAt)';
+    return 'StagingTripSummaryDto(id: $id, destinations: $destinations, startDate: $startDate, endDate: $endDate, calendarDays: $calendarDays, hasItinerary: $hasItinerary, itineraryMismatch: $itineraryMismatch, planning: $planning, updatedAt: $updatedAt, myRole: $myRole, memberCount: $memberCount)';
 }
 
 
@@ -838,7 +842,7 @@ abstract mixin class _$StagingTripSummaryDtoCopyWith<$Res> implements $StagingTr
   factory _$StagingTripSummaryDtoCopyWith(_StagingTripSummaryDto value, $Res Function(_StagingTripSummaryDto) _then) = __$StagingTripSummaryDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, List<StagingTripStopDto> destinations, String? startDate, String? endDate, int? calendarDays, bool hasItinerary, bool itineraryMismatch, StagingTripPlanningDto? planning, String? updatedAt
+ String id, List<StagingTripStopDto> destinations, String? startDate, String? endDate, int? calendarDays, bool hasItinerary, bool itineraryMismatch, StagingTripPlanningDto? planning, String? updatedAt, String? myRole, int? memberCount
 });
 
 
@@ -855,7 +859,7 @@ class __$StagingTripSummaryDtoCopyWithImpl<$Res>
 
 /// Create a copy of StagingTripSummaryDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? destinations = null,Object? startDate = freezed,Object? endDate = freezed,Object? calendarDays = freezed,Object? hasItinerary = null,Object? itineraryMismatch = null,Object? planning = freezed,Object? updatedAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? destinations = null,Object? startDate = freezed,Object? endDate = freezed,Object? calendarDays = freezed,Object? hasItinerary = null,Object? itineraryMismatch = null,Object? planning = freezed,Object? updatedAt = freezed,Object? myRole = freezed,Object? memberCount = freezed,}) {
   return _then(_StagingTripSummaryDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,destinations: null == destinations ? _self._destinations : destinations // ignore: cast_nullable_to_non_nullable
@@ -866,7 +870,9 @@ as int?,hasItinerary: null == hasItinerary ? _self.hasItinerary : hasItinerary /
 as bool,itineraryMismatch: null == itineraryMismatch ? _self.itineraryMismatch : itineraryMismatch // ignore: cast_nullable_to_non_nullable
 as bool,planning: freezed == planning ? _self.planning : planning // ignore: cast_nullable_to_non_nullable
 as StagingTripPlanningDto?,updatedAt: freezed == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,myRole: freezed == myRole ? _self.myRole : myRole // ignore: cast_nullable_to_non_nullable
+as String?,memberCount: freezed == memberCount ? _self.memberCount : memberCount // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 
@@ -889,7 +895,7 @@ $StagingTripPlanningDtoCopyWith<$Res>? get planning {
 /// @nodoc
 mixin _$StagingTripStateDto {
 
- String get id; bool get hasItinerary; StagingTripPlanningDto? get planning;
+ String get id; bool get hasItinerary; StagingTripPlanningDto? get planning; int? get memberCount;
 /// Create a copy of StagingTripStateDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -903,20 +909,20 @@ $StagingTripStateDtoCopyWith<StagingTripStateDto> get copyWith => _$StagingTripS
 @override
 bool operator ==(Object other) {
   final _this = this as StagingTripStateDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is StagingTripStateDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.hasItinerary, _this.hasItinerary) || other.hasItinerary == _this.hasItinerary)&&(identical(other.planning, _this.planning) || other.planning == _this.planning));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is StagingTripStateDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.hasItinerary, _this.hasItinerary) || other.hasItinerary == _this.hasItinerary)&&(identical(other.planning, _this.planning) || other.planning == _this.planning)&&(identical(other.memberCount, _this.memberCount) || other.memberCount == _this.memberCount));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as StagingTripStateDto;
-  return Object.hash(runtimeType,_this.id,_this.hasItinerary,_this.planning);
+  return Object.hash(runtimeType,_this.id,_this.hasItinerary,_this.planning,_this.memberCount);
 }
 
 @override
 String toString() {
   final _this = this as StagingTripStateDto;
-  return 'StagingTripStateDto(id: ${_this.id}, hasItinerary: ${_this.hasItinerary}, planning: ${_this.planning})';
+  return 'StagingTripStateDto(id: ${_this.id}, hasItinerary: ${_this.hasItinerary}, planning: ${_this.planning}, memberCount: ${_this.memberCount})';
 }
 
 
@@ -927,7 +933,7 @@ abstract mixin class $StagingTripStateDtoCopyWith<$Res>  {
   factory $StagingTripStateDtoCopyWith(StagingTripStateDto value, $Res Function(StagingTripStateDto) _then) = _$StagingTripStateDtoCopyWithImpl;
 @useResult
 $Res call({
- String id, bool hasItinerary, StagingTripPlanningDto? planning
+ String id, bool hasItinerary, StagingTripPlanningDto? planning, int? memberCount
 });
 
 
@@ -944,12 +950,13 @@ class _$StagingTripStateDtoCopyWithImpl<$Res>
 
 /// Create a copy of StagingTripStateDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? hasItinerary = null,Object? planning = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? hasItinerary = null,Object? planning = freezed,Object? memberCount = freezed,}) {
   return _then(StagingTripStateDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,hasItinerary: null == hasItinerary ? _self.hasItinerary : hasItinerary // ignore: cast_nullable_to_non_nullable
 as bool,planning: freezed == planning ? _self.planning : planning // ignore: cast_nullable_to_non_nullable
-as StagingTripPlanningDto?,
+as StagingTripPlanningDto?,memberCount: freezed == memberCount ? _self.memberCount : memberCount // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 /// Create a copy of StagingTripStateDto
@@ -1046,10 +1053,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  bool hasItinerary,  StagingTripPlanningDto? planning)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  bool hasItinerary,  StagingTripPlanningDto? planning,  int? memberCount)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _StagingTripStateDto() when $default != null:
-return $default(_that.id,_that.hasItinerary,_that.planning);case _:
+return $default(_that.id,_that.hasItinerary,_that.planning,_that.memberCount);case _:
   return orElse();
 
 }
@@ -1067,10 +1074,10 @@ return $default(_that.id,_that.hasItinerary,_that.planning);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  bool hasItinerary,  StagingTripPlanningDto? planning)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  bool hasItinerary,  StagingTripPlanningDto? planning,  int? memberCount)  $default,) {final _that = this;
 switch (_that) {
 case _StagingTripStateDto():
-return $default(_that.id,_that.hasItinerary,_that.planning);case _:
+return $default(_that.id,_that.hasItinerary,_that.planning,_that.memberCount);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1087,10 +1094,10 @@ return $default(_that.id,_that.hasItinerary,_that.planning);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  bool hasItinerary,  StagingTripPlanningDto? planning)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  bool hasItinerary,  StagingTripPlanningDto? planning,  int? memberCount)?  $default,) {final _that = this;
 switch (_that) {
 case _StagingTripStateDto() when $default != null:
-return $default(_that.id,_that.hasItinerary,_that.planning);case _:
+return $default(_that.id,_that.hasItinerary,_that.planning,_that.memberCount);case _:
   return null;
 
 }
@@ -1102,12 +1109,13 @@ return $default(_that.id,_that.hasItinerary,_that.planning);case _:
 @JsonSerializable()
 
 class _StagingTripStateDto implements StagingTripStateDto {
-  const _StagingTripStateDto({required this.id, required this.hasItinerary, this.planning});
+  const _StagingTripStateDto({required this.id, required this.hasItinerary, this.planning, this.memberCount});
   factory _StagingTripStateDto.fromJson(Map<String, dynamic> json) => _$StagingTripStateDtoFromJson(json);
 
 @override final  String id;
 @override final  bool hasItinerary;
 @override final  StagingTripPlanningDto? planning;
+@override final  int? memberCount;
 
 /// Create a copy of StagingTripStateDto
 /// with the given fields replaced by the non-null parameter values.
@@ -1122,18 +1130,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _StagingTripStateDto&&(identical(other.id, id) || other.id == id)&&(identical(other.hasItinerary, hasItinerary) || other.hasItinerary == hasItinerary)&&(identical(other.planning, planning) || other.planning == planning));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _StagingTripStateDto&&(identical(other.id, id) || other.id == id)&&(identical(other.hasItinerary, hasItinerary) || other.hasItinerary == hasItinerary)&&(identical(other.planning, planning) || other.planning == planning)&&(identical(other.memberCount, memberCount) || other.memberCount == memberCount));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,hasItinerary,planning);
+    return Object.hash(runtimeType,id,hasItinerary,planning,memberCount);
 }
 
 @override
 String toString() {
-    return 'StagingTripStateDto(id: $id, hasItinerary: $hasItinerary, planning: $planning)';
+    return 'StagingTripStateDto(id: $id, hasItinerary: $hasItinerary, planning: $planning, memberCount: $memberCount)';
 }
 
 
@@ -1144,7 +1152,7 @@ abstract mixin class _$StagingTripStateDtoCopyWith<$Res> implements $StagingTrip
   factory _$StagingTripStateDtoCopyWith(_StagingTripStateDto value, $Res Function(_StagingTripStateDto) _then) = __$StagingTripStateDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, bool hasItinerary, StagingTripPlanningDto? planning
+ String id, bool hasItinerary, StagingTripPlanningDto? planning, int? memberCount
 });
 
 
@@ -1161,12 +1169,13 @@ class __$StagingTripStateDtoCopyWithImpl<$Res>
 
 /// Create a copy of StagingTripStateDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? hasItinerary = null,Object? planning = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? hasItinerary = null,Object? planning = freezed,Object? memberCount = freezed,}) {
   return _then(_StagingTripStateDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,hasItinerary: null == hasItinerary ? _self.hasItinerary : hasItinerary // ignore: cast_nullable_to_non_nullable
 as bool,planning: freezed == planning ? _self.planning : planning // ignore: cast_nullable_to_non_nullable
-as StagingTripPlanningDto?,
+as StagingTripPlanningDto?,memberCount: freezed == memberCount ? _self.memberCount : memberCount // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 

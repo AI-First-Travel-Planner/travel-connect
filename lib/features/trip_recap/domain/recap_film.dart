@@ -53,10 +53,19 @@ class RecapMove {
 }
 
 class RecapDay {
-  const RecapDay({required this.dayNumber, required this.stops, required this.moves, this.destinationId});
+  const RecapDay({
+    required this.dayNumber,
+    required this.stops,
+    required this.moves,
+    this.destinationId,
+    this.cityName,
+  });
 
   final int dayNumber;
   final String? destinationId;
+
+  /// Tên ở thẻ góc trên của chuyến được chia sẻ. Chuyến của mình tra theo [destinationId].
+  final String? cityName;
   final List<RecapStop> stops;
 
   /// `moves[i]` nối `stops[i]` với `stops[i + 1]`.
@@ -65,9 +74,13 @@ class RecapDay {
 
 /// Dữ liệu phim nhìn lại một chuyến (RD-15). Chỉ gồm ngày còn ít nhất một nơi.
 class RecapFilm {
-  const RecapFilm({required this.days});
+  const RecapFilm({required this.days, this.clockFollowsSchedule = false});
 
   final List<RecapDay> days;
+
+  /// Lúc đang đi, đồng hồ chạy giữa hai giờ có trong lịch thay vì theo số phút của chặng. Dùng cho chuyến được chia sẻ,
+  /// vì máy chủ không trả chặng (TASK-221).
+  final bool clockFollowsSchedule;
 
   bool get isEmpty => days.isEmpty;
 }

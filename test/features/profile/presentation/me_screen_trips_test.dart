@@ -133,6 +133,7 @@ TripSummary _trip(
   String? end = '2026-12-22',
   int? days = 3,
   String? title,
+  TripRole role = TripRole.owner,
 }) => TripSummary(
   id: id,
   title: title ?? places.join(', '),
@@ -144,7 +145,7 @@ TripSummary _trip(
   calendarDays: days,
   phase: phase,
   scheduleStatus: status,
-  myRole: TripRole.owner,
+  myRole: role,
   membership: const TripMembership(status: MembershipStatus.active),
   nextActivityKnown: false,
 );
@@ -271,6 +272,27 @@ void main() {
     expectThree();
     await _tap(tester, find.text('${L10n.meTabTrips} 3'));
     expectThree();
+  });
+
+  testWidgets('TASK-037 · chuyến mình không phải Trưởng nhóm: không có nút đổi mức xem', (tester) async {
+    final page = _Page(
+      _Trips([
+        _trip('1', ['Huế']),
+        _trip('2', ['Hội An'], role: TripRole.viewer),
+      ]),
+      _Shares(),
+    );
+    await page.open(tester);
+    await tester.pumpAndSettle();
+
+    expect(_seeButton('Huế'), findsOneWidget);
+    expect(find.text('Hội An'), findsWidgets);
+    expect(_seeButton('Hội An'), findsNothing);
+
+    // Xem lưới: vé của chuyến đó cũng không có nhãn mức xem.
+    await _tap(tester, find.bySemanticsLabel(_vi.profileViewGrid));
+    expect(find.byType(TripTicketTile), findsNWidgets(2));
+    expect(find.byType(TripLevelBadge), findsOneWidget);
   });
 
   testWidgets('TC-T172-4 · chuyến chưa lưu lịch ghi câu trạng thái của RD-11', (tester) async {

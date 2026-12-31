@@ -8,6 +8,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:travel_connect/core/shared/activity_extras/domain/activity_extras_lookup.dart';
+import 'package:travel_connect/core/shared/activity_extras/state/activity_extras_provider.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
@@ -60,6 +62,12 @@ PlanOption _option(int rank, String? pace, {bool incomplete = false, bool over =
       },
     }).toPlanOption();
 
+/// Chuyến chưa có lịch: hộp hỏi lại không báo thêm gì.
+class _NoExtras implements ActivityExtrasLookup {
+  @override
+  Future<Result<List<ActivityWithExtras>>> of(String tripId) async => const Ok([]);
+}
+
 class _Options implements PlanOptionsRepository {
   _Options(this.options);
 
@@ -92,7 +100,10 @@ Future<void> _open(
     ..done = true;
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [planOptionsRepositoryProvider.overrideWithValue(_Options(options))],
+      overrides: [
+        planOptionsRepositoryProvider.overrideWithValue(_Options(options)),
+        activityExtrasLookupProvider.overrideWithValue(_NoExtras()),
+      ],
       child: AppScope(
         state: state,
         child: MaterialApp(

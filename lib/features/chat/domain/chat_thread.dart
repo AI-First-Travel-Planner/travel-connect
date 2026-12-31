@@ -1,4 +1,5 @@
-/// Cuộc trò chuyện riêng theo `chat-api.md` v0.1 §3.1, §3.2 (TASK-136). Cuộc ở danh sách: `chat_models.dart`.
+/// Cuộc trò chuyện riêng theo `chat-api.md` v0.1 §3.1, §3.2 (TASK-136), và nhóm của chuyến theo v0.3 §1.5.
+/// Cuộc ở danh sách: `chat_models.dart`.
 library;
 
 import '../../../core/shared/community/domain/community_models.dart';
@@ -10,20 +11,30 @@ const threadPageSize = 30;
 const threadTextMax = 500;
 
 class ChatThread {
-  const ChatThread({required this.id, required this.title, this.other, this.canSend = true});
+  const ChatThread({
+    required this.id,
+    required this.title,
+    this.other,
+    this.canSend = true,
+    this.isGroup = false,
+  });
 
   final String id;
 
-  /// Tên người kia.
+  /// Tên người kia, hoặc tên chuyến của nhóm.
   final String title;
 
-  /// `null` là đã xoá tài khoản.
+  /// `null` là đã xoá tài khoản, hoặc là nhóm.
   final AuthorRef? other;
   final bool canSend;
+
+  /// Nhóm của chuyến: mỗi lượt tin có tên người gửi.
+  final bool isGroup;
 }
 
-/// Mở cuộc bằng người ([accountId], máy chủ tìm hoặc tạo cuộc) hoặc bằng cuộc đã có ([thread]).
-typedef ThreadTarget = ({String? accountId, ChatThread? thread});
+/// Mở cuộc bằng người ([accountId], máy chủ tìm hoặc tạo cuộc), bằng cuộc đã có ([thread]), hoặc nhóm của chuyến
+/// ([tripId]).
+typedef ThreadTarget = ({String? accountId, ChatThread? thread, String? tripId});
 
 /// [unknown] là loại bản này chưa biết.
 enum ThreadMessageKind { text, image, place, post, unknown }
@@ -40,6 +51,8 @@ class ThreadMessage {
     this.text,
     this.placeName,
     this.recalled = false,
+    this.sender,
+    this.hiddenByBlock = false,
     required this.createdAt,
   });
 
@@ -58,6 +71,12 @@ class ThreadMessage {
   final String? text;
   final String? placeName;
   final bool recalled;
+
+  /// `null` là đã xoá tài khoản.
+  final AuthorRef? sender;
+
+  /// Tin trong nhóm của người mình đã chặn hoặc đã chặn mình; không có nội dung.
+  final bool hiddenByBlock;
   final DateTime createdAt;
 }
 

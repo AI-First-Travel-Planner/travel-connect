@@ -9,8 +9,9 @@ import 'itinerary_api.dart';
 import 'itinerary_mapper.dart';
 
 /// Lịch trình đã lưu trên `travel-backend`. Lỗi giữ nguyên `Failure` của `ApiClient`.
-/// Đổi giờ, ngày, xoá đi đường `PUT` cả danh sách của [ItinerarySaveRepository]; cố định đi `PATCH` (TASK-120). Các hàm
-/// sửa còn lại của [ItineraryRepository] chưa có route (B-13): trả [UnsupportedFailure], không gọi mạng.
+/// Đổi giờ, ngày, xoá đi đường `PUT` cả danh sách của [ItinerarySaveRepository]; cố định, ghi chú, ngân sách, dự phòng
+/// đi `PATCH`, đổi sang dự phòng đi `backup-swap` (TASK-120, TASK-029). Các hàm sửa còn lại của [ItineraryRepository]
+/// không có route: trả [UnsupportedFailure], không gọi mạng.
 class RemoteItineraryRepository
     implements
         ItineraryRepository,
@@ -55,21 +56,15 @@ class RemoteItineraryRepository
 
   @override
   Future<Result<ItineraryEdit>> updateActivity(String tripId, String activityId, ActivityPatch patch) async {
-    final isPinned = patch.isPinned;
-    final pinOnly =
-        patch.date == null &&
-        patch.startTime == null &&
-        patch.durationMinutes == null &&
-        patch.note == null &&
-        patch.budgetVnd == null &&
-        patch.backupPlaceId == null;
-    if (isPinned == null || !pinOnly) return _unsupported;
-    final result = await _api.patchPinned(tripId, activityId, version: patch.version, isPinned: isPinned);
-    return switch (result) {
-      Ok(:final value) => Ok(ItineraryEdit(itinerary: value, changedActivityIds: [activityId])),
-      Err(:final failure) => Err(failure),
-    };
+    final fields = patch.toJson();
+    if (patch.changesTime || fields.isEmpty) return _unsupported;
+    return _asEdit(activityId, await _api.patchActivity(tripId, activityId, {'version': patch.version, ...fields}));
   }
+
+  static Result<ItineraryEdit> _asEdit(String activityId, Result<Itinerary> result) => switch (result) {
+    Ok(:final value) => Ok(ItineraryEdit(itinerary: value, changedActivityIds: [activityId])),
+    Err(:final failure) => Err(failure),
+  };
 
   @override
   Future<Result<ItineraryEdit>> reorderDay(
@@ -84,13 +79,21 @@ class RemoteItineraryRepository
   @override
   Future<Result<ItineraryEdit>> undo(String tripId, String undoToken) async => _unsupported;
 
+  /// Nơi để chọn dự phòng: phải thuộc điểm đến của ngày và cùng loại (§2.9), nên đọc danh sách của điểm đến.
   @override
   Future<Result<List<PlaceCandidate>>> searchPlaces(
     String tripId, {
     ActivityKind? kind,
     String? destinationId,
-  }) async => _unsupported;
+  }) async {
+    if (kind == null || destinationId == null) return _unsupported;
+    return switch (await search(destinationId, type: kind)) {
+      Ok(:final value) => Ok([for (final place in value) PlaceCandidate(kind: kind, place: place)]),
+      Err(:final failure) => Err(failure),
+    };
+  }
 
   @override
-  Future<Result<ItineraryEdit>> swapBackup(String tripId, String activityId, int version) async => _unsupported;
+  Future<Result<ItineraryEdit>> swapBackup(String tripId, String activityId, int version) async =>
+      _asEdit(activityId, await _api.postBackupSwap(tripId, activityId, version: version));
 }
