@@ -7,7 +7,7 @@ import '../domain/community_models.dart';
 /// Ảnh thứ [index] của một điểm đến, là một trang trong băng ảnh của chuyến chia sẻ.
 typedef TripPhotoPage = ({String? destinationId, String name, int index});
 
-/// Máy chủ không trả ảnh của chuyến chia sẻ nên dùng ảnh điểm đến (BUG-049). Nhiều nơi: ảnh đầu của từng nơi. Một nơi:
+/// Máy chủ không trả ảnh của chuyến chia sẻ nên dùng ảnh điểm đến (BUG-052). Nhiều nơi: ảnh đầu của từng nơi. Một nơi:
 /// mọi ảnh của nơi đó, bắt đầu từ ảnh chọn theo mã chuyến để các bài cùng nơi trên bảng tin đỡ giống nhau.
 /// Nơi chưa có ảnh trong [catalog] vẫn có một trang, để nơi gọi vẽ ảnh đóng gói.
 List<TripPhotoPage> tripPhotoPages(SharedTripSummary trip, List<Destination> catalog) {

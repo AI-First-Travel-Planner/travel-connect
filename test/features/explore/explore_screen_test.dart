@@ -1,7 +1,7 @@
 // TASK-090 · RD-60 Khám phá: ba tab, ẩn và hoàn tác, trạng thái rỗng, lỗi, tải trang tiếp (§9, §10).
 // TASK-161 · tab đầu theo thành phố của chuyến đang đi, nút "Bật vị trí" (TC-T161-4 đến 9).
 // TASK-179 · bài của mình đổi thì bảng tin đọc lại (TC-T179-11).
-// BUG-049 · kéo tải lại thì gọi lại danh mục ảnh điểm đến từng lỗi.
+// BUG-052 · kéo tải lại thì gọi lại danh mục ảnh điểm đến từng lỗi.
 
 import 'dart:async';
 
@@ -103,7 +103,7 @@ CheckinPost _checkinPost(String id) => CheckinPost(
       publishedAt: DateTime(2026, 12, 1, 8),
     );
 
-/// Bảng tin một trang; chuyến chia sẻ không có ảnh riêng như staging (BUG-049).
+/// Bảng tin một trang; chuyến chia sẻ không có ảnh riêng như staging (BUG-052).
 class _FixedFeedRepo extends MockCommunityRepository {
   _FixedFeedRepo(this.items) : super(latency: Duration.zero);
 
@@ -462,7 +462,7 @@ void main() {
     expect(_ids(tester).first, 't1');
   });
 
-  testWidgets('BUG-049 · AC5: danh mục ảnh lỗi thì cuộn không gọi lại, kéo tải lại mới gọi', (tester) async {
+  testWidgets('BUG-052 · AC5: danh mục ảnh lỗi thì cuộn không gọi lại, kéo tải lại mới gọi', (tester) async {
     final photos = _FailingPhotos();
     final repo = _FixedFeedRepo([_sharedTrip('st'), for (var i = 0; i < 6; i++) _checkinPost('c$i')]);
     await _pump(tester, repo, photos: photos);

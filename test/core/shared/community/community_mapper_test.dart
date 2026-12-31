@@ -114,7 +114,7 @@ void main() {
     ]));
 
     expect(trip.destinationNames, ['Huế', 'Đà Nẵng']);
-    expect(trip.destinationIds, ['d2', 'd1'], reason: 'BUG-049: mã nơi để lấy ảnh điểm đến');
+    expect(trip.destinationIds, ['d2', 'd1'], reason: 'BUG-052: mã nơi để lấy ảnh điểm đến');
   });
 
   test('đổi đủ các field còn lại; ảnh, lượt dùng, lượt xem để trống', () {

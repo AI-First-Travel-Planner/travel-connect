@@ -1,4 +1,4 @@
-// BUG-049 · Bài chuyến chia sẻ không có ảnh riêng thì hiện ảnh điểm đến của máy chủ, có ghi công.
+// BUG-052 · Bài chuyến chia sẻ không có ảnh riêng thì hiện ảnh điểm đến của máy chủ, có ghi công.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
