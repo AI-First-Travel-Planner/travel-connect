@@ -19,8 +19,14 @@ import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/location/location_service.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/community/state/community_providers.dart';
+import 'package:travel_connect/core/shared/notifications/state/notification_inbox_controller.dart';
+import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart' show TripRole;
+import 'package:travel_connect/core/shared/trip_members/domain/trip_members.dart';
+import 'package:travel_connect/core/shared/trip_members/state/trip_members_providers.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/auth/domain/auth_models.dart';
+import 'package:travel_connect/features/notifications/presentation/notifications_screen.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
 import 'package:travel_connect/features/profile/data/fake_travel_profile_repository.dart';
 import 'package:travel_connect/features/profile/domain/my_profile.dart';
@@ -39,8 +45,11 @@ import 'package:travel_connect/features/profile/state/travel_profile_controller.
 
 import 'support/auth_mocks.dart';
 import 'support/fake_blocked_people_repository.dart';
+import 'support/fake_community_navigator.dart';
 import 'support/fake_location_service.dart';
+import 'support/fake_notification_repository.dart';
 import 'support/fake_notification_settings_repository.dart';
+import 'support/fake_trip_members_repository.dart';
 import 'support/profile_scope.dart' show legacyTripOverride;
 
 class _Host extends StatefulWidget {
@@ -117,6 +126,15 @@ Trip _trip(AppState state, String city) {
   ));
 }
 
+const _invite = MyTripInvitation(
+  id: 'i1',
+  tripTitle: 'Đà Nẵng · Hội An',
+  startDate: '2027-02-01',
+  endDate: '2027-02-03',
+  inviter: minhRef,
+  role: TripRole.viewer,
+);
+
 /// Trang cá nhân (TASK-016) và Hồ sơ du lịch (TASK-014) đọc qua Riverpod: app trong test cần `ProviderScope`
 /// với repository giả.
 Widget _withProfile(Widget app, {FakeNotificationSettingsRepository? push}) => ProviderScope(
@@ -127,6 +145,9 @@ Widget _withProfile(Widget app, {FakeNotificationSettingsRepository? push}) => P
         travelProfileRepositoryProvider.overrideWithValue(FakeTravelProfileRepository()),
         locationServiceProvider.overrideWith(FakeLocationService.new),
         legacyTripOverride,
+        notificationRepositoryProvider.overrideWithValue(FakeNotificationRepository()),
+        communityNavigatorProvider.overrideWithValue(FakeCommunityNavigator()),
+        tripMembersRepositoryProvider.overrideWithValue(FakeTripMembersRepository(invitations: const [_invite])),
       ],
       retry: (_, _) => null,
       child: app,
@@ -294,7 +315,6 @@ void main() {
     'Tiền tệ',
     'Tự động dịch bài viết',
     'Dùng khi mất mạng',
-    'Lời mời và yêu cầu',
     'Đóng góp địa điểm',
     'Góp ý và báo lỗi',
   ];
@@ -331,9 +351,28 @@ void main() {
   _test('dòng dùng được đứng trước mọi dòng "Sắp có"', (tester, _, _) async {
     double y(String text) => tester.getTopLeft(find.text(text)).dy;
     final firstSoon = soonRows.map(y).reduce((a, b) => a < b ? a : b);
-    for (final title in ['Hồ sơ du lịch', 'Thông báo', 'Giao diện tối', 'Quyền riêng tư', 'Người đã chặn', 'Xem lại hướng dẫn']) {
+    for (final title in [
+      'Hồ sơ du lịch',
+      'Thông báo',
+      'Lời mời và yêu cầu',
+      'Giao diện tối',
+      'Quyền riêng tư',
+      'Người đã chặn',
+      'Xem lại hướng dẫn',
+    ]) {
       expect(y(title), lessThan(firstSoon), reason: title);
     }
+  });
+
+  // TASK-037: thẻ Lời mời, Yêu cầu của RD-05 đã nối staging.
+  _test('"Lời mời và yêu cầu" mở thẳng thẻ Lời mời, quay lại về Cài đặt', (tester, _, _) async {
+    await _tap(tester, find.text('Lời mời và yêu cầu'));
+    expect(tester.widget<NotificationsScreen>(find.byType(NotificationsScreen)).initialTab, NotificationsTab.invites);
+    expect(find.text('Minh Anh mời bạn đi cùng'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
   });
 
   // AC-TK-11.3 (Sang chốt 15/12): giao diện chỉ có tiếng Việt.

@@ -13,6 +13,7 @@ import '../../../core/shared/push_device/state/push_permission_controller.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/verify_email_banner.dart';
+import '../../notifications/presentation/notifications_screen.dart';
 import '../../onboarding/presentation/intro_screen.dart';
 import '../domain/my_profile.dart';
 import '../state/legal_documents.dart';
@@ -24,7 +25,8 @@ import 'profile_screen.dart';
 import 'widgets/me_avatar.dart';
 
 /// Cài đặt (RD-39): tài khoản và xác minh email, hồ sơ du lịch, giao diện tối,
-/// loại thông báo, quyền riêng tư, văn bản pháp lý, đăng xuất. Xoá tài khoản nằm ở Quyền riêng tư (RD-47).
+/// loại thông báo, lời mời và yêu cầu (mở thẻ ở RD-05), quyền riêng tư, văn bản pháp lý, đăng xuất. Xoá tài khoản nằm ở
+/// Quyền riêng tư (RD-47).
 /// Danh sách phẳng kiểu Zalo, việc chưa có gom một nhóm ghi "Sắp có" (Sang chốt 31/12/2026); làm xong việc nào
 /// thì đổi [_SoonRow] thành [_Row] và đưa lên nhóm trên. Không có mục Ngôn ngữ (AC-TK-11.3). Prototype: `spikes/design/man-39.js` (`SCREEN.settings`).
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -165,6 +167,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with LegalDocum
                             : null,
                         onTap: _openNotifications,
                       ),
+                      _Row(
+                        icon: Icons.group_add_outlined,
+                        title: L10n.settingsInvitesAndRequests,
+                        onTap: () => _openScreen(const NotificationsScreen(initialTab: NotificationsTab.invites)),
+                      ),
                       _SwitchRow(
                         key: const ValueKey('setting-dark'),
                         icon: Icons.dark_mode_outlined,
@@ -194,7 +201,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with LegalDocum
                       _SoonRow(icon: Icons.paid_outlined, title: L10n.settingsCurrency),
                       _SoonRow(icon: Icons.translate, title: L10n.settingsAutoTranslate),
                       _SoonRow(icon: Icons.wifi_off, title: L10n.settingsOffline),
-                      _SoonRow(icon: Icons.group_add_outlined, title: L10n.settingsInvitesAndRequests),
                       _SoonRow(icon: Icons.add_location_alt_outlined, title: L10n.settingsContributePlace),
                       _SoonRow(icon: Icons.feedback_outlined, title: L10n.settingsFeedback),
                     ]),
