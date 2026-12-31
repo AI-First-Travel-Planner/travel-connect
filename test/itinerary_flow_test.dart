@@ -470,8 +470,9 @@ void main() {
       await tester.pumpWidget(_host(const TripsScreen(), state: state));
       await tester.pumpAndSettle();
       expect(find.text(L10n.tripsGoing), findsOneWidget);
-      expect(find.text(L10n.tripsNext), findsOneWidget);
-      expect(find.text(L10n.tripsPast), findsOneWidget);
+      // Sang chốt 31/12/2026 (BUG-060): vé có ô "Tình trạng", nên chữ có ở tiêu đề nhóm và trên vé.
+      expect(find.text(L10n.tripsNext), findsNWidgets(2));
+      expect(find.text(L10n.tripsPast), findsNWidgets(2));
       expect(find.byType(FloatingActionButton), findsOneWidget);
 
       await _tap(tester, find.text('Hội An').first);

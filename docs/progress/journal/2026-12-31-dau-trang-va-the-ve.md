@@ -37,3 +37,4 @@
 - Trên `4f143aa2` (đã gộp `main`): `flutter test test/core/widgets/ticket_test.dart test/core/shared/trip_list test/core/shared/community test/me_screen_test.dart test/settings_screen_test.dart test/app test/features/people test/features/profile/presentation test/features/trips test/features/trip_create test/features/itinerary/presentation/day_suggestions_test.dart` đạt 1537 ca. `flutter analyze` không có cảnh báo.
 - Dựng hai trang bằng mã app với ảnh thật, khớp mockup ở cả hai cách xem.
 - Chưa build APK, chưa xem trên máy thật.
+- Sau khi merge: `test/itinerary_flow_test.dart` đỏ 2 ca vì không nằm trong lệnh trên. Sửa ở BUG-060: ngày trên vé ghi đủ hai chữ số, ô "Tình trạng" ở RD-11 giữ nguyên (Sang chốt 31/12/2026).

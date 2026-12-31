@@ -4,7 +4,6 @@ import '../../../design_system/tokens/app_colors.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../../l10n/strings.dart';
-import '../../../utils/format.dart';
 import '../../../widgets/place_image.dart';
 import '../../../widgets/ticket.dart';
 import '../domain/trip_manage.dart';
@@ -46,7 +45,7 @@ class TripTicket extends StatelessWidget {
       facts: [
         if (trip.calendarDays case final days?) (label: l10n.tripsDayLabel, value: '$days'),
         if (start != null)
-          (label: l10n.ticketStartDate, value: showYear ? dayMonthYear(start) : dm(start))
+          (label: l10n.ticketStartDate, value: showYear ? _date(start) : _dayMonth(start))
         else if (saved && showPlaces)
           (label: l10n.ticketStartDate, value: l10n.notDetermined),
         if (phase != null) (label: l10n.ticketPhase, value: phase),
@@ -102,8 +101,14 @@ Widget? tripCover(TripSummary trip) {
 String? tripDates(TripSummary trip) {
   final start = DateTime.tryParse(trip.startDate ?? '');
   final end = DateTime.tryParse(trip.endDate ?? '');
-  return start == null || end == null ? null : dateRange(start, end);
+  if (start == null || end == null) return null;
+  return start == end ? _date(end) : '${_dayMonth(start)} – ${_date(end)}';
 }
+
+/// Ngày trên vé ghi đủ hai chữ số (MASTER §8): 02/01.
+String _dayMonth(DateTime d) => '${'${d.day}'.padLeft(2, '0')}/${'${d.month}'.padLeft(2, '0')}';
+
+String _date(DateTime d) => '${_dayMonth(d)}/${d.year}';
 
 String? _phase(TripPhase? phase) => switch (phase) {
       TripPhase.ongoing => L10n.meTripOngoing,
