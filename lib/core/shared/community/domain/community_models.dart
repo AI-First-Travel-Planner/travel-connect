@@ -79,6 +79,7 @@ class SharedTripSummary {
     required this.id,
     required this.author,
     required this.destinationNames,
+    this.destinationIds = const [],
     required this.dayCount,
     required this.activityCount,
     this.isMine = false,
@@ -104,6 +105,9 @@ class SharedTripSummary {
   final String id;
   final AuthorRef author;
   final List<String> destinationNames;
+
+  /// Cùng thứ tự với [destinationNames]; máy chủ không trả ảnh của chuyến nên cần mã nơi để lấy ảnh điểm đến.
+  final List<String> destinationIds;
   final int dayCount;
   final int activityCount;
   final bool isMine;

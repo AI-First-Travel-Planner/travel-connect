@@ -9,6 +9,7 @@ import '../../../core/l10n/l10n_context.dart';
 import '../../../core/links/external_link_opener.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/shared/community/presentation/community_widgets.dart';
+import '../../../core/shared/community/state/community_interactions.dart';
 import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/shared/saved/state/saved_controller.dart';
 import '../../../core/widgets/app_widgets.dart';
@@ -17,11 +18,13 @@ import '../domain/place_detail.dart';
 import '../domain/place_review.dart';
 import '../state/place_detail_controller.dart';
 import '../state/place_review_controller.dart';
+import '../state/place_review_list_controller.dart';
 import '../state/place_shared_trips_controller.dart';
-import 'rate_place_screen.dart';
+import 'place_reviews_screen.dart';
 import 'widgets/nearby_place_strip.dart';
 import 'widgets/place_info_table.dart';
 import 'widgets/place_photo_gallery.dart';
+import 'widgets/place_review_list.dart';
 import 'widgets/place_review_section.dart';
 import 'widgets/place_shared_trips_sheet.dart';
 import 'widgets/save_place_sheet.dart';
@@ -32,7 +35,7 @@ const double _titleRevealOffset = 72;
 /// RD-06 chi tiết địa điểm và nơi gần đó (TASK-114, F-58). Theo `rd-06-chi-tiet-dia-diem.md`.
 /// Lưu nơi kèm ghi chú (RD-06h) và dấu trang trên thẻ nơi gần đó: TASK-148. Ảnh, ghi công ảnh, liên kết
 /// ra ngoài app: TASK-138. Điểm của người dùng app, chấm sao: TASK-184. Lịch trình công khai có ghé nơi này
-/// (RD-06l): TASK-185. Bản đồ nhỏ, thêm vào chuyến, check-in để phiếu sau (§1).
+/// (RD-06l): TASK-185. Đánh giá của mọi người: TASK-186. Bản đồ nhỏ, thêm vào chuyến, check-in để phiếu sau (§1).
 class PlaceDetailScreen extends ConsumerStatefulWidget {
   const PlaceDetailScreen({super.key, required this.placeId, this.initialName});
 
@@ -54,6 +57,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
   void _retry() {
     ref.invalidate(placeDetailProvider(widget.placeId));
     ref.invalidate(placeReviewProvider(widget.placeId));
+    ref.invalidate(placeReviewListProvider(widget.placeId));
     ref.invalidate(placeSharedTripsProvider(widget.placeId));
     ref.invalidate(placeNearbyProvider(_nearby(PlaceKind.attraction)));
     ref.invalidate(placeNearbyProvider(_nearby(PlaceKind.dining)));
@@ -66,11 +70,11 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
   );
 
   /// Màn viết RD-06k: chấm lần đầu với [stars] sao, hoặc sửa [current].
-  void _writeReview(PlaceInfo place, {required int stars, PlaceReview? current}) => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      fullscreenDialog: true,
-      builder: (_) => RatePlaceScreen(placeId: place.id, placeName: place.name, stars: stars, current: current),
-    ),
+  void _writeReview(PlaceInfo place, {required int stars, PlaceReview? current}) =>
+      openRatePlace(context, placeId: place.id, placeName: place.name, stars: stars, current: current);
+
+  void _openReviews(PlaceInfo place) => Navigator.of(context).push(
+    MaterialPageRoute<void>(builder: (_) => PlaceReviewsScreen(placeId: place.id, placeName: place.name)),
   );
 
   /// Tấm RD-06l; chạm một chuyến thì tấm đóng rồi mở RD-10 (FR-T185-4).
@@ -137,11 +141,13 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Xem cả năm ngay từ đầu để chi tiết, hai dải nơi gần, điểm chung và lịch trình công khai chạy cùng lúc (§6.7).
+    // Xem hết ngay từ đầu để mọi lời gọi của trang chạy cùng lúc (§6.7).
     final detail = ref.watch(placeDetailProvider(widget.placeId));
     final attractions = ref.watch(placeNearbyProvider(_nearby(PlaceKind.attraction)));
     final dining = ref.watch(placeNearbyProvider(_nearby(PlaceKind.dining)));
     final reviews = ref.watch(placeReviewProvider(widget.placeId));
+    final reviewList = ref.watch(placeReviewListProvider(widget.placeId).select((s) => s.list));
+    final interactions = ref.watch(communityInteractionsProvider);
     final tripCount = ref.watch(placeSharedTripsProvider(widget.placeId).select((s) => s.list?.total ?? 0));
     // Tải danh sách đã lưu dùng chung ngay khi mở, để nút lưu và dấu trang biết trạng thái (FR-T148-1).
     final saved = ref.watch(savedPlacesProvider);
@@ -204,6 +210,12 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                     onToggleSave: _toggleNearby,
                     onOpenLink: _openLink,
                     reviews: reviews,
+                    others: visibleReviews(reviewList?.items ?? const [], interactions, withMine: false),
+                    reviewTotal: reviewList?.total ?? 0,
+                    onOpenReviews: () => _openReviews(value.place),
+                    onOpenMine: (mine) => ref
+                        .read(communityNavigatorProvider)
+                        .openPerson(context, mine.author.accountId, isMe: true),
                     tripCount: tripCount,
                     onOpenTrips: _openSharedTrips,
                     onRate: (stars) => _writeReview(value.place, stars: stars),
@@ -245,6 +257,10 @@ class _Body extends StatelessWidget {
     required this.onToggleSave,
     required this.onOpenLink,
     required this.reviews,
+    required this.others,
+    required this.reviewTotal,
+    required this.onOpenReviews,
+    required this.onOpenMine,
     required this.tripCount,
     required this.onOpenTrips,
     required this.onRate,
@@ -262,6 +278,12 @@ class _Body extends StatelessWidget {
 
   /// `null` khi chưa biết điểm: ẩn dòng điểm và khối đánh giá (AC-T184-8).
   final PlaceReviews? reviews;
+
+  /// Đánh giá của người khác, mới trước; rỗng thì không có khối "Đánh giá" (AC-T186-3).
+  final List<PlaceReviewEntry> others;
+  final int reviewTotal;
+  final VoidCallback onOpenReviews;
+  final ValueChanged<PlaceReview> onOpenMine;
 
   /// Số lịch trình công khai có ghé nơi này; 0 là không có, đang tải hoặc lỗi: ẩn dòng (AC-T185-2).
   final int tripCount;
@@ -330,7 +352,17 @@ class _Body extends StatelessWidget {
             ),
           ),
         if (reviews case final reviews?)
-          PlaceReviewSection(reviews: reviews, utcNow: utcNow, onRate: onRate, onEdit: onEditReview),
+          PlaceReviewSection(
+            reviews: reviews,
+            utcNow: utcNow,
+            onRate: onRate,
+            onEdit: onEditReview,
+            onOpenMine: onOpenMine,
+          )
+        else if (others.isNotEmpty)
+          const ReviewBand(),
+        if (others.isNotEmpty)
+          PlaceReviewPreview(others: others, total: reviewTotal, utcNow: utcNow, onShowAll: onOpenReviews),
         NearbyPlaceStrip(
           title: l10n.placeDetailNearbyAttractions,
           places: attractions,
