@@ -227,7 +227,8 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
     final naming = widget.title == null && named != null && named.isLoading && !named.hasValue && !_planShown;
     final trip = named?.value;
     final title = trip?.title ?? widget.title;
-    final role = trip?.myRole ?? widget.role;
+    // Nơi mở không biết gì về chuyến (từ lời mời, thông báo) mà chưa đọc được: chưa rõ vai trò thì chỉ cho xem.
+    final role = trip == null && widget.title == null ? TripRole.unknown : trip?.myRole ?? widget.role;
     final city = (trip == null ? null : ItineraryScreen._firstDestination(trip)) ?? widget.city;
     final cityNames = _cityNames = {..._cityNames, ...widget.cityNames, if (trip != null) ...ItineraryScreen._namesOf(trip)};
     final error = value.hasError && !value.isLoading ? value.error : null;

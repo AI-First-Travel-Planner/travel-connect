@@ -184,7 +184,11 @@ class _TripMembersScreenState extends ConsumerState<TripMembersScreen> {
     await switch (action) {
       InvitationAction.again => _send(
           invitation.id,
-          () => _controller.invite(invitation.invitee, invitation.role),
+          // Vai trò bản này chưa biết thì không gửi lại được: mời làm Người xem, quyền thấp nhất.
+          () => _controller.invite(
+            invitation.invitee,
+            invitation.role == TripRole.unknown ? TripRole.viewer : invitation.role,
+          ),
           done: (_) => _snack(pending ? l.collabReminded(name) : l.collabInvitedName(name)),
         ),
       InvitationAction.revoke => _send(
@@ -311,7 +315,8 @@ class _TripMembersScreenState extends ConsumerState<TripMembersScreen> {
     final l = context.l10n;
     final canManage = members.myRole.canManageTrip;
     final hidden = ref.watch(deferredRejectionsProvider);
-    final requests = [for (final r in members.joinRequests) if (!hidden.contains(r.id)) r];
+    // Chỉ Trưởng nhóm thấy người xin vào và lời mời (`collab-api.md` §2.1).
+    final requests = [for (final r in members.joinRequests) if (canManage && !hidden.contains(r.id)) r];
     final people = [...members.members.where((m) => m.isMe), ...members.members.where((m) => !m.isMe)];
     final alone = people.length == 1 && requests.isEmpty && members.invitations.isEmpty;
     final counted = party?.travelerCount ?? 1;
@@ -334,7 +339,7 @@ class _TripMembersScreenState extends ConsumerState<TripMembersScreen> {
         ]),
         if (canManage && alone) const _Alone(),
         if (canManage && party != null && people.length > counted) _costBlock(l, party, counted, people.length),
-        if (members.invitations.isNotEmpty) ...[
+        if (canManage && members.invitations.isNotEmpty) ...[
           AppSection(title: l.collabInvited, sub: l.collabInvitedHint),
           _box([
             for (final invitation in members.invitations)

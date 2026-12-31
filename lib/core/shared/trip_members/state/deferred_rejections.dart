@@ -9,9 +9,17 @@ import '../../community/state/community_providers.dart';
 final deferredRejectionsProvider =
     NotifierProvider<DeferredRejections, Set<String>>(DeferredRejections.new);
 
+/// Một lần bấm từ chối, kèm phiên đăng nhập lúc bấm. Hoàn tác rồi từ chối lại là lần khác.
+class HeldRejection {
+  HeldRejection._(this.id, this._session);
+
+  final String id;
+  final Object _session;
+}
+
 class DeferredRejections extends Notifier<Set<String>> {
-  /// Đã bấm, chưa gửi; kèm phiên đăng nhập lúc bấm.
-  final _held = <String, Object>{};
+  /// Đã bấm, chưa gửi.
+  final _held = <String, HeldRejection>{};
 
   static const _alreadyGone = {'TRIP_JOIN_REQUEST_NOT_FOUND', 'TRIP_INVITATION_NOT_FOUND'};
 
@@ -25,9 +33,10 @@ class DeferredRejections extends Notifier<Set<String>> {
 
   bool _isCurrent(Object session) => identical(session, ref.read(communitySessionProvider));
 
-  void hold(String id) {
-    _held[id] = ref.read(communitySessionProvider);
+  HeldRejection hold(String id) {
+    final held = _held[id] = HeldRejection._(id, ref.read(communitySessionProvider));
     state = {...state, id};
+    return held;
   }
 
   void restore(String id) {
@@ -35,10 +44,12 @@ class DeferredRejections extends Notifier<Set<String>> {
     state = {...state}..remove(id);
   }
 
-  /// Hết giờ hoàn tác. `null` là xong hoặc không còn gì để gửi; lỗi thì dòng hiện lại.
-  Future<Failure?> commit(String id, Future<Result<void>> Function() send) async {
-    final session = _held.remove(id);
-    if (session == null || !_isCurrent(session)) return null;
+  /// Hết giờ hoàn tác của [held]. `null` là xong hoặc không còn gì để gửi; lỗi thì dòng hiện lại.
+  Future<Failure?> commit(HeldRejection held, Future<Result<void>> Function() send) async {
+    final HeldRejection(:id, _session: session) = held;
+    if (!identical(_held[id], held)) return null;
+    _held.remove(id);
+    if (!_isCurrent(session)) return null;
     final result = await send();
     if (!ref.mounted || !_isCurrent(session)) return null;
     switch (result) {

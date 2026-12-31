@@ -64,7 +64,7 @@ void rejectWithUndo(
   required Future<Result<void>> Function() send,
 }) {
   final root = rootMessengerOf(context);
-  rejections.hold(id);
+  final held = rejections.hold(id);
   root.hideCurrentSnackBar();
   final shown = root.showSnackBar(
     SnackBar(
@@ -73,9 +73,9 @@ void rejectWithUndo(
       action: SnackBarAction(label: context.l10n.communityUndo, onPressed: () => rejections.restore(id)),
     ),
   );
-  // Bấm Hoàn tác thì yêu cầu không còn được giữ nên `commit` không gửi gì.
+  // Bấm Hoàn tác thì lần từ chối này không còn được giữ nên `commit` không gửi gì.
   shown.closed.then((_) async {
-    final failure = await rejections.commit(id, send);
+    final failure = await rejections.commit(held, send);
     if (failure != null) showCommunityFailure(root, failure);
   });
 }

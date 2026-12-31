@@ -36,6 +36,7 @@ class MyJoinRequestsController extends AsyncNotifier<List<MyJoinRequest>> {
 
   /// Xin vào bằng mã; `null` khi lần gửi trước chưa xong.
   Future<Result<JoinSubmission>?> submit(String code) => _once('submit', () async {
+        final session = ref.read(communitySessionProvider);
         final before = state.value;
         final result = await ref.read(tripMembersRepositoryProvider).requestJoin(code, idempotencyKey: _keys.of(code));
         if (isFinalAnswer(result)) _keys.done(code);
@@ -44,7 +45,8 @@ class MyJoinRequestsController extends AsyncNotifier<List<MyJoinRequest>> {
             return Err(failure);
           case Ok(value: final request):
             final waiting = before?.any((row) => row.id == request.id) ?? false;
-            if (ref.mounted) {
+            // Đổi tài khoản lúc đang gửi thì danh sách đã là của người khác.
+            if (ref.mounted && identical(session, ref.read(communitySessionProvider))) {
               // Danh sách đọc lỗi hoặc chưa về thì đọc lại, không dựng danh sách thiếu.
               if (state.value case final rows? when !state.hasError) {
                 state = AsyncData([request, for (final row in rows) if (row.id != request.id) row]);

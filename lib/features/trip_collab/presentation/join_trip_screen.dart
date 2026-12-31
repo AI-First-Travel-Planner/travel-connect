@@ -38,9 +38,10 @@ class _JoinTripScreenState extends ConsumerState<JoinTripScreen> {
   Future<void> _paste() async {
     final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
     if (!mounted || text == null) return;
-    // Người dùng hay chép cả link mời.
+    // Người dùng hay chép cả link mời, hoặc cả câu có mã viết hoa.
     final linked = RegExp(r'/j/([A-Za-z0-9]{6})\b').firstMatch(text)?.group(1);
-    final code = _CodeFormatter.clean(linked ?? text);
+    final spelled = RegExp(r'\b[A-Z0-9]{6}\b').firstMatch(text)?.group(0);
+    final code = _CodeFormatter.clean(linked ?? spelled ?? text);
     if (code.isEmpty) return;
     _code.value = TextEditingValue(text: code, selection: TextSelection.collapsed(offset: code.length));
     setState(() => _error = null);

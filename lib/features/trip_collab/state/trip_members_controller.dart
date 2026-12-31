@@ -156,15 +156,19 @@ class TripPartyController extends AsyncNotifier<TripParty> {
     };
   }
 
-  /// `null` khi chưa đọc được chuyến. Chuyến vừa đổi ở máy khác thì đọc lại, không ghi đè.
-  Future<Result<TripParty>?> setTravelerCount(int? count) async {
-    final party = state.value;
-    if (party == null) return null;
+  /// Chuyến vừa đổi ở máy khác thì đọc lại, không ghi đè.
+  Future<Result<TripParty>> setTravelerCount(int? count) async {
     final link = ref.keepAlive();
     try {
-      final result = await ref
-          .read(tripMembersRepositoryProvider)
-          .setTravelerCount(tripId, version: party.version, travelerCount: count);
+      final repository = ref.read(tripMembersRepositoryProvider);
+      final TripParty party;
+      try {
+        // Hoàn tác bấm sau khi rời màn: bản đọc cũ đã bỏ, đọc lại để có `version`.
+        party = state.value ?? await future;
+      } on Failure catch (failure) {
+        return Err(failure);
+      }
+      final result = await repository.setTravelerCount(tripId, version: party.version, travelerCount: count);
       if (!ref.mounted) return result;
       switch (result) {
         case Ok(:final value):

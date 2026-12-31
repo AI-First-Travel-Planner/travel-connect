@@ -267,9 +267,12 @@ class DebugLogRedactor {
 
   /// Khoá thường chỉ riêng tư ở vài đối tượng của `collab-api` (TASK-037): `name` của thành viên chuyến, và khi là trường
   /// duy nhất gửi đi lúc thêm người chỉ có tên; `code` là mã tham gia khi đi cùng `joinUrl`, còn lại là mã lỗi.
+  /// `title`, `body` của thông báo (`notification-api` §3.1) và `title` của hội thoại (`chat-api`) có tên người.
   static bool _isPrivateIn(Map<Object?, Object?> map, String key, {required bool isRequest}) => switch (key) {
     'name' => map.containsKey('isMe') || (isRequest && map.length == 1),
     'code' => map.containsKey('joinUrl'),
+    'title' => map.containsKey('target') || map.containsKey('participants'),
+    'body' => map.containsKey('target'),
     _ => false,
   };
 
