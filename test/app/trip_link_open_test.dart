@@ -1,3 +1,4 @@
+// TASK-235 · TC-T235-11: link dán trong app mở cùng luồng.
 // TASK-195 · TC-T195-11 đến 14, 19, 21 đến 23: khung app mở chuyến từ link chia sẻ và giữ link qua lần hết phiên.
 // Repository giả, không gọi mạng.
 
@@ -18,6 +19,7 @@ import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
 import 'package:travel_connect/core/shared/community/state/community_providers.dart';
+import 'package:travel_connect/core/shared/community/state/trip_link_controller.dart';
 import 'package:travel_connect/core/shared/notifications/state/notification_inbox_controller.dart';
 import 'package:travel_connect/features/auth/domain/auth_models.dart';
 import 'package:travel_connect/features/onboarding/presentation/intro_screen.dart';
@@ -214,6 +216,21 @@ void main() {
     await _back(tester);
     expect(_linkScreens, findsNothing);
     expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
+  testWidgets('TC-T235-11: token đưa qua `open` mở một màn của link; gọi lại khi màn đang ở trên cùng không chồng thêm',
+      (tester) async {
+    await _open(tester);
+    final links = ProviderScope.containerOf(tester.element(find.byType(TravelConnectApp))).read(tripLinkControllerProvider);
+    links.open('tok-1');
+    await _beat(tester);
+    expect(_linkScreens, findsOneWidget);
+    expect(_openTrips(tester), ['c0001']);
+
+    links.open('tok-1');
+    await _beat(tester);
+    expect(_linkScreens, findsOneWidget);
+    expect(_server.calls, ['tok-1']);
   });
 
   testWidgets('AC-T195-1: app đang tắt, đã đăng nhập: vào Trang chủ rồi mở chuyến', (tester) async {
