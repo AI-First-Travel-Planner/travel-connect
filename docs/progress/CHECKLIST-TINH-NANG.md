@@ -144,7 +144,7 @@
 | RD-63 | Lịch từng ngày, tuỳ chỉnh | [x] | Một phần | Đọc và ghi `PUT activities` nối; sửa trong RD-57 (TASK-120); dải gợi ý quanh nơi cuối ngày và chuyến công khai (`nearby`, `destinations/{id}/places`, `feed?destinationId`); thay nơi, đổi quán từng bữa, đổi chỗ ở qua `PUT activities`; đưa nơi chưa xếp giờ vào ngày (TASK-088); quản lý ngày chưa có phiếu; tab Chi tiêu, xem Kỷ niệm: staging đã có route (31/12), chưa có phiếu nối; tab Ghi chú chờ B-35 |
 | RD-64 | Chi phí ước tính | [x] | Đủ | TASK-095; chi tiết từng khoản chờ B-18 |
 | RD-65 | Tối ưu lịch trình | [x] | Một phần | Sắp lại điểm dừng: xem trước `optimizations`, áp dụng `PUT activities`, Hoàn tác (TASK-123); Gần hơn, Rẻ hơn chờ B-25 |
-| RD-28 | Trợ lý AI | [x] | Một phần | Hỏi đáp nối staging (TASK-121); đề xuất sửa lịch, Đồng ý, Giữ nguyên (TASK-122); Hoàn tác (TASK-124); lên lịch qua chat (TASK-210); thanh Tạo chuyến (TASK-211); mở lại tin cũ theo chuyến (TASK-208); gửi ảnh chờ B-24 |
+| RD-28 | Trợ lý AI | [x] | Một phần | Hỏi đáp nối staging (TASK-121); đề xuất sửa lịch, Đồng ý, Giữ nguyên (TASK-122); Hoàn tác (TASK-124); lên lịch qua chat (TASK-210); thanh Tạo chuyến (TASK-211); mở lại tin cũ theo chuyến (TASK-208); ảnh trên thẻ nơi đi (BUG-062); gửi ảnh chờ B-24 |
 
 ### Chuyến đi
 

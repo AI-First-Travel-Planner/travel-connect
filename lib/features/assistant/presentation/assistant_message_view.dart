@@ -283,7 +283,7 @@ class _PlaceStrip extends StatelessWidget {
   }
 }
 
-/// Thẻ nơi đi: khung theo loại nơi (ảnh để phiếu sau, §11 A7), tên, lý do. Không có "Lên lịch".
+/// Thẻ nơi đi: ảnh, tên, lý do; chưa có ảnh thì khung theo loại nơi (BUG-062). Không có "Lên lịch".
 class _PlaceCard extends StatelessWidget {
   const _PlaceCard({required this.place, required this.onTap});
 
@@ -296,6 +296,27 @@ class _PlaceCard extends StatelessWidget {
     SuggestedPlaceType.attraction => AppIcons.mapTrifold,
     SuggestedPlaceType.unknown => AppIcons.mapPin,
   };
+
+  /// Tác giả, giấy phép của ảnh hiện ở trang chi tiết (`place-api.md` §3.7).
+  Widget _photo() {
+    final frame = Container(
+      height: _placeFrameHeight,
+      color: AppColors.surfaceVariant,
+      alignment: Alignment.center,
+      child: Icon(_icon, size: 32, color: AppColors.textMuted),
+    );
+    final url = place.photoUrl;
+    if (url == null) return frame;
+    return Image.network(
+      url.toString(),
+      width: _placeCardWidth,
+      height: _placeFrameHeight,
+      fit: BoxFit.cover,
+      frameBuilder: (_, child, loaded, _) => loaded == null ? frame : child,
+      // Bắt buộc có: thiếu thì lỗi tải ảnh, có chứa URL ký, rơi vào nhật ký gỡ lỗi (TASK-138 §6.4).
+      errorBuilder: (_, _, _) => frame,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -315,12 +336,7 @@ class _PlaceCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  height: _placeFrameHeight,
-                  color: AppColors.surfaceVariant,
-                  alignment: Alignment.center,
-                  child: Icon(_icon, size: 32, color: AppColors.textMuted),
-                ),
+                _photo(),
                 Padding(
                   padding: const EdgeInsets.all(AppSpace.s3),
                   child: Column(
