@@ -172,7 +172,7 @@ void main() {
         ]),
       );
       final timeline = buildFilmTimeline(film);
-      final move = timeline.segments[1];
+      final move = timeline.segments[2];
       expect(move.kind, FilmSegmentKind.move);
       return timeline.frameAt(move.start + move.duration / 2).clockMinutes;
     }
@@ -206,6 +206,8 @@ void main() {
   testWidgets('TC-T221-12: tự phát, không có Xuất video, Tuỳ chọn phim có tốc độ và từng ngày', (tester) async {
     await _open(tester, [() => Ok(_twoDays())]);
     expect(_button('Tạm dừng'), findsOneWidget);
+    // Qua bìa.
+    await _run(tester, 3);
     expect(find.text('Ngày 1'), findsWidgets);
     expect(find.text('Đà Nẵng'), findsOneWidget);
     expect(find.text('Xuất video'), findsNothing);
@@ -226,7 +228,7 @@ void main() {
 
   testWidgets('TC-T221-13: đang đi thì ghi "Di chuyển", "Đang đến", không có tuyến để vẽ', (tester) async {
     await _open(tester, [() => Ok(_twoDays())]);
-    await _run(tester, 2.2);
+    await _run(tester, 5.2);
     expect(find.text('Di chuyển'), findsOneWidget);
     expect(find.text('Đang đến'), findsOneWidget);
     final layer = tester.widget<FilmLayer>(find.byType(FilmLayer));
@@ -283,7 +285,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(tester.getSize(_button('Tạm dừng')).height, greaterThanOrEqualTo(48));
     expect(tester.getSize(_button('Tuỳ chọn phim')).height, greaterThanOrEqualTo(48));
-    await _run(tester, 2.2);
+    await _run(tester, 5.2);
     expect(tester.takeException(), isNull);
   });
 

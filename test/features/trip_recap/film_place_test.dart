@@ -66,7 +66,7 @@ const _bare = RecapStop(
   origin: RecapPlaceOrigin.catalog,
 );
 
-/// Đứng 0–2,3 · đi 2,3–4,5 · đứng 4,5–6,8 giây.
+/// Bìa 0–3 · đứng 3–5,3 · đi 5,3–7,5 · đứng 7,5–9,8 · thẻ kết 9,8–13,6 giây.
 RecapFilm _film(RecapStop first, RecapStop second, {StopTravel? mode = StopTravel.motorbike, int? meters = 3900}) =>
     RecapFilm(
       days: [
@@ -81,9 +81,9 @@ RecapFilm _film(RecapStop first, RecapStop second, {StopTravel? mode = StopTrave
       ],
     );
 
-const _atFirst = 1.15;
-const _moving = 3.4;
-const _atSecond = 5.65;
+const _atFirst = 4.15;
+const _moving = 6.4;
+const _atSecond = 8.65;
 
 const _trip = TripSummary(
   id: 'trip-1',
@@ -346,7 +346,7 @@ void main() {
         images: _ready(await _image(tester)),
         reduceMotion: reduce,
       );
-      await _seek(tester, 2.4);
+      await _seek(tester, 5.4);
       final entering = tester.getTopLeft(find.text('Bánh khọt')).dx;
       await _seek(tester, _moving);
       final rest = tester.getTopLeft(find.text('Bánh khọt')).dx;
