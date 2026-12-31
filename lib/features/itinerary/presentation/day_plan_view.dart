@@ -74,6 +74,7 @@ class DayPlanView extends StatefulWidget {
     this.onCostEstimate,
     this.onOptimize,
     this.onOpenLeg,
+    this.onAddExpense,
   });
 
   final List<PlanDay> days;
@@ -131,6 +132,9 @@ class DayPlanView extends StatefulWidget {
 
   /// Chạm chặng tới một nơi (`Activity.id`) mở RD-58 (TASK-030): chỉ lịch đã lưu trên máy chủ; `null` thì chỉ xem.
   final ValueChanged<String>? onOpenLeg;
+
+  /// Ghi khoản chi cho ngày đang xem, mục "Chi tiêu" ở menu nút cộng (TASK-229). `null` thì không có mục này.
+  final ValueChanged<DateTime>? onAddExpense;
 
   @override
   State<DayPlanView> createState() => DayPlanViewState();
@@ -243,9 +247,11 @@ class DayPlanViewState extends State<DayPlanView> {
   /// Nút cộng và nút của ngày trống: lịch máy chủ đi RD-63l → RD-18, còn lại giữ tấm cũ.
   Future<void> _addActivity() async {
     if (!_canAdd) return _addActivitySheet();
-    final type = await showAddMenu(context);
-    if (type == null || !mounted) return;
-    await _openAddSheet(type);
+    final onAddExpense = widget.onAddExpense;
+    final pick = await showAddMenu(context, withExpense: onAddExpense != null);
+    if (pick == null || !mounted) return;
+    if (pick.kind case final type?) return _openAddSheet(type);
+    onAddExpense?.call(_current.date);
   }
 
   /// RD-18 cho ngày đang xem, mở sẵn loại [type].
