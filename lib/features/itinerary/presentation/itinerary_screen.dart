@@ -283,6 +283,12 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
     final now = ref.watch(itineraryClockProvider)();
     if (plan != null && plan.days.isNotEmpty && !naming) {
       _planShown = true;
+      // Nơi gắn được khoản chi ở tab Chi tiêu: mọi hoạt động đang có trong lịch.
+      final places = [
+        for (final d in plan.days)
+          for (final a in d.activities)
+            ExpensePlace(activityId: a.id, name: a.place.name, date: a.date, startTime: a.startTime),
+      ];
       // Có lịch: ảnh bìa có thanh trên riêng, không có AppBar (TASK-052 FR-T052-1).
       final screen = Scaffold(
         backgroundColor: AppColors.background,
@@ -302,7 +308,12 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
           tab: _tab,
           tabBody: switch (_tab) {
             'itinerary' => null,
-            'spend' => ExpenseTab(tripId: tripId, firstDay: plan.days.first.date, lastDay: plan.days.last.date),
+            'spend' => ExpenseTab(
+              tripId: tripId,
+              firstDay: plan.days.first.date,
+              lastDay: plan.days.last.date,
+              places: places,
+            ),
             _ => _TabSoon(tab: _tab),
           },
           onTabs: (tab) => setState(() => _tab = tab),
@@ -324,7 +335,12 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
             Positioned(
               right: AppSpace.s4,
               bottom: AppSpace.s4,
-              child: ExpenseAddButton(tripId: tripId, firstDay: plan.days.first.date, lastDay: plan.days.last.date),
+              child: ExpenseAddButton(
+                tripId: tripId,
+                firstDay: plan.days.first.date,
+                lastDay: plan.days.last.date,
+                places: places,
+              ),
             ),
         ],
       );

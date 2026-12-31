@@ -58,7 +58,10 @@ class TripExpense {
 
   /// Chữ hiện trên màn: mô tả máy chủ tự điền thì đổi sang tên nhóm của design, để một màn không có hai cách gọi
   /// (TASK-226 §6 luật 2). [description] giữ nguyên chữ máy chủ.
-  String get title => description == _serverNames[category] ? category.label : description;
+  String get title => hasDefaultDescription ? category.label : description;
+
+  /// Mô tả là tên nhóm máy chủ tự điền, không phải chữ người dùng gõ.
+  bool get hasDefaultDescription => description == _serverNames[category];
 }
 
 enum BudgetThreshold { none, reached80, exceeded100 }
@@ -111,7 +114,30 @@ class ExpenseDraft {
   final String? activityId;
 }
 
-/// Kết quả `201` của §2.3: khoản vừa ghi, tổng hợp mới và ngưỡng vừa chạm.
+/// Phần đã đổi của một khoản chi (§2.4). Field `null` là giữ nguyên, không gửi. [description], [activityId] bọc trong
+/// record để phân biệt "không đổi" với "xoá trắng" (`value` là `null`).
+class ExpensePatch {
+  const ExpensePatch({
+    required this.version,
+    this.amountVnd,
+    this.category,
+    this.description,
+    this.date,
+    this.activityId,
+  });
+
+  final int version;
+  final int? amountVnd;
+  final ExpenseCategory? category;
+  final ({String? value})? description;
+  final DateTime? date;
+  final ({String? value})? activityId;
+
+  bool get isEmpty =>
+      amountVnd == null && category == null && description == null && date == null && activityId == null;
+}
+
+/// Kết quả ghi (§2.3) hoặc sửa (§2.4): khoản vừa lưu, tổng hợp mới và ngưỡng vừa chạm.
 class ExpenseAdded {
   const ExpenseAdded({required this.expense, required this.summary, this.budgetAlert});
 
@@ -136,4 +162,10 @@ abstract interface class TripExpenseRepository {
 
   /// Ghi một khoản (§2.3). Cùng [idempotencyKey] trả đúng khoản đã ghi, không ghi lần hai.
   Future<Result<ExpenseAdded>> add(String tripId, ExpenseDraft draft, String idempotencyKey);
+
+  /// Sửa một khoản (§2.4). `version` cũ thì `409 EXPENSE_VERSION_CONFLICT`, không ghi đè.
+  Future<Result<ExpenseAdded>> edit(String tripId, String expenseId, ExpensePatch patch);
+
+  /// Xoá hẳn một khoản (§2.5), trả tổng hợp mới. Đã xoá rồi thì `404 EXPENSE_NOT_FOUND`.
+  Future<Result<ExpenseSummary>> delete(String tripId, String expenseId);
 }

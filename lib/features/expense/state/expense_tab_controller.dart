@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
 import '../../../core/shared/trip_expense/data/trip_expense_repository_provider.dart';
 import '../../../core/shared/trip_expense/domain/trip_expense.dart';
@@ -36,11 +37,18 @@ class ExpenseTabController extends AsyncNotifier<ExpenseBook> {
   @override
   Future<ExpenseBook> build() async {
     ref.watch(tripExpenseRepositoryProvider);
+    return switch (await _read()) {
+      Ok(:final value) => value,
+      Err(:final failure) => throw failure,
+    };
+  }
+
+  Future<Result<ExpenseBook>> _read() async {
     final repository = _repository;
     final (summary, items) = await (repository.fetchSummary(tripId), repository.fetchAll(tripId)).wait;
     return switch ((summary, items)) {
-      (Ok(value: final summary), Ok(value: final items)) => ExpenseBook(summary: summary, items: items),
-      (Err(:final failure), _) || (_, Err(:final failure)) => throw failure,
+      (Ok(value: final summary), Ok(value: final items)) => Ok(ExpenseBook(summary: summary, items: items)),
+      (Err(:final failure), _) || (_, Err(:final failure)) => Err(failure),
     };
   }
 
@@ -48,17 +56,82 @@ class ExpenseTabController extends AsyncNotifier<ExpenseBook> {
   /// thì đọc sau, không giữ biểu mẫu.
   Future<Result<ExpenseAdded>> add(ExpenseDraft draft, String idempotencyKey) async {
     final result = await _repository.add(tripId, draft, idempotencyKey);
-    if (result case Ok(:final value) when ref.mounted) unawaited(_apply(value));
+    if (!ref.mounted) return result;
+    switch (result) {
+      case Ok(:final value):
+        unawaited(_apply(value.summary, (items) => _insert(items, value.expense)));
+      case Err(:final failure):
+        _reloadWhenGone(failure);
+    }
     return result;
   }
 
-  Future<void> _apply(ExpenseAdded added) async {
+  /// Sửa một khoản (TASK-227). Đổi ngày thì đọc lại để đúng thứ tự máy chủ (§6 luật 7).
+  Future<Result<ExpenseAdded>> edit(String expenseId, ExpensePatch patch) async {
+    final result = await _repository.edit(tripId, expenseId, patch);
+    if (!ref.mounted) return result;
+    switch (result) {
+      case Ok(:final value):
+        unawaited(
+          _apply(
+            value.summary,
+            (items) => patch.date == null
+                ? [for (final e in items) e.id == expenseId ? value.expense : e]
+                : _insert([for (final e in items) if (e.id != expenseId) e], value.expense),
+            reread: patch.date != null,
+          ),
+        );
+      case Err(:final failure):
+        _reloadWhenGone(failure);
+    }
+    return result;
+  }
+
+  /// Xoá một khoản. Máy chủ báo không còn thì coi như đã xoá (§6 luật 6), chỉ là phải đọc lại vì không có tổng mới.
+  Future<Result<void>> remove(String expenseId) async {
+    final result = await _repository.delete(tripId, expenseId);
+    if (!ref.mounted) return result;
+    switch (result) {
+      case Ok(:final value):
+        unawaited(_apply(value, (items) => [for (final e in items) if (e.id != expenseId) e]));
+        return const Ok(null);
+      case Err(failure: ApiFailure(code: 'EXPENSE_NOT_FOUND')):
+        ref.invalidateSelf();
+        return const Ok(null);
+      case Err(:final failure):
+        _reloadWhenGone(failure);
+        return Err(failure);
+    }
+  }
+
+  /// "Tải lại" khi người khác vừa sửa: đọc lại cả tab, trả bản mới của [expenseId], `null` là đã bị xoá. Đọc lỗi thì
+  /// tab giữ nguyên (§6 luật 4, 5).
+  Future<Result<TripExpense?>> reread(String expenseId) async {
+    final result = await _read();
+    switch (result) {
+      case Ok(:final value):
+        if (ref.mounted) state = AsyncData(value);
+        return Ok(value.items.where((e) => e.id == expenseId).firstOrNull);
+      case Err(:final failure):
+        return Err(failure);
+    }
+  }
+
+  /// Chuyến hoặc khoản chi không còn: tab đang nằm dưới biểu mẫu phải đọc lại.
+  void _reloadWhenGone(Failure failure) {
+    if (failure case ApiFailure(code: 'TRIP_NOT_FOUND' || 'EXPENSE_NOT_FOUND')) ref.invalidateSelf();
+  }
+
+  Future<void> _apply(
+    ExpenseSummary summary,
+    List<TripExpense> Function(List<TripExpense> items) change, {
+    bool reread = false,
+  }) async {
     final book = state.value;
     if (book == null) return ref.invalidateSelf();
-    final summary = added.summary;
-    final items = _insert(book.items, added.expense);
+    final items = change(book.items);
     state = AsyncData(ExpenseBook(summary: summary, items: items));
-    if (summary.expenseCount == items.length) return;
+    if (!reread && summary.expenseCount == items.length) return;
     // Người khác vừa ghi, hoặc lần gửi trước đã vào máy chủ. Đọc lại lỗi thì giữ danh sách đang có.
     final fresh = await _repository.fetchAll(tripId);
     if (fresh case Ok(:final value) when ref.mounted && identical(state.value?.summary, summary)) {
@@ -66,12 +139,24 @@ class ExpenseTabController extends AsyncNotifier<ExpenseBook> {
     }
   }
 
-  /// Khoản vừa ghi đứng đầu ngày của nó, như máy chủ sắp.
+  /// Khoản vừa lưu đứng đầu ngày của nó, như máy chủ sắp.
   static List<TripExpense> _insert(List<TripExpense> items, TripExpense expense) {
     if (items.any((e) => e.id == expense.id)) return items;
     final at = items.indexWhere((e) => !e.date.isAfter(expense.date));
     return [...items]..insert(at < 0 ? items.length : at, expense);
   }
+}
+
+/// Một nơi trong lịch để gắn khoản chi (tấm "Ở đâu", TASK-227).
+class ExpensePlace {
+  const ExpensePlace({required this.activityId, required this.name, required this.date, required this.startTime});
+
+  final String activityId;
+  final String name;
+  final DateTime date;
+
+  /// Phút từ 00:00.
+  final int startTime;
 }
 
 /// Một nhóm khoản chi trên tab. Theo ngày thì có [day], `null` là "Trước chuyến đi"; theo nhóm thì có [category].
@@ -105,27 +190,39 @@ List<ExpenseGroup> groupExpensesByCategory(List<TripExpense> items) => [
           ExpenseGroup(key: category.name, items: rows, category: category),
     ];
 
-/// Các ngày chọn được ở "Ngày chi" của một chuyến (§6 luật 3).
+/// Các ngày chọn được ở "Ngày chi" của một chuyến (TASK-226 §6 luật 3).
 class ExpenseDays {
-  ExpenseDays({required DateTime first, required DateTime last, required DateTime today})
+  ExpenseDays({required DateTime first, required DateTime last, required DateTime today, DateTime? original})
       : first = _dateOnly(first),
         last = _dateOnly(last),
-        today = _dateOnly(today);
+        today = _dateOnly(today),
+        original = original == null ? null : _dateOnly(original);
 
   final DateTime first;
   final DateTime last;
   final DateTime today;
 
+  /// Ngày của khoản đang sửa. Nằm ngoài lịch thì vẫn phải chọn lại được, không bị đổi ngầm (TASK-227 §6 luật 2).
+  final DateTime? original;
+
+  ExpenseDays withOriginal(DateTime date) => ExpenseDays(first: first, last: last, today: today, original: date);
+
   static DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
-  /// Ngày gửi cho "Trước chuyến đi": hôm nay nếu chưa tới ngày đi, không thì ngày liền trước ngày đi.
-  DateTime get beforeTrip => today.isBefore(first) ? today : DateTime(first.year, first.month, first.day - 1);
+  /// Ngày gửi cho "Trước chuyến đi": ngày gốc của khoản đang sửa nếu nó đã ở nhóm này; không thì hôm nay nếu chưa tới
+  /// ngày đi, hoặc ngày liền trước ngày đi.
+  DateTime get beforeTrip {
+    if (original case final date? when date.isBefore(first)) return date;
+    return today.isBefore(first) ? today : DateTime(first.year, first.month, first.day - 1);
+  }
 
   DateTime get initial => today.isBefore(first) ? beforeTrip : (today.isAfter(last) ? last : today);
 
   bool get ended => last.isBefore(today);
 
+  /// Các ngày của lịch, thêm ngày gốc của khoản đang sửa khi nó sau ngày cuối.
   List<DateTime> get tripDays => [
         for (var d = first; !d.isAfter(last); d = DateTime(d.year, d.month, d.day + 1)) d,
+        if (original case final date? when date.isAfter(last)) date,
       ];
 }

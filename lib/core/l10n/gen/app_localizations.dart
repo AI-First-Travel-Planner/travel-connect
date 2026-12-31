@@ -6592,6 +6592,60 @@ abstract class AppLocalizations {
   /// **'Đang đi · Ngày {day}/{total}'**
   String homePinnedOngoing(int day, int total);
 
+  /// RD-22 · Tiêu đề màn sửa khoản chi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa chi tiêu'**
+  String get expenseEditTitle;
+
+  /// RD-22 · Nhãn nút xoá ở màn Sửa chi tiêu.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá khoản chi'**
+  String get expenseDelete;
+
+  /// RD-22 · Hộp hỏi trước khi xoá khoản chi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá khoản chi này?'**
+  String get expenseDeleteTitle;
+
+  /// RD-22 · Nội dung hộp hỏi xoá: mô tả và số tiền.
+  ///
+  /// In vi, this message translates to:
+  /// **'{title}, {amount}. Xoá rồi không lấy lại được.'**
+  String expenseDeleteMessage(String title, String amount);
+
+  /// RD-22 · Báo sau khi xoá (AC-CD-54.5).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xoá khoản chi'**
+  String get expenseDeleted;
+
+  /// RD-22 · Khoản đang sửa đã bị người khác xoá.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy khoản chi này.'**
+  String get expenseGone;
+
+  /// RD-22 · Dòng Ở đâu khi chưa gắn nơi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn một nơi trong lịch trình'**
+  String get expensePickPlace;
+
+  /// RD-22 · Lựa chọn đầu ở tấm Ở đâu.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không gắn nơi nào'**
+  String get expenseNoPlace;
+
+  /// RD-22 · Ngày, giờ của một nơi ở tấm Ở đâu, vd 13 thg 12, 09:30.
+  ///
+  /// In vi, this message translates to:
+  /// **'{day}, {time}'**
+  String expensePlaceWhen(String day, String time);
+
   /// RD-22 · Nhãn trên tổng đã chi.
   ///
   /// In vi, this message translates to:

@@ -16,6 +16,7 @@ import '../../../core/shared/trip_expense/presentation/expense_inputs.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../state/expense_tab_controller.dart';
+import 'expense_place_sheet.dart';
 
 /// "13 thg 12", hôm nay thì thêm ", hôm nay".
 String expenseDayLabel(AppLocalizations l10n, DateTime day, DateTime today) {
@@ -23,14 +24,32 @@ String expenseDayLabel(AppLocalizations l10n, DateTime day, DateTime today) {
   return DateUtils.isSameDay(day, today) ? l10n.expenseToday(text) : text;
 }
 
-/// Màn "Thêm chi tiêu" (RD-22f, 22g, 57h). [onSubmit] ghi khoản chi qua state; xong thì đóng và trả [ExpenseAdded]
-/// để nơi mở báo ngưỡng ngân sách.
+/// Việc màn "Sửa chi tiêu" nhờ nơi mở làm qua state.
+class ExpenseEditActions {
+  const ExpenseEditActions({required this.save, required this.delete, required this.reload});
+
+  final Future<Result<ExpenseAdded>> Function(ExpensePatch patch) save;
+  final Future<Result<void>> Function() delete;
+
+  /// Đọc bản mới của khoản đang sửa; `null` là đã bị người khác xoá.
+  final Future<Result<TripExpense?>> Function() reload;
+}
+
+/// Màn "Thêm chi tiêu" (RD-22f, 22g, 57h) và "Sửa chi tiêu" (TASK-227).
+///
+/// Thêm: xong thì đóng và trả [ExpenseAdded] để nơi mở báo ngưỡng ngân sách. Sửa: đóng và trả câu cần báo.
 class ExpenseFormScreen extends StatefulWidget {
-  /// Mở từ tab Chi tiêu: chọn được ngày trong [days].
-  const ExpenseFormScreen({super.key, required ExpenseDays this.days, required this.onSubmit})
-      : activity = null,
-        category = null,
-        date = null;
+  /// Mở từ tab Chi tiêu: chọn được ngày trong [days] và nơi trong [places].
+  const ExpenseFormScreen({
+    super.key,
+    required ExpenseDays this.days,
+    this.places = const [],
+    required Future<Result<ExpenseAdded>> Function(ExpenseDraft draft, String idempotencyKey) this.onSubmit,
+  }) : activity = null,
+       category = null,
+       date = null,
+       expense = null,
+       actions = null;
 
   /// Mở từ một hoạt động (RD-57h): ngày và nơi theo hoạt động, chọn sẵn [category].
   const ExpenseFormScreen.forActivity({
@@ -38,36 +57,66 @@ class ExpenseFormScreen extends StatefulWidget {
     required ({String id, String placeName}) this.activity,
     required DateTime this.date,
     required this.category,
-    required this.onSubmit,
-  }) : days = null;
+    required Future<Result<ExpenseAdded>> Function(ExpenseDraft draft, String idempotencyKey) this.onSubmit,
+  }) : days = null,
+       places = const [],
+       expense = null,
+       actions = null;
+
+  /// Sửa hoặc xoá [expense].
+  const ExpenseFormScreen.edit({
+    super.key,
+    required TripExpense this.expense,
+    required ExpenseDays this.days,
+    this.places = const [],
+    required ExpenseEditActions this.actions,
+  }) : activity = null,
+       category = null,
+       date = null,
+       onSubmit = null;
 
   final ExpenseDays? days;
+  final List<ExpensePlace> places;
   final ({String id, String placeName})? activity;
   final DateTime? date;
   final ExpenseCategory? category;
-  final Future<Result<ExpenseAdded>> Function(ExpenseDraft draft, String idempotencyKey) onSubmit;
+  final TripExpense? expense;
+  final ExpenseEditActions? actions;
+  final Future<Result<ExpenseAdded>> Function(ExpenseDraft draft, String idempotencyKey)? onSubmit;
 
   @override
   State<ExpenseFormScreen> createState() => _ExpenseFormScreenState();
 }
 
+/// Nút trên dải lỗi.
+enum _BannerAction { retrySave, retryDelete, reload, close }
+
 class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   /// Khoá của từng nội dung đã gửi trong lúc màn còn mở: gửi lại đúng nội dung nào thì dùng lại khoá đó, để lần gửi
   /// trước lỡ đã vào máy chủ cũng không thành hai khoản (TASK-226 §6 luật 6).
-  final _keys = <(int, ExpenseCategory, DateTime, String), String>{};
-  final _amount = TextEditingController();
-  final _description = TextEditingController();
-  late ExpenseCategory? _category = widget.category;
-  late final DateTime _initialDate = widget.date ?? widget.days!.initial;
+  final _keys = <(int, ExpenseCategory, DateTime, String, String?), String>{};
+
+  /// Bản máy chủ đang sửa; `null` khi thêm mới. "Tải lại" thay bằng bản mới hơn.
+  late TripExpense? _base = widget.expense;
+  late final _amount = TextEditingController(text: _amountOf(_base));
+  late final _description = TextEditingController(text: _descriptionOf(_base));
+  late ExpenseCategory? _category = _base?.category ?? widget.category;
+  late final DateTime _initialDate = _base?.date ?? widget.date ?? widget.days!.initial;
   late DateTime _date = _initialDate;
+  late String? _placeId = _base?.activityId ?? widget.activity?.id;
 
   bool _showErrors = false;
-  bool _saving = false;
-  Map<String, String> _fieldErrors = const {};
-  Failure? _failure;
 
-  /// Câu của trường không có ô trên màn (cụ thể hơn câu ngoài); `null` thì banner dùng câu của [_failure].
-  String? _bannerText;
+  /// Đang lưu hoặc đang xoá: khoá cả màn.
+  bool _saving = false;
+  bool _reloading = false;
+  Map<String, String> _fieldErrors = const {};
+  ({String text, _BannerAction action})? _alert;
+
+  static String _amountOf(TripExpense? e) => e == null ? '' : money(e.amountVnd).split(' ').first;
+
+  /// Mô tả máy chủ tự điền thì để trống, để đổi nhóm không giữ tên nhóm cũ (TASK-227 §6 luật 3).
+  static String _descriptionOf(TripExpense? e) => e == null || e.hasDefaultDescription ? '' : e.description;
 
   @override
   void dispose() {
@@ -76,11 +125,35 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     super.dispose();
   }
 
-  bool get _dirty =>
-      _amount.text.isNotEmpty ||
-      _description.text.trim().isNotEmpty ||
-      _category != widget.category ||
-      _date != _initialDate;
+  bool get _busy => _saving || _reloading;
+
+  ExpenseDays? get _days => switch (_base) {
+        final base? => widget.days?.withOriginal(base.date),
+        null => widget.days,
+      };
+
+  /// Phần khác với [base] (TASK-227 §6 luật 2).
+  ExpensePatch _patchOf(TripExpense base) {
+    final amount = parseMoney(_amount.text);
+    final text = _description.text.trim();
+    return ExpensePatch(
+      version: base.version,
+      amountVnd: amount == base.amountVnd ? null : amount,
+      category: _category == base.category ? null : _category,
+      description: text == _descriptionOf(base) ? null : (value: text.isEmpty ? null : text),
+      date: DateUtils.isSameDay(_date, base.date) ? null : _date,
+      activityId: _placeId == base.activityId ? null : (value: _placeId),
+    );
+  }
+
+  bool get _dirty => switch (_base) {
+        final base? => _amount.text != _amountOf(base) || !_patchOf(base).isEmpty,
+        null => _amount.text.isNotEmpty ||
+            _description.text.trim().isNotEmpty ||
+            _category != widget.category ||
+            _date != _initialDate ||
+            _placeId != widget.activity?.id,
+      };
 
   List<String> get _missing => [
         if (parseMoney(_amount.text) == null) L10n.expenseMissingAmount,
@@ -88,28 +161,35 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
       ];
 
   Future<void> _submit() async {
-    if (_saving) return;
+    if (_busy) return;
     final amount = parseMoney(_amount.text);
     final category = _category;
     if (amount == null || category == null) {
       setState(() => _showErrors = true);
       return;
     }
-    final text = _description.text.trim();
-    final content = (amount, category, _date, text);
+    final base = _base;
+    final patch = base == null ? null : _patchOf(base);
+    if (patch != null && patch.isEmpty) return;
     setState(() {
       _saving = true;
-      _failure = null;
-      _bannerText = null;
+      _alert = null;
       _fieldErrors = const {};
     });
-    final result = await widget.onSubmit(
+    if (patch != null) {
+      final result = await widget.actions!.save(patch);
+      if (mounted) _saved(result);
+      return;
+    }
+    final text = _description.text.trim();
+    final content = (amount, category, _date, text, _placeId);
+    final result = await widget.onSubmit!(
       ExpenseDraft(
         amountVnd: amount,
         category: category,
         date: _date,
         description: text.isEmpty ? null : text,
-        activityId: widget.activity?.id,
+        activityId: _placeId,
       ),
       _keys[content] ??= generateUuidV7(),
     );
@@ -118,25 +198,109 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
       case Ok(:final value):
         Navigator.of(context).pop(value);
       case Err(:final failure):
-        if (failure is ApiFailure && failure.code == 'COMMON_IDEMPOTENCY_KEY_MISMATCH') _keys.remove(content);
-        setState(() => _showFailure(failure));
+        if (failure case ApiFailure(code: 'COMMON_IDEMPOTENCY_KEY_MISMATCH')) _keys.remove(content);
+        setState(() => _showFailure(failure, retry: _BannerAction.retrySave));
     }
   }
 
-  /// Lỗi theo trường hiện dưới ô của trường đó; trường không có ô thì lên banner.
-  void _showFailure(Failure failure) {
+  void _saved(Result<ExpenseAdded> result) {
+    switch (result) {
+      case Ok(:final value):
+        Navigator.of(context).pop(expenseSavedText(value));
+      case Err(failure: ApiFailure(code: 'EXPENSE_NOT_FOUND')):
+        Navigator.of(context).pop(context.l10n.expenseGone);
+      case Err(:final failure):
+        final conflict = failure is ApiFailure && failure.code == 'EXPENSE_VERSION_CONFLICT';
+        setState(() => _showFailure(failure, retry: conflict ? _BannerAction.reload : _BannerAction.retrySave));
+    }
+  }
+
+  Future<void> _confirmDelete() async {
+    final base = _base;
+    if (_busy || base == null) return;
+    final l10n = context.l10n;
+    final confirmed = await showAppDialog(
+      context: context,
+      title: l10n.expenseDeleteTitle,
+      message: l10n.expenseDeleteMessage(base.title, money(base.amountVnd)),
+      confirm: L10n.delete,
+      destructive: true,
+    );
+    if (confirmed == true && mounted) await _delete();
+  }
+
+  Future<void> _delete() async {
+    if (_busy) return;
+    setState(() {
+      _saving = true;
+      _alert = null;
+      _fieldErrors = const {};
+    });
+    final result = await widget.actions!.delete();
+    if (!mounted) return;
+    switch (result) {
+      case Ok():
+        Navigator.of(context).pop(context.l10n.expenseDeleted);
+      case Err(:final failure):
+        setState(() => _showFailure(failure, retry: _BannerAction.retryDelete));
+    }
+  }
+
+  /// Lấy bản mới sau khi người khác vừa sửa. Ô người dùng đã đổi thì giữ, ô chưa đụng theo bản mới; không tự gửi lại
+  /// (TASK-227 §6 luật 4).
+  Future<void> _reload() async {
+    final old = _base;
+    if (_busy || old == null) return;
+    setState(() => _reloading = true);
+    final result = await widget.actions!.reload();
+    if (!mounted) return;
+    switch (result) {
+      case Err(:final failure):
+        setState(() {
+          _reloading = false;
+          _alert = (text: _failureText(failure), action: _BannerAction.reload);
+        });
+      case Ok(value: null):
+        Navigator.of(context).pop(context.l10n.expenseGone);
+      case Ok(value: final fresh?):
+        final mine = _patchOf(old);
+        setState(() {
+          _reloading = false;
+          _alert = null;
+          _base = fresh;
+          if (mine.amountVnd == null) _amount.text = _amountOf(fresh);
+          if (mine.category == null) _category = fresh.category;
+          if (mine.description == null) _description.text = _descriptionOf(fresh);
+          if (mine.date == null) _date = fresh.date;
+          if (mine.activityId == null) _placeId = fresh.activityId;
+        });
+        // Bản mới đã đúng như phần vừa gửi: lần gửi trước đã vào máy chủ.
+        if (_patchOf(fresh).isEmpty) Navigator.of(context).pop(L10n.expenseSaved);
+    }
+  }
+
+  /// Lỗi theo trường hiện dưới ô của trường đó; trường không có ô thì lên dải lỗi.
+  void _showFailure(Failure failure, {required _BannerAction retry}) {
     _saving = false;
+    final code = failure is ApiFailure ? failure.code : null;
+    // Nơi vừa bị xoá khỏi lịch: bỏ gắn, giữ các ô khác để lưu lại. Mở từ chính hoạt động đó thì không gửi lại được.
+    if (code == 'EXPENSE_ACTIVITY_INVALID' && widget.activity == null) {
+      _placeId = null;
+      _fieldErrors = {'activityId': _failureText(failure)};
+      return;
+    }
     final fieldErrors = failure is ApiFailure ? failure.fieldErrors : const <FieldError>[];
     final rest = [for (final e in fieldErrors) if (!_fields.contains(e.field)) e];
     _fieldErrors = {
       for (final e in fieldErrors)
         if (_fields.contains(e.field)) e.field: e.messageVi.trim().isEmpty ? _failureText(failure) : e.messageVi,
     };
-    if (fieldErrors.isEmpty || rest.isNotEmpty) {
-      _failure = failure;
-      final text = rest.isEmpty ? '' : rest.first.messageVi.trim();
-      _bannerText = text.isEmpty ? null : text;
-    }
+    if (fieldErrors.isNotEmpty && rest.isEmpty) return;
+    final text = rest.isEmpty ? '' : rest.first.messageVi.trim();
+    _alert = (
+      text: text.isEmpty ? _failureText(failure) : text,
+      action: _closeOnly.contains(code) ? _BannerAction.close : retry,
+    );
   }
 
   String _failureText(Failure failure) => switch (failure) {
@@ -166,45 +330,79 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     if (picked != null && mounted) setState(() => _date = picked);
   }
 
-  /// Trường của `POST expenses` (`expense-api.md` §2.3) có chỗ hiện lỗi trên màn này.
-  static const _fields = {'amountVnd', 'description', 'category', 'date'};
+  Future<void> _pickPlace() async {
+    FocusScope.of(context).unfocus();
+    final picked = await showExpensePlaceSheet(context, places: widget.places, selected: _placeId, day: _date);
+    if (picked == null || !mounted) return;
+    setState(() {
+      _placeId = picked.activityId;
+      _fieldErrors = {..._fieldErrors}..remove('activityId');
+    });
+  }
+
+  /// Trường của `POST`, `PATCH expenses` (`expense-api.md` §2.3) có chỗ hiện lỗi trên màn này.
+  static const _fields = {'amountVnd', 'description', 'category', 'date', 'activityId'};
 
   /// Gửi lại cũng không được: hoạt động đã bị xoá, chuyến không còn, hoặc chỉ được xem.
   static const _closeOnly = {'EXPENSE_ACTIVITY_INVALID', 'TRIP_NOT_FOUND', 'TRIP_NOT_EDITOR'};
 
   Widget? _banner() {
-    final failure = _failure;
-    if (failure == null) return null;
-    final closeOnly = failure is ApiFailure && _closeOnly.contains(failure.code);
+    final alert = _alert;
+    if (alert == null) return null;
+    final (label, onPressed) = switch (alert.action) {
+      _BannerAction.retrySave => (L10n.retry, _submit),
+      _BannerAction.retryDelete => (L10n.retry, _delete),
+      _BannerAction.reload => (L10n.reload, _reload),
+      _BannerAction.close => (L10n.close, () => Navigator.of(context).pop()),
+    };
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: AppBanner(
-        text: _bannerText ?? _failureText(failure),
+        text: alert.text,
         tone: AppBannerTone.error,
-        action: TextButton(
-          onPressed: closeOnly ? () => Navigator.of(context).pop() : _submit,
-          style: TextButton.styleFrom(foregroundColor: AppColors.onPrimary),
-          child: Text(closeOnly ? L10n.close : L10n.retry),
-        ),
+        action: _reloading
+            ? Padding(
+                padding: const EdgeInsets.all(AppSpace.s3),
+                child: SizedBox.square(
+                  dimension: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onPrimary),
+                ),
+              )
+            : TextButton(
+                onPressed: onPressed,
+                style: TextButton.styleFrom(foregroundColor: AppColors.onPrimary),
+                child: Text(label),
+              ),
       ),
     );
   }
 
+  /// Tên nơi đang gắn. Lịch đang mở không có mã này (vừa bị đổi ở nơi khác) thì ghi "chưa xác định", không coi là chưa
+  /// gắn.
+  String _placeName(AppLocalizations l10n) => switch (_placeId) {
+        null => l10n.expensePickPlace,
+        final id => widget.places.where((p) => p.activityId == id).firstOrNull?.name ?? l10n.notDetermined,
+      };
+
   @override
   Widget build(BuildContext context) {
     final missing = _missing;
-    final days = widget.days;
+    final days = _days;
     final activity = widget.activity;
+    final editing = _base != null;
+    // Sửa mà chưa đổi gì thì chưa có gì để lưu.
+    final unchanged = editing && missing.isEmpty && !_dirty;
     final amountError = _fieldErrors['amountVnd'] ??
         (_showErrors && parseMoney(_amount.text) == null ? L10n.expenseAmountRequired : null);
     final categoryError =
         _fieldErrors['category'] ?? (_showErrors && _category == null ? L10n.expenseCategoryRequired : null);
     final dateError = _fieldErrors['date'];
+    final placeError = _fieldErrors['activityId'];
     return PopScope(
-      canPop: !_dirty && !_saving,
+      canPop: !_dirty && !_busy,
       onPopInvokedWithResult: (didPop, _) {
         // Đang gửi thì chưa cho đóng: khoản có thể đã vào máy chủ mà nơi mở không biết.
-        if (!didPop && !_saving) _close();
+        if (!didPop && !_busy) _close();
       },
       child: Scaffold(
         backgroundColor: AppColors.background,
@@ -212,12 +410,20 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
           leading: IconButton(
             tooltip: L10n.close,
             icon: const Icon(Icons.close),
-            onPressed: _saving ? null : _close,
+            onPressed: _busy ? null : _close,
           ),
-          title: Text(L10n.expenseAdd),
+          title: Text(editing ? context.l10n.expenseEditTitle : L10n.expenseAdd),
+          actions: [
+            if (editing)
+              IconButton(
+                tooltip: context.l10n.expenseDelete,
+                icon: const Icon(Icons.delete_outline),
+                onPressed: _busy ? null : _confirmDelete,
+              ),
+          ],
         ),
         body: AbsorbPointer(
-          absorbing: _saving,
+          absorbing: _busy,
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
@@ -228,7 +434,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                 child: TextField(
                   key: const Key('expense-amount-field'),
                   controller: _amount,
-                  readOnly: _saving,
+                  readOnly: _busy,
                   keyboardType: TextInputType.number,
                   inputFormatters: const [ThousandsFormatter(maxValue: expenseAmountMax)],
                   onChanged: (_) => setState(() {}),
@@ -260,7 +466,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                 child: TextField(
                   key: const Key('expense-description-field'),
                   controller: _description,
-                  readOnly: _saving,
+                  readOnly: _busy,
                   maxLength: 100,
                   maxLengthEnforcement: MaxLengthEnforcement.enforced,
                   onChanged: (_) => setState(() {}),
@@ -292,7 +498,22 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                 _InfoRow(icon: Icons.calendar_today_outlined, label: L10n.expenseDate, value: dayMonth(_date)),
               if (dateError != null) _FieldErrorText(dateError),
               if (activity != null)
-                _InfoRow(icon: Icons.place_outlined, label: L10n.expenseWhere, value: activity.placeName),
+                _InfoRow(icon: Icons.place_outlined, label: L10n.expenseWhere, value: activity.placeName)
+              else if (widget.places.isNotEmpty || _placeId != null)
+                InkWell(
+                  key: const Key('expense-place-row'),
+                  onTap: _pickPlace,
+                  child: Semantics(
+                    button: true,
+                    child: _InfoRow(
+                      icon: Icons.place_outlined,
+                      label: L10n.expenseWhere,
+                      value: _placeName(context.l10n),
+                      trailing: Icon(AppIcons.caretRight, size: 20, color: AppColors.textSecondary),
+                    ),
+                  ),
+                ),
+              if (placeError != null) _FieldErrorText(placeError),
             ],
           ),
         ),
@@ -314,7 +535,12 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                 // Thiếu ô thì nút mờ nhưng vẫn bấm được để hiện lỗi dưới ô (MASTER §5).
                 Opacity(
                   opacity: missing.isEmpty ? 1 : 0.5,
-                  child: AppButton(label: L10n.expenseAdd, block: true, busy: _saving, onPressed: _submit),
+                  child: AppButton(
+                    label: editing ? L10n.save : L10n.expenseAdd,
+                    block: true,
+                    busy: _saving,
+                    onPressed: unchanged || _reloading ? null : _submit,
+                  ),
                 ),
               ],
             ),

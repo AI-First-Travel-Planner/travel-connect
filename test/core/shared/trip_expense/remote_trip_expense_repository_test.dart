@@ -1,4 +1,5 @@
 // TASK-226 · TC-01 đến TC-04: đọc tổng hợp, danh sách và ghi khoản chi qua expense-api v0.1.
+// TASK-227 · TC-01, TC-02: sửa, xoá.
 
 import 'dart:convert';
 import 'dart:io';
@@ -235,6 +236,76 @@ void main() {
         'activityId': 'a-1',
       });
       expect(added.budgetAlert, BudgetAlert.reached80);
+    });
+  });
+
+  group('TASK-227 TC-01 · sửa khoản chi', () {
+    Future<Object?> bodyOf(ExpensePatch patch) async {
+      final (repo, adapter) = _repo((_) => _json({
+            'success': true,
+            'data': {
+              'expense': {..._expense('e-1'), 'version': 4},
+              'summary': _summary(),
+              'budgetAlert': {'crossed': null},
+            },
+          }));
+      final saved = _ok(await repo.edit(_trip, 'e-1', patch));
+      expect(saved.expense.version, 4);
+      expect(saved.summary.totalSpentVnd, 2150000);
+      final request = adapter.requests.single;
+      expect((request.method, request.path), ('PATCH', '$_base/expenses/e-1'));
+      expect(request.contentType, 'application/merge-patch+json');
+      expect(request.headers.containsKey('Idempotency-Key'), isFalse);
+      return request.data;
+    }
+
+    test('chỉ gửi version và phần đã đổi', () async {
+      expect(await bodyOf(const ExpensePatch(version: 3, amountVnd: 500000)), {'version': 3, 'amountVnd': 500000});
+      expect(await bodyOf(const ExpensePatch(version: 3, category: ExpenseCategory.tickets)), {
+        'version': 3,
+        'category': 'tickets',
+      });
+      expect(await bodyOf(ExpensePatch(version: 3, date: DateTime(2027, 1, 9))), {'version': 3, 'date': '2027-01-09'});
+    });
+
+    test('xoá trắng mô tả, bỏ gắn nơi thì gửi null; có giá trị thì gửi giá trị', () async {
+      expect(await bodyOf(const ExpensePatch(version: 3, description: (value: null))), {
+        'version': 3,
+        'description': null,
+      });
+      expect(await bodyOf(const ExpensePatch(version: 3, activityId: (value: null))), {
+        'version': 3,
+        'activityId': null,
+      });
+      expect(await bodyOf(const ExpensePatch(version: 3, description: (value: 'Bún'), activityId: (value: 'a-1'))), {
+        'version': 3,
+        'description': 'Bún',
+        'activityId': 'a-1',
+      });
+    });
+  });
+
+  group('TASK-227 TC-02 · xoá khoản chi', () {
+    test('200: đọc tổng hợp mới', () async {
+      final (repo, adapter) = _repo((_) => _json({
+            'success': true,
+            'data': {'id': 'e-1', 'deletedAt': '2027-01-10T13:00:00Z', 'summary': _summary()},
+          }));
+      expect(_ok(await repo.delete(_trip, 'e-1')).expenseCount, 6);
+      expect((adapter.requests.single.method, adapter.requests.single.path), ('DELETE', '$_base/expenses/e-1'));
+    });
+
+    test('404, 5xx, mất mạng', () async {
+      final (gone, _) = _repo((_) => _error(404, 'EXPENSE_NOT_FOUND', 'Không tìm thấy khoản chi này.'));
+      expect((_err(await gone.delete(_trip, 'e-1')) as ApiFailure).code, 'EXPENSE_NOT_FOUND');
+      final (down, _) = _repo((_) => _error(503, 'COMMON_UNAVAILABLE', 'Bận'));
+      expect(_err(await down.delete(_trip, 'e-1')), isA<ServerFailure>());
+      final (offline, _) = _repo((o) => throw DioException(
+            requestOptions: o,
+            type: DioExceptionType.connectionError,
+            error: const SocketException('mất mạng'),
+          ));
+      expect(_err(await offline.delete(_trip, 'e-1')), isA<OfflineFailure>());
     });
   });
 

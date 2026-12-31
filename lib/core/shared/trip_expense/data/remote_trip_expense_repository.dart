@@ -12,9 +12,10 @@ abstract final class ExpenseApiPaths {
   static const _trips = '/api/app/v1/expense/trips';
   static String summary(String tripId) => '$_trips/${Uri.encodeComponent(tripId)}/summary';
   static String expenses(String tripId) => '$_trips/${Uri.encodeComponent(tripId)}/expenses';
+  static String expense(String tripId, String expenseId) => '${expenses(tripId)}/${Uri.encodeComponent(expenseId)}';
 }
 
-/// Chi tiêu của chuyến qua `/api/app/v1/expense/trips/{tripId}` (`expense-api.md` v0.1 §2.1 đến §2.3).
+/// Chi tiêu của chuyến qua `/api/app/v1/expense/trips/{tripId}` (`expense-api.md` v0.1 §2).
 class RemoteTripExpenseRepository implements TripExpenseRepository {
   const RemoteTripExpenseRepository(this._client);
 
@@ -45,6 +46,29 @@ class RemoteTripExpenseRepository implements TripExpenseRepository {
           'activityId': ?draft.activityId,
         },
         parse: (data) => ExpenseCreatedDto.fromJson(data! as Map<String, dynamic>).toDomain(),
+      );
+
+  @override
+  Future<Result<ExpenseAdded>> edit(String tripId, String expenseId, ExpensePatch patch) => _client.patch(
+        ExpenseApiPaths.expense(tripId, expenseId),
+        contentType: 'application/merge-patch+json',
+        body: {
+          'version': patch.version,
+          'amountVnd': ?patch.amountVnd,
+          if (patch.category case final category?) 'category': expenseCategoryCode(category),
+          if (patch.description case final description?) 'description': description.value,
+          if (patch.date case final date?) 'date': expenseDateCode(date),
+          if (patch.activityId case final activityId?) 'activityId': activityId.value,
+        },
+        parse: (data) => ExpenseCreatedDto.fromJson(data! as Map<String, dynamic>).toDomain(),
+      );
+
+  @override
+  Future<Result<ExpenseSummary>> delete(String tripId, String expenseId) => _client.delete(
+        ExpenseApiPaths.expense(tripId, expenseId),
+        parse: (data) => ExpenseSummaryDto.fromJson(
+          (data! as Map<String, dynamic>)['summary'] as Map<String, dynamic>,
+        ).toDomain(),
       );
 
   Future<Result<List<TripExpense>>> _list(String tripId, {String? activityId}) async {
