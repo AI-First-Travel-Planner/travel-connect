@@ -1,6 +1,6 @@
 // TASK-191 · TC-T191-1 → 4, 22: gợi ý nơi check-in qua community-api v0.3 §2.12.
-// TASK-193 · TC-T193-1 → 4: sửa, xoá bài.
 // TASK-192 · TC-T192-1, 2: đăng bài; 23, 24: ảnh của nơi (v0.5 §3.16).
+// TASK-193 · TC-T193-1 → 4: sửa, xoá bài.
 
 import 'dart:convert';
 
