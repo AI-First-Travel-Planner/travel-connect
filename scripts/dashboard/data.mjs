@@ -12,7 +12,7 @@ export const SCREENS = [
   ["Lên lịch bằng AI","RD-64","Chi phí ước tính","F-33","ok","Một phần","Chi tiết từng khoản chờ B-18"],
   ["Lên lịch bằng AI","RD-65","Tối ưu lịch trình","F-34","ok","Một phần","Sắp lại điểm dừng xong (TASK-123); Gần hơn, Rẻ hơn chờ B-25"],
   ["Lên lịch bằng AI","RD-28","Trợ lý AI","F-37, 38","part","Có","Hỏi đáp (TASK-121), đề xuất sửa lịch Đồng ý · Giữ nguyên (TASK-122), Hoàn tác (TASK-124), lên lịch qua chat (TASK-210), thanh Tạo chuyến (TASK-211), mở lại tin cũ theo chuyến (TASK-208), ảnh trên thẻ nơi đi (BUG-062) xong; gửi ảnh chờ B-24"],
-  ["Chuyến đi","RD-11","Chuyến đi của tôi","F-40, 41, 42, 43, 44","part","Có","Danh sách, xoá, màn Quản lý chuyến đi RD-11d (TASK-163) đã nối; F-42–44 chờ phiếu, ảnh; Kỷ niệm đã có route đọc ảnh (31/12); vai trò trong chuyến, nhập mã tham gia, rời chuyến xong mã (TASK-230, 233), chưa thử trên máy thật"],
+  ["Chuyến đi","RD-11","Chuyến đi của tôi","F-40, 41, 42, 43, 44","part","Có","Danh sách, xoá, màn Quản lý chuyến đi RD-11d (TASK-163) đã nối; F-42–44 chờ phiếu, ảnh; Kỷ niệm đã có route đọc ảnh (31/12); vai trò trong chuyến, nhập mã tham gia, rời chuyến xong mã (TASK-230, 233); dán link chia sẻ để mở chuyến xong mã (TASK-235); chưa thử trên máy thật"],
   ["Chuyến đi","RD-57","Chi tiết hoạt động","F-25, 28","part","Một phần","Ảnh bìa ở thẻ địa điểm xong (TASK-142), staging thiếu ảnh 1/85 nơi, chưa xem trên máy thật (B-36); mục Chi tiêu xong (TASK-226); ghi chú, ngân sách, dự phòng đã nối (TASK-029), chưa chạy ca staging"],
   ["Chuyến đi","RD-58","Di chuyển giữa hai nơi","F-31, 32","part","Một phần","Xem chặng, báo trễ xong (TASK-030); đổi phương tiện, chặng tự nhập chờ B-31"],
   ["Chuyến đi","RD-18","Thêm vào lịch","F-27, 30","part","Một phần","Nhập tay chờ B-20; ghim vị trí TASK-107"],
@@ -121,7 +121,7 @@ export const ROUTE_USE = {
   "GET community/profiles/by-username/{username}": "RD-03, 13 · TASK-187, 232",
   "GET community/profiles/search": "RD-03 · F-65, đang nối",
   "POST community/shared-trips/{sharedTripId}/copies": "RD-10 · TASK-113",
-  "GET community/shared-trips/by-link/{linkToken}": "RD-10 · TASK-195",
+  "GET community/shared-trips/by-link/{linkToken}": "RD-10, 11 · TASK-195, 235",
   "GET community/trips/{tripId}/share": "RD-14 · TASK-049",
   "PUT community/trips/{tripId}/share": "RD-14 · TASK-049, TASK-050",
   "POST community/trips/{tripId}/share/link-rotation": "RD-14 · TASK-049",
@@ -205,7 +205,6 @@ export const ROUTE_USE = {
 
 /** lane: ready (có phiếu) · write (cần viết phiếu) · build (thiếu màn hoặc package). rt là khoá của ROUTE_USE. */
 export const JOBS = [
-  {"id":"J48","lane":"write","rank":13,"t":"Dán link chia sẻ để mở chuyến","rd":"RD-11","f":"F-48, 64","task":"","tst":"Chưa có phiếu","size":"M?","rt":["GET community/shared-trips/by-link/{linkToken}"],"d":"Sang chốt đặt ở Chuyến đi của tôi (30/12), dự phòng khi trình duyệt trong Zalo, Messenger chặn nút Mở app. Làm sau TASK-195, dùng lại phần mở link."},
   {"id":"J45","lane":"write","rank":7,"t":"Bài của mình ở Chuyến được chia sẻ: mở lịch trình, chia sẻ, ba chấm","rd":"RD-10","f":"F-64","task":"","tst":"Chưa có phiếu","size":"M?","rt":["GET community/me/shares","GET trip/trips/{tripId}"],"d":"RD-10k lệch page spec (TASK-179 §11 A1): Mở lịch trình đang mở danh sách chuyến, nút chia sẻ mở Gửi cho ai?, chưa có ba chấm. Dùng lại phần tra chuyến theo mã bài của TASK-179."},
   {"id":"J18","lane":"write","rank":14,"t":"Sự kiện, UI trên dữ liệu mẫu","rd":"RD-25","f":"F-67","task":"","tst":"Chưa có phiếu","size":"L","rt":[],"d":"Kế hoạch 27/12: 2 phiếu, số dự kiến 126, 127."},
   {"id":"J20","lane":"write","rank":16,"t":"Đóng góp địa điểm, UI trên dữ liệu mẫu","rd":"RD-42","f":"F-74","task":"","tst":"Chưa có phiếu","size":"L","rt":[],"d":"Kế hoạch 27/12: 2 phiếu, số dự kiến 131, 132. Cần bản đồ."},
