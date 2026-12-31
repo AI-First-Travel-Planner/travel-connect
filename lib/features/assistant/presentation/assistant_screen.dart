@@ -565,12 +565,15 @@ class _ChatScrollController extends ScrollController {
 
   void release() => _toEnd = null;
 
-  /// Đứng yên ở cuối, không ai đang kéo hay cuộn.
+  /// Đứng yên ở cuối, không đang cuộn và không có ngón tay nào đặt trên tin.
   bool get isRestingAtEnd =>
       hasClients &&
       position.hasContentDimensions &&
       position.extentAfter < 1 &&
-      !position.isScrollingNotifier.value;
+      (position as _ChatScrollPosition).isIdle;
+
+  /// Vị trí hiện tại là chỗ mới: bàn phím đóng thì không hạ tin xuống nữa.
+  void forgetLift() => (position as _ChatScrollPosition)._lifted = 0;
 
   /// Vùng tin đổi chiều cao giữa lúc [isDriven]: đích cũ đã lệch.
   VoidCallback? onTargetMoved;
@@ -590,6 +593,8 @@ class _ChatScrollPosition extends ScrollPositionWithSingleContext {
   final _ChatScrollController _controller;
 
   bool get isDriven => activity is DrivenScrollActivity;
+
+  bool get isIdle => activity is IdleScrollActivity;
 
   /// Phần tin đã được nâng lên vì vùng tin thấp đi (bàn phím mở, ô nhập giãn dòng). Vùng tin cao lại thì hạ đúng phần
   /// này; người dùng đã cuộn hoặc gửi câu thì thôi, để đóng bàn phím là thấy thêm phần dưới (BUG-047).
@@ -694,6 +699,9 @@ class _Messages extends StatefulWidget {
 class _MessagesState extends State<_Messages> {
   final _scroll = _ChatScrollController();
 
+  /// Chỗ trống của thanh Tạo chuyến, để biết thanh cao bao nhiêu.
+  final _barSpace = GlobalKey();
+
   @override
   void initState() {
     super.initState();
@@ -742,12 +750,15 @@ class _MessagesState extends State<_Messages> {
   /// Đưa câu vừa hỏi lên đầu vùng tin để thấy câu trả lời, như lúc vừa gửi (FR-T121-3). Câu hỏi quá dài thì cuộn thêm
   /// cho tới khi còn chỗ thấy dòng đầu câu trả lời.
   void _revealReply() {
+    // Từ đây câu hỏi là mốc: đóng bàn phím thì đứng yên, kể cả khi câu đó đã ở đầu sẵn và không phải cuộn.
+    _scroll.forgetLift();
     final question = widget.latestQuestion.currentContext?.findRenderObject();
     if (question is! RenderBox || !question.attached) return;
     final top = RenderAbstractViewport.maybeOf(question)?.getOffsetToReveal(question, 0).offset;
     if (top == null) return;
     final position = _scroll.position;
-    final roomForQuestion = position.viewportDimension - AppSize.touchMin;
+    final bar = widget.hidesBar ? 0.0 : _barSpace.currentContext?.size?.height ?? 0;
+    final roomForQuestion = position.viewportDimension - bar - AppSize.touchMin;
     final target = (top + math.max(0, question.size.height - roomForQuestion)).clamp(
       position.minScrollExtent,
       position.maxScrollExtent,
@@ -803,7 +814,7 @@ class _MessagesState extends State<_Messages> {
                 onReviewTrip: i == lastPlanning && plan != null ? () => widget.onReviewTrip(plan) : null,
               ),
             ),
-          if (bar != null) CreateTripBarSpace(trip: bar.trip),
+          if (bar != null) CreateTripBarSpace(key: _barSpace, trip: bar.trip),
         ],
       ),
     );
