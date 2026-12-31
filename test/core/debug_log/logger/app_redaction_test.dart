@@ -24,7 +24,7 @@ void main() {
 
   test('che theo giá trị dù khoá lạ: email, điện thoại, JWT, cặp toạ độ', () {
     final out = redactor.body({
-      'note': 'liên hệ a.b+c@mail.com hoặc +84 901 234 567',
+      'memo': 'liên hệ a.b+c@mail.com hoặc +84 901 234 567',
       'raw': jwt,
       'near': 'ở 15.8771, 108.3260',
     }, isRequest: false)!;

@@ -62,6 +62,8 @@ class DestinationOrderView {
     this.inputMinutes,
     this.suggestedMinutes,
     this.suggestedPositions,
+    this.inputLegMinutes,
+    this.suggestedLegMinutes,
   });
 
   DestinationOrderView._pending(AsyncValue<Object?> value)
@@ -81,6 +83,10 @@ class DestinationOrderView {
 
   /// Thứ tự đề xuất, là vị trí trong [DestinationOrderRequest.places]: màn xếp lại đúng đối tượng đang có.
   final List<int>? suggestedPositions;
+
+  /// Số phút từng chặng của hai thứ tự; `null` là không có số nào để ghi.
+  final List<int?>? inputLegMinutes;
+  final List<int?>? suggestedLegMinutes;
 }
 
 /// Đổi nơi thành khoá (tra danh mục khi thiếu `id`) rồi đọc kết quả của đúng khoá đó.
@@ -97,13 +103,14 @@ final destinationOrderViewProvider = Provider.autoDispose.family<DestinationOrde
     final result = ref.watch(destinationOrderProvider(key));
     if (result.isLoading || result.hasError) return DestinationOrderView._pending(result);
     return switch (result.requireValue) {
-      InsufficientDestinationOrder() => const DestinationOrderView(),
-      SuggestedDestinationOrder(:final suggestedOrder, :final inputMinutes, :final suggestedMinutes) =>
-        DestinationOrderView(
-          inputMinutes: inputMinutes,
-          suggestedMinutes: suggestedMinutes,
-          suggestedPositions: [for (final id in suggestedOrder) key.destinationIds.indexOf(id)],
-        ),
+      InsufficientDestinationOrder(:final inputLegMinutes) => DestinationOrderView(inputLegMinutes: inputLegMinutes),
+      final SuggestedDestinationOrder order => DestinationOrderView(
+        inputMinutes: order.inputMinutes,
+        suggestedMinutes: order.suggestedMinutes,
+        suggestedPositions: [for (final id in order.suggestedOrder) key.destinationIds.indexOf(id)],
+        inputLegMinutes: order.inputLegMinutes,
+        suggestedLegMinutes: order.suggestedLegMinutes,
+      ),
     };
   },
   dependencies: [destinationOrderProvider, destinationCatalogProvider],

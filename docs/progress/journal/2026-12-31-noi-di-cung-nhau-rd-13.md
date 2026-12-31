@@ -72,6 +72,8 @@ Lượt xanh, chạy `flutter test --no-pub -r failures-only`:
 
 Ghi nhận: Sang chốt 31/12/2026 "CODE va PR luon cho anh khoi test local chi khi conflict thi moi sua thoi con lai anh test tren staging" → mở PR luôn, treo phần chạy test trên máy của rule 05. Vì vậy ở `6defb420` chưa chạy lại test của Đi cùng nhau, Chuyến đi, Thông báo và chưa chạy lại `flutter analyze`. Chưa đo coverage, chưa build, chưa gọi staging thật, chưa xem trên máy thật.
 
+Gộp `main` lần sau khi mở PR #369 (có PR #359: ghi chú, ngân sách, nơi dự phòng ở RD-57): giữ phần thêm mới cho người được sửa; Người xem không thấy chip "Thêm dự phòng", nút ghi chú, nút ngân sách, và mục Ghi chú khi trống. Nhật ký gỡ lỗi che cả khoá của hai nhánh. `dart analyze` sạch, chưa chạy test (theo câu chốt trên).
+
 ## Làm tiếp ở phiên khác
 
 - Ghi nhận: Sang chốt "lam cai loi moi truoc di" → làm nốt nhánh này trước các nhánh nối API khác. Phiên trước dừng 10:46 khi mã trong `lib/` còn 6 lỗi biên dịch; bản dở lưu ở `refs/backup/di-cung-nhau-31-12` trên máy.

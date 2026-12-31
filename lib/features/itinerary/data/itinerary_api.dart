@@ -14,6 +14,9 @@ abstract final class ItineraryApiPaths {
 
   static String activity(String tripId, String activityId) => '${activities(tripId)}/$activityId';
 
+  /// v0.21 §2.13.
+  static String backupSwap(String tripId, String activityId) => '${activity(tripId, activityId)}/backup-swap';
+
   /// v0.13 §2.10: xem trước tối ưu.
   static String optimizations(String tripId) => '${itinerary(tripId)}/optimizations';
 
@@ -37,11 +40,15 @@ class ItineraryApi {
   Future<Result<Itinerary>> putActivities(String tripId, Map<String, Object?> body) =>
       _client.put(ItineraryApiPaths.activities(tripId), body: body, parse: _itinerary);
 
-  /// §2.9: đặt hoặc bỏ cố định. Chỉ hai field này, `version` là của cả lịch.
-  Future<Result<Itinerary>> patchPinned(String tripId, String activityId, {required int version, required bool isPinned}) =>
-      _client.patch(
-        ItineraryApiPaths.activity(tripId, activityId),
-        body: {'version': version, 'isPinned': isPinned},
+  /// §2.9: cố định, ghi chú, ngân sách riêng, nơi dự phòng. [body] có `version` của cả lịch và field vừa đổi.
+  Future<Result<Itinerary>> patchActivity(String tripId, String activityId, Map<String, Object?> body) =>
+      _client.patch(ItineraryApiPaths.activity(tripId, activityId), body: body, parse: _itinerary);
+
+  /// §2.13: không có `Idempotency-Key`, gửi lại `version` cũ thì máy chủ trả `409`, không đổi ngược.
+  Future<Result<Itinerary>> postBackupSwap(String tripId, String activityId, {required int version}) =>
+      _client.postWithoutIdempotency(
+        ItineraryApiPaths.backupSwap(tripId, activityId),
+        body: {'version': version},
         parse: _itinerary,
       );
 

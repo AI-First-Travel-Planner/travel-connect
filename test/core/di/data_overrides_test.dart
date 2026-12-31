@@ -10,6 +10,7 @@ import 'package:travel_connect/core/di/data_overrides.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/location/geolocator_location_service.dart';
 import 'package:travel_connect/core/location/location_service.dart';
+import 'package:travel_connect/core/shared/activity_extras/state/activity_extras_provider.dart';
 import 'package:travel_connect/core/shared/destinations/data/remote_destination_catalog_repository.dart';
 import 'package:travel_connect/core/shared/destinations/state/destination_catalog_provider.dart';
 import 'package:travel_connect/core/shared/destinations/state/destination_photos_provider.dart';
@@ -19,6 +20,7 @@ import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.
 import 'package:travel_connect/core/shared/trip_members/data/remote_trip_members_repository.dart';
 import 'package:travel_connect/core/shared/trip_members/state/trip_members_providers.dart';
 import 'package:travel_connect/features/auth/data/unconfigured_identity_client.dart';
+import 'package:travel_connect/features/itinerary/data/itinerary_extras_lookup.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/data/remote_itinerary_repository.dart';
 import 'package:travel_connect/features/itinerary_options/data/remote_planner_repository.dart';
@@ -115,6 +117,17 @@ void main() {
       expect(() => remote.read(fixtureLoaderProvider), throwsA(_unimplemented));
       expect(dev.read(tripManageRepositoryProvider(source)), isA<RemoteTripManageRepository>());
       expect(remote.read(tripManageRepositoryProvider(source)), isA<RemoteTripManageRepository>());
+    });
+
+    // TASK-029: RD-62 hỏi nơi mang ghi chú, ngân sách, dự phòng; thiếu ở một bản là không chọn được phương án.
+    test('cả hai bản đều đọc ghi chú, ngân sách, dự phòng qua ItineraryExtrasLookup', () {
+      final dev = ProviderContainer(overrides: devOverrides);
+      final remote = ProviderContainer(overrides: remoteOverrides);
+      addTearDown(dev.dispose);
+      addTearDown(remote.dispose);
+
+      expect(dev.read(activityExtrasLookupProvider), isA<ItineraryExtrasLookup>());
+      expect(remote.read(activityExtrasLookupProvider), isA<ItineraryExtrasLookup>());
     });
 
     // TASK-160 · FR-T160-1: vị trí của máy ở cả hai bản.

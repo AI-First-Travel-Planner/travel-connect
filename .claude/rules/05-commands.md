@@ -9,8 +9,8 @@
 | Chạy trên máy thật / giả lập | Đăng nhập luôn qua Firebase + backend staging (Sang chốt 21/12): `flutter run --flavor staging -t lib/main_staging.dart --dart-define-from-file=config/staging.json --dart-define-from-file=config/vietmap.local.json` · bản dev cùng gọi staging cho chuyến đi (TASK-019, Sang chốt 21/12; không còn đọc fixture): `flutter run --flavor dev -t lib/main_dev.dart --dart-define-from-file=config/staging.json --dart-define-from-file=config/vietmap.local.json` (khoá bản đồ `VIETMAP_TILE_KEY` trong `config/vietmap.local.json`, không commit; thiếu file thì bỏ cờ thứ hai, app báo "Không tải được bản đồ.", TASK-031) |
 | Xem log backend trên máy (dev, staging) | Lắc máy, hoặc giữ lâu góc trên bên phải. Bản prod không có |
 | Test trên browser | `flutter test --platform chrome` |
-| Test phần thay đổi (trên máy, mọi task) | `flutter test <các thư mục, file test của phần đổi>`, vd `flutter test test/features/<feature>` · xem mục dưới |
-| Test toàn bộ + coverage (chỉ khi build để giao hoặc phát hành, và CI) | `flutter test --coverage && bash scripts/ci/check-coverage.sh` |
+| Test phần thay đổi (chỉ khi Sang yêu cầu) | `flutter test <các thư mục, file test của phần đổi>`, vd `flutter test test/features/<feature>` · xem mục dưới |
+| Test toàn bộ + coverage (bản lên Google Play, và CI) | `flutter test --coverage && bash scripts/ci/check-coverage.sh` |
 | Test gọi backend staging thật | `flutter test test/staging --dart-define-from-file=config/staging.json` (không truyền URL thì tự bỏ qua) |
 | Lint · phân tích tĩnh | `flutter analyze` |
 | Build debug | `flutter build apk --flavor dev --debug` |
@@ -21,15 +21,15 @@
 | Dashboard nối API | `node scripts/dashboard/build.mjs --open` · kiểm trước khi mở PR (rule 13): `node scripts/dashboard/build.mjs --check` |
 | Test bảng kanban | `node --test scripts/kanban/*.test.mjs` |
 
-## Trên máy chỉ chạy test của phần thay đổi
+## Không chạy test trên máy, code xong mở PR luôn
 
-> Sang chốt 29/12/2026, áp dụng mọi task và bug, mọi cỡ; vết ở `docs/progress/journal/2026-12-29-chi-test-phan-thay-doi.md`. Thắng chỉ dẫn "chạy toàn bộ suite" của skill superpowers.
+> Sang chốt 31/12/2026, áp dụng mọi phiên, mọi task và bug, mọi cỡ; vết ở `docs/progress/journal/2026-12-31-bo-test-tai-may.md`. Thay hai quyết định 29/12/2026 (chỉ test phần thay đổi; chạy cả bộ khi build). Thắng dòng test ở DoD của rule 04, ở `/implement-task`, `/fix-bug`, `/finish-task` và ở skill superpowers.
 
-- Chạy: file test vừa thêm hoặc sửa, và `test/features/<feature>` của mỗi tính năng có mã đổi.
-- Đổi `lib/core/…`: chạy test cùng phần trong `test/core/…` và test của tính năng mà việc này chạm tới.
-- Không chạy `flutter test` cả bộ và không đo coverage trên máy, kể cả trước commit, trước khi mở PR và trước khi merge. `flutter analyze` và build debug trong task giữ như cũ.
-- Báo cáo, journal, PR ghi đúng phần đã chạy (lệnh và số ca), không viết "toàn bộ test xanh". Dòng Coverage của PR ghi "đo ở CI"; CI không chạy thì ghi "chưa đo".
+- Code xong thì mở PR vào `main`. Không chạy `flutter test` trên máy: không phần thay đổi, không cả bộ, không coverage, kể cả khi build staging. Sang thử trên bản staging.
+- PR có xung đột thì gỡ rồi đẩy lại. Merge khi Sang nói.
+- Vẫn viết test cùng mã, sửa bug vẫn kèm một test tái hiện (`00-authority` §B). Phần chạy thấy đỏ rồi xanh của hard rule #2 được treo.
+- Vẫn chạy như cũ: `flutter analyze`, build debug trong task, `node scripts/dashboard/build.mjs --check`.
+- PR, journal, DEPLOYS ghi thẳng "chưa chạy test", để trống ô bằng chứng test, dòng Coverage ghi "chưa đo". Việc chạm đăng nhập, xoá tài khoản, luồng tạo chuyến đi thì nêu rõ rủi ro trong PR.
+- Bản lên Google Play vẫn chạy test toàn bộ + coverage một lần trên đúng commit được build, ghi lệnh và số ca, trừ khi Sang chốt khác.
 
 > Test trên browser bắt buộc dùng device profile Android thật (ví dụ Pixel 5), mô phỏng đủ viewport, DPR, touch và user agent như máy thật. Không chấp nhận test browser bằng desktop viewport; nếu browser tool không thể đặt device profile thì dừng và báo blocker thay vì coi đó là test đã đạt.
-
-> **Chạy cả bộ chỉ khi build** (Sang chốt 29/12/2026, thay đoạn "Tạm" trước đó): khi build để giao hoặc phát hành (`/deploy`, APK hay AAB giao người khác) thì chạy test toàn bộ + coverage một lần trên đúng commit được build, ghi lệnh và số ca. `flutter build --debug` để kiểm trong task không tính. Merge PR không cần chạy cả bộ, kể cả khi workflow `CI` còn tắt. Vết ở `docs/progress/journal/2026-12-29-test-toan-bo-chi-khi-build.md`.
