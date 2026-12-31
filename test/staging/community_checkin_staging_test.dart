@@ -1,5 +1,5 @@
 // Check-in trên `travel-backend` staging thật (community-api v0.3 §2.7, §2.10, §2.12), không mock: TC-T188-21, TC-T191-19,
-// TC-T192-22.
+// TC-T192-22, TC-T193-18.
 // Bỏ qua khi không truyền API_BASE_URL. Chạy:
 //   flutter test test/staging/community_checkin_staging_test.dart --dart-define-from-file=config/staging.json
 //
@@ -83,7 +83,7 @@ void main() {
     expect(_ok(await repo.fetchPost(first.id)).isSaved, isFalse);
   }, skip: _baseUrl.isEmpty || _idToken.isEmpty ? 'cần API_BASE_URL và STAGING_ID_TOKEN' : null);
 
-  test('TC-T192-22: đăng bài Chỉ mình tôi, đọc lại, gửi lại cùng khoá thì vẫn là bài đó', () async {
+  test('TC-T192-22, TC-T193-18: đăng bài Chỉ mình tôi, gửi lại, sửa, sửa bằng bản cũ, xoá hai lần', () async {
     final client = ApiClient(baseUrl: _baseUrl, tokens: StaticAccessTokenSource(_idToken));
     addTearDown(client.close);
     final repo = RemoteCheckinRepository(CheckinApi(client));
@@ -118,13 +118,30 @@ void main() {
     );
     final key = generateUuidV7();
     final id = _ok(await repo.createPost(draft, idempotencyKey: key));
-    // Bài thử không để lại trên staging; app có Xoá bài ở TASK-193.
+    // Bài thử không để lại trên staging, kể cả khi ca đỏ giữa chừng.
     addTearDown(() => client.delete('/api/app/v1/community/posts/$id', parse: (_) {}));
 
-    final post = _ok(await RemoteFeedRepository(feed: FeedApi(client)).fetchPost(id)) as CheckinPost;
+    final feed = RemoteFeedRepository(feed: FeedApi(client));
+    final post = _ok(await feed.fetchPost(id)) as CheckinPost;
     expect((post.place.placeId, post.caption), (place.id, 'Bài thử, **chỉ mình tôi**'));
     expect((post.ratings?.space, post.costVnd, post.visibility), (4, 60000, PostVisibility.private));
     expect(post.isVerified, isFalse);
     expect(_ok(await repo.createPost(draft, idempotencyKey: key)), id);
+
+    String? codeOf(Result<Object?> result) => switch (result) {
+      Err(failure: ApiFailure(:final code)) => code,
+      _ => null,
+    };
+    final edit = CheckinEdit(version: post.version, story: 'Bài thử đã sửa', cost: (vnd: null));
+    expect(await repo.updatePost(id, edit), isA<Ok<void>>());
+    final edited = _ok(await feed.fetchPost(id)) as CheckinPost;
+    expect((edited.version, edited.caption, edited.costVnd), (post.version + 1, 'Bài thử đã sửa', null));
+    expect((edited.ratings?.space, edited.photos.length), (4, 1));
+    expect(codeOf(await repo.updatePost(id, edit)), 'COMMUNITY_POST_VERSION_CONFLICT');
+
+    expect(await repo.deletePost(id), isA<Ok<void>>());
+    expect(codeOf(await feed.fetchPost(id)), 'COMMUNITY_POST_NOT_FOUND');
+    expect(codeOf(await client.delete<void>('/api/app/v1/community/posts/$id', parse: (_) {})), 'COMMUNITY_POST_NOT_FOUND');
+    expect(await repo.deletePost(id), isA<Ok<void>>());
   }, timeout: const Timeout(Duration(minutes: 3)), skip: _baseUrl.isEmpty || _idToken.isEmpty ? 'cần API_BASE_URL và STAGING_ID_TOKEN' : null);
 }

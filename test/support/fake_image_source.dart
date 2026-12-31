@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:travel_connect/core/media/image_sanitizer.dart';
@@ -6,6 +7,8 @@ import 'package:travel_connect/core/media/image_source_client.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/media/domain/media_object.dart';
 import 'package:travel_connect/core/shared/media/domain/media_repository.dart';
+import 'package:travel_connect/features/checkin/data/photo_renderer.dart';
+import 'package:travel_connect/features/checkin/domain/photo_look.dart';
 
 /// Thư viện ảnh và máy ảnh giả của test (TASK-151): trả [outcome], đợi [gate] nếu có. Mặc định đã có quyền máy ảnh.
 class FakeImageSource implements ImageSourceClient {
@@ -61,6 +64,44 @@ class FakeImageSanitizer implements ImageSanitizer {
     paths.add(path);
     await gate?.future;
     return outcomes[path] ?? outcome;
+  }
+
+  /// Ảnh đã dựng, đưa vào để nén.
+  final encoded = <Uint8List>[];
+
+  @override
+  Future<ImageSanitizeOutcome> encode(Uint8List image) async {
+    encoded.add(image);
+    return outcome;
+  }
+}
+
+/// Bước dựng ảnh giả (TASK-194). Ảnh gốc [n] byte dựng xong có `100 × n + số thứ tự bộ lọc` byte, để nhận ra ở kho.
+class FakePhotoRenderer implements PhotoRenderer {
+  final calls = <({int source, PhotoLook look, PhotoCaption caption})>[];
+
+  /// Kết quả của các lượt tới; hết thì dựng được.
+  final outcomes = <ImageSanitizeOutcome>[];
+
+  /// Lượt thứ mấy thì chờ.
+  final gates = <int, Completer<void>>{};
+  var _running = 0;
+  var mostAtOnce = 0;
+
+  @override
+  Future<ImageSanitizeOutcome> render(
+    Uint8List source, {
+    required PhotoLook look,
+    required PhotoCaption caption,
+  }) async {
+    calls.add((source: source.length, look: look, caption: caption));
+    final outcome = outcomes.isEmpty
+        ? SanitizedImage(Uint8List(100 * source.length + look.filter.index))
+        : outcomes.removeAt(0);
+    mostAtOnce = max(mostAtOnce, ++_running);
+    await gates[calls.length]?.future;
+    _running--;
+    return outcome;
   }
 }
 
