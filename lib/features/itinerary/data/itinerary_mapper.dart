@@ -338,11 +338,22 @@ PlaceDto _placeToDto(ActivityPlace p) => PlaceDto(
 /// Giá trị `type` của query tìm nơi (`place-api.md` §2.1).
 String placeTypeParam(ActivityKind type) => _key(_kinds, type);
 
+extension ActivityPatchMapper on ActivityPatch {
+  /// Field của `PATCH` (§2.9), chưa có `version`: vắng là giữ, `null` là xoá.
+  Map<String, Object?> toJson() => {
+    'isPinned': ?isPinned,
+    if (note case final note?) 'note': note.value,
+    if (budgetVnd case final budget?) 'budgetVnd': budget.value,
+    if (backupPlaceId case final backup?) 'backupPlaceId': backup.value,
+  };
+}
+
 extension ItinerarySaveDraftMapper on ItinerarySaveDraft {
   /// Thân `PUT` (§2.8). Sửa thường không có `isPinned` (vắng là giữ giá trị cũ), `meals`, `lodgingOptions`,
   /// `validUntil`; áp đề xuất của La Cà thì có, lấy nguyên văn từ đề xuất (TASK-122). Đổi chỗ ở và Hoàn tác của nó
   /// cũng gửi `lodgingOptions`, chỉ của điểm đến được đổi (TASK-166). `isManuallyEdited` chỉ có ở
   /// thân Hoàn tác đề xuất, với dòng có `id` (TASK-124 FR-T124-3), và thân Hoàn tác sau tối ưu (TASK-123 FR-T123-6).
+  /// Ghi chú, ngân sách, dự phòng chỉ gửi với `id = null`: máy chủ bỏ qua ở dòng có `id` (v0.21).
   Map<String, Object?> toJson() => {
     'version': version,
     if (validUntil case final until?) 'validUntil': until.toUtc().toIso8601String(),
@@ -359,6 +370,11 @@ extension ItinerarySaveDraftMapper on ItinerarySaveDraft {
                 'endTime': formatClock(a.endTime),
                 'isPinned': ?a.isPinned,
                 'isManuallyEdited': ?a.isManuallyEdited,
+                if (a.id == null) ...{
+                  'note': ?a.note,
+                  'budgetVnd': ?a.budgetVnd,
+                  'backupPlaceId': ?a.backupPlaceId,
+                },
               },
           ],
           if (d.meals case final meals?)

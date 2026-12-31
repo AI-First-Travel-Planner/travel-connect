@@ -592,7 +592,8 @@ void main() {
     });
   });
 
-  _test('TC-08: chạm nơi → RD-57 với Activity.id của máy chủ; ẩn Ghi chú, Ngân sách, Dự phòng khi null', (tester) async {
+  // Type B (contract v0.21, Sang chốt 31/12): đã có route để thêm mới nên ba hàng trống phải hiện.
+  _test('TC-08: chạm nơi → RD-57 với Activity.id của máy chủ; Ghi chú, Ngân sách, Dự phòng trống vẫn hiện', (tester) async {
     final repo = _Repo()..replies.add(() => Ok(_itinerary()));
     await tester.pumpWidget(_host(_server, repo: repo));
     await tester.pumpAndSettle();
@@ -602,10 +603,10 @@ void main() {
     final detail = tester.widget<ActivityDetailScreen>(find.byType(ActivityDetailScreen));
     expect(detail.activityId, 'a-1');
     expect(detail.tripId, _tripId);
-    expect(find.text(L10n.activityNoteEmpty), findsNothing);
-    expect(find.text(L10n.activityBackupAdd), findsNothing);
-    expect(find.text(L10n.activityBudgetSet), findsNothing);
-    expect(find.text(L10n.activityPlannedUnknown), findsNothing);
+    expect(find.text(L10n.activityNoteEmpty), findsOneWidget);
+    expect(find.text(L10n.activityBackupAdd), findsOneWidget);
+    expect(find.text(L10n.activityBudgetSet), findsOneWidget);
+    expect(find.text(L10n.activityPlannedUnknown), findsOneWidget);
   });
 
   _test('TC-09: RD-57 nhánh server đổi giờ → snackbar chưa hỗ trợ, giờ giữ nguyên', (tester) async {

@@ -35,6 +35,7 @@ _SuggestedPlaceDto _$SuggestedPlaceDtoFromJson(Map<String, dynamic> json) =>
       id: json['id'] as String?,
       name: json['name'] as String?,
       type: json['type'] as String?,
+      coverPhoto: json['coverPhoto'],
     );
 
 Map<String, dynamic> _$SuggestedPlaceDtoToJson(_SuggestedPlaceDto instance) =>

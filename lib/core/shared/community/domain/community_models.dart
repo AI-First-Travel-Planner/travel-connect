@@ -3,6 +3,8 @@
 /// và để nullable: nối backend xong mà vẫn thiếu thì màn ẩn phần đó, không hiện 0.
 library;
 
+import '../../../map/map_types.dart';
+
 /// Một ảnh: máy chủ trả [url]; dữ liệu mẫu dùng [assetKey] trong `assets/photos`.
 class CommunityPhoto {
   const CommunityPhoto.asset(String this.assetKey) : url = null, mediaId = null;
@@ -144,7 +146,18 @@ class SharedTripSummary {
 }
 
 class SharedActivity {
-  const SharedActivity({required this.placeId, required this.name, required this.type, required this.startTime, this.endTime, this.photo});
+  const SharedActivity({
+    required this.placeId,
+    required this.name,
+    required this.type,
+    required this.startTime,
+    this.endTime,
+    this.photo,
+    this.position,
+    this.address,
+    this.rating,
+    this.ratingCount,
+  });
 
   final String placeId;
   final String name;
@@ -154,13 +167,20 @@ class SharedActivity {
   final String startTime;
   final String? endTime;
   final CommunityPhoto? photo;
+
+  /// `null` là không định vị được.
+  final MapLatLng? position;
+  final String? address;
+  final double? rating;
+  final int? ratingCount;
 }
 
 class SharedDay {
-  const SharedDay({required this.dayIndex, this.date, this.activities = const [], this.lodgingName});
+  const SharedDay({required this.dayIndex, this.date, this.destinationId, this.activities = const [], this.lodgingName});
 
   final int dayIndex;
   final String? date;
+  final String? destinationId;
   final List<SharedActivity> activities;
 
   /// Chưa có trên staging.

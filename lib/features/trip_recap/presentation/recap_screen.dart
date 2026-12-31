@@ -49,16 +49,39 @@ const double _parked = 1 / 255;
 
 /// RD-15 · Nhìn lại chuyến đi: phim ngắn trên bản đồ, La Cà đi qua các nơi của lịch đã lưu (TASK-043); chọn tốc độ,
 /// ngày và xuất video (TASK-044).
-class RecapScreen extends ConsumerStatefulWidget {
+class RecapScreen extends StatelessWidget {
   const RecapScreen({super.key, required this.trip});
 
   final TripSummary trip;
 
   @override
-  ConsumerState<RecapScreen> createState() => _RecapScreenState();
+  Widget build(BuildContext context) => _RecapView(provider: recapControllerProvider(trip.id), trip: trip);
 }
 
-class _RecapScreenState extends ConsumerState<RecapScreen> {
+/// RD-15 mở từ chuyến được chia sẻ (RD-10, TASK-221): cùng phim, không có tuyến, không có "Xuất video", kể cả với bài của
+/// mình.
+class SharedRecapScreen extends StatelessWidget {
+  const SharedRecapScreen({super.key, required this.sharedTripId});
+
+  final String sharedTripId;
+
+  @override
+  Widget build(BuildContext context) => _RecapView(provider: sharedRecapControllerProvider(sharedTripId));
+}
+
+class _RecapView extends ConsumerStatefulWidget {
+  const _RecapView({required this.provider, this.trip});
+
+  final AsyncNotifierProvider<RecapController, RecapFilm> provider;
+
+  /// `null` là chuyến được chia sẻ.
+  final TripSummary? trip;
+
+  @override
+  ConsumerState<_RecapView> createState() => _RecapViewState();
+}
+
+class _RecapViewState extends ConsumerState<_RecapView> {
   /// Nút ở thanh trên mở tuỳ chọn của phim đang chạy trong thân màn.
   final _player = GlobalKey<_PlayerState>();
 
@@ -66,9 +89,10 @@ class _RecapScreenState extends ConsumerState<RecapScreen> {
   Widget build(BuildContext context) {
     final trip = widget.trip;
     final l = context.l10n;
-    final provider = recapControllerProvider(trip.id);
+    final provider = widget.provider;
     ref.listen(provider, (_, next) {
-      if (!next.isLoading && _isGone(next.error)) _closeGone(context);
+      if (next.isLoading) return;
+      if (_goneMessage(context, next.error) case final message?) _close(context, message);
     });
     final value = ref.watch(provider);
     return Scaffold(
@@ -86,24 +110,28 @@ class _RecapScreenState extends ConsumerState<RecapScreen> {
       ),
       body: SafeArea(
         top: false,
-        child: _isGone(value.error)
+        child: _goneMessage(context, value.error) != null
             ? const SizedBox.shrink()
             : AsyncStateView<RecapFilm>(
                 value: value,
                 isEmpty: (_) => false,
                 onRetry: ref.read(provider.notifier).reload,
-                data: (film) => film.isEmpty ? const _Empty() : _Player(key: _player, film: film, trip: trip),
+                data: (film) => film.isEmpty ? _Empty(shared: trip == null) : _Player(key: _player, film: film, trip: trip),
               ),
       ),
     );
   }
 
-  static bool _isGone(Object? error) => error is ApiFailure && error.code == 'TRIP_NOT_FOUND';
+  /// Câu báo khi chuyến không còn; `null` là lỗi khác hoặc không lỗi.
+  static String? _goneMessage(BuildContext context, Object? error) => switch (error) {
+    ApiFailure(code: 'TRIP_NOT_FOUND') => context.l10n.tripNotFound,
+    ApiFailure(code: 'COMMUNITY_SHARED_TRIP_NOT_FOUND', :final messageVi) => messageVi ?? context.l10n.sharedTripGone,
+    _ => null,
+  };
 
-  static void _closeGone(BuildContext context) {
+  static void _close(BuildContext context, String message) {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
-    final message = context.l10n.tripNotFound;
     // Sau khung hình: listener có thể chạy giữa lúc dựng cây.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       navigator.maybePop();
@@ -116,7 +144,10 @@ class _RecapScreenState extends ConsumerState<RecapScreen> {
 
 /// RD-15i: không nơi nào có vị trí, hoặc chưa có lịch trình.
 class _Empty extends StatelessWidget {
-  const _Empty();
+  const _Empty({required this.shared});
+
+  /// Lịch của người khác: chỉ báo, không mời thêm địa điểm.
+  final bool shared;
 
   void _openItinerary(BuildContext context) {
     final messenger = ScaffoldMessenger.of(context);
@@ -145,16 +176,18 @@ class _Empty extends StatelessWidget {
             ),
             const SizedBox(height: AppSpace.s2),
             Text(
-              l.recapEmptyBody,
+              shared ? l.mapNoLocatable : l.recapEmptyBody,
               textAlign: TextAlign.center,
               style: AppTypography.body.copyWith(color: AppColors.textSecondary),
             ),
-            const SizedBox(height: AppSpace.s5),
-            AppButton(
-              label: l.recapOpenItinerary,
-              variant: AppButtonVariant.tonal,
-              onPressed: () => _openItinerary(context),
-            ),
+            if (!shared) ...[
+              const SizedBox(height: AppSpace.s5),
+              AppButton(
+                label: l.recapOpenItinerary,
+                variant: AppButtonVariant.tonal,
+                onPressed: () => _openItinerary(context),
+              ),
+            ],
           ],
         ),
       ),
@@ -166,7 +199,9 @@ class _Player extends ConsumerStatefulWidget {
   const _Player({super.key, required this.film, required this.trip});
 
   final RecapFilm film;
-  final TripSummary trip;
+
+  /// `null` là chuyến được chia sẻ.
+  final TripSummary? trip;
 
   @override
   ConsumerState<_Player> createState() => _PlayerState();
@@ -373,8 +408,9 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
 
   /// Tên thành phố của ngày, không có thì tên chuyến.
   String? _cityName(FilmStop stop) =>
-      widget.trip.destinations?.where((d) => d.destinationId == stop.day.destinationId).firstOrNull?.name ??
-      widget.trip.title;
+      stop.day.cityName ??
+      widget.trip?.destinations?.where((d) => d.destinationId == stop.day.destinationId).firstOrNull?.name ??
+      widget.trip?.title;
 
   String _cityOf(FilmFrame frame) => _cityName(frame.stop) ?? context.l10n.notDetermined;
 
@@ -450,14 +486,16 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
             ),
           const SizedBox(height: AppSpace.s2),
           ValueListenableBuilder(valueListenable: _time, builder: (_, at, _) => _controls(at)),
-          const SizedBox(height: AppSpace.s1),
-          // Video phải có bản đồ (AC-10).
-          AppButton(
-            label: context.l10n.recapExport,
-            icon: AppIcons.filmSlate,
-            block: true,
-            onPressed: ready && _capture == null ? _export : null,
-          ),
+          if (widget.trip != null) ...[
+            const SizedBox(height: AppSpace.s1),
+            // Video phải có bản đồ (AC-10).
+            AppButton(
+              label: context.l10n.recapExport,
+              icon: AppIcons.filmSlate,
+              block: true,
+              onPressed: ready && _capture == null ? _export : null,
+            ),
+          ],
         ],
       ),
     );
