@@ -185,6 +185,22 @@ void main() {
     expect(acts.map((a) => a.type), [StopType.attraction, StopType.other, StopType.dining, StopType.attraction]);
   });
 
+  test('BUG-064: hoạt động mang ảnh bìa của nơi; ảnh sai hình dạng chỉ mất ảnh, lịch vẫn đọc được', () async {
+    const photo = {'url': 'https://img.example.test/a.jpg?sig=1', 'width': 320, 'height': 320, 'author': 'An Nhiên'};
+    final places = {
+      'p1': {..._place('p1', 'Bãi Sau', 'attraction'), 'coverPhoto': photo},
+      'p2': {..._place('p2', 'Quán', 'dining'), 'coverPhoto': null},
+      'p3': {..._place('p3', 'Chợ', 'attraction'), 'coverPhoto': 'a.jpg'},
+    };
+    final (repo, _) = _repo((_) => _data(_trip([['p1', 'p2', 'p3', 'p4']], places: places)));
+
+    final detail = ((await repo.fetchSharedTrip('t1')) as Ok<SharedTripDetail>).value;
+
+    final acts = detail.days!.single.activities;
+    expect(acts.map((a) => a.name), ['Bãi Sau', 'Quán', 'Chợ', 'Nơi p4']);
+    expect(acts.map((a) => a.photo?.url), [photo['url'], null, null, null]);
+  });
+
   test('chuyến lỗi thì cả màn lỗi', () async {
     final (repo, _) =
         _repo((_) => _error(404, 'COMMUNITY_SHARED_TRIP_NOT_FOUND', 'Không tìm thấy chuyến đi được chia sẻ.'));

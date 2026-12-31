@@ -213,6 +213,7 @@ _SharedPlaceDto _$SharedPlaceDtoFromJson(Map<String, dynamic> json) =>
       address: json['address'],
       rating: json['rating'],
       ratingCount: json['ratingCount'],
+      coverPhoto: coverPhotoUrl(json['coverPhoto']),
     );
 
 Map<String, dynamic> _$SharedPlaceDtoToJson(_SharedPlaceDto instance) =>

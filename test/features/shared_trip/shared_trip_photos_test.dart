@@ -23,10 +23,13 @@ import 'shared_trip_screen_test.dart' show pumpTrip, tapVisible;
 
 /// Máy chủ trả đúng một chuyến, không có ảnh riêng như staging.
 class _Repo extends MockCommunityRepository {
-  _Repo(this.places, {this.photos = const []}) : super(latency: Duration.zero);
+  _Repo(this.places, {this.photos = const [], this.stopPhoto}) : super(latency: Duration.zero);
 
   List<(String, String)> places;
   final List<CommunityPhoto> photos;
+
+  /// Ảnh bìa của nơi trong lịch (BUG-064).
+  final CommunityPhoto? stopPhoto;
 
   @override
   Future<Result<SharedTripDetail>> fetchSharedTrip(String sharedTripId) async => Ok(SharedTripDetail(
@@ -40,9 +43,15 @@ class _Repo extends MockCommunityRepository {
           photos: photos,
           publishedAt: DateTime(2026, 12, 1, 8),
         ),
-        days: const [
+        days: [
           SharedDay(dayIndex: 1, activities: [
-            SharedActivity(placeId: 'p', name: 'Chợ Hàn', type: StopType.attraction, startTime: '08:00'),
+            SharedActivity(
+              placeId: 'p',
+              name: 'Chợ Hàn',
+              type: StopType.attraction,
+              startTime: '08:00',
+              photo: stopPhoto,
+            ),
           ]),
         ],
       ));
@@ -90,6 +99,51 @@ List<bool> _dots(WidgetTester tester) => [
 Finder get _ticketTitle => find.text('Đà Nẵng').first;
 
 void main() {
+  group('BUG-064 · ảnh nơi trong lịch', () {
+    const url = 'https://img.example.test/cho-han.jpg?sig=1';
+    final stop = find.byKey(const ValueKey('sharedStop-1-0'));
+    final photo = find.byWidgetPredicate((w) => w is Image && w.image == const NetworkImage(url));
+    final kindIcon = find.descendant(of: stop, matching: find.byIcon(AppIcons.bank));
+
+    Future<void> open(WidgetTester tester, {CommunityPhoto? stopPhoto = const CommunityPhoto.network(url)}) async {
+      await pumpTrip(
+        tester,
+        _Repo(_daNang, stopPhoto: stopPhoto),
+        FakeCommunityNavigator(),
+        'a',
+        overrides: [destinationPhotosRepositoryProvider.overrideWithValue(FakeDestinationPhotos(Ok(photoCatalog)))],
+      );
+      await Scrollable.ensureVisible(tester.element(stop), alignment: 0.5);
+      await tester.pumpAndSettle();
+    }
+
+    testWithPhotos('đang tải là khung theo loại, tải xong là ảnh kín khung 60×60', (tester) async {
+      await open(tester);
+      expect(photo, findsOneWidget);
+      expect(kindIcon, findsOneWidget, reason: 'chưa tải xong');
+
+      await settlePhotos(tester);
+      expect(kindIcon, findsNothing);
+      expect(tester.getSize(photo), const Size(60, 60));
+      expect(find.ancestor(of: photo, matching: find.byType(ExcludeSemantics)), findsWidgets);
+    });
+
+    testWithPhotos('ảnh lỗi thì về khung theo loại, lỗi có URL ký không lọt ra ngoài', (tester) async {
+      await open(tester);
+      await settlePhotos(tester);
+
+      expect(kindIcon, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }, status: 400);
+
+    testWithPhotos('nơi chưa có ảnh thì giữ khung theo loại', (tester) async {
+      await open(tester, stopPhoto: null);
+
+      expect(kindIcon, findsOneWidget);
+      expect(photo, findsNothing);
+    });
+  });
+
   testWithPhotos('AC1: RD-10 hiện ảnh máy chủ cùng thứ tự với thẻ ở Khám phá, chấm chạy theo', (tester) async {
     final repo = _Repo(_daNang);
     await _open(tester, repo: repo);

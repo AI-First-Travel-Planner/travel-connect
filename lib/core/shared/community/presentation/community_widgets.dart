@@ -10,9 +10,12 @@ import '../domain/community_models.dart';
 
 /// Ảnh của cộng đồng, từ máy chủ hoặc từ bộ ảnh mẫu.
 class CommunityImage extends StatelessWidget {
-  const CommunityImage({super.key, required this.photo});
+  const CommunityImage({super.key, required this.photo, this.placeholder});
 
   final CommunityPhoto photo;
+
+  /// Hiện lúc đang tải và khi tải lỗi; bỏ trống thì chỉ có khung chung khi lỗi.
+  final Widget? placeholder;
 
   @override
   Widget build(BuildContext context) {
@@ -21,10 +24,16 @@ class CommunityImage extends StatelessWidget {
     return Image.network(
       url,
       fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => ColoredBox(
-        color: AppColors.surfaceVariant,
-        child: Center(child: Icon(Icons.landscape_outlined, color: AppColors.primary)),
-      ),
+      frameBuilder: switch (placeholder) {
+        final waiting? => (_, child, frame, _) => frame == null ? waiting : child,
+        null => null,
+      },
+      errorBuilder: (_, _, _) =>
+          placeholder ??
+          ColoredBox(
+            color: AppColors.surfaceVariant,
+            child: Center(child: Icon(Icons.landscape_outlined, color: AppColors.primary)),
+          ),
     );
   }
 }
