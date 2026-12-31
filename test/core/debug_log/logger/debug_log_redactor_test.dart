@@ -402,6 +402,33 @@ void main() {
       expect(redactor.text('greeting: Chào bạn, chuyến Đà Nẵng nhé'), 'greeting: ***');
     });
   });
+
+  group('TASK-029 · ghi chú của hoạt động (itinerary-api v0.21 §3.15)', () {
+    test('che ở thân PATCH, PUT và phản hồi; giữ version, ngân sách', () {
+      for (final isRequest in [true, false]) {
+        final out = jsonDecode(redactor.body({
+          'version': 4,
+          'budgetVnd': 450000,
+          'note': 'Gọi chị Lan, phòng 302',
+          'days': [
+            {'activities': [{'id': 'a-1', 'note': 'Vé để ở balo'}]},
+          ],
+        }, isRequest: isRequest)!);
+        expect(out, {
+          'version': 4,
+          'budgetVnd': 450000,
+          'note': '***',
+          'days': [
+            {'activities': [{'id': 'a-1', 'note': '***'}]},
+          ],
+        });
+      }
+    });
+
+    test('chữ tự do: che tới hết dòng', () {
+      expect(redactor.text('note: Gọi chị Lan, phòng 302'), 'note: ***');
+    });
+  });
 }
 
 class _Patient {

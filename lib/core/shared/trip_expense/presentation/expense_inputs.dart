@@ -10,7 +10,7 @@ final String moneySuffix = money(0).split(' ').last;
 
 /// Chấm nghìn khi gõ (AC-LT-28.2): chỉ giữ chữ số; gõ quá [maxValue] thì giữ số cũ.
 class ThousandsFormatter extends TextInputFormatter {
-  const ThousandsFormatter({this.maxValue = 999999999999});
+  const ThousandsFormatter({required this.maxValue});
 
   final int maxValue;
 

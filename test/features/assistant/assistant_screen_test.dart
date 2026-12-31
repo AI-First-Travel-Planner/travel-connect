@@ -2,13 +2,18 @@
 // TASK-122 · TC-T122-9 → 16: thẻ đề xuất thay đổi với `ProposalApplier` giả.
 // TASK-124 · TC-T124-15 → 19, 22: Hoàn tác đề xuất trên snackbar.
 // TASK-210 · TC-T210-5 → 7: đủ thông tin thì mở màn tạo chuyến điền sẵn.
+// BUG-062: ảnh trên thẻ nơi đi.
 
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/result/failure.dart';
@@ -294,6 +299,94 @@ void main() {
     await tester.tap(find.text('Hồ Xuân Hương'));
     await tester.pumpAndSettle();
     expect(host.navigator.placeIds, ['p-hxh']);
+  });
+
+  group('BUG-062 · ảnh trên thẻ nơi đi', () {
+    final url = Uri.parse('https://cdn.example.com/hxh.jpg?sig=bi-mat');
+    final photo = find.byWidgetPredicate((w) => w is Image && w.image == NetworkImage(url.toString()));
+    final typeIcon = find.byWidgetPredicate((w) => w is Icon && w.icon == AppIcons.mapTrifold && w.size == 32);
+
+    setUpAll(() => registerFallbackValue(Uri()));
+    setUp(() {
+      imageCache.clear();
+      imageCache.clearLiveImages();
+    });
+    tearDown(() => debugNetworkImageHttpClientProvider = null);
+
+    Future<_Host> open(WidgetTester tester, {Uri? photoUrl}) async {
+      final host = _Host();
+      host.repo.fetchReplies.add(
+        Ok(
+          _reply(
+            AssistantReplyStatus.completed,
+            text: 'Cuối năm hợp đi nơi này.',
+            places: [
+              AssistantPlaceSuggestion(
+                placeId: 'p-hxh',
+                name: 'Hồ Xuân Hương',
+                type: SuggestedPlaceType.attraction,
+                reason: 'Đi dạo buổi sáng',
+                photoUrl: photoUrl,
+              ),
+            ],
+          ),
+        ),
+      );
+      await host.pump(tester, const AssistantScreen());
+      await tester.tap(find.text('Gợi ý nơi đi cuối tuần'));
+      await tester.pumpAndSettle();
+      await host.poll(tester);
+      return host;
+    }
+
+    Future<void> settle(WidgetTester tester) async {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('đang tải là biểu tượng, tải xong là ảnh phủ kín khung; chạm ảnh mở RD-06', (tester) async {
+      final client = _imageClient(HttpStatus.ok);
+      debugNetworkImageHttpClientProvider = () => client;
+      final host = await open(tester, photoUrl: url);
+      expect(photo, findsOneWidget);
+      expect(typeIcon, findsOneWidget, reason: 'chưa giải mã xong');
+
+      await settle(tester);
+      expect(typeIcon, findsNothing, reason: 'ảnh đã hiện');
+      expect(tester.getSize(photo), const Size(200, 96));
+      expect(tester.widget<Image>(photo).fit, BoxFit.cover);
+
+      await tester.tap(photo);
+      await tester.pumpAndSettle();
+      expect(host.navigator.placeIds, ['p-hxh']);
+      debugNetworkImageHttpClientProvider = null;
+    });
+
+    testWidgets('ảnh tải lỗi: về biểu tượng, lỗi có URL ký không vào FlutterError.onError', (tester) async {
+      final client = _imageClient(HttpStatus.forbidden);
+      debugNetworkImageHttpClientProvider = () => client;
+      final errors = <FlutterErrorDetails>[];
+      final old = FlutterError.onError;
+      FlutterError.onError = errors.add;
+      try {
+        await open(tester, photoUrl: url);
+        await settle(tester);
+      } finally {
+        FlutterError.onError = old;
+      }
+
+      verify(() => client.getUrl(url)).called(1);
+      expect(errors, isEmpty);
+      expect(typeIcon, findsOneWidget);
+      debugNetworkImageHttpClientProvider = null;
+    });
+
+    testWidgets('không có ảnh: biểu tượng theo loại nơi', (tester) async {
+      await open(tester);
+
+      expect(find.byWidgetPredicate((w) => w is Image && w.image is NetworkImage), findsNothing);
+      expect(typeIcon, findsOneWidget);
+    });
   });
 
   testWidgets('TC-T121-15: theo chuyến, unsupported: đúng câu máy chủ và ba gợi ý theo chuyến', (tester) async {
@@ -1028,3 +1121,42 @@ List<ProposalChange> _everyKind() => [
     after: ProposalPoint(placeName: 'Khách sạn Mới'),
   ),
 ];
+
+final _png = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+);
+
+class _Client extends Mock implements HttpClient {}
+
+class _Request extends Mock implements HttpClientRequest {}
+
+class _Response extends Mock implements HttpClientResponse {}
+
+class _Headers extends Mock implements HttpHeaders {}
+
+/// Trả PNG 1×1 với mã [status] cho mọi địa chỉ.
+HttpClient _imageClient(int status) {
+  final response = _Response();
+  when(() => response.statusCode).thenReturn(status);
+  when(() => response.contentLength).thenReturn(_png.length);
+  when(() => response.compressionState).thenReturn(HttpClientResponseCompressionState.notCompressed);
+  when(
+    () => response.listen(
+      any(),
+      onError: any(named: 'onError'),
+      onDone: any(named: 'onDone'),
+      cancelOnError: any(named: 'cancelOnError'),
+    ),
+  ).thenAnswer(
+    (c) => Stream<List<int>>.value(_png).listen(
+      c.positionalArguments.single as void Function(List<int>),
+      onDone: c.namedArguments[#onDone] as void Function()?,
+    ),
+  );
+  final request = _Request();
+  when(() => request.headers).thenReturn(_Headers());
+  when(request.close).thenAnswer((_) async => response);
+  final client = _Client();
+  when(() => client.getUrl(any())).thenAnswer((_) async => request);
+  return client;
+}

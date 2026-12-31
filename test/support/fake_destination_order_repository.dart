@@ -9,11 +9,26 @@ import 'package:travel_connect/features/trip_create/domain/destination_order_rep
 
 typedef OrderHandler = FutureOr<Result<DestinationOrder>> Function(List<String> ids, String transport);
 
-/// Máy chủ trả `suggested`. Bỏ trống [order] là thứ tự đang gửi đã tốt nhất.
-Result<DestinationOrder> suggested(List<String> order, {int input = 120, int? best}) =>
-    Ok(SuggestedDestinationOrder(suggestedOrder: order, inputMinutes: input, suggestedMinutes: best ?? input));
+/// Máy chủ trả `suggested`. Bỏ trống [order] là thứ tự đang gửi đã tốt nhất. [inputLegs], [bestLegs] là số phút từng
+/// chặng (route-api v0.3); bỏ trống là phản hồi không có chặng.
+Result<DestinationOrder> suggested(
+  List<String> order, {
+  int input = 120,
+  int? best,
+  List<int?>? inputLegs,
+  List<int?>? bestLegs,
+}) => Ok(
+  SuggestedDestinationOrder(
+    suggestedOrder: order,
+    inputMinutes: input,
+    suggestedMinutes: best ?? input,
+    inputLegMinutes: inputLegs,
+    suggestedLegMinutes: bestLegs,
+  ),
+);
 
-Result<DestinationOrder> insufficient() => const Ok(InsufficientDestinationOrder());
+Result<DestinationOrder> insufficient({List<int?>? inputLegs}) =>
+    Ok(InsufficientDestinationOrder(inputLegMinutes: inputLegs));
 
 class FakeDestinationOrderRepository implements DestinationOrderRepository {
   FakeDestinationOrderRepository([this.handler]);

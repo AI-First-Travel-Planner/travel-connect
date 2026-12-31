@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/result/failure.dart';
@@ -67,6 +70,10 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
   final String tripId;
 
   var _saving = false;
+  Completer<void>? _writing;
+
+  /// Lần ghi đang chạy; `null` là đang rảnh.
+  Future<void>? get writing => _writing?.future;
   Future<Result<Itinerary>>? _reading;
 
   /// Lịch trong phản hồi của lần ghi thành công gần nhất trên máy này.
@@ -154,6 +161,9 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
     return last != null && !identical(last, written) && loaded.version < last.version ? last : loaded;
   }
 
+  /// `version` sau lần ghi thành công gần nhất trên máy này; đọc được cả khi lịch đã bị bỏ khỏi bộ nhớ.
+  int? get writtenVersion => _lastWrite?.version;
+
   /// Lịch đang giữ; `null` khi chưa đọc xong lần nào.
   Itinerary? get current => state.value;
 
@@ -175,20 +185,47 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
   Future<Result<Itinerary>?> addCustom(CustomActivityRequest request, String idempotencyKey, {UnclearSave? unclear}) =>
       _write(() => ref.read(customActivityRepositoryProvider).add(tripId, request, idempotencyKey), unclear);
 
-  /// Đặt hoặc bỏ cố định bằng `PATCH` (TASK-120 FR-T120-3), dùng chung chốt "đang lưu" để không tự gây `409`.
-  Future<Result<Itinerary>?> setPinned(String activityId, bool isPinned, int version) => _write(() async {
-    final result = await ref
-        .read(itineraryRepositoryProvider)
-        .updateActivity(tripId, activityId, ActivityPatch(version: version, isPinned: isPinned));
-    return switch (result) {
-      Ok(:final value) => Ok(value.itinerary),
-      Err(:final failure) => Err(failure),
-    };
-  }, null);
+  /// Cố định, ghi chú, ngân sách, dự phòng bằng `PATCH` (TASK-120 FR-T120-3, TASK-029), dùng chung chốt "đang lưu" để
+  /// không tự gây `409`.
+  Future<Result<Itinerary>?> patchActivity(String activityId, ActivityPatch patch) =>
+      _write(() async => _saved(await ref.read(itineraryRepositoryProvider).updateActivity(tripId, activityId, patch)), null);
+
+  /// Gửi ghi chú, ngân sách trong [patch] khi RD-57 đã đóng: đợi lần ghi đang chạy xong rồi gửi. Chỉ tăng
+  /// [ActivityPatch.version] theo lần ghi của máy này, không lấy của bản vừa đọc về, để máy khác đã sửa thì ra `409` chứ
+  /// không ghi đè. [resent]: lần trước chưa rõ kết quả, gặp `409` thì đọc lại xem đã vào chưa.
+  Future<Result<Itinerary>> patchWhenFree(String activityId, ActivityPatch patch, {required bool resent}) async {
+    Result<Itinerary>? result;
+    while (result == null) {
+      for (var busy = writing; busy != null; busy = writing) {
+        await busy;
+      }
+      result = await patchActivity(
+        activityId,
+        ActivityPatch(version: math.max(patch.version, writtenVersion ?? 0), note: patch.note, budgetVnd: patch.budgetVnd),
+      );
+    }
+    if (result case Err(failure: ApiFailure(code: _versionConflict)) when resent) {
+      if (await reload() case Ok(:final value)) {
+        final now = value.find(activityId)?.activity;
+        if (now != null && patch.isReflectedIn(now)) return Ok(value);
+      }
+    }
+    return result;
+  }
+
+  /// Đổi sang nơi dự phòng (§2.13), cùng chốt "đang lưu".
+  Future<Result<Itinerary>?> swapBackup(String activityId, int version) =>
+      _write(() async => _saved(await ref.read(itineraryRepositoryProvider).swapBackup(tripId, activityId, version)), null);
+
+  static Result<Itinerary> _saved(Result<ItineraryEdit> result) => switch (result) {
+    Ok(:final value) => Ok(value.itinerary),
+    Err(:final failure) => Err(failure),
+  };
 
   Future<Result<Itinerary>?> _write(Future<Result<Itinerary>> Function() send, UnclearSave? unclear) async {
     if (_saving) return null;
     _saving = true;
+    final writing = _writing = Completer<void>();
     final records = ref.read(unclearSavesProvider(tripId).notifier);
     final firstSend = unclear != null && !records.contains(unclear);
     if (unclear != null) records.add(unclear);
@@ -209,6 +246,8 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
       return result;
     } finally {
       _saving = false;
+      _writing = null;
+      writing.complete();
     }
   }
 }

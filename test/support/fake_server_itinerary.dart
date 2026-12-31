@@ -10,7 +10,8 @@ const versionConflictMessage = 'Lịch vừa được sửa ở máy khác (câu
 const versionConflict = ApiFailure(code: 'ITINERARY_VERSION_CONFLICT', messageVi: versionConflictMessage);
 
 /// Máy chủ lịch trình giả cho test (TASK-120): kiểm `version`, thay cả danh sách theo `PUT`, tính `time_overlap`
-/// và không gửi giờ gợi ý, như `itinerary-api.md` v0.13 §2.8, §2.9, §3.4.
+/// và không gửi giờ gợi ý, như `itinerary-api.md` v0.13 §2.8, §2.9, §3.4. Ghi chú, ngân sách, dự phòng theo v0.21:
+/// `PUT` chỉ đọc ba giá trị đó ở dòng `id = null` (TASK-029).
 class FakeServerItinerary implements ItineraryRepository, ItinerarySaveRepository {
   FakeServerItinerary(this.current);
 
@@ -20,6 +21,14 @@ class FakeServerItinerary implements ItineraryRepository, ItinerarySaveRepositor
   /// Mọi thân `PUT`, `PATCH` đã nhận, kể cả lần bị từ chối.
   final puts = <ItinerarySaveDraft>[];
   final pins = <({String activityId, bool isPinned, int version})>[];
+
+  /// Mọi `PATCH` ghi chú, ngân sách, dự phòng và mọi lần `backup-swap`.
+  final patches = <({String activityId, ActivityPatch patch})>[];
+  final swaps = <({String activityId, int version})>[];
+
+  /// Danh sách nơi của điểm đến, để chọn dự phòng.
+  var candidates = <ActivityPlace>[];
+  final searches = <({ActivityKind? kind, String? destinationId})>[];
 
   /// Câu trả lời xếp sẵn cho `load` và cho lần ghi kế tiếp. [lateFailures]: ghi vào lịch rồi mới báo lỗi, như mất
   /// mạng sau khi máy chủ đã nhận.
@@ -32,6 +41,7 @@ class FakeServerItinerary implements ItineraryRepository, ItinerarySaveRepositor
 
   var _seq = 0;
   final _places = <String, ItineraryActivity>{};
+  final _backups = <String, ActivityPlace>{};
 
   /// Máy khác sửa lịch: chỉ tăng `version`.
   void editElsewhere() => current = current.copyWith(version: current.version + 1);
@@ -58,6 +68,7 @@ class FakeServerItinerary implements ItineraryRepository, ItinerarySaveRepositor
     for (final day in current.days) {
       for (final a in day.activities) {
         _places[a.place.id] = a;
+        if (a.backup case final backup?) _backups[backup.id] = backup;
       }
     }
     return _write(draft.version, () {
@@ -71,7 +82,8 @@ class FakeServerItinerary implements ItineraryRepository, ItinerarySaveRepositor
   }
 
   ItineraryActivity _activity(DraftActivity draft, DateTime date) {
-    final known = draft.id == null ? _places[draft.placeId]! : current.find(draft.id!)!.activity;
+    final isNew = draft.id == null;
+    final known = isNew ? _places[draft.placeId]! : current.find(draft.id!)!.activity;
     return ItineraryActivity(
       id: draft.id ?? 'moi-${++_seq}',
       version: current.version + 1,
@@ -84,6 +96,9 @@ class FakeServerItinerary implements ItineraryRepository, ItinerarySaveRepositor
       place: known.place,
       isPinned: known.isPinned,
       warnings: const [],
+      note: isNew ? draft.note : known.note,
+      budgetVnd: isNew ? draft.budgetVnd : known.budgetVnd,
+      backup: isNew ? _backups[draft.backupPlaceId] : known.backup,
     );
   }
 
@@ -104,16 +119,48 @@ class FakeServerItinerary implements ItineraryRepository, ItinerarySaveRepositor
 
   @override
   Future<Result<ItineraryEdit>> updateActivity(String tripId, String activityId, ActivityPatch patch) async {
-    final isPinned = patch.isPinned;
-    if (isPinned == null) return const Err(UnsupportedFailure());
-    pins.add((activityId: activityId, isPinned: isPinned, version: patch.version));
+    if (patch.isPinned case final isPinned?) {
+      pins.add((activityId: activityId, isPinned: isPinned, version: patch.version));
+    } else {
+      patches.add((activityId: activityId, patch: patch));
+    }
+    final backupId = patch.backupPlaceId;
+    return _edit(activityId, patch.version, (a) => a.copyWith(
+      isPinned: patch.isPinned,
+      note: patch.note,
+      budgetVnd: patch.budgetVnd,
+      backup: backupId == null
+          ? null
+          : (value: [...candidates, ..._backups.values].where((p) => p.id == backupId.value).firstOrNull),
+    ));
+  }
+
+  @override
+  Future<Result<ItineraryEdit>> swapBackup(String tripId, String activityId, int version) {
+    swaps.add((activityId: activityId, version: version));
+    return _edit(activityId, version, (a) => a.copyWith(place: a.backup, backup: (value: a.place)));
+  }
+
+  @override
+  Future<Result<List<PlaceCandidate>>> searchPlaces(String tripId, {ActivityKind? kind, String? destinationId}) async {
+    searches.add((kind: kind, destinationId: destinationId));
+    if (failures.isNotEmpty) return Err(failures.removeAt(0));
+    return Ok([for (final p in candidates) PlaceCandidate(kind: p.type, place: p)]);
+  }
+
+  Future<Result<ItineraryEdit>> _edit(
+    String activityId,
+    int version,
+    ItineraryActivity Function(ItineraryActivity a) change,
+  ) async {
+    for (final a in current.days.expand((d) => d.activities)) {
+      if (a.backup case final backup?) _backups[backup.id] = backup;
+    }
     final result = await _write(
-      patch.version,
+      version,
       () => [
         for (final d in current.days)
-          d.copyWith(activities: [
-            for (final a in d.activities) a.id == activityId ? a.copyWith(isPinned: isPinned) : a,
-          ]),
+          d.copyWith(activities: [for (final a in d.activities) a.id == activityId ? change(a) : a]),
       ],
     );
     return switch (result) {
@@ -133,6 +180,7 @@ ItineraryActivity serverActivity(
   int start,
   int end, {
   int day = 1,
+  String destinationId = 'd-1',
   PlaceOrigin origin = PlaceOrigin.catalog,
   ActivityKind kind = ActivityKind.attraction,
   Uri? coverPhotoUrl,
@@ -150,7 +198,7 @@ ItineraryActivity serverActivity(
     origin: origin,
     type: kind,
     name: name,
-    destinationId: 'd-1',
+    destinationId: destinationId,
     openingHours: OpeningHours(
       status: DataStatus.known,
       weekly: [
