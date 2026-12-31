@@ -28,6 +28,8 @@ import '../../itinerary_options/presentation/planning_screen.dart';
 import '../../notifications/presentation/notifications_screen.dart';
 import '../../profile/presentation/me_screen.dart';
 import '../../trips/presentation/trips_screen.dart';
+import '../state/home_shared_trips_controller.dart';
+import 'home_shared_trips.dart';
 import 'trip_info_screen.dart';
 
 /// Màn của một chuyến trong danh sách máy chủ. Lượt AI mới đang chạy hoặc chờ chọn mà không có trong phiên: vẫn mở lịch
@@ -38,7 +40,7 @@ Widget tripSummaryScreen(TripSummary trip) {
   return hasItinerary ? ItineraryScreen.summary(summary: trip) : TripInfoScreen.server(tripId: trip.id);
 }
 
-/// Trang chủ (RD-01): kể một câu để AI lên lịch, chuyến của bạn, ý tưởng.
+/// Trang chủ (RD-01): kể một câu để AI lên lịch, chuyến của bạn, ý tưởng, lịch trình mọi người đã đi.
 /// Thanh dưới dẫn tới các mục khác.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -69,7 +71,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // Đang dựng cây nên không làm mới provider ngay; đợi hết khung hình.
     if (onTop && !_onTop) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _reloadTrips();
+        if (!mounted) return;
+        _reloadTrips();
+        ref.invalidate(homeSharedTripsProvider);
       });
     }
     _onTop = onTop;
@@ -233,6 +237,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final trips = ref.watch(tripListControllerProvider(_tripSource));
+    // Đọc ở màn, không ở mục: mục nằm cuối danh sách, cuộn khỏi khung thì không tải lại.
+    final sharedTrips = ref.watch(homeSharedTripsProvider);
     ref.listen(homePromptProvider, (_, prompt) {
       if (prompt != null) _takePrompt();
     });
@@ -308,6 +314,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               },
             ),
           ),
+          HomeSharedTrips(value: sharedTrips),
         ],
       ),
     );

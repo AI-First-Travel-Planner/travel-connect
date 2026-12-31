@@ -5859,6 +5859,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chuyến của bạn'**
   String get placeSharedTripsMine;
+
+  /// RD-01 · Tiêu đề mục chuyến chia sẻ ở Trang chủ.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch trình mọi người đã đi'**
+  String get homeSharedTrips;
 }
 
 class _AppLocalizationsDelegate

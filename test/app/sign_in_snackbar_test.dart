@@ -11,6 +11,7 @@ import 'package:travel_connect/core/di/data_overrides.dart' show avatarOverride;
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
 import 'package:travel_connect/features/auth/domain/auth_models.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
 import 'package:travel_connect/features/profile/data/fake_travel_profile_repository.dart';
@@ -19,6 +20,7 @@ import 'package:travel_connect/features/profile/state/travel_profile_controller.
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
 
 import '../support/auth_mocks.dart';
+import '../support/fake_community_navigator.dart';
 import '../support/profile_scope.dart' show legacyTripOverride;
 
 const _email = 'an@example.com';
@@ -45,6 +47,7 @@ Future<void> _openLogin(WidgetTester tester) async {
   await tester.pumpWidget(ProviderScope(
     overrides: [
       legacyTripOverride,
+      ...communityOverrides(MockCommunityRepository(latency: Duration.zero), FakeCommunityNavigator()),
       avatarOverride,
       profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
       travelProfileRepositoryProvider.overrideWithValue(FakeTravelProfileRepository()),
