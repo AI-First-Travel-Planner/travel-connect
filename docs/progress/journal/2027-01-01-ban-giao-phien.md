@@ -37,7 +37,7 @@ Phiếu chưa PASS thì chưa được code (rule 11).
 
 ## Chỗ dễ vướng
 
-- **Trùng số `SP-76`**: ba nhánh spec `app/spec/task-197`, `app/spec/task-235`, `app/spec/task-236` cùng thêm `SP-76` cho ba ca khác nhau. Đề xuất: TASK-197 giữ `SP-76`, TASK-235 đổi thành `SP-77`, TASK-236 đổi thành `SP-78`; sửa cả trong phiếu.
+- **Trùng số `SP-76`**: ba nhánh spec `app/spec/task-197`, `app/spec/task-235`, `app/spec/task-236` cùng thêm `SP-76` cho ba ca khác nhau. Ghi nhận: Sang chốt 01/01/2027 "đồng ý, giữ SP-76 cho 197, đổi 235 và 236" → TASK-197 giữ `SP-76`, TASK-235 đổi thành `SP-77`, TASK-236 đổi thành `SP-78`; sửa cả `TEST_PLAN.md` và phiếu ở nhánh spec của từng việc.
 - **#396 và #397** cùng sửa `debug_log_redactor_test.dart`: PR vào sau giữ cả hai đoạn.
 - **#396, #400 và TASK-236** có thể đụng nhau ở hai file `community_navigator.dart`: PR vào sau gộp `main` trước.
 - `specs/` ở nhánh app của TASK-197, TASK-235, TASK-236 chưa ghim commit mới vì PR spec chưa merge. Merge PR spec trước, ghim sau.
