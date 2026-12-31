@@ -24,6 +24,7 @@ import '../../../core/l10n/l10n_context.dart';
 import '../../../core/format/date_time_format.dart';
 import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/shared/trip_list/domain/trip_manage.dart';
+import '../../../core/shared/trip_list/presentation/trip_ticket.dart';
 import '../../../core/shared/trip_list/state/trip_list_controller.dart';
 import '../../../core/shared/trip_members/domain/trip_access.dart';
 import '../../../core/shared/trip_members/domain/trip_members.dart';
@@ -320,11 +321,34 @@ String? _range(TripSummary trip) {
   }
 }
 
+/// Chuyến đang đi là thẻ ảnh lớn có việc kế tiếp; chuyến khác là vé.
 class _TripCard extends StatelessWidget {
   const _TripCard({super.key, required this.trip, required this.onTap, required this.onMenu});
   final TripSummary trip;
   final VoidCallback onTap, onMenu;
-  bool get ongoing => trip.phase == TripPhase.ongoing;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: trip.phase == TripPhase.ongoing
+        ? _OngoingCard(trip: trip, onTap: onTap, menu: _menu(context, AppColors.onPrimary))
+        : TripTicket(trip: trip, onTap: onTap, action: _menu(context, AppColors.textPrimary)),
+  );
+
+  Widget _menu(BuildContext context, Color color) => IconButton(
+    tooltip: context.l10n.tripsOptions,
+    onPressed: onMenu,
+    icon: const Icon(Icons.more_vert),
+    color: color,
+  );
+}
+
+class _OngoingCard extends StatelessWidget {
+  const _OngoingCard({required this.trip, required this.onTap, required this.menu});
+  final TripSummary trip;
+  final VoidCallback onTap;
+  final Widget menu;
+
   Widget _cover() {
     final fallback = PlaceImage(name: PlaceImage.keyFor(trip.destinations?.firstOrNull?.name ?? ''));
     final url = Uri.tryParse(trip.coverImageUrl ?? '');
@@ -337,50 +361,33 @@ class _TripCard extends StatelessWidget {
 
   Widget _status(BuildContext context) {
     final l = context.l10n;
-    final status = trip.scheduleStatus;
-    final color = ongoing ? AppColors.onPrimary : AppColors.textSecondary;
-    if (status == ScheduleStatus.saved) {
-      var text = _range(trip) ?? l.notDetermined;
-      if (ongoing) {
-        final days = trip.calendarDays;
-        final start = DateTime.tryParse(trip.startDate ?? '');
-        final current = DateTime.tryParse(trip.nextActivity?.date ?? '') ?? vietnamTime();
-        text = days == null || days <= 0 || start == null || _range(trip) == null
-            ? l.notDetermined
-            : l.tripsDayOf(
-                DateTime.utc(
-                      current.year,
-                      current.month,
-                      current.day,
-                    ).difference(DateTime.utc(start.year, start.month, start.day)).inDays.clamp(0, days - 1) +
-                    1,
-                days,
-              );
-      }
-      return Text(text, style: AppTypography.bodySm.copyWith(color: color));
+    final style = AppTypography.bodySm.copyWith(color: AppColors.onPrimary);
+    if (trip.scheduleStatus != ScheduleStatus.saved) {
+      final status = tripStatusLine(l, trip.scheduleStatus);
+      final ink = status.color ?? AppColors.onPrimary;
+      return Row(
+        children: [
+          Icon(status.icon, size: 18, color: ink),
+          const SizedBox(width: 4),
+          Expanded(child: Text(status.text, style: style.copyWith(color: ink))),
+        ],
+      );
     }
-    final (label, icon) = switch (status) {
-      ScheduleStatus.none => (l.tripsStatusNone, Icons.event_note),
-      ScheduleStatus.planning => (l.tripsStatusPlanning, Icons.hourglass_top),
-      ScheduleStatus.optionsReady => (l.tripsStatusOptionsReady, Icons.compare_arrows),
-      ScheduleStatus.failed => (l.tripsStatusFailed, Icons.error_outline),
-      ScheduleStatus.mismatch => (l.tripsStatusMismatch, Icons.warning_amber),
-      _ => (l.notDetermined, Icons.help_outline),
-    };
-    final ink = status == ScheduleStatus.mismatch
-        ? AppColors.warning
-        : ongoing
-        ? AppColors.onPrimary
-        : AppColors.primary;
-    return Row(
-      children: [
-        Icon(icon, size: 18, color: ink),
-        const SizedBox(width: 4),
-        Expanded(
-          child: Text(label, style: AppTypography.bodySm.copyWith(color: ink)),
-        ),
-      ],
-    );
+    final days = trip.calendarDays;
+    final start = DateTime.tryParse(trip.startDate ?? '');
+    final current = DateTime.tryParse(trip.nextActivity?.date ?? '') ?? vietnamTime();
+    final text = days == null || days <= 0 || start == null || _range(trip) == null
+        ? l.notDetermined
+        : l.tripsDayOf(
+            DateTime.utc(
+                  current.year,
+                  current.month,
+                  current.day,
+                ).difference(DateTime.utc(start.year, start.month, start.day)).inDays.clamp(0, days - 1) +
+                1,
+            days,
+          );
+    return Text(text, style: style);
   }
 
   String _activity(BuildContext context) {
@@ -398,96 +405,50 @@ class _TripCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l = context.l10n;
-    final title = trip.title ?? l.notDetermined;
-    final menu = IconButton(
-      tooltip: l.tripsOptions,
-      onPressed: onMenu,
-      icon: const Icon(Icons.more_vert),
-      color: ongoing ? AppColors.onPrimary : AppColors.textPrimary,
-    );
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: AppColors.surface,
-        clipBehavior: Clip.antiAlias,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        child: Stack(
-          children: [
-            if (ongoing) Positioned.fill(child: _cover()),
-            if (ongoing)
-              const Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: AppOverlay.scrimShort,
-                    ),
-                  ),
+    final title = trip.title ?? context.l10n.notDetermined;
+    return Material(
+      color: AppColors.surface,
+      clipBehavior: Clip.antiAlias,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: Stack(
+        children: [
+          Positioned.fill(child: _cover()),
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: AppOverlay.scrimShort,
                 ),
-              ),
-            if (ongoing)
-              ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 190),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 52, 16, 16),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _status(context),
-                      Text(title, style: AppTypography.titleLg.copyWith(color: AppColors.onPrimary)),
-                      // Chưa biết việc kế tiếp (staging chưa có): ẩn dòng, không báo "hết việc" (rule 04).
-                      if (trip.nextActivityKnown)
-                        Text(
-                          _activity(context),
-                          style: AppTypography.bodySm.copyWith(color: AppColors.onPrimary),
-                        ),
-                    ],
-                  ),
-                ),
-              )
-            else
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.only(right: 40),
-                            child: Text(title, style: AppTypography.titleMd),
-                          ),
-                          _status(context),
-                          const SizedBox(height: 10),
-                          Text(l.tripsDayLabel, style: AppTypography.captionSm),
-                          Text(
-                            trip.calendarDays?.toString() ?? l.notDetermined,
-                            style: AppTypography.titleMd,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                      child: SizedBox(width: 80, height: 92, child: _cover()),
-                    ),
-                  ],
-                ),
-              ),
-            Positioned.fill(
-              child: Material(
-                type: MaterialType.transparency,
-                child: InkWell(onTap: onTap),
               ),
             ),
-            Positioned(right: ongoing ? 4 : 92, top: 0, child: menu),
-          ],
-        ),
+          ),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 190),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 52, 16, 16),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _status(context),
+                  Text(title, style: AppTypography.titleLg.copyWith(color: AppColors.onPrimary)),
+                  // Chưa biết việc kế tiếp (staging chưa có): ẩn dòng, không báo "hết việc" (rule 04).
+                  if (trip.nextActivityKnown)
+                    Text(_activity(context), style: AppTypography.bodySm.copyWith(color: AppColors.onPrimary)),
+                ],
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(onTap: onTap),
+            ),
+          ),
+          Positioned(right: 4, top: 0, child: menu),
+        ],
       ),
     );
   }

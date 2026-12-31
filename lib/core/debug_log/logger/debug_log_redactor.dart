@@ -74,7 +74,8 @@ class DebugLogRedactor {
     // Lời đánh giá, bình luận và tên người viết (community-api §3.2, §3.6, §3.10, BUG-046).
     'content',
     'displayname',
-    // Đi cùng nhau: tên người dùng, tên Trưởng nhóm, tên chuyến, link có mã tham gia (collab-api §3, TASK-037).
+    // Tên người dùng là PII (community-api §3.1, BUG-058). Đi cùng nhau thêm tên Trưởng nhóm, tên chuyến, link có mã tham
+    // gia (collab-api §3, TASK-037).
     'username',
     'ownername',
     'triptitle',
@@ -99,9 +100,10 @@ class DebugLogRedactor {
   /// Khoá có giá trị là URL: che tới khoảng trắng vì query có `&`, `;`.
   static const Set<String> _urlKeys = {'url', 'thumburl', 'linkurl', 'joinurl'};
 
-  /// Token của link chia sẻ chuyến nằm ngay trong đường dẫn, mang quyền xem chuyến (TASK-195). Mã tham gia ở `/j/` và
-  /// tên người dùng ở `/by-username/` cũng vậy (TASK-037).
-  static final RegExp _privatePath = RegExp(r'''(/by-link/|travelconnect://s/|/j/|/by-username/)[^\s/?#&"'<>,;)\]}]+''');
+  /// Token của link chia sẻ chuyến (mang quyền xem chuyến, TASK-195), mã tham gia ở `/j/` (TASK-037) và tên người dùng
+  /// (BUG-058) nằm ngay trong đường dẫn.
+  static final RegExp _secretSegment =
+      RegExp(r'''(/by-link/|/by-username/|/usernames/|travelconnect://s/|/j/)[^\s/?#&"'<>,;)\]}]+''');
   static final RegExp _bearer = RegExp(r'''\bBearer\s+[^\s,"']+''', caseSensitive: false);
   static final RegExp _jwt = RegExp(r'\beyJ[\w-]+\.[\w-]+(?:\.[\w-]*)?');
   static final RegExp _email = RegExp(r'[\w.+-]+(?:@|%40)[\w-]+(?:\.[\w-]+)+');
@@ -301,7 +303,7 @@ class DebugLogRedactor {
       headerKeys.contains(key.toLowerCase()) || isSensitiveKey(key);
 
   String _maskValue(String value) => value
-      .replaceAllMapped(_privatePath, (m) => '${m[1]}$mask')
+      .replaceAllMapped(_secretSegment, (m) => '${m[1]}$mask')
       .replaceAll(_jwt, mask)
       .replaceAll(_email, mask)
       .replaceAll(_latLng, mask)

@@ -35,6 +35,7 @@ import '../../notifications/presentation/notifications_screen.dart';
 import '../../profile/presentation/me_screen.dart';
 import '../../trips/presentation/trips_screen.dart';
 import '../state/home_shared_trips_controller.dart';
+import 'home_pinned_trip.dart';
 import 'home_shared_trips.dart';
 import 'trip_info_screen.dart';
 
@@ -42,9 +43,7 @@ import 'trip_info_screen.dart';
 /// đã lưu. Chưa có lịch thì mở thông tin chuyến theo mã máy chủ (BUG-028 AC 3, Sang chốt 28/12); chỉ Trưởng nhóm sửa
 /// được thông tin chuyến nên vai trò khác vẫn vào RD-63.
 Widget tripSummaryScreen(TripSummary trip) {
-  final hasItinerary = trip.hasItinerary ??
-      (trip.scheduleStatus == ScheduleStatus.saved || trip.scheduleStatus == ScheduleStatus.mismatch);
-  return hasItinerary || !trip.myRole.canManageTrip
+  return tripHasItinerary(trip) || !trip.myRole.canManageTrip
       ? ItineraryScreen.summary(summary: trip)
       : TripInfoScreen.server(tripId: trip.id);
 }
@@ -52,7 +51,10 @@ Widget tripSummaryScreen(TripSummary trip) {
 /// Trang chủ (RD-01): kể một câu để AI lên lịch, chuyến của bạn, ý tưởng, lịch trình mọi người đã đi.
 /// Thanh dưới dẫn tới các mục khác.
 class HomeScreen extends ConsumerStatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.now = vietnamTime});
+
+  /// Giờ Việt Nam hiện tại, tiêm được để test không phụ thuộc đồng hồ máy.
+  final DateTime Function() now;
 
   @override
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
@@ -104,7 +106,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: _refreshUnread);
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        _refreshUnread();
+        // Mở lại sang ngày mới thì thẻ ghim tính lại số ngày còn lại.
+        setState(() {});
+      },
+    );
   }
 
   void _refreshUnread() => ref.read(unreadCountControllerProvider.notifier).refresh();
@@ -317,6 +325,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
           _TripSection(
             trips: trips,
+            today: widget.now(),
             pending: pending,
             onOpenTrip: _openDetail,
             onOpenJob: _openJob,
@@ -708,6 +717,7 @@ class _OptionSheet extends StatelessWidget {
 class _TripSection extends StatelessWidget {
   const _TripSection({
     required this.trips,
+    required this.today,
     required this.pending,
     required this.onOpenTrip,
     required this.onOpenJob,
@@ -716,6 +726,7 @@ class _TripSection extends StatelessWidget {
   });
 
   final AsyncValue<TripListResult> trips;
+  final DateTime today;
   final List<PlanningJob> pending;
   final ValueChanged<TripSummary> onOpenTrip;
   final ValueChanged<PlanningJob> onOpenJob;
@@ -725,11 +736,15 @@ class _TripSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pendingIds = {for (final job in pending) job.serverTripId};
+    // Hiện cùng lúc với các dòng bên dưới: [AsyncStateView] báo lỗi thì thẻ cũng ẩn.
+    final shown = trips.hasValue && (!trips.hasError || trips.isLoading);
+    final pinned = shown ? pickPinnedTrip(trips.requireValue.items, today) : null;
     final recent = trips.whenData((page) {
       final rows = page.items
           .where(
             (trip) =>
                 !trip.isPending &&
+                trip.id != pinned?.id &&
                 trip.phase != TripPhase.past &&
                 !pendingIds.contains(trip.id),
           )
@@ -776,6 +791,13 @@ class _TripSection extends StatelessWidget {
             ],
           ),
         ),
+        if (pinned != null)
+          PinnedTripCard(
+            trip: pinned,
+            today: today,
+            status: pinned.scheduleStatus == ScheduleStatus.saved ? null : _scheduleLabel(context, pinned),
+            onTap: () => onOpenTrip(pinned),
+          ),
         for (final job in pending)
           _JobRow(job: job, onTap: () => onOpenJob(job)),
         AsyncStateView<List<TripSummary>>(
@@ -856,6 +878,20 @@ class _JobRow extends StatelessWidget {
   }
 }
 
+/// Trạng thái lịch của một chuyến ở Trang chủ (RD-01).
+String _scheduleLabel(BuildContext context, TripSummary trip) {
+  final l = context.l10n;
+  return switch (trip.scheduleStatus) {
+    ScheduleStatus.saved => L10n.homeTripSaved,
+    ScheduleStatus.none => L10n.tripIdle,
+    ScheduleStatus.planning => l.tripsStatusPlanning,
+    ScheduleStatus.optionsReady => l.tripsStatusOptionsReady,
+    ScheduleStatus.failed => l.tripsStatusFailed,
+    ScheduleStatus.mismatch => l.tripsStatusMismatch,
+    _ => l.notDetermined,
+  };
+}
+
 class _TripRow extends StatelessWidget {
   const _TripRow({required this.trip, required this.onTap});
 
@@ -868,15 +904,6 @@ class _TripRow extends StatelessWidget {
     final cover = PlaceImage.keyFor(trip.destinations?.firstOrNull?.name ?? '');
     final title = trip.title ?? l.notDetermined;
     final days = trip.calendarDays;
-    final status = switch (trip.scheduleStatus) {
-      ScheduleStatus.saved => L10n.homeTripSaved,
-      ScheduleStatus.none => L10n.tripIdle,
-      ScheduleStatus.planning => l.tripsStatusPlanning,
-      ScheduleStatus.optionsReady => l.tripsStatusOptionsReady,
-      ScheduleStatus.failed => l.tripsStatusFailed,
-      ScheduleStatus.mismatch => l.tripsStatusMismatch,
-      _ => l.notDetermined,
-    };
     // RD-01: tên "{điểm đến}, {số ngày}" và dòng trạng thái thay cho khoảng ngày.
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -908,7 +935,7 @@ class _TripRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
-                        status,
+                        _scheduleLabel(context, trip),
                         style: AppTypography.bodySm.copyWith(
                           color: AppColors.textSecondary,
                         ),

@@ -1428,7 +1428,7 @@ void main() {
           ],
         );
         expect(find.text('Khách sạn Sông Hàn'), findsOneWidget);
-      });
+      }, size: const Size(2400, 3000));
     }
 
     _test('TC-T166-10: mở từ ngày cuối: đổi chỗ ở của điểm đến ngày đó, không đụng điểm đến kia', (tester) async {

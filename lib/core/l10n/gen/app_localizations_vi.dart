@@ -1600,6 +1600,18 @@ class AppLocalizationsVi extends AppLocalizations {
   String get stayMealPlanned => 'dự kiến';
 
   @override
+  String get stayCheckIn => 'Nhận phòng';
+
+  @override
+  String stayCheckInAt(String place) {
+    return 'Nhận phòng · $place';
+  }
+
+  @override
+  String get stayCheckInHint =>
+      'Giờ nhận phòng thường từ 14:00, hỏi lại khách sạn';
+
+  @override
   String get stayNight => 'Đêm';
 
   @override
@@ -3012,6 +3024,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get checkinNoSuggestions => 'Chưa có gợi ý. Hãy tìm theo tên nơi.';
 
   @override
+  String get checkinNothingNearby =>
+      'Không có nơi nào trong 2 km quanh bạn. Hãy tìm theo tên nơi.';
+
+  @override
   String checkinNoResults(String query) {
     return 'Không tìm thấy nơi nào tên “$query”.';
   }
@@ -3693,4 +3709,39 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get tripManageChat => 'Trò chuyện';
+
+  @override
+  String get ticketStartDate => 'Ngày đi';
+
+  @override
+  String get ticketPhase => 'Tình trạng';
+
+  @override
+  String checkinTileDate(String date) {
+    return 'Check-in · $date';
+  }
+
+  @override
+  String get profileViewGrid => 'Xem lưới';
+
+  @override
+  String get profileViewList => 'Xem khung';
+
+  @override
+  String homePinnedDaysLeft(int days) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    return 'Còn $daysString ngày';
+  }
+
+  @override
+  String get homePinnedTomorrow => 'Ngày mai đi';
+
+  @override
+  String homePinnedOngoing(int day, int total) {
+    return 'Đang đi · Ngày $day/$total';
+  }
 }

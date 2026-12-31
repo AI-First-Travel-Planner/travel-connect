@@ -59,6 +59,11 @@ Map<String, dynamic> _trip({
   'updatedAt': updated,
 };
 
+/// Chuyến đi sớm hơn mọi chuyến khác nên chiếm thẻ ghim, để ca kiểm dòng thường còn dòng mà kiểm.
+Map<String, dynamic> _pinned() => _trip(id: 'pinned', name: 'Đà Nẵng')
+  ..['startDate'] = '2099-01-01'
+  ..['endDate'] = '2099-01-03';
+
 class _Backend implements HttpClientAdapter {
   List<Map<String, dynamic>> rows = [_trip()];
   int reads = 0;
@@ -137,7 +142,7 @@ class _Options implements PlanOptionsRepository {
   }) async {
     selections++;
     expect(tripId, _tripId);
-    backend.rows = [_trip()];
+    backend.rows = [_pinned(), _trip()];
     return const Ok(null);
   }
 
@@ -272,6 +277,7 @@ void main() {
     'BUG-028: bộ nhớ chuyến rỗng vẫn hiện chuyến backend khi mở Trang chủ',
     (tester) async {
       final rig = _Rig();
+      rig.backend.rows = [_pinned(), _trip()];
       await rig.open(tester);
       expect(rig.state.trips, isEmpty);
       expect(rig.backend.reads, 1);
@@ -406,15 +412,15 @@ void main() {
     (tester) async {
       final rig = _Rig();
       rig.backend.rows = [
-        _trip(id: 'a', name: 'Cũ', updated: '2026-12-20T00:00:00Z'),
+        _trip(id: 'a', name: 'Cũ', saved: false, updated: '2026-12-20T00:00:00Z'),
         _trip(
           id: 'past',
           name: 'Đã đi',
           updated: '2026-12-27T23:00:00Z',
           past: true,
         ),
-        _trip(id: 'b', name: 'Mới nhất', updated: '2026-12-27T12:00:00Z'),
-        _trip(id: 'c', name: 'Kế tiếp', updated: '2026-12-26T00:00:00Z'),
+        _trip(id: 'b', name: 'Mới nhất', saved: false, updated: '2026-12-27T12:00:00Z'),
+        _trip(id: 'c', name: 'Kế tiếp', saved: false, updated: '2026-12-26T00:00:00Z'),
       ];
       await rig.open(tester);
       expect(find.text('Mới nhất, 3 ngày'), findsOneWidget);
@@ -431,9 +437,9 @@ void main() {
   testWidgets('BUG-028: thứ tự mới nhất so theo thời điểm kể cả ISO có phần giây lẻ', (tester) async {
     final rig = _Rig();
     rig.backend.rows = [
-      _trip(id: 'a', name: 'Giây nguyên', updated: '2026-12-27T10:00:00Z'),
-      _trip(id: 'b', name: 'Nửa giây', updated: '2026-12-27T10:00:00.500Z'),
-      _trip(id: 'c', name: 'Một phần tư giây', updated: '2026-12-27T10:00:00.250Z'),
+      _trip(id: 'a', name: 'Giây nguyên', saved: false, updated: '2026-12-27T10:00:00Z'),
+      _trip(id: 'b', name: 'Nửa giây', saved: false, updated: '2026-12-27T10:00:00.500Z'),
+      _trip(id: 'c', name: 'Một phần tư giây', saved: false, updated: '2026-12-27T10:00:00.250Z'),
     ];
     await rig.open(tester);
     expect(find.text('Nửa giây, 3 ngày'), findsOneWidget);
@@ -541,6 +547,7 @@ void main() {
   testWidgets('BUG-028: dòng thiếu điểm đến và số ngày hiện chưa xác định, không hiện số ngày', (tester) async {
     final rig = _Rig();
     rig.backend.rows = [
+      _pinned(),
       _trip()
         ..['destinations'] = <Map<String, dynamic>>[]
         ..['calendarDays'] = null,
