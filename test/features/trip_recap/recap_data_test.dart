@@ -1,4 +1,5 @@
 // TASK-043 · TC-01, TC-02, TC-03, TC-07, TC-15: dữ liệu phim nhìn lại ở tầng data.
+// TASK-223 · TC-T223-1, 2, 3, 5: ảnh của nơi.
 
 import 'dart:convert';
 
@@ -22,17 +23,21 @@ typedef _Json = Map<String, dynamic>;
 
 /// Máy chủ giả: trả lần lượt từng câu cho mỗi route, câu cuối lặp lại.
 class _Server implements HttpClientAdapter {
-  _Server({List<ResponseBody Function()>? map, List<ResponseBody Function()>? itinerary})
+  _Server({List<ResponseBody Function()>? map, List<ResponseBody Function()>? itinerary, this.place})
     : map = map ?? [() => _ok(sampleMapJson())],
       itinerary = itinerary ?? [() => _ok(sampleItineraryJson())];
 
   final List<ResponseBody Function()> map;
   final List<ResponseBody Function()> itinerary;
+
+  /// Chi tiết một nơi.
+  final ResponseBody Function()? place;
   final paths = <String>[];
 
   @override
   Future<ResponseBody> fetch(RequestOptions options, Stream<List<int>>? requestStream, Future<void>? cancel) async {
     paths.add('${options.method} ${options.uri.path}${options.uri.hasQuery ? '?' : ''}');
+    if (options.path.contains('/place/places/')) return place!();
     final replies = options.path.endsWith('/map') ? map : itinerary;
     return replies.length > 1 ? replies.removeAt(0)() : replies.single();
   }
@@ -55,11 +60,13 @@ ResponseBody _broken() => _reply({'success': false}, 500);
 
 Never _offline() => throw DioException(requestOptions: RequestOptions(), type: DioExceptionType.connectionError);
 
-Future<Result<RecapFilm>> _load(_Server server) {
+RemoteRecapRepository _repo(_Server server) {
   final client = ApiClient(baseUrl: 'https://api.test', tokens: StaticAccessTokenSource('id-token'), adapter: server);
   addTearDown(client.close);
-  return RemoteRecapRepository(client).load(sampleTripId);
+  return RemoteRecapRepository(client);
 }
+
+Future<Result<RecapFilm>> _load(_Server server) => _repo(server).load(sampleTripId);
 
 Future<RecapFilm> _film({_Json? map, _Json? itinerary}) async {
   final result = await _load(
@@ -69,6 +76,31 @@ Future<RecapFilm> _film({_Json? map, _Json? itinerary}) async {
 }
 
 _Json _day(_Json json, int i) => (json['days'] as List<dynamic>)[i] as _Json;
+
+/// `Photo` của `place-api.md` §3.7, đủ field.
+_Json _photo([_Json changes = const {}]) => {
+  'url': 'https://media.test/chua-cau-320.jpg?sig=abc',
+  'width': 320,
+  'height': 320,
+  'author': 'Balou46',
+  'license': 'CC BY-SA 3.0',
+  'licenseUrl': 'https://creativecommons.org/licenses/by-sa/3.0',
+  'sourceUrl': 'https://commons.wikimedia.org/wiki/File:X.jpg',
+  ...changes,
+};
+
+/// Lịch mẫu, nơi đầu tiên mang thêm mã, nguồn gốc và ảnh.
+_Json _itineraryWithPlace({Object? photo, String? origin = 'catalog'}) {
+  final itinerary = sampleItineraryJson();
+  final first = (_day(itinerary, 0)['activities'] as List<dynamic>).first as _Json;
+  (first['place'] as _Json)
+    ..['id'] = 'place-son-tra'
+    ..['origin'] = origin
+    ..['coverPhoto'] = photo;
+  return itinerary;
+}
+
+Future<Result<RecapPhoto?>> _placePhoto(ResponseBody Function() reply) => _repo(_Server(place: reply)).placePhoto('p1');
 
 void main() {
   test('TC-01 · ghép hai nguồn: bỏ nơi không định vị được và ngày trống, giữ thứ tự', () async {
@@ -175,6 +207,113 @@ void main() {
     test('lần tải lại lỗi thì giữ kết quả lần đầu', () async {
       final server = _Server(itinerary: [drifted, _broken]);
       expect((await _load(server) as Ok<RecapFilm>).value.isEmpty, isFalse);
+    });
+  });
+
+  test('TC-T223-1 · đọc mã nơi, nguồn gốc, ảnh nhỏ, tác giả và giấy phép', () async {
+    final stop = (await _film(itinerary: _itineraryWithPlace(photo: _photo()))).days.first.stops.first;
+    expect(stop.placeId, 'place-son-tra');
+    expect(stop.origin, RecapPlaceOrigin.catalog);
+    final photo = stop.coverPhoto!;
+    expect(photo.url.toString(), 'https://media.test/chua-cau-320.jpg?sig=abc');
+    expect((photo.width, photo.height), (320, 320));
+    expect((photo.author, photo.license), ('Balou46', 'CC BY-SA 3.0'));
+    expect(photo.isExternal, isFalse);
+    expect(stop.address, sonTraAddress);
+  });
+
+  test('TC-T223-5 · ghi công có giấy phép thì kèm giấy phép, không có thì chỉ tác giả', () async {
+    Future<RecapPhoto> read(_Json changes) async =>
+        (await _film(itinerary: _itineraryWithPlace(photo: _photo(changes)))).days.first.stops.first.coverPhoto!;
+
+    expect((await read(const {})).credit, 'Balou46 · CC BY-SA 3.0');
+    expect((await read({'author': 'Google Maps', 'license': null})).credit, 'Google Maps');
+  });
+
+  test('§6 luật 3 · ảnh ngoài là ảnh không có giấy phép mà có trang gốc', () async {
+    Future<bool> external(_Json changes) async =>
+        (await _film(itinerary: _itineraryWithPlace(photo: _photo(changes)))).days.first.stops.first.coverPhoto!
+            .isExternal;
+
+    expect(await external({'license': null, 'sourceUrl': 'https://maps.google.com/?cid=1'}), isTrue);
+    // Ảnh đội tự chụp: không giấy phép, không trang gốc.
+    expect(await external({'license': null, 'sourceUrl': null}), isFalse);
+    expect(await external(const {}), isFalse);
+  });
+
+  group('TC-T223-2 · ảnh không dùng được thì bỏ riêng ảnh đó, phim vẫn đủ nơi', () {
+    final bad = <String, Object?>{
+      'null': null,
+      'url http': _photo({'url': 'http://media.test/a.jpg'}),
+      'url thiếu máy chủ': _photo({'url': 'https:///a.jpg'}),
+      'url không phải chuỗi': _photo({'url': 5}),
+      'author trống': _photo({'author': '  '}),
+      'coverPhoto là chuỗi': 'https://media.test/a.jpg',
+      'width 0': _photo({'width': 0}),
+      'height 0': _photo({'height': 0}),
+      'width là chuỗi': _photo({'width': '320'}),
+    };
+    for (final MapEntry(:key, :value) in bad.entries) {
+      test(key, () async {
+        final film = await _film(itinerary: _itineraryWithPlace(photo: value));
+        expect(film.days.expand((d) => d.stops), hasLength(5));
+        expect(film.days.first.stops.first.coverPhoto, isNull);
+        expect(film.days.first.stops.first.placeId, 'place-son-tra');
+      });
+    }
+  });
+
+  test('§6 luật 7 · nơi không phải catalog thì không có ảnh', () async {
+    final origins = {
+      'user_manual': RecapPlaceOrigin.userManual,
+      'user_pinned': RecapPlaceOrigin.userPinned,
+      'something_new': RecapPlaceOrigin.unknown,
+      null: RecapPlaceOrigin.unknown,
+    };
+    for (final MapEntry(:key, :value) in origins.entries) {
+      final film = await _film(itinerary: _itineraryWithPlace(photo: _photo(), origin: key));
+      final stop = film.days.first.stops.first;
+      expect((stop.origin, stop.coverPhoto), (value, null), reason: '$key');
+    }
+  });
+
+  group('TC-T223-3 · ảnh lớn lấy từ chi tiết nơi', () {
+    ResponseBody detail(List<Object?> photos) => _ok({'place': <String, Object?>{}, 'photos': photos});
+
+    test('gọi đúng một GET, không query, lấy ảnh đầu', () async {
+      final server = _Server(
+        place: () => detail([
+          _photo({'url': 'https://media.test/1.jpg', 'width': 2048, 'height': 1365}),
+          _photo({'url': 'https://media.test/2.jpg'}),
+        ]),
+      );
+      final result = await _repo(server).placePhoto('p1');
+      final photo = (result as Ok<RecapPhoto?>).value!;
+      expect(photo.url.toString(), 'https://media.test/1.jpg');
+      expect((photo.width, photo.height), (2048, 1365));
+      expect(server.paths, ['GET /api/app/v1/place/places/p1']);
+    });
+
+    test('photos rỗng thì không có ảnh lớn', () async {
+      expect((await _placePhoto(() => detail([])) as Ok<RecapPhoto?>).value, isNull);
+    });
+
+    test('ảnh đầu sai dạng thì không lấy ảnh sau', () async {
+      final result = await _placePhoto(() => detail(['x', _photo()]));
+      expect((result as Ok<RecapPhoto?>).value, isNull);
+    });
+
+    test('404, 500, mất mạng, thân sai dạng trả Failure, không ném', () async {
+      final notFound = await _placePhoto(
+        () => _reply({
+          'success': false,
+          'error': {'code': 'PLACE_NOT_FOUND', 'messageVi': 'Không tìm thấy địa điểm.'},
+        }, 404),
+      );
+      expect(((notFound as Err<RecapPhoto?>).failure as ApiFailure).code, 'PLACE_NOT_FOUND');
+      expect((await _placePhoto(_broken) as Err<RecapPhoto?>).failure, isA<ServerFailure>());
+      expect((await _placePhoto(_offline) as Err<RecapPhoto?>).failure, isA<OfflineFailure>());
+      expect((await _placePhoto(() => _ok({'place': 1})) as Err<RecapPhoto?>).failure, isA<ServerFailure>());
     });
   });
 

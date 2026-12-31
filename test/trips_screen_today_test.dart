@@ -56,7 +56,8 @@ void main() {
     testWidgets('trước ngày bắt đầu: nhóm Sắp đi, thẻ có nút menu', (tester) async {
       await _pump(tester, DateTime(2026, 12, 10));
 
-      expect(find.text(L10n.tripsNext), findsOneWidget);
+      // Sang chốt 31/12/2026 (BUG-060, BUG-061): chữ có ở tiêu đề nhóm và ở ô "Tình trạng" trên vé.
+      expect(find.text(L10n.tripsNext), findsNWidgets(2));
       expect(find.text(L10n.tripsGoing), findsNothing);
       expect(find.byIcon(Icons.more_vert), findsOneWidget);
     });
@@ -71,7 +72,7 @@ void main() {
     testWidgets('sau ngày kết thúc: nhóm Đã đi', (tester) async {
       await _pump(tester, DateTime(2026, 12, 23));
 
-      expect(find.text(L10n.tripsPast), findsOneWidget);
+      expect(find.text(L10n.tripsPast), findsNWidgets(2));
       expect(find.text(L10n.tripsGoing), findsNothing);
     });
   });

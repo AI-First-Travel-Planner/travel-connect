@@ -311,6 +311,42 @@ void main() {
     });
   });
 
+  // TASK-226 §6 luật 10: khoản chi là dữ liệu riêng của nhóm (expense-api §3.2).
+  group('chi tiêu', () {
+    test('body: mô tả và mọi số tiền đều bị che, cả hai chiều', () {
+      const saved = {
+        'expense': {'id': 'e-1', 'amountVnd': 450000, 'category': 'food', 'description': 'Khám bệnh, mua thuốc'},
+        'summary': {
+          'totalSpentVnd': 450000,
+          'expenseCount': 1,
+          'budget': {'spendingBudgetVnd': 5000000, 'usedPercent': 9, 'remainingVnd': 4550000, 'threshold': 'none'},
+          'byDay': [
+            {'date': '2027-01-10', 'spentVnd': 450000},
+          ],
+        },
+      };
+      for (final body in [saved, jsonEncode(saved)]) {
+        for (final isRequest in [true, false]) {
+          expect(jsonDecode(redactor.body(body, isRequest: isRequest)!), {
+            'expense': {'id': 'e-1', 'amountVnd': '***', 'category': 'food', 'description': '***'},
+            'summary': {
+              'totalSpentVnd': '***',
+              'expenseCount': 1,
+              'budget': {'spendingBudgetVnd': '***', 'usedPercent': 9, 'remainingVnd': '***', 'threshold': 'none'},
+              'byDay': [
+                {'date': '2027-01-10', 'spentVnd': '***'},
+              ],
+            },
+          });
+        }
+      }
+    });
+
+    test('chữ thô: mô tả che trọn dòng', () {
+      expect(redactor.text('description: Khám bệnh, mua thuốc'), 'description: ***');
+    });
+  });
+
   // TASK-136: chữ của tin nhắn không được vào bảng log (chat-api §1.4).
   group('TC-T136-28 tin nhắn', () {
     test('thân gửi: che chữ, giữ mã tin', () {
@@ -364,6 +400,33 @@ void main() {
 
     test('chữ tự do: lời chào có dấu phẩy che tới hết dòng', () {
       expect(redactor.text('greeting: Chào bạn, chuyến Đà Nẵng nhé'), 'greeting: ***');
+    });
+  });
+
+  group('TASK-029 · ghi chú của hoạt động (itinerary-api v0.21 §3.15)', () {
+    test('che ở thân PATCH, PUT và phản hồi; giữ version, ngân sách', () {
+      for (final isRequest in [true, false]) {
+        final out = jsonDecode(redactor.body({
+          'version': 4,
+          'budgetVnd': 450000,
+          'note': 'Gọi chị Lan, phòng 302',
+          'days': [
+            {'activities': [{'id': 'a-1', 'note': 'Vé để ở balo'}]},
+          ],
+        }, isRequest: isRequest)!);
+        expect(out, {
+          'version': 4,
+          'budgetVnd': 450000,
+          'note': '***',
+          'days': [
+            {'activities': [{'id': 'a-1', 'note': '***'}]},
+          ],
+        });
+      }
+    });
+
+    test('chữ tự do: che tới hết dòng', () {
+      expect(redactor.text('note: Gọi chị Lan, phòng 302'), 'note: ***');
     });
   });
 }

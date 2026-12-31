@@ -15,6 +15,13 @@ abstract final class AppIllustration {
   static const mascotPink = [Color(0xFFFFD3C2), Color(0xFFF3AE96), Color(0xFFD98468)]; // ⏳ chờ brand
   static const mascotInk = Color(0xFF2A1710); // ⏳ chờ brand
 
+  // Xe máy của La Cà ở phim RD-15 (TASK-222), theo bản xem thử. Thân xe dùng [scarf].
+  static const bikeTyre = Color(0xFF17222F); // ⏳ chờ brand
+  static const bikeHub = Color(0xFFB9C7D4); // ⏳ chờ brand
+  static const bikeShine = Color(0xFF4E9BFF); // ⏳ chờ brand
+  static const bikeFrame = Color(0xFF2B3B4D); // ⏳ chờ brand
+  static const bikeLamp = Color(0xFFFFE58A); // ⏳ chờ brand
+
   // Chi tiết phụ.
   static const tail = Color(0xFFF0AE54); // ⏳ chờ brand
   static const shadow = Color(0xFF0B2E5E); // ⏳ chờ brand

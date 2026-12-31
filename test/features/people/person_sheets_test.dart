@@ -9,6 +9,7 @@ import 'package:travel_connect/core/shared/community/domain/community_models.dar
 import 'package:travel_connect/features/people/presentation/person_screen.dart';
 
 import '../../support/fake_community_navigator.dart';
+import '../../support/profile_count.dart';
 
 class _SpyRepo extends MockCommunityRepository {
   _SpyRepo() : super(latency: Duration.zero);
@@ -143,7 +144,7 @@ void main() {
     await _tap(tester, find.text('Bỏ chặn'));
     expect(find.text('Đã bỏ chặn Minh Anh'), findsOneWidget);
     expect(_inFollow('Theo dõi'), findsOneWidget);
-    expect(find.text('128 người theo dõi'), findsOneWidget);
+    expect(findProfileCount('128 người theo dõi'), findsOneWidget);
   });
 
   testWidgets('BUG-040: chặn xong hiện chữ tắt thay ảnh, bỏ chặn thì ảnh hiện lại', (tester) async {
@@ -172,7 +173,7 @@ void main() {
 
     await _tap(tester, find.text('Bỏ chặn'));
 
-    expect(find.text('128 người theo dõi'), findsOneWidget);
+    expect(findProfileCount('128 người theo dõi'), findsOneWidget);
     expect(find.textContaining('Ăn là chính'), findsOneWidget);
     expect(find.text('Chuyến đi 1'), findsOneWidget);
   });

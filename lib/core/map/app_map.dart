@@ -32,12 +32,12 @@ abstract interface class AppMapController {
   /// Lướt tới điểm; hệ thống bật giảm chuyển động thì nhảy thẳng.
   Future<void> ensureVisible(MapLatLng point, MapInsets insets);
 
-  /// Đặt camera ngay, không chuyển động: [center] nằm giữa cả khung bản đồ. Dùng cho phim RD-15 (TASK-043).
-  Future<void> moveTo(MapLatLng center, double zoom);
+  /// Đặt camera ngay, không chuyển động: tâm nằm giữa cả khung bản đồ. Dùng cho phim RD-15 (TASK-043, TASK-222).
+  Future<void> moveTo(MapCamera camera);
 
   /// Đặt camera như [moveTo], chờ bản đồ vẽ xong rồi chụp cả vùng bản đồ, không kèm logo (TASK-044). Quá giờ chờ thì
   /// chụp phần đang có.
-  Future<Result<MapSnapshot>> capture(MapLatLng center, double zoom);
+  Future<Result<MapSnapshot>> capture(MapCamera camera);
 }
 
 /// Ảnh chụp vùng bản đồ. [viewport] là camera và kích thước dp lúc chụp, để đặt ảnh đúng chỗ ở khung khác.
@@ -61,6 +61,7 @@ class AppMapPlatformArgs {
     required this.onStyleLoaded,
     this.dark = false,
     this.interactive = true,
+    this.quiet = false,
   });
 
   final String mapKey;
@@ -77,6 +78,9 @@ class AppMapPlatformArgs {
 
   /// `false` thì người dùng không kéo, phóng được.
   final bool interactive;
+
+  /// Ẩn lớp địa điểm, biển số đường của bản đồ nền (`quietLayerIds`).
+  final bool quiet;
 }
 
 typedef AppMapPlatformBuilder = Widget Function(
@@ -129,6 +133,8 @@ class AppMap extends ConsumerStatefulWidget {
     this.reloadCount = 0,
     this.dark = false,
     this.interactive = true,
+    this.semanticsLabel,
+    this.quiet = false,
   });
 
   final List<MapPin> pins;
@@ -136,6 +142,9 @@ class AppMap extends ConsumerStatefulWidget {
   final MapInsets insets;
   final ValueChanged<String> onPinTap;
   final ValueChanged<AppMapController> onReady;
+
+  /// Nhãn cho trình đọc màn hình; không truyền thì đọc là bản đồ kéo được.
+  final String? semanticsLabel;
 
   /// Màn tăng số này để yêu cầu nạp lại. Chỉ có tác dụng khi đang lỗi có thể thử lại.
   final int reloadCount;
@@ -145,6 +154,9 @@ class AppMap extends ConsumerStatefulWidget {
 
   /// `false` thì camera chỉ đổi theo `AppMapController`, người dùng không kéo, phóng được.
   final bool interactive;
+
+  /// Bản đồ nền chỉ còn đường, nước và tên; ẩn địa điểm, biển số đường (phim RD-15).
+  final bool quiet;
 
   @override
   ConsumerState<AppMap> createState() => _AppMapState();
@@ -247,7 +259,7 @@ class _AppMapState extends ConsumerState<AppMap> {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: context.l10n.mapSemanticsLabel,
+      label: widget.semanticsLabel ?? context.l10n.mapSemanticsLabel,
       container: true,
       child: Stack(
         fit: StackFit.expand,
@@ -266,6 +278,7 @@ class _AppMapState extends ConsumerState<AppMap> {
                   onStyleLoaded: _onStyleLoaded,
                   dark: widget.dark,
                   interactive: widget.interactive,
+                  quiet: widget.quiet,
                 ),
               ),
             ),

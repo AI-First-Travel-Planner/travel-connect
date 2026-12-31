@@ -1,9 +1,12 @@
 // TASK-090 · PostCard dùng chung với RD-08: thích, lưu, dịch, vị trí, đường đi (§9, §10).
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/design_system/tokens/app_colors.dart';
 import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/result/failure.dart';
@@ -49,6 +52,14 @@ CheckinPost _checkin({String? caption}) => CheckinPost(
       caption: caption,
     );
 
+final _mine = CheckinPost(
+  id: 'x',
+  author: const AuthorRef(accountId: 'me', displayName: 'Bạn'),
+  place: const PostPlace(placeId: 'pl', name: 'Bến đò'),
+  publishedAt: DateTime(2026, 12, 1, 8),
+  isMine: true,
+);
+
 /// Mỗi dòng: có phải mục danh sách, và các đoạn (chữ, kiểu); kiểu gồm `b` đậm, `i` nghiêng.
 List<List<Object>> _parsed(String story) => [
       for (final line in parseStory(story))
@@ -62,6 +73,7 @@ Future<void> _pump(
   MockCommunityRepository repo,
   FeedPost post, {
   bool canEdit = true,
+  bool opensAuthor = true,
   Size size = const Size(390, 844),
   double textScale = 1,
 }) async {
@@ -82,7 +94,7 @@ Future<void> _pump(
           data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
           child: child!,
         ),
-        home: Scaffold(body: SingleChildScrollView(child: PostCard(post: post))),
+        home: Scaffold(body: SingleChildScrollView(child: PostCard(post: post, opensAuthor: opensAuthor))),
       ),
     ),
   );
@@ -205,6 +217,32 @@ void main() {
     expect(_navigator.calls, ['me']);
   });
 
+  testWidgets('thẻ ở trang cá nhân của chính người đăng: chạm tên không mở chồng trang đó', (tester) async {
+    await _pump(tester, _repo(), _mine, opensAuthor: false);
+    await tester.tap(find.text('Bạn'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(_navigator.calls, isEmpty);
+  });
+
+  testWidgets('TASK-193: bài bớt ảnh khi đang xem ảnh cuối thì chấm của ảnh cuối còn lại sáng', (tester) async {
+    CheckinPost withPhotos(int count) => CheckinPost(
+      id: 'x',
+      author: _mine.author,
+      place: _mine.place,
+      publishedAt: _mine.publishedAt,
+      photos: List.filled(count, const CommunityPhoto.asset('hue')),
+    );
+    final repo = _repo();
+    await _pump(tester, repo, withPhotos(3));
+    for (var i = 0; i < 2; i++) {
+      await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+      await tester.pumpAndSettle();
+    }
+    expect(find.byKey(const ValueKey('postCardDot-2-on')), findsOneWidget);
+    await _pump(tester, repo, withPhotos(2));
+    expect(find.byKey(const ValueKey('postCardDot-1-on')), findsOneWidget);
+  });
+
   group('TASK-179 · menu trên bài của mình', () {
     const edit = 'Sửa bài đăng';
     const audience = 'Ai xem được';
@@ -230,18 +268,52 @@ void main() {
       expect(find.text(audience), findsOneWidget);
     });
 
-    testWidgets('TC-T179-5: bài check-in của mình không có nút', (tester) async {
-      final post = CheckinPost(
-        id: 'x',
-        author: const AuthorRef(accountId: 'me', displayName: 'Bạn'),
-        place: const PostPlace(placeId: 'pl', name: 'Bến đò'),
-        publishedAt: DateTime(2026, 12, 1, 8),
-        isMine: true,
-      );
-      await _pump(tester, _repo(), post);
+    // Sang cho đổi 31/12/2026 (TASK-193 §11 A1): trước đó bài check-in của mình không có nút.
+    testWidgets('TC-T179-5, TC-T193-9: bài check-in của mình có đúng ba mục', (tester) async {
+      await _pump(tester, _repo(), _mine, canEdit: false);
+      await _tap(tester, _button('Tuỳ chọn bài của Bạn'));
 
-      expect(find.text('Bến đò'), findsOneWidget);
-      expect(_button('Tuỳ chọn bài của Bạn'), findsNothing);
+      for (final item in ['Sửa bài', audience, 'Xoá bài']) {
+        expect(find.text(item), findsOneWidget);
+      }
+      expect(find.byType(CircleAvatar), findsNWidgets(3));
+      expect(tester.widget<Text>(find.text('Xoá bài')).style?.color, AppColors.error);
+    });
+
+    for (final (item, call) in [
+      ('Sửa bài', 'edit-checkin:x'),
+      (audience, 'checkin-audience:x'),
+      ('Xoá bài', 'delete-checkin:x'),
+    ]) {
+      testWidgets('TC-T193-9: chọn "$item" gọi đúng việc, đúng mã bài, một lần', (tester) async {
+        await _pump(tester, _repo(), _mine);
+        await _tap(tester, _button('Tuỳ chọn bài của Bạn'));
+        await tester.tap(find.text(item));
+        await tester.tap(find.text(item), warnIfMissed: false);
+        await tester.pumpAndSettle();
+
+        expect(_navigator.calls, [call]);
+        expect(find.text('Đã xoá bài'), item == 'Xoá bài' ? findsOneWidget : findsNothing);
+      });
+    }
+
+    testWidgets('TC-T193-14: không xoá thì không báo gì', (tester) async {
+      await _pump(tester, _repo(), _mine);
+      _navigator.deletes = false;
+      await _tap(tester, _button('Tuỳ chọn bài của Bạn'));
+      await _tap(tester, find.text('Xoá bài'));
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('TASK-193 §4: đang lưu mức xem thì khoá nút tuỳ chọn', (tester) async {
+      await _pump(tester, _repo(), _mine);
+      final gate = _navigator.audienceGate = Completer<void>();
+      await _tap(tester, _button('Tuỳ chọn bài của Bạn'));
+      await _tap(tester, find.text(audience));
+      expect(tester.widget<AppIconButton>(_button('Tuỳ chọn bài của Bạn')).onPressed, isNull);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(tester.widget<AppIconButton>(_button('Tuỳ chọn bài của Bạn')).onPressed, isNotNull);
     });
 
     for (final (item, call) in [(edit, 'edit-post:mine'), (audience, 'audience:mine')]) {

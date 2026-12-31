@@ -129,8 +129,20 @@ void main() {
     });
   });
 
+  test('TASK-037 · vai trò và số người theo trip-api v0.6; vai trò lạ thì chỉ cho xem', () {
+    TripSummary of(String role) => _map(_row()..addAll({'myRole': role, 'memberCount': 3}));
+
+    expect(of('owner').myRole, TripRole.owner);
+    expect(of('editor').myRole, TripRole.editor);
+    expect(of('viewer').myRole, TripRole.viewer);
+    expect(of('viewer').memberCount, 3);
+    expect(of('viewer').canDelete, isFalse);
+    expect(of('co_owner').myRole, TripRole.unknown);
+    expect(of('co_owner').canDelete, isFalse);
+  });
+
   group('field app tự điền khi staging không có', () {
-    test('chủ chuyến, thành viên active; ảnh bìa, số người, việc kế tiếp để trống và chưa biết', () {
+    test('máy chủ cũ không có myRole: chủ chuyến, thành viên active; ảnh bìa, số người, việc kế tiếp để trống và chưa biết', () {
       final trip = _map(_row(hasItinerary: true));
       expect(trip.myRole, TripRole.owner);
       expect(trip.membership.status, MembershipStatus.active);

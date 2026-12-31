@@ -1,9 +1,11 @@
+// ignore_for_file: invalid_annotation_target
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'recap_dto.freezed.dart';
 part 'recap_dto.g.dart';
 
-// DTO chỉ đọc đúng các field ở TASK-043 §5: `route-api.md` v0.3 §3.1 và `itinerary-api.md` v0.20 §2.7. Field khác bỏ qua.
+// DTO chỉ đọc đúng các field ở TASK-043 §5 và TASK-223 §5: `route-api.md` v0.3 §3.1, `itinerary-api.md` v0.22 §2.7,
+// `Photo` ở `place-api.md` v0.11 §3.7. Field khác bỏ qua.
 // Feature có DTO riêng, không import DTO của `map` hay `itinerary` (rule 03 luật 3).
 
 @freezed
@@ -84,8 +86,39 @@ abstract class RecapActivityDto with _$RecapActivityDto {
 
 @freezed
 abstract class RecapPlaceDto with _$RecapPlaceDto {
-  const factory RecapPlaceDto({String? address}) = _RecapPlaceDto;
+  const factory RecapPlaceDto({
+    String? id,
+    String? origin,
+    String? address,
+
+    /// URL ký không được ghi ra JSON (ADR-E11 mục 5).
+    @JsonKey(fromJson: recapPhotoOrNull, includeToJson: false) RecapPhotoDto? coverPhoto,
+  }) = _RecapPlaceDto;
   factory RecapPlaceDto.fromJson(Map<String, dynamic> json) => _$RecapPlaceDtoFromJson(json);
+}
+
+@freezed
+abstract class RecapPhotoDto with _$RecapPhotoDto {
+  const factory RecapPhotoDto({
+    required String url,
+    required int width,
+    required int height,
+    required String author,
+    String? license,
+    String? sourceUrl,
+  }) = _RecapPhotoDto;
+  factory RecapPhotoDto.fromJson(Map<String, dynamic> json) => _$RecapPhotoDtoFromJson(json);
+}
+
+/// Ảnh sai hình dạng chỉ mất ảnh đó, không làm hỏng cả phim. Nhận `Object?`: khai `Map` thì mã sinh ép kiểu bên ngoài
+/// hàm này và ném lỗi trước khi vào đây.
+RecapPhotoDto? recapPhotoOrNull(Object? json) {
+  if (json is! Map<String, dynamic>) return null;
+  try {
+    return RecapPhotoDto.fromJson(json);
+  } catch (_) {
+    return null;
+  }
 }
 
 @freezed

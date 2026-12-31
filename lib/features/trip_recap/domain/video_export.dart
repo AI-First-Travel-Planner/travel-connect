@@ -1,14 +1,14 @@
 import 'dart:math' as math;
-import 'dart:ui' show Offset, Rect, Size;
+import 'dart:ui' show Offset, Size;
 
 import '../../../core/map/map_viewport.dart';
 import '../../../core/utils/format.dart';
 import 'film_timeline.dart';
 
 enum FilmSpeed {
-  slow(0.6),
+  slow(0.5),
   normal(1),
-  fast(1.6);
+  fast(1.5);
 
   const FilmSpeed(this.factor);
 
@@ -24,8 +24,8 @@ enum VideoShape {
 
   final Size size;
 
-  /// Vùng bản đồ chụp làm nền: rộng gấp rưỡi khung hình để một ảnh dùng được cho nhiều khung.
-  Size get mapSize => size * 1.5;
+  /// Vùng bản đồ chụp làm nền, rộng hơn khung hình để một ảnh dùng được cho nhiều khung.
+  Size get mapSize => const Size(640, 640);
 }
 
 const double videoPixelRatio = 2;
@@ -38,7 +38,7 @@ class VideoSpec {
   final VideoShape shape;
   final FilmSpeed speed;
 
-  /// Độ dài phim ở tốc độ Vừa.
+  /// Độ dài phim ở tốc độ 1x.
   final double filmSeconds;
 
   int get width => (shape.size.width * videoPixelRatio).round();
@@ -69,47 +69,93 @@ String videoFileName(String? city) {
   return slug.isEmpty ? 'Nhin-lai.mp4' : 'Nhin-lai-$slug.mp4';
 }
 
-/// Camera của khung thứ [index].
-MapViewport frameViewport(FilmTimeline timeline, VideoSpec spec, int index) {
-  final frame = timeline.frameAt(spec.filmTimeOf(index));
-  return MapViewport(center: frame.position, zoom: frame.zoom, size: spec.shape.size);
-}
+/// Ảnh nền chụp lùi ra chừng này mức phóng so với khung.
+const double captureZoomOut = 0.4;
 
-/// Chỗ đặt ảnh nền [backdrop] trong khung [frame].
-Rect backdropRect(MapViewport backdrop, MapViewport frame) {
+/// Ảnh chụp cho một khung dùng lại được cho khung lệch không quá chừng này mức phóng, chừng này độ.
+const double _maxZoomGap = 0.5;
+const double _maxTurn = 15;
+
+/// Khung cần nền kiểu sáng, kiểu tối; đang chuyển sáng tối thì cần cả hai.
+bool usesLightMap(double darkness) => darkness < 0.999;
+bool usesDarkMap(double darkness) => darkness > 0.001;
+
+/// Khung nhìn của khung thứ [index].
+MapViewport frameViewport(FilmTimeline timeline, VideoSpec spec, int index) =>
+    MapViewport.of(filmCamera(timeline.frameAt(spec.filmTimeOf(index)), spec.shape.size), spec.shape.size);
+
+/// Từ điểm trên ảnh chụp ở [backdrop] sang điểm trên khung [frame]: cùng một mặt đất nhìn từ hai camera.
+Homography backdropTransform(MapViewport backdrop, MapViewport frame) {
   final scale = math.pow(2, frame.zoom - backdrop.zoom).toDouble();
-  return Rect.fromCenter(
-    center: frame.project(backdrop.center),
-    width: backdrop.size.width * scale,
-    height: backdrop.size.height * scale,
-  );
+  final offset = frame.ground(backdrop.center);
+  return frame.homography *
+      Homography([scale, 0, offset.dx, 0, scale, offset.dy, 0, 0, 1]) *
+      backdrop.homography.inverse;
 }
 
-/// Ảnh nền [backdrop] có phủ kín khung [frame] mà không bị phóng, thu quá nửa mức không.
+/// Phần ảnh chụp còn ở trước mắt của khung, theo dp của ảnh. Phần còn lại phải cắt trước khi vẽ.
+List<Offset> backdropClip(MapViewport backdrop, MapViewport frame) {
+  final transform = backdropTransform(backdrop, frame);
+  final Size(:width, :height) = backdrop.size;
+  final corners = [Offset.zero, Offset(width, 0), Offset(width, height), Offset(0, height)];
+  final kept = <Offset>[];
+  for (var i = 0; i < corners.length; i++) {
+    final a = corners[i];
+    final b = corners[(i + 1) % corners.length];
+    final wa = transform.weightAt(a) - MapViewport.minWeight;
+    final wb = transform.weightAt(b) - MapViewport.minWeight;
+    if (wa >= 0) kept.add(a);
+    if ((wa >= 0) != (wb >= 0)) kept.add(Offset.lerp(a, b, wa / (wa - wb))!);
+  }
+  return kept;
+}
+
+/// Ảnh nền [backdrop] có dùng được cho khung [frame] không: cùng độ nghiêng, không lệch quá mức phóng và hướng so với
+/// khung mà ảnh được chụp cho, và phủ kín bốn góc khung.
 bool covers(MapViewport backdrop, MapViewport frame) {
-  if ((frame.zoom - backdrop.zoom).abs() > 0.5) return false;
-  final rect = backdropRect(backdrop, frame);
-  // Ảnh lớn hơn khung nên hai góc nằm trong là đủ; nới một chút cho sai số số thực.
-  return rect.inflate(0.01).contains(Offset.zero) &&
-      rect.inflate(0.01).contains(Offset(frame.size.width, frame.size.height));
+  if (backdrop.pitch != frame.pitch) return false;
+  if ((frame.zoom - backdrop.zoom - captureZoomOut).abs() > _maxZoomGap) return false;
+  if (((frame.bearing - backdrop.bearing + 540) % 360 - 180).abs() > _maxTurn) return false;
+  final back = backdropTransform(backdrop, frame).inverse;
+  // Nới một chút cho sai số số thực.
+  final area = (Offset.zero & backdrop.size).inflate(0.01);
+  final Size(:width, :height) = frame.size;
+  return [Offset.zero, Offset(width, 0), Offset(0, height), Offset(width, height)].every((corner) {
+    final at = back.map(corner);
+    return at != null && area.contains(at);
+  });
 }
 
 /// Nhìn trước tối đa chừng này khung khi chọn chỗ chụp nền.
 const int _lookAhead = 48;
 
-/// Nền cho khung [index]: giữ [current] nếu còn phủ kín, không thì chọn chỗ chụp mới xa nhất phía trước mà vẫn phủ
-/// được mọi khung từ [index] tới đó.
+/// Nền cho khung [index]: giữ [current] nếu còn dùng được, không thì chọn khung xa nhất phía trước mà ảnh chụp cho nó
+/// vẫn phủ được mọi khung từ [index] tới đó. Ảnh nhắm vào La Cà để phủ đều trước, sau và hai bên khi camera xoay.
 MapViewport backdropFor(FilmTimeline timeline, VideoSpec spec, int index, MapViewport? current) {
   final frame = frameViewport(timeline, spec, index);
   if (current != null && covers(current, frame)) return current;
-  MapViewport around(MapViewport v) => MapViewport(center: v.center, zoom: v.zoom, size: spec.shape.mapSize);
+  MapViewport shotFor(int i) {
+    final film = timeline.frameAt(spec.filmTimeOf(i));
+    // Thẻ kết nhìn thẳng xuống cả chuyến: chụp đúng camera đó, không dùng ảnh nghiêng theo La Cà.
+    if (film.kind == FilmSegmentKind.end) {
+      final camera = filmCamera(film, spec.shape.size);
+      return MapViewport(center: camera.center, zoom: camera.zoom - captureZoomOut, size: spec.shape.mapSize);
+    }
+    return MapViewport(
+      center: film.position,
+      zoom: film.zoom - captureZoomOut,
+      size: spec.shape.mapSize,
+      pitch: filmPitch,
+      bearing: film.heading % 360,
+    );
+  }
+
   final passed = [frame];
-  var best = around(frame);
+  var best = shotFor(index);
   final last = math.min(index + _lookAhead, spec.frameCount - 1);
   for (var i = index + 1; i <= last; i++) {
-    final ahead = frameViewport(timeline, spec, i);
-    final candidate = around(ahead);
-    passed.add(ahead);
+    final candidate = shotFor(i);
+    passed.add(frameViewport(timeline, spec, i));
     if (!passed.every((f) => covers(candidate, f))) break;
     best = candidate;
   }

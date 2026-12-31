@@ -8,6 +8,8 @@ import '../../features/chat/data/trip_assistant_api.dart';
 import '../../features/chat/state/chat_list_controller.dart';
 import '../../features/chat/state/chat_thread_controller.dart';
 import '../../features/chat/state/trip_assistant_controller.dart';
+import '../../features/explore_map/data/sample_explore_layers.dart';
+import '../../features/explore_map/state/explore_map_controller.dart';
 import '../../features/search/data/sample_search_repository.dart';
 import '../../features/search/state/search_controller.dart';
 import '../shared/community/data/community_mock_data.dart';
@@ -27,6 +29,8 @@ final List<Override> sampleOverrides = [
     );
   }),
   searchMyAccountIdProvider.overrideWithValue(mockMeId),
+  // Lớp Sự kiện, Tour & vé của bản đồ khám phá (TASK-164).
+  exploreSampleLayersProvider.overrideWith((ref) => SampleExploreLayers(ref.watch(exploreClockProvider))),
   // Đã nối máy chủ. Đặt ở đây vì bản prod chờ chính sách quyền riêng tư có mục tin nhắn (chat-api §3.5, TASK-136).
   chatRepositoryProvider.overrideWith((ref) => RemoteChatRepository(ChatApi(ref.watch(apiClientProvider)))),
   chatThreadRepositoryProvider.overrideWith((ref) => RemoteChatThreadRepository(ChatApi(ref.watch(apiClientProvider)))),

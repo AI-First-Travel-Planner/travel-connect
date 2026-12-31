@@ -117,6 +117,7 @@ abstract final class AppIcons {
   static const IconData play = IconData(0xe3d0, fontFamily: _regular);
   static const IconData pause = IconData(0xe39e, fontFamily: _regular);
   static const IconData arrowCounterClockwise = IconData(0xe038, fontFamily: _regular);
+  static const IconData crosshair = IconData(0xe1d6, fontFamily: _regular);
   static const IconData sunFill = IconData(0xe472, fontFamily: _fill);
   static const IconData mapPinFill = IconData(0xe316, fontFamily: _fill);
   static const IconData slidersHorizontal = IconData(0xe434, fontFamily: _regular);
@@ -135,6 +136,10 @@ abstract final class AppIcons {
   /// Trò chuyện RD-03: tắt thông báo và nút nhắn tin mới.
   static const IconData moonFill = IconData(0xe330, fontFamily: _fill);
   static const IconData notePencil = IconData(0xe34c, fontFamily: _regular);
+
+  /// Bộ lọc ảnh check-in Biển, Đà Lạt (RD-50).
+  static const IconData waves = IconData(0xe6de, fontFamily: _regular);
+  static const IconData mountains = IconData(0xe7ae, fontFamily: _regular);
 
   static const _regular = 'PhosphorRegular';
   static const _fill = 'PhosphorFill';

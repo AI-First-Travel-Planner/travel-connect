@@ -136,12 +136,6 @@ abstract class AppLocalizations {
   /// **'Tạo lịch trình'**
   String get quickCreateTrip;
 
-  /// Menu nút giữa thanh dưới: dòng phụ của mục chưa có màn.
-  ///
-  /// In vi, this message translates to:
-  /// **'Sắp có'**
-  String get quickSoon;
-
   /// Menu nút giữa thanh dưới: nhãn trình đọc màn hình của dấu X và nền tối.
   ///
   /// In vi, this message translates to:
@@ -298,12 +292,6 @@ abstract class AppLocalizations {
   /// **'Rời chuyến đi'**
   String get tripsLeaveAction;
 
-  /// RD-11 · Rời chuyến sẽ làm ở màn Đi cùng nhau (RD-13)
-  ///
-  /// In vi, this message translates to:
-  /// **'Rời chuyến sẽ làm ở màn Đi cùng nhau (RD-13)'**
-  String get tripsLeavePlaceholder;
-
   /// RD-11 · Kể cho AI
   ///
   /// In vi, this message translates to:
@@ -321,12 +309,6 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Nhập mã tham gia'**
   String get tripsJoinByCode;
-
-  /// RD-11 · Sẽ làm ở màn Đi cùng nhau (RD-13)
-  ///
-  /// In vi, this message translates to:
-  /// **'Sẽ làm ở màn Đi cùng nhau (RD-13)'**
-  String get tripsJoinByCodeSubtitle;
 
   /// RD-11 · Chuyến của {name}
   ///
@@ -580,16 +562,16 @@ abstract class AppLocalizations {
   /// **'Thêm mô tả'**
   String get itineraryAddDescription;
 
-  /// RD-63 · Tab Chi tiêu khi máy chủ chưa có API chi tiêu (B-35).
+  /// RD-22 · Tab Chi tiêu chưa có khoản chi nào.
   ///
   /// In vi, this message translates to:
   /// **'Chưa có chi tiêu nào'**
   String get tripSpendEmpty;
 
-  /// RD-63 · Dòng phụ của tab Chi tiêu chưa có dữ liệu.
+  /// RD-22 · Dòng phụ khi chưa có khoản chi nào.
   ///
   /// In vi, this message translates to:
-  /// **'Khoản chi của chuyến đi sẽ nằm ở đây.'**
+  /// **'Thêm khoản chi đầu tiên nhé.'**
   String get tripSpendEmptyHint;
 
   /// RD-63 · Tab Kỷ niệm khi máy chủ chưa có API kỷ niệm (B-35).
@@ -657,6 +639,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Nhà hàng'**
   String get addMenuDining;
+
+  /// RD-63l · Mục ghi khoản chi trong menu nút cộng.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chi tiêu'**
+  String get addMenuExpense;
 
   /// RD-18 · Loại nơi ở đầu tấm.
   ///
@@ -2752,6 +2740,24 @@ abstract class AppLocalizations {
   /// **'dự kiến'**
   String get stayMealPlanned;
 
+  /// RD-63 · Cột trái của thẻ nhận phòng khi chưa tính được giờ.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhận phòng'**
+  String get stayCheckIn;
+
+  /// RD-63 · Tên thẻ nhận phòng ở ngày đầu mỗi điểm đến.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhận phòng · {place}'**
+  String stayCheckInAt(String place);
+
+  /// RD-63 · Giờ nhận phòng là mức mặc định, chưa có giờ riêng của khách sạn (CR-016 §5.2).
+  ///
+  /// In vi, this message translates to:
+  /// **'Giờ nhận phòng thường từ 14:00, hỏi lại khách sạn'**
+  String get stayCheckInHint;
+
   /// RD-63 · TASK-096.
   ///
   /// In vi, this message translates to:
@@ -4252,6 +4258,180 @@ abstract class AppLocalizations {
   /// **'Đã bỏ lưu.'**
   String get exploreMapPlaceUnsaved;
 
+  /// RD-02 · Lớp, và tiêu đề khi lớp chưa có gì (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn bè'**
+  String get exploreMapLayerFriends;
+
+  /// RD-02 · Lớp và chip (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Sự kiện'**
+  String get exploreMapLayerEvents;
+
+  /// RD-02 · Lớp (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tour & vé'**
+  String get exploreMapLayerTours;
+
+  /// RD-02 · Lớp (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch trình'**
+  String get exploreMapLayerItineraries;
+
+  /// RD-02 · Tiêu đề lớp Sự kiện, Tour & vé, Lịch trình (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'{layer} tại {city}'**
+  String exploreMapAt(String layer, String city);
+
+  /// RD-02 · Tiêu đề lớp Bạn bè (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn bè ở {city}'**
+  String exploreMapFriends(String city);
+
+  /// RD-02 · Dòng nhỏ cạnh tiêu đề lớp Bạn bè (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} lịch trình'**
+  String exploreMapFriendsCount(int count);
+
+  /// RD-02 · RD-02b, chưa theo dõi ai (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Theo dõi bạn bè để xem họ đã đi đâu'**
+  String get exploreMapFriendsNoneTitle;
+
+  /// RD-02 · RD-02b, chưa theo dõi ai (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Check-in và lịch trình công khai của người bạn theo dõi sẽ hiện trên bản đồ.'**
+  String get exploreMapFriendsNoneBody;
+
+  /// RD-02 · Lớp Bạn bè rỗng (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn bè chưa chia sẻ chuyến nào ở {city}'**
+  String exploreMapFriendsEmptyTitle(String city);
+
+  /// RD-02 · Lớp Bạn bè rỗng (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Theo dõi thêm người để thấy nhiều nơi hơn.'**
+  String get exploreMapFriendsEmptyBody;
+
+  /// RD-02 · Nút ở lớp Bạn bè rỗng, mở màn Tìm (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm bạn bè'**
+  String get exploreMapFriendsFind;
+
+  /// RD-02 · RD-02l (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có dữ liệu sự kiện ở {city}'**
+  String exploreMapEmptyEvents(String city);
+
+  /// RD-02 · RD-02l (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có dữ liệu tour ở {city}'**
+  String exploreMapEmptyTours(String city);
+
+  /// RD-02 · RD-02l (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có dữ liệu lịch trình ở {city}'**
+  String exploreMapEmptyItineraries(String city);
+
+  /// RD-02 · Dòng nhỏ cạnh tiêu đề lớp Sự kiện (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} sự kiện'**
+  String exploreMapEventCount(int count);
+
+  /// RD-02 · Chip lọc sự kiện (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả'**
+  String get exploreMapEventAll;
+
+  /// RD-02 · Chip lọc, và ngày của một sự kiện (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Hôm nay'**
+  String get exploreMapToday;
+
+  /// RD-02 · Ngày của một sự kiện (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày mai'**
+  String get exploreMapTomorrow;
+
+  /// RD-02 · Chip lọc sự kiện (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Cuối tuần'**
+  String get exploreMapEventWeekend;
+
+  /// RD-02 · Chip lọc sự kiện (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tháng này'**
+  String get exploreMapEventMonth;
+
+  /// RD-02 · Nhóm sự kiện (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang diễn ra'**
+  String get exploreMapEventOngoing;
+
+  /// RD-02 · Nhóm sự kiện (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Sắp tới'**
+  String get exploreMapEventUpcoming;
+
+  /// RD-02 · Nhóm sự kiện (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa rõ ngày'**
+  String get exploreMapEventUndated;
+
+  /// RD-02 · Lọc sự kiện ra rỗng (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có sự kiện nào trong thời gian này.'**
+  String get exploreMapEventNone;
+
+  /// RD-02 · Vé của một sự kiện (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Miễn phí'**
+  String get exploreMapEventFree;
+
+  /// RD-02 · Vé của một sự kiện (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Vé chưa xác định'**
+  String get exploreMapEventTicketUnknown;
+
+  /// RD-02 · Giờ của một sự kiện (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Giờ chưa xác định'**
+  String get exploreMapEventTimeUnknown;
+
+  /// RD-02 · Thẻ tour (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Giá: chưa xác định'**
+  String get exploreMapPriceUnknown;
+
   /// RD-63 · Nút dưới hàng ngày, mở RD-28 theo chuyến.
   ///
   /// In vi, this message translates to:
@@ -4377,6 +4557,36 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Quán khác gần đây'**
   String get mealNearby;
+
+  /// RD-63 · Nhãn đọc của nút Xoá ở quán đang chọn trong tấm đổi quán.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá {place}'**
+  String mealRemoveThis(String place);
+
+  /// RD-63 · Hộp hỏi trước khi xoá quán của một bữa.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá {place} khỏi lịch?'**
+  String mealRemoveTitle(String place);
+
+  /// RD-63 · Nội dung hộp hỏi xoá quán bữa trưa.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày này sẽ không còn quán gợi ý cho bữa trưa. Các nơi khác giữ nguyên giờ.'**
+  String get mealRemoveLunch;
+
+  /// RD-63 · Nội dung hộp hỏi xoá quán bữa tối.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày này sẽ không còn quán gợi ý cho bữa tối. Các nơi khác giữ nguyên giờ.'**
+  String get mealRemoveDinner;
+
+  /// RD-63 · Nội dung hộp hỏi xoá quán cà phê.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày này sẽ không còn quán cà phê gợi ý. Các nơi khác giữ nguyên giờ.'**
+  String get mealRemoveCafe;
 
   /// RD-63 · Tấm đổi quán không có quán nào khác.
   ///
@@ -4978,6 +5188,162 @@ abstract class AppLocalizations {
   /// **'đang xem'**
   String get checkinPhotoViewing;
 
+  /// RD-50 bước 1 · Nút mở tấm chọn khung, và tên tấm · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khung ảnh'**
+  String get checkinFrame;
+
+  /// RD-50 bước 1 · Mẫu khung · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không khung'**
+  String get checkinFrameNone;
+
+  /// RD-50 bước 1 · Mẫu khung · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh lấy liền'**
+  String get checkinFrameInstant;
+
+  /// RD-50 bước 1 · Mẫu khung · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thẻ địa điểm'**
+  String get checkinFramePlaceCard;
+
+  /// RD-50 bước 1 · Mẫu khung · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cuộn phim'**
+  String get checkinFrameFilm;
+
+  /// RD-50 bước 1 · Chữ trên khung xem trước khi chưa chọn nơi · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên nơi'**
+  String get checkinFramePlace;
+
+  /// RD-50 bước 1 · Nhóm bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Du lịch'**
+  String get checkinFilterTravel;
+
+  /// RD-50 bước 1 · Nhóm bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tông màu'**
+  String get checkinFilterTone;
+
+  /// RD-50 bước 1 · Nhóm bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phim'**
+  String get checkinFilterFilm;
+
+  /// RD-50 bước 1 · Nhóm bộ lọc, và bộ lọc đầu của nhóm · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đen trắng'**
+  String get checkinFilterMono;
+
+  /// RD-50 bước 1 · Không dùng bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gốc'**
+  String get checkinFilterOriginal;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Biển'**
+  String get checkinFilterSea;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đà Lạt'**
+  String get checkinFilterDalat;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phố cổ'**
+  String get checkinFilterOldTown;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Món ngon'**
+  String get checkinFilterFood;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ấm'**
+  String get checkinFilterWarm;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lạnh'**
+  String get checkinFilterCool;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tươi'**
+  String get checkinFilterVivid;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trong'**
+  String get checkinFilterClear;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phim cũ'**
+  String get checkinFilterOldFilm;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phai màu'**
+  String get checkinFilterFaded;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đêm'**
+  String get checkinFilterNight;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tương phản'**
+  String get checkinFilterHighContrast;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nâu xưa'**
+  String get checkinFilterSepia;
+
+  /// RD-50 bước 1 · Dựng ảnh trên máy bị lỗi · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không áp được bộ lọc hoặc khung cho ảnh này.'**
+  String get checkinLookFailed;
+
+  /// RD-50 bước 1 · Nút bỏ bộ lọc và khung sau lỗi · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng ảnh gốc'**
+  String get checkinUseOriginal;
+
   /// RD-50 · Lỗi MEDIA_UPLOAD_MISSING · TASK-190.
   ///
   /// In vi, this message translates to:
@@ -5086,6 +5452,42 @@ abstract class AppLocalizations {
   /// **'Chưa có gợi ý. Hãy tìm theo tên nơi.'**
   String get checkinNoSuggestions;
 
+  /// RD-50 bước 2 · Đã có vị trí mà không có gợi ý nào · BUG-059.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có nơi nào trong 2 km quanh bạn. Hãy tìm theo tên nơi.'**
+  String get checkinNothingNearby;
+
+  /// RD-50 bước 2 · Dòng dưới bản đồ nhỏ · TASK-225.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vị trí của bạn'**
+  String get checkinYourLocation;
+
+  /// RD-50 bước 2 · Nối ngay sau checkinYourLocation · TASK-225.
+  ///
+  /// In vi, this message translates to:
+  /// **', sai số khoảng {accuracy}'**
+  String checkinLocationAccuracy(String accuracy);
+
+  /// RD-50 bước 2 · Đang đọc vị trí · TASK-225.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tìm vị trí của bạn'**
+  String get checkinLocating;
+
+  /// RD-50 bước 2 · Nút trên bản đồ nhỏ · TASK-225.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đọc lại vị trí'**
+  String get checkinRereadLocation;
+
+  /// RD-50 bước 2 · Nhãn bản đồ nhỏ cho trình đọc màn hình · TASK-225.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản đồ quanh vị trí của bạn'**
+  String get checkinMapLabel;
+
   /// RD-50 bước 2 · Tìm không ra · TASK-191.
   ///
   /// In vi, this message translates to:
@@ -5119,7 +5521,7 @@ abstract class AppLocalizations {
   /// RD-50 bước 2 · Nội dung tấm giải thích · TASK-191.
   ///
   /// In vi, this message translates to:
-  /// **'Travel Connect dùng vị trí để gợi ý nơi gần bạn và xác nhận bạn đang ở đó. Vị trí gửi lên máy chủ lúc bạn chọn nơi và đăng bài, không được lưu lại.'**
+  /// **'Travel Connect dùng vị trí để gợi ý nơi gần bạn và xác nhận bạn đang ở đó. Vị trí gửi lên máy chủ lúc bạn chọn nơi và đăng bài, không được lưu lại. Bản đồ do Vietmap cung cấp nên Vietmap biết khu vực bạn đang đứng.'**
   String get checkinLocationBody;
 
   /// RD-50i · Dòng vị trí, cách tới 1 km và check-in hôm nay · TASK-192.
@@ -5368,6 +5770,84 @@ abstract class AppLocalizations {
   /// **'Bỏ chi phí'**
   String get checkinCostRemove;
 
+  /// RD-50p · Tên màn; RD-60, RD-09, RD-36 · mục trong menu bài của mình · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa bài'**
+  String get checkinEditTitle;
+
+  /// RD-50p · Mục trong menu bài của mình, nút ở hộp xác nhận · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá bài'**
+  String get checkinDelete;
+
+  /// RD-50p · Nút lưu bài đang sửa · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu bài'**
+  String get checkinEditSave;
+
+  /// RD-50p · Nút lưu khi đang gửi · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang lưu bài'**
+  String get checkinEditSaving;
+
+  /// RD-50p · Snackbar sau khi sửa bài, đổi người xem · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu bài'**
+  String get checkinEditSaved;
+
+  /// RD-50p · Snackbar khi lưu lúc mất mạng · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có mạng. Những gì bạn sửa vẫn còn ở đây.'**
+  String get checkinEditOffline;
+
+  /// RD-50p · Hộp thoại khi đóng hoặc tải lại lúc đã đổi nội dung · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ các thay đổi?'**
+  String get checkinEditDiscardTitle;
+
+  /// RD-50p · Hộp thoại khi đóng lúc đang lưu · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thay đổi đang được gửi, có thể vẫn được lưu.'**
+  String get checkinEditSendingBody;
+
+  /// RD-50p · Nút trên snackbar khi bài đã đổi ở nơi khác · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải lại'**
+  String get checkinReload;
+
+  /// RD-50p · Tên hộp xác nhận xoá · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá bài này?'**
+  String get checkinDeleteTitle;
+
+  /// RD-50p · Hộp xác nhận xoá · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài cùng lượt thích và bình luận sẽ mất, không lấy lại được.'**
+  String get checkinDeleteBody;
+
+  /// RD-50p · Nút không xoá ở hộp xác nhận · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữ lại'**
+  String get checkinDeleteKeep;
+
+  /// RD-50p · Snackbar sau khi xoá · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xoá bài'**
+  String get checkinDeleted;
+
   /// RD-15 · Tên màn; RD-11d · dòng mở màn · TASK-043.
   ///
   /// In vi, this message translates to:
@@ -5458,22 +5938,22 @@ abstract class AppLocalizations {
   /// **'Tốc độ'**
   String get recapSpeed;
 
-  /// RD-15e · TASK-044.
+  /// RD-15e · TASK-044, TASK-222.
   ///
   /// In vi, this message translates to:
-  /// **'Chậm'**
+  /// **'0.5x'**
   String get recapSpeedSlow;
 
-  /// RD-15e · Tốc độ mặc định · TASK-044.
+  /// RD-15e · Tốc độ mặc định · TASK-044, TASK-222.
   ///
   /// In vi, this message translates to:
-  /// **'Vừa'**
+  /// **'1x'**
   String get recapSpeedNormal;
 
-  /// RD-15e · TASK-044.
+  /// RD-15e · TASK-044, TASK-222.
   ///
   /// In vi, this message translates to:
-  /// **'Nhanh'**
+  /// **'1.5x'**
   String get recapSpeedFast;
 
   /// RD-15e · Nhóm chọn ngày · TASK-044.
@@ -5512,11 +5992,17 @@ abstract class AppLocalizations {
   /// **'Vuông 1:1'**
   String get recapSquare;
 
-  /// RD-15f · TASK-044.
+  /// RD-15f · TASK-044, TASK-222, TASK-223, TASK-224.
   ///
   /// In vi, this message translates to:
-  /// **'Video gồm bản đồ, tên các nơi và giờ đến. Không gồm chi phí và người đi cùng.'**
+  /// **'Video gồm bản đồ, ảnh, tên, địa chỉ các nơi, giờ đến, phương tiện và quãng đường, cùng tên và ảnh đại diện của bạn. Không gồm chi phí và người đi cùng.'**
   String get recapExportNote;
+
+  /// RD-15 · Ghi công dưới ảnh polaroid; credit là tác giả, kèm giấy phép nếu có · TASK-223.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh: {credit}'**
+  String recapPhotoCredit(String credit);
 
   /// RD-15f · TASK-044.
   ///
@@ -5602,6 +6088,42 @@ abstract class AppLocalizations {
   /// **'© Vietmap · © OpenStreetMap contributors'**
   String get recapMapCredit;
 
+  /// RD-15 · Số ngày ở dòng ngày của bìa · TASK-224.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} ngày'**
+  String recapDays(int n);
+
+  /// RD-15 · Tiêu đề thẻ kết · TASK-224.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hẹn gặp lại ở chuyến đi sau!'**
+  String get recapFarewell;
+
+  /// RD-15 · Nhãn số ngày ở thẻ kết · TASK-224.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày'**
+  String get recapStatDays;
+
+  /// RD-15 · Nhãn số địa điểm ở thẻ kết · TASK-224.
+  ///
+  /// In vi, this message translates to:
+  /// **'Địa điểm'**
+  String get recapStatPlaces;
+
+  /// RD-15 · Nhãn tổng quãng đường ở thẻ kết · TASK-224.
+  ///
+  /// In vi, this message translates to:
+  /// **'Km'**
+  String get recapStatKm;
+
+  /// RD-15 · Dòng cuối thẻ kết · TASK-224.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo bằng Travel Connect'**
+  String get recapMadeWith;
+
   /// RD-06 · Dòng mở tấm Lịch trình công khai, ở đầu trang (TASK-185).
   ///
   /// In vi, this message translates to:
@@ -5679,6 +6201,786 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Lịch trình mọi người đã đi'**
   String get homeSharedTrips;
+
+  /// RD-03 · Tên người gửi đã xoá tài khoản, trong nhóm của chuyến (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Người dùng đã xoá'**
+  String get chatDeletedUser;
+
+  /// RD-03 · Thay nội dung tin trong nhóm của người đã chặn (chat-api v0.3 §3.2, TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tin nhắn từ người bạn đã chặn'**
+  String get chatHiddenByBlock;
+
+  /// RD-13 · Tên màn khi chưa biết tên chuyến, và dòng ở RD-11d (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Thành viên'**
+  String get collabMembers;
+
+  /// RD-13 · Tên của chính mình trong danh sách thành viên (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn'**
+  String get collabMe;
+
+  /// RD-13 · Vai trò owner (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Trưởng nhóm'**
+  String get collabRoleOwner;
+
+  /// RD-13 · Vai trò editor (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Người sửa'**
+  String get collabRoleEditor;
+
+  /// RD-13 · Vai trò viewer (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Người xem'**
+  String get collabRoleViewer;
+
+  /// RD-13 · Dòng phụ của một thành viên (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'{role}, @{username}'**
+  String collabRoleAndHandle(String role, String username);
+
+  /// RD-13 · Dòng phụ của người chỉ có tên (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có tài khoản'**
+  String get collabNoAccount;
+
+  /// RD-13 · Nút nổi của trưởng nhóm (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm người'**
+  String get collabAdd;
+
+  /// RD-13 · Mục trong menu Thêm người (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Người chưa có tài khoản'**
+  String get collabAddNamed;
+
+  /// RD-13 · Mục trong menu Thêm người (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Mời bằng tên người dùng'**
+  String get collabInviteByUsername;
+
+  /// RD-13 · Mục trong menu Thêm người và tiêu đề tấm mã (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Mời bằng mã'**
+  String get collabInviteByCode;
+
+  /// RD-13 · Chỉ có mình trong chuyến (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Rủ thêm người đi cùng'**
+  String get collabAlone;
+
+  /// RD-13 · Câu phụ khi chỉ có mình (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Mọi người cùng sửa lịch, bình chọn và chia tiền.'**
+  String get collabAloneBody;
+
+  /// RD-13 · Khối người xin vào (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} muốn tham gia chuyến đi'**
+  String collabWantsToJoin(String name);
+
+  /// RD-13 · Báo sau khi đồng ý (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} đã vào chuyến'**
+  String collabJoined(String name);
+
+  /// RD-13 · Báo sau khi từ chối, kèm Hoàn tác (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã từ chối {name}'**
+  String collabRejected(String name);
+
+  /// RD-13 · Tấm một thành viên (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem trang cá nhân'**
+  String get collabViewProfile;
+
+  /// RD-13 · Mục đổi vai trò (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Vai trò'**
+  String get collabRoleTitle;
+
+  /// RD-13 · Câu phụ của vai trò Người sửa (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa được lịch trình'**
+  String get collabEditorHint;
+
+  /// RD-13 · Câu phụ của vai trò Người xem (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ xem lịch trình'**
+  String get collabViewerHint;
+
+  /// RD-13 · Báo sau khi đổi vai trò, chuyển quyền (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} giờ là {role}'**
+  String collabRoleChanged(String name, String role);
+
+  /// RD-13 · Tấm một thành viên (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyển quyền trưởng nhóm'**
+  String get collabTransfer;
+
+  /// RD-13 · Hộp hỏi chuyển quyền (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyển quyền trưởng nhóm cho {name}?'**
+  String collabTransferTitle(String name);
+
+  /// RD-13 · Hộp hỏi chuyển quyền (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} sẽ quyết định ai được vào và sửa chuyến. Bạn thành Người sửa. Bài chia sẻ của chuyến chuyển về Riêng tư.'**
+  String collabTransferBody(String name);
+
+  /// RD-13 · Nút của hộp hỏi chuyển quyền (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyển quyền'**
+  String get collabTransferConfirm;
+
+  /// RD-13 · Tấm một thành viên (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đưa ra khỏi chuyến'**
+  String get collabRemove;
+
+  /// RD-13 · Hộp hỏi đưa ra (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đưa {name} ra khỏi chuyến?'**
+  String collabRemoveTitle(String name);
+
+  /// RD-13 · Hộp hỏi đưa ra (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} sẽ không xem và sửa được lịch trình nữa.'**
+  String collabRemoveBody(String name);
+
+  /// RD-13 · Nút của hộp hỏi đưa ra (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đưa ra'**
+  String get collabRemoveConfirm;
+
+  /// RD-13 · Tấm một người chỉ có tên (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ khỏi chuyến'**
+  String get collabRemoveNamed;
+
+  /// RD-13 · Hộp hỏi bỏ người chỉ có tên (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ {name}?'**
+  String collabRemoveNamedTitle(String name);
+
+  /// RD-13 · Hộp hỏi bỏ người chỉ có tên (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên này sẽ không còn trong chuyến đi.'**
+  String get collabRemoveNamedBody;
+
+  /// RD-13 · Nút của hộp hỏi bỏ người chỉ có tên (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ'**
+  String get collabRemoveNamedConfirm;
+
+  /// RD-13 · Báo sau khi đưa ra hoặc bỏ (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã bỏ {name} khỏi chuyến'**
+  String collabRemoved(String name);
+
+  /// RD-13 · Tấm một người chỉ có tên (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Mời vào chuyến đi'**
+  String get collabInviteNamed;
+
+  /// RD-13 · Tiêu đề tấm (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm người chưa có tài khoản'**
+  String get collabAddNamedTitle;
+
+  /// RD-13 · Câu phụ của tấm (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Để chia tiền và tính số người. Người này không xem được chuyến đi.'**
+  String get collabAddNamedBody;
+
+  /// RD-13 · Nhãn ô tên, tối đa 30 ký tự (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên'**
+  String get collabNameLabel;
+
+  /// RD-13 · Nút của tấm Thêm người chưa có tài khoản (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm'**
+  String get collabAddConfirm;
+
+  /// RD-13 · Báo sau khi thêm người chỉ có tên (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã thêm {name}'**
+  String collabAdded(String name);
+
+  /// RD-13 · Tiêu đề tấm mời (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Mời ai đi cùng?'**
+  String get collabInviteTitle;
+
+  /// RD-13 · Ô tìm ở tấm mời (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên hoặc tên người dùng'**
+  String get collabInviteField;
+
+  /// RD-13 · Tấm mời khi chưa theo dõi ai (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Gõ đúng tên người dùng để tìm.'**
+  String get collabInviteStart;
+
+  /// RD-13 · Nút mời một người (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Mời'**
+  String get collabInviteAction;
+
+  /// RD-13 · Nhãn trình đọc màn hình của nút mời (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Mời {name}'**
+  String collabInviteLabel(String name);
+
+  /// RD-13 · Người này đã ở trong chuyến (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tham gia'**
+  String get collabAlreadyIn;
+
+  /// RD-13 · Người này đang có lời mời; cũng là tiêu đề mục lời mời đã gửi (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã mời'**
+  String get collabInvited;
+
+  /// RD-13 · Câu phụ khi không tìm thấy người (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm tra lại tên người dùng, hoặc mời bằng mã.'**
+  String get collabInviteNotFoundBody;
+
+  /// RD-13 · Câu phụ của mục Đã mời (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa nhận lời thì chưa xem được lịch trình'**
+  String get collabInvitedHint;
+
+  /// RD-13 · Trạng thái lời mời (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chờ trả lời'**
+  String get collabStatusPending;
+
+  /// RD-13 · Trạng thái lời mời (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã từ chối'**
+  String get collabStatusDeclined;
+
+  /// RD-13 · Trạng thái lời mời (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Lời mời đã hết hạn'**
+  String get collabStatusExpired;
+
+  /// RD-13 · Tấm một lời mời đang chờ (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhắc lại'**
+  String get collabRemind;
+
+  /// RD-13 · Báo sau Nhắc lại (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gia hạn lời mời của {name}'**
+  String collabReminded(String name);
+
+  /// RD-13 · Tấm một lời mời đã từ chối hoặc hết hạn (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Mời lại'**
+  String get collabInviteAgain;
+
+  /// RD-13 · Báo sau Mời lại (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã mời {name}'**
+  String collabInvitedName(String name);
+
+  /// RD-13 · Tấm một lời mời đang chờ (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Thu hồi lời mời'**
+  String get collabRevoke;
+
+  /// RD-13 · Báo sau khi thu hồi (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã thu hồi lời mời'**
+  String get collabRevoked;
+
+  /// RD-13 · Tấm một lời mời đã từ chối hoặc hết hạn (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá khỏi danh sách'**
+  String get collabForget;
+
+  /// RD-13 · Báo sau khi xoá khỏi danh sách (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xoá'**
+  String get collabForgotten;
+
+  /// RD-13 · Câu phụ của tấm mã (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Ai nhập mã này cũng cần bạn đồng ý mới vào được'**
+  String get collabCodeBody;
+
+  /// RD-13 · Hạn của mã (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng được trong {days} ngày'**
+  String collabCodeDays(int days);
+
+  /// RD-13 · Tấm mã (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Sao chép'**
+  String get collabCodeCopy;
+
+  /// RD-13 · Báo trong tấm mã (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã sao chép mã'**
+  String get collabCodeCopied;
+
+  /// RD-13 · Tấm mã (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi mã'**
+  String get collabCodeSend;
+
+  /// RD-13 · Chữ gửi đi khi bấm Gửi mã (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Mời bạn vào chuyến đi của mình. Mã tham gia: {code}\n{url}'**
+  String collabCodeMessage(String code, String url);
+
+  /// RD-13 · Tấm mã (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi mã khác'**
+  String get collabCodeRenew;
+
+  /// RD-13 · Báo trong tấm mã (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã cũ không dùng được nữa'**
+  String get collabCodeRenewed;
+
+  /// RD-13 · Khối số người tính chi phí (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chi phí đang tính cho {count} người'**
+  String collabCostNow(int count);
+
+  /// RD-13 · Nút của khối số người tính chi phí (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tính cho {count} người'**
+  String collabCostFor(int count);
+
+  /// RD-13 · Báo sau khi đổi số người, kèm Hoàn tác (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chi phí tính cho {count} người'**
+  String collabCostDone(int count);
+
+  /// RD-13 · Hộp hỏi khi còn phương án đang tạo hoặc chờ chọn (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tính lại cho {count} người?'**
+  String collabCostAskTitle(int count);
+
+  /// RD-13 · Hộp hỏi khi còn phương án đang tạo hoặc chờ chọn (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Phương án đang tạo hoặc đang chờ chọn sẽ bị bỏ.'**
+  String get collabCostAskBody;
+
+  /// RD-13 · Nút của hộp hỏi tính lại (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tính lại'**
+  String get collabCostAskConfirm;
+
+  /// RD-13 · Hộp hỏi rời chuyến, dùng cả ở RD-11, RD-11d (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Rời chuyến {title}?'**
+  String collabLeaveTitle(String title);
+
+  /// RD-13 · Hộp hỏi rời chuyến (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn sẽ không xem và sửa được lịch trình nữa. Muốn vào lại thì cần được mời.'**
+  String get collabLeaveBody;
+
+  /// RD-13 · Nút của hộp hỏi rời chuyến (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Rời chuyến'**
+  String get collabLeaveConfirm;
+
+  /// RD-13 · Báo sau khi rời (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã rời chuyến đi.'**
+  String get collabLeft;
+
+  /// RD-13 · Tấm một yêu cầu đang chờ, mở từ RD-05, RD-11 (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Được đồng ý thì chuyến đi hiện ở Chuyến đi của tôi'**
+  String get collabWaitBody;
+
+  /// RD-05 · Báo sau khi nhận lời mời (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đã vào chuyến {title}'**
+  String collabInvitationAccepted(String title);
+
+  /// RD-05 · Báo sau khi từ chối lời mời, kèm Hoàn tác (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã từ chối lời mời của {name}'**
+  String collabInvitationDeclined(String name);
+
+  /// RD-13k · Tiêu đề màn nhập mã (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tham gia chuyến đi'**
+  String get joinTripTitle;
+
+  /// RD-13k · Câu hướng dẫn (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập mã do người tạo chuyến gửi cho bạn.'**
+  String get joinTripBody;
+
+  /// RD-13k · Chữ mờ trong ô mã (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã 6 ký tự'**
+  String get joinTripHint;
+
+  /// RD-13k · Nút dán mã (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Dán mã'**
+  String get joinTripPaste;
+
+  /// RD-13k · Dòng lỗi dưới ô (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đã ở trong chuyến này.'**
+  String get joinTripAlreadyIn;
+
+  /// RD-13k · Đã xin vào chuyến này từ trước (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đã gửi yêu cầu, đang chờ {name}.'**
+  String joinTripWaiting(String name);
+
+  /// RD-13k · Báo sau khi gửi (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gửi yêu cầu tới {name}'**
+  String joinTripSent(String name);
+
+  /// RD-11d · Mở nhóm trò chuyện của chuyến (TASK-037).
+  ///
+  /// In vi, this message translates to:
+  /// **'Trò chuyện'**
+  String get tripManageChat;
+
+  /// Vé chuyến đi ở RD-11, RD-36.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày đi'**
+  String get ticketStartDate;
+
+  /// Vé chuyến đi ở RD-11, RD-36: Đang đi, Sắp đi, Đã đi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tình trạng'**
+  String get ticketPhase;
+
+  /// Ô ảnh check-in khi xem lưới ở RD-08, RD-36.
+  ///
+  /// In vi, this message translates to:
+  /// **'Check-in · {date}'**
+  String checkinTileDate(String date);
+
+  /// RD-08, RD-36 · Nút đổi cách xem danh sách.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem lưới'**
+  String get profileViewGrid;
+
+  /// RD-08, RD-36 · Nút đổi cách xem danh sách.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem khung'**
+  String get profileViewList;
+
+  /// RD-01 · Nhãn thẻ ghim, còn từ hai ngày trở lên tới ngày đi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Còn {days} ngày'**
+  String homePinnedDaysLeft(int days);
+
+  /// RD-01 · Nhãn thẻ ghim, hôm trước ngày đi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày mai đi'**
+  String get homePinnedTomorrow;
+
+  /// RD-01 · Nhãn thẻ ghim, từ ngày đi tới hết ngày về.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang đi · Ngày {day}/{total}'**
+  String homePinnedOngoing(int day, int total);
+
+  /// RD-22 · Tấm chọn chuyến khi ghi chi tiêu từ menu nút giữa.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chi cho chuyến nào?'**
+  String get expensePickTrip;
+
+  /// RD-22 · Tấm chọn chuyến khi chưa có chuyến.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn chưa có chuyến đi nào.'**
+  String get expenseNoTrips;
+
+  /// RD-22 · Tấm chọn chuyến khi mọi chuyến đều chỉ được xem.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn chưa có chuyến nào ghi được chi tiêu.'**
+  String get expenseNoEditableTrips;
+
+  /// RD-22 · Nhãn chuyến đang đi ở tấm chọn chuyến.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang đi'**
+  String get expenseTripOngoing;
+
+  /// RD-22 · Nút mở tab Chi tiêu sau khi ghi từ menu nút giữa.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem'**
+  String get expenseSee;
+
+  /// RD-22b · Lối đặt ngân sách chi tiêu khi chưa có.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt ngân sách'**
+  String get expenseBudgetSet;
+
+  /// RD-22 · Mục trong menu ba chấm khi đã có ngân sách.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa ngân sách'**
+  String get expenseBudgetEdit;
+
+  /// RD-22 · Tiêu đề tấm đặt ngân sách chi tiêu.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngân sách cả chuyến'**
+  String get expenseBudgetTitle;
+
+  /// RD-22 · Nút của tấm đặt ngân sách chi tiêu.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu ngân sách'**
+  String get expenseBudgetSave;
+
+  /// RD-22 · Báo sau khi lưu ngân sách chi tiêu.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu ngân sách'**
+  String get expenseBudgetSaved;
+
+  /// RD-22 · Tiêu đề màn sửa khoản chi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa chi tiêu'**
+  String get expenseEditTitle;
+
+  /// RD-22 · Nhãn nút xoá ở màn Sửa chi tiêu.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá khoản chi'**
+  String get expenseDelete;
+
+  /// RD-22 · Hộp hỏi trước khi xoá khoản chi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá khoản chi này?'**
+  String get expenseDeleteTitle;
+
+  /// RD-22 · Nội dung hộp hỏi xoá: mô tả và số tiền.
+  ///
+  /// In vi, this message translates to:
+  /// **'{title}, {amount}. Xoá rồi không lấy lại được.'**
+  String expenseDeleteMessage(String title, String amount);
+
+  /// RD-22 · Báo sau khi xoá (AC-CD-54.5).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xoá khoản chi'**
+  String get expenseDeleted;
+
+  /// RD-22 · Khoản đang sửa đã bị người khác xoá.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy khoản chi này.'**
+  String get expenseGone;
+
+  /// RD-22 · Dòng Ở đâu khi chưa gắn nơi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn một nơi trong lịch trình'**
+  String get expensePickPlace;
+
+  /// RD-22 · Lựa chọn đầu ở tấm Ở đâu.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không gắn nơi nào'**
+  String get expenseNoPlace;
+
+  /// RD-22 · Ngày, giờ của một nơi ở tấm Ở đâu, vd 13 thg 12, 09:30.
+  ///
+  /// In vi, this message translates to:
+  /// **'{day}, {time}'**
+  String expensePlaceWhen(String day, String time);
+
+  /// RD-22 · Nhãn trên tổng đã chi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã chi'**
+  String get expenseSpent;
+
+  /// RD-22 · Ngân sách đứng sau tổng đã chi.
+  ///
+  /// In vi, this message translates to:
+  /// **'/ {amount}'**
+  String expenseOfBudget(String amount);
+
+  /// RD-22 · Số còn lại của ngân sách.
+  ///
+  /// In vi, this message translates to:
+  /// **'Còn {amount}'**
+  String expenseRemaining(String amount);
+
+  /// RD-22c · Đã dùng từ 80%, chuyến chưa kết thúc.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sắp hết ngân sách, còn {amount}'**
+  String expenseNearBudget(String amount);
+
+  /// RD-22d · Đã chi quá ngân sách.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vượt ngân sách {amount}'**
+  String expenseOverBudget(String amount);
+
+  /// RD-22 · Câu khi dùng đúng 100% và nhãn đọc của thanh tiến độ.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã dùng {percent}% ngân sách'**
+  String expenseUsedPercent(int percent);
+
+  /// RD-22 · Nhãn nút ba chấm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tuỳ chọn chi tiêu'**
+  String get expenseMenu;
+
+  /// RD-22e · Mục trong menu ba chấm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem theo nhóm'**
+  String get expenseViewByCategory;
+
+  /// RD-22 · Mục trong menu ba chấm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem theo ngày'**
+  String get expenseViewByDay;
+
+  /// RD-22 · Khoản chi trước ngày đi, và lựa chọn ở tấm Ngày chi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trước chuyến đi'**
+  String get expenseBeforeTrip;
+
+  /// RD-22 · Dòng phụ của Trước chuyến đi ở tấm Ngày chi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt cọc, mua vé trước'**
+  String get expenseBeforeTripHint;
+
+  /// RD-22 · Ngày chi là hôm nay, vd 13 thg 12, hôm nay.
+  ///
+  /// In vi, this message translates to:
+  /// **'{day}, hôm nay'**
+  String expenseToday(String day);
 
   /// RD-19 · Tiêu đề danh sách tour.
   ///

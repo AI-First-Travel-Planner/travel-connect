@@ -51,6 +51,8 @@ ThreadMessage message(
   ThreadMessageKind kind = ThreadMessageKind.text,
   String? placeName,
   DateTime? at,
+  AuthorRef? sender,
+  bool hidden = false,
 }) =>
     ThreadMessage(
       id: 'm$seq',
@@ -62,6 +64,8 @@ ThreadMessage message(
       text: recalled ? null : text ?? (kind == ThreadMessageKind.text ? 'Tin $seq' : null),
       placeName: placeName,
       recalled: recalled,
+      sender: sender,
+      hiddenByBlock: hidden,
       createdAt: (at ?? threadNow.subtract(const Duration(minutes: 5))).toUtc(),
     );
 
@@ -132,6 +136,12 @@ class FakeThreadRepository implements ChatThreadRepository {
   @override
   Future<Result<ChatThread>> openDirect(String accountId) {
     log.add('open $accountId');
+    return onOpen?.call() ?? Future.value(Ok(thread));
+  }
+
+  @override
+  Future<Result<ChatThread>> openTripGroup(String tripId) {
+    log.add('group $tripId');
     return onOpen?.call() ?? Future.value(Ok(thread));
   }
 
@@ -228,6 +238,7 @@ Future<ProviderContainer> pumpThread(
   double textScale = 1,
   Brightness brightness = Brightness.light,
   bool settle = true,
+  ChatThreadScreen screen = const ChatThreadScreen(accountId: peerId),
 }) async {
   tester.view.physicalSize = Size(width * 3, 844 * 3);
   tester.view.devicePixelRatio = 3;
@@ -253,7 +264,7 @@ Future<ProviderContainer> pumpThread(
         home: Builder(
           builder: (context) => TextButton(
             onPressed: () => Navigator.of(context)
-                .push(MaterialPageRoute<void>(builder: (_) => const ChatThreadScreen(accountId: peerId))),
+                .push(MaterialPageRoute<void>(builder: (_) => screen)),
             child: const Text('Trang gốc'),
           ),
         ),

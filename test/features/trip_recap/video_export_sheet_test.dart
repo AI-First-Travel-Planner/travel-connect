@@ -1,9 +1,11 @@
 // TASK-044 · TC-06 → TC-11, TC-15, TC-19, TC-20: tuỳ chọn phim và xuất video ở RD-15.
+// TASK-222 · TC-T222-16, 22: tốc độ 0.5x 1x 1.5x và câu ở tấm Xuất video.
+// TASK-223 · TC-T223-11, 12: tải ảnh trước khi dựng, câu nói đúng video gồm gì.
 
 import 'dart:async';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +21,7 @@ import 'package:travel_connect/core/video/video_exporter.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/trip_recap/domain/recap_film.dart';
 import 'package:travel_connect/features/trip_recap/domain/video_export.dart';
+import 'package:travel_connect/features/trip_recap/presentation/film_frame.dart';
 import 'package:travel_connect/features/trip_recap/presentation/frame_renderer.dart';
 import 'package:travel_connect/features/trip_recap/presentation/recap_screen.dart';
 import 'package:travel_connect/features/trip_recap/state/recap_controller.dart';
@@ -32,7 +35,7 @@ const _q = MapLatLng(10.35, 107.10);
 RecapStop _stop(String id, MapLatLng at) =>
     RecapStop(activityId: id, order: 1, name: 'Nơi $id', position: at, startTime: '08:00', endTime: '10:00');
 
-/// Ngày 1: 1,4 + 2,0 + 1,4 giây; sang ngày 1,2; ngày 2: 1,4 giây. Tổng 7,4.
+/// Ngày 1: 2,3 + 2,78 + 2,3 giây; sang ngày 1,6; ngày 2: 2,3 giây. Tổng 11,28.
 final _film = RecapFilm(
   days: [
     RecapDay(
@@ -57,6 +60,60 @@ class _Repo implements RecapRepository {
   final RecapFilm film;
   @override
   Future<Result<RecapFilm>> load(String tripId) async => Ok(film);
+  @override
+  Future<Result<RecapPhoto?>> placePhoto(String placeId) async => const Ok(null);
+}
+
+/// Ảnh không bao giờ tải xong.
+class _Hanging extends ImageProvider<_Hanging> {
+  @override
+  Future<_Hanging> obtainKey(ImageConfiguration configuration) => SynchronousFuture(this);
+
+  @override
+  ImageStreamCompleter loadImage(_Hanging key, ImageDecoderCallback decode) =>
+      OneFrameImageStreamCompleter(Completer<ImageInfo>().future);
+}
+
+/// Bản đồ riêng chụp lỗi: lượt dựng qua được bước chuẩn bị rồi dừng ở khung đầu.
+class _BrokenMap extends RecordingMapController {
+  @override
+  Future<Result<MapSnapshot>> capture(MapCamera camera) async => const Err(UnsupportedFailure());
+}
+
+final _photoFilm = RecapFilm(
+  days: [
+    RecapDay(
+      dayNumber: 1,
+      stops: [
+        RecapStop(
+          activityId: 'a',
+          order: 1,
+          name: 'Nơi a',
+          position: _p,
+          startTime: '08:00',
+          placeId: 'p1',
+          origin: RecapPlaceOrigin.catalog,
+          coverPhoto: RecapPhoto(
+            url: Uri.parse('https://media.test/a.jpg'),
+            width: 320,
+            height: 320,
+            author: 'Balou46',
+          ),
+        ),
+      ],
+      moves: const [],
+    ),
+  ],
+);
+
+/// Bấm "Tạo video" với khung thật và ảnh treo, cho bản đồ riêng sẵn sàng: chỉ còn chờ ảnh.
+Future<_Rig> _makeWhilePhotosHang(WidgetTester tester) async {
+  final rig = await _open(tester, film: _photoFilm, realFrames: true, images: (_) => _Hanging());
+  await _make(tester);
+  expect(rig.map.mounted, hasLength(2));
+  rig.map.mounted.last.onStyleLoaded(_BrokenMap());
+  await tester.pump();
+  return rig;
 }
 
 class _Exporter implements VideoExporter {
@@ -127,6 +184,7 @@ Future<_Rig> _open(
   bool realFrames = false,
   double textScale = 1,
   void Function(_Rig rig)? setUp,
+  ImageProvider Function(RecapPhoto photo)? images,
 }) async {
   tester.view
     ..devicePixelRatio = 2
@@ -141,6 +199,7 @@ Future<_Rig> _open(
         recapRepositoryProvider.overrideWithValue(_Repo(film ?? _film)),
         videoExporterProvider.overrideWithValue(rig.exporter),
         fileExportServiceProvider.overrideWithValue(rig.files),
+        if (images != null) filmImageProvider.overrideWithValue(images),
         if (!realFrames) videoFrameSourceProvider.overrideWithValue((_) => _Frames()),
         ...rig.map.overrides,
       ],
@@ -196,43 +255,50 @@ void main() {
     await _tap(tester, _label('Tuỳ chọn phim'));
     expect(_button('Phát'), findsOneWidget);
     expect(find.text('Tốc độ'), findsOneWidget);
-    expect((_selected(tester, 'Chậm'), _selected(tester, 'Vừa'), _selected(tester, 'Nhanh')), (false, true, false));
+    expect((_selected(tester, '0.5x'), _selected(tester, '1x'), _selected(tester, '1.5x')), (false, true, false));
     expect(_selected(tester, 'Cả chuyến'), isTrue);
+    expect(tester.getSize(find.widgetWithText(AppChip, '0.5x')).height, greaterThanOrEqualTo(48));
+    expect(tester.getSemantics(find.text('1x')), isSemantics(label: '1x', isButton: true, isSelected: true));
 
-    await _tap(tester, find.text('Nhanh'));
-    expect(_selected(tester, 'Nhanh'), isTrue);
+    await _tap(tester, find.text('1.5x'));
+    expect(_selected(tester, '1.5x'), isTrue);
 
     await _tap(tester, find.widgetWithText(AppChip, 'Ngày 2'));
     expect(find.text('Tốc độ'), findsNothing);
-    expect(find.text('0:00 / 0:01'), findsOneWidget);
+    expect(find.text('0:00 / 0:09'), findsOneWidget);
+    tester.widget<Slider>(find.byType(Slider)).onChanged!(3);
+    await tester.pump();
     expect(find.text('Nơi c'), findsOneWidget);
     expect(_button('Phát'), findsOneWidget);
   });
 
-  testWidgets('TC-06 · đổi tốc độ giữ nguyên thời điểm; Nhanh chạy gấp 1,6', (tester) async {
+  testWidgets('TC-06, TC-T222-16 · đổi tốc độ giữ nguyên thời điểm; 1.5x chạy gấp rưỡi', (tester) async {
     await _open(tester);
     await tester.pump(const Duration(seconds: 2));
     await _tap(tester, _label('Tuỳ chọn phim'));
-    await _tap(tester, find.text('Nhanh'));
+    await _tap(tester, find.text('1.5x'));
     Navigator.of(tester.element(find.text('Tốc độ'))).pop();
     await tester.pumpAndSettle();
-    expect(find.text('0:02 / 0:07'), findsOneWidget);
+    expect(find.text('0:02 / 0:18'), findsOneWidget);
 
     await tester.tap(_label('Phát'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 2500));
-    // 2 + 2,5 × 1,6 = 6.
-    expect(find.text('0:06 / 0:07'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    // 2 + 2 × 1,5 = 5.
+    expect(find.text('0:05 / 0:18'), findsOneWidget);
   });
 
-  testWidgets('TC-07 · tấm Xuất video', (tester) async {
+  testWidgets('TC-07, TC-T223-12 · tấm Xuất video', (tester) async {
     await _open(tester);
     await _tap(tester, find.text('Xuất video'));
     expect(_button('Phát'), findsOneWidget);
-    expect(find.text('0:07 · Cả chuyến'), findsOneWidget);
+    expect(find.text('0:18 · Cả chuyến'), findsOneWidget);
     expect((_selected(tester, 'Dọc 9:16'), _selected(tester, 'Vuông 1:1')), (true, false));
     expect(
-      find.text('Video gồm bản đồ, tên các nơi và giờ đến. Không gồm chi phí và người đi cùng.'),
+      find.text(
+        'Video gồm bản đồ, ảnh, tên, địa chỉ các nơi, giờ đến, phương tiện và quãng đường, cùng tên và ảnh đại '
+        'diện của bạn. Không gồm chi phí và người đi cùng.',
+      ),
       findsOneWidget,
     );
   });
@@ -245,7 +311,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text(_making), findsOneWidget);
-    expect(find.text('Giữ ứng dụng mở trong lúc tạo, khoảng 0:07.'), findsOneWidget);
+    expect(find.text('Giữ ứng dụng mở trong lúc tạo, khoảng 0:18.'), findsOneWidget);
     expect(_label('Tiến độ tạo video'), findsOneWidget);
     expect(find.textContaining(RegExp(r'^\d+%$')), findsOneWidget);
 
@@ -274,6 +340,28 @@ void main() {
     expect(rig.files.shared, hasLength(1));
     expect(find.text(lookupAppLocalizations(const Locale('vi')).stateErrorMessage), findsOneWidget);
     expect(find.text(_made), findsOneWidget);
+  });
+
+  testWidgets('TC-T223-11 · ảnh không tải xong: 0% trong lúc chờ, sau 15 giây vẫn dựng', (tester) async {
+    final rig = await _makeWhilePhotosHang(tester);
+    await tester.pump(const Duration(seconds: 13));
+    expect(rig.exporter.calls, isEmpty);
+    expect(find.text('0%'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+    expect(rig.exporter.calls, contains('start 720x1280'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('TC-T223-11 · bấm Huỷ lúc đang tải ảnh: dừng ngay', (tester) async {
+    final rig = await _makeWhilePhotosHang(tester);
+    expect(rig.exporter.calls, isEmpty);
+    await tester.tap(find.text('Huỷ'));
+    await tester.pumpAndSettle();
+    expect(find.text(_cancelled), findsOneWidget);
+    expect(rig.exporter.calls, ['cancel']);
+    // Đồng hồ 15 giây phải tắt theo: `testWidgets` báo lỗi nếu còn timer treo.
   });
 
   testWidgets('TC-09 · Huỷ', (tester) async {
@@ -391,7 +479,9 @@ void main() {
     final rig = await _open(tester, film: film, realFrames: true);
     await tester.pump(const Duration(seconds: 2));
     final before = rig.map.controller.moves.length;
+    // Bìa che kín nên không chụp; thẻ kết chụp thêm một lần bằng bản đồ tối.
     final capture = _WhiteMap();
+    final darkCapture = _WhiteMap();
     await tester.runAsync(() async {
       await tester.tap(find.text('Xuất video'));
       await tester.pump();
@@ -400,15 +490,16 @@ void main() {
       for (var i = 0; i < 400 && find.text(_made).evaluate().isEmpty; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 10));
         await tester.pump(const Duration(milliseconds: 20));
-        if (rig.map.mounted.length == 2 && !capture.attached) {
+        if (rig.map.mounted.length == 3 && !capture.attached) {
           capture.attached = true;
-          rig.map.mounted.last.onStyleLoaded(capture);
+          rig.map.mounted[1].onStyleLoaded(capture);
+          rig.map.mounted[2].onStyleLoaded(darkCapture);
         }
       }
     });
     await tester.pumpAndSettle();
     expect(find.text(_made), findsOneWidget);
-    expect(capture.count, 1);
+    expect((capture.count, darkCapture.count), (1, 1));
     expect(rig.map.controller.moves, hasLength(before));
   });
 
@@ -433,15 +524,20 @@ class _WhiteMap extends RecordingMapController {
   int count = 0;
 
   @override
-  Future<Result<MapSnapshot>> capture(MapLatLng center, double zoom) async {
+  Future<Result<MapSnapshot>> capture(MapCamera camera) async {
     count++;
     final size = VideoShape.portrait.mapSize;
     final recorder = ui.PictureRecorder();
     Canvas(recorder).drawColor(const Color(0xFFFFFFFF), BlendMode.src);
     final image = await recorder.endRecording().toImage(size.width.round(), size.height.round());
     final png = await image.toByteData(format: ui.ImageByteFormat.png);
-    return Ok(
-      MapSnapshot(image: png!.buffer.asUint8List(), viewport: MapViewport(center: center, zoom: zoom, size: size)),
+    final viewport = MapViewport(
+      center: camera.center,
+      zoom: camera.zoom,
+      size: size,
+      pitch: camera.pitch,
+      bearing: camera.bearing,
     );
+    return Ok(MapSnapshot(image: png!.buffer.asUint8List(), viewport: viewport));
   }
 }

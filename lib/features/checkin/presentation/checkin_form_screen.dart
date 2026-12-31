@@ -11,7 +11,9 @@ import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/gen/app_localizations.dart';
 import '../../../core/l10n/l10n_context.dart';
 import '../../../core/location/location_service.dart';
+import '../../../core/result/failure.dart';
 import '../../../core/shared/community/domain/community_models.dart' show PostVisibility;
+import '../../../core/shared/community/presentation/story_text.dart' show parseStory;
 import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
@@ -29,17 +31,20 @@ const _costMax = 10000000000;
 /// Số ngày chọn được, gồm hôm nay.
 const _dayCount = 7;
 
-/// RD-50 bước 3: viết lời kể, chấm điểm, chọn ngày, chi phí, ai xem được rồi đăng (TASK-192).
+/// RD-50 bước 3: viết lời kể, chấm điểm, chọn ngày, chi phí, ai xem được rồi đăng (TASK-192). [session] là
+/// [CheckinEditSession] thì là màn sửa bài: nơi, ngày chỉ để xem (TASK-193).
 class CheckinFormScreen extends ConsumerStatefulWidget {
   const CheckinFormScreen({
     super.key,
     required this.session,
     required this.story,
     required this.canPostPublicly,
-    required this.onChangePlace,
+    this.onChangePlace,
     required this.onEditPhotos,
     required this.onClose,
     required this.onPosted,
+    this.onReload,
+    this.onGone,
   });
 
   final CheckinPhotoSession session;
@@ -47,12 +52,20 @@ class CheckinFormScreen extends ConsumerStatefulWidget {
   /// Nơi mở màn giữ, để quay lại bước trước không mất chữ.
   final StoryEditingController story;
   final bool canPostPublicly;
-  final VoidCallback onChangePlace;
+
+  /// `null` khi không đổi nơi được.
+  final VoidCallback? onChangePlace;
   final VoidCallback onEditPhotos;
 
   /// Người dùng đồng ý bỏ bài đang viết.
   final VoidCallback onClose;
   final ValueChanged<CheckinPosted> onPosted;
+
+  /// Bài đang sửa đã đổi ở nơi khác, người dùng muốn đọc lại.
+  final VoidCallback? onReload;
+
+  /// Bài đang sửa không còn.
+  final ValueChanged<Failure>? onGone;
 
   @override
   ConsumerState<CheckinFormScreen> createState() => _CheckinFormScreenState();
@@ -61,6 +74,7 @@ class CheckinFormScreen extends ConsumerStatefulWidget {
 class _CheckinFormScreenState extends ConsumerState<CheckinFormScreen> {
   CheckinFormController get _controller => ref.read(checkinFormControllerProvider(widget.session).notifier);
   CheckinFormState get _state => ref.read(checkinFormControllerProvider(widget.session));
+  bool get _isEditing => widget.session is CheckinEditSession;
   DateTime get _today => vietnamToday(ref.read(checkinClockProvider)());
 
   Future<void> _submit() async {
@@ -79,6 +93,10 @@ class _CheckinFormScreenState extends ConsumerState<CheckinFormScreen> {
   }
 
   void _explain(CheckinPostIssue issue, String? message) {
+    if (issue == CheckinPostIssue.gone) {
+      widget.onGone?.call(ApiFailure(code: 'COMMUNITY_POST_NOT_FOUND', messageVi: message ?? context.l10n.postGone));
+      return;
+    }
     final l10n = context.l10n;
     final editPhotos = (l10n.checkinEditPhotos, widget.onEditPhotos);
     final (text, action) = switch (issue) {
@@ -88,8 +106,9 @@ class _CheckinFormScreenState extends ConsumerState<CheckinFormScreen> {
       CheckinPostIssue.photoInOtherPost => (l10n.checkinPhotoInOtherPost, editPhotos),
       CheckinPostIssue.maybePosted => (l10n.checkinMaybePosted, (l10n.checkinSeeProfile, _openMyProfile)),
       CheckinPostIssue.placeGone => (message ?? l10n.stateErrorMessage, (l10n.checkinOtherPlace, widget.onChangePlace)),
-      CheckinPostIssue.offline => (l10n.checkinPostOffline, null),
-      CheckinPostIssue.other => (message ?? l10n.stateErrorMessage, null),
+      CheckinPostIssue.changedElsewhere => (message ?? l10n.stateErrorMessage, (l10n.checkinReload, widget.onReload)),
+      CheckinPostIssue.offline => (_isEditing ? l10n.checkinEditOffline : l10n.checkinPostOffline, null),
+      CheckinPostIssue.gone || CheckinPostIssue.other => (message ?? l10n.stateErrorMessage, null),
     };
     ScaffoldMessenger.of(context)
       ..removeCurrentSnackBar()
@@ -98,14 +117,14 @@ class _CheckinFormScreenState extends ConsumerState<CheckinFormScreen> {
           content: Text(text),
           persist: false,
           action: switch (action) {
-            (final label, final onPressed) => SnackBarAction(
+            (final label, final onPressed?) => SnackBarAction(
               label: label,
               // Snackbar còn nổi khi người dùng đã sang bước khác.
               onPressed: () {
                 if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) onPressed();
               },
             ),
-            null => null,
+            _ => null,
           },
         ),
       );
@@ -115,11 +134,17 @@ class _CheckinFormScreenState extends ConsumerState<CheckinFormScreen> {
 
   Future<void> _close() async {
     FocusManager.instance.primaryFocus?.unfocus();
+    final isSending = _state.isSending;
+    if (_isEditing && !isSending && !_controller.hasChanges) return widget.onClose();
     final l10n = context.l10n;
     final isLeaving = await showAppDialog(
       context: context,
-      title: l10n.checkinDiscardTitle,
-      message: _state.isSending ? l10n.checkinSendingBody : l10n.checkinDiscardBody,
+      title: _isEditing ? l10n.checkinEditDiscardTitle : l10n.checkinDiscardTitle,
+      message: switch ((isSending, _isEditing)) {
+        (true, true) => l10n.checkinEditSendingBody,
+        (true, false) => l10n.checkinSendingBody,
+        (false, _) => l10n.checkinDiscardBody,
+      },
       cancel: l10n.checkinDiscardStay,
       confirm: l10n.checkinDiscardLeave,
       destructive: true,
@@ -127,24 +152,11 @@ class _CheckinFormScreenState extends ConsumerState<CheckinFormScreen> {
     if (isLeaving == true && mounted) widget.onClose();
   }
 
-  Future<T?> _openSheet<T>(Widget sheet) {
-    FocusManager.instance.primaryFocus?.unfocus();
-    // Không dùng `showAppSheet`: tấm đó không nhích lên khi bàn phím bật sau lúc mở.
-    return showModalBottomSheet<T>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (sheetContext) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetContext).bottom),
-        child: sheet,
-      ),
-    );
-  }
-
   Future<void> _chooseDay() async {
     final l10n = context.l10n;
     final today = _today;
     final day = await _openSheet<DateTime>(
+      context,
       _OptionSheet(
         title: l10n.checkinDayTitle,
         selected: _state.visitedOn,
@@ -158,30 +170,15 @@ class _CheckinFormScreenState extends ConsumerState<CheckinFormScreen> {
   }
 
   Future<void> _chooseCost() async {
-    final chosen = await _openSheet<({int? costVnd})>(_CostSheet(costVnd: _state.costVnd));
+    final chosen = await _openSheet<({int? costVnd})>(context, _CostSheet(costVnd: _state.costVnd));
     if (chosen != null && mounted) _controller.setCost(chosen.costVnd);
   }
 
   Future<void> _chooseAudience() async {
-    final l10n = context.l10n;
-    final visibility = await _openSheet<PostVisibility>(
-      _OptionSheet(
-        title: l10n.checkinAudienceTitle,
-        selected: _state.visibility,
-        options: [
-          for (final level in PostVisibility.values)
-            if (level != PostVisibility.public || widget.canPostPublicly)
-              (
-                level,
-                _audienceLabel(l10n, level),
-                switch (level) {
-                  PostVisibility.public => l10n.checkinAudiencePublic,
-                  PostVisibility.followers => l10n.checkinAudienceFollowers,
-                  PostVisibility.private => l10n.checkinAudiencePrivate,
-                },
-              ),
-        ],
-      ),
+    final visibility = await showCheckinAudienceSheet(
+      context,
+      selected: _state.visibility,
+      canPostPublicly: widget.canPostPublicly,
     );
     if (visibility != null && mounted) _controller.setVisibility(visibility);
   }
@@ -195,10 +192,11 @@ class _CheckinFormScreenState extends ConsumerState<CheckinFormScreen> {
     // Hết phiên thì nội dung đã bỏ, luồng đang đóng.
     if (place == null) return Scaffold(backgroundColor: AppColors.background);
     final isSending = state.isSending;
+    final hasChanges = _controller.hasChanges;
     final today = _today;
-    VoidCallback? unlessSending(VoidCallback action) => isSending ? null : action;
+    VoidCallback? unlessSending(VoidCallback? action) => isSending ? null : action;
     return PopScope(
-      canPop: !isSending,
+      canPop: !isSending && !hasChanges,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _close();
       },
@@ -208,7 +206,7 @@ class _CheckinFormScreenState extends ConsumerState<CheckinFormScreen> {
           bottom: false,
           child: Column(
             children: [
-              _Header(onClose: _close),
+              _Header(title: _isEditing ? l10n.checkinEditTitle : l10n.quickCheckIn, onClose: _close),
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(
@@ -220,17 +218,23 @@ class _CheckinFormScreenState extends ConsumerState<CheckinFormScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _PlaceCard(place: place, onTap: unlessSending(widget.onChangePlace)),
-                      const SizedBox(height: AppSpace.s3),
-                      _LocationLine(
-                        checkinLocationNote(
-                          l10n,
-                          place: place,
-                          location: state.location,
-                          visitedOn: state.visitedOn,
-                          today: today,
-                        ),
+                      _PlaceCard(
+                        place: place,
+                        canChange: widget.onChangePlace != null,
+                        onTap: unlessSending(widget.onChangePlace),
                       ),
+                      if (!_isEditing) ...[
+                        const SizedBox(height: AppSpace.s3),
+                        _LocationLine(
+                          checkinLocationNote(
+                            l10n,
+                            place: place,
+                            location: state.location,
+                            visitedOn: state.visitedOn,
+                            today: today,
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: AppSpace.s4),
                       Row(
                         children: [
@@ -273,7 +277,7 @@ class _CheckinFormScreenState extends ConsumerState<CheckinFormScreen> {
                             icon: AppIcons.calendar,
                             label: _dayLabel(l10n, state.visitedOn, today),
                             selected: false,
-                            onPressed: unlessSending(_chooseDay),
+                            onPressed: _isEditing ? null : unlessSending(_chooseDay),
                           ),
                           AppChip(
                             icon: AppIcons.coins,
@@ -301,29 +305,37 @@ class _CheckinFormScreenState extends ConsumerState<CheckinFormScreen> {
         ),
         // Đặt ở đây để bàn phím che đi, nhường chỗ cho ô lời kể.
         bottomNavigationBar: SafeArea(
-          minimum: const EdgeInsets.fromLTRB(AppSpace.s2, AppSpace.s2, AppSize.layoutGutter, AppSpace.s4),
+          minimum: EdgeInsets.fromLTRB(
+            _isEditing ? AppSize.layoutGutter : AppSpace.s2,
+            AppSpace.s2,
+            AppSize.layoutGutter,
+            AppSpace.s4,
+          ),
           child: Row(
             children: [
-              AppIconButton(
-                icon: AppIcons.arrowLeft,
-                label: l10n.personBack,
-                onPressed: unlessSending(widget.onChangePlace),
-              ),
-              const SizedBox(width: AppSpace.s2),
+              if (!_isEditing) ...[
+                AppIconButton(
+                  icon: AppIcons.arrowLeft,
+                  label: l10n.personBack,
+                  onPressed: unlessSending(widget.onChangePlace),
+                ),
+                const SizedBox(width: AppSpace.s2),
+              ],
               Expanded(
                 child: AppButton(
                   label: switch (state.phase) {
+                    CheckinPostPhase.idle when _isEditing => l10n.checkinEditSave,
                     CheckinPostPhase.idle =>
                       state.visibility == PostVisibility.private ? l10n.checkinSave : l10n.checkinPost,
                     CheckinPostPhase.waitingPhotos => l10n.checkinSendingPhotos(
                       min(photos.where((p) => p.status == CheckinPhotoStatus.ready).length + 1, photos.length),
                       photos.length,
                     ),
-                    CheckinPostPhase.posting => l10n.checkinSending,
+                    CheckinPostPhase.posting => _isEditing ? l10n.checkinEditSaving : l10n.checkinSending,
                   },
                   block: true,
                   busy: isSending,
-                  onPressed: _submit,
+                  onPressed: _isEditing && !hasChanges ? null : _submit,
                 ),
               ),
             ],
@@ -332,6 +344,49 @@ class _CheckinFormScreenState extends ConsumerState<CheckinFormScreen> {
       ),
     );
   }
+}
+
+Future<T?> _openSheet<T>(BuildContext context, Widget sheet) {
+  FocusManager.instance.primaryFocus?.unfocus();
+  // Không dùng `showAppSheet`: tấm đó không nhích lên khi bàn phím bật sau lúc mở.
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (sheetContext) => Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetContext).bottom),
+      child: sheet,
+    ),
+  );
+}
+
+/// Tấm "Ai xem được bài này?" (RD-50l); đóng tấm thì `null`.
+Future<PostVisibility?> showCheckinAudienceSheet(
+  BuildContext context, {
+  required PostVisibility selected,
+  required bool canPostPublicly,
+}) {
+  final l10n = context.l10n;
+  return _openSheet<PostVisibility>(
+    context,
+    _OptionSheet(
+      title: l10n.checkinAudienceTitle,
+      selected: selected,
+      options: [
+        for (final level in PostVisibility.values)
+          if (level != PostVisibility.public || canPostPublicly)
+            (
+              level,
+              _audienceLabel(l10n, level),
+              switch (level) {
+                PostVisibility.public => l10n.checkinAudiencePublic,
+                PostVisibility.followers => l10n.checkinAudienceFollowers,
+                PostVisibility.private => l10n.checkinAudiencePrivate,
+              },
+            ),
+      ],
+    ),
+  );
 }
 
 String _dayLabel(AppLocalizations l10n, DateTime day, DateTime today) => switch (today.difference(day).inDays) {
@@ -364,8 +419,9 @@ String _audienceLabel(AppLocalizations l10n, PostVisibility level) => switch (le
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.onClose});
+  const _Header({required this.title, required this.onClose});
 
+  final String title;
   final VoidCallback onClose;
 
   @override
@@ -380,7 +436,7 @@ class _Header extends StatelessWidget {
         ),
         const SizedBox(width: AppSpace.s1),
         Expanded(
-          child: Semantics(header: true, child: Text(context.l10n.quickCheckIn, style: AppTypography.titleMd)),
+          child: Semantics(header: true, child: Text(title, style: AppTypography.titleMd)),
         ),
       ],
     ),
@@ -388,9 +444,12 @@ class _Header extends StatelessWidget {
 }
 
 class _PlaceCard extends StatelessWidget {
-  const _PlaceCard({required this.place, required this.onTap});
+  const _PlaceCard({required this.place, required this.canChange, required this.onTap});
 
   final CheckinPlace place;
+
+  /// `false` khi nơi chỉ để xem.
+  final bool canChange;
   final VoidCallback? onTap;
 
   @override
@@ -398,7 +457,7 @@ class _PlaceCard extends StatelessWidget {
     final l10n = context.l10n;
     return MergeSemantics(
       child: Semantics(
-        button: true,
+        button: canChange,
         child: Material(
           color: AppColors.surface,
           shape: RoundedRectangleBorder(
@@ -438,13 +497,15 @@ class _PlaceCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(width: AppSpace.s2),
-                  Icon(
-                    AppIcons.notePencil,
-                    size: 20,
-                    color: AppColors.textSecondary,
-                    semanticLabel: l10n.checkinChangePlace,
-                  ),
+                  if (canChange) ...[
+                    const SizedBox(width: AppSpace.s2),
+                    Icon(
+                      AppIcons.notePencil,
+                      size: 20,
+                      color: AppColors.textSecondary,
+                      semanticLabel: l10n.checkinChangePlace,
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -853,6 +914,28 @@ enum StoryStyle {
 /// Lời kể đang viết: ô hiện chữ đậm, nghiêng và dấu "•", [markdown] là chuỗi gửi đi (`community-api.md` §2.12).
 /// Dán chữ thì chỉ nhận chữ. Quá 2.000 ký tự tính trên chuỗi gửi đi thì không nhận thêm.
 class StoryEditingController extends TextEditingController {
+  StoryEditingController();
+
+  /// Mở lời kể đã có để sửa tiếp.
+  StoryEditingController.fromMarkdown(String story) {
+    final text = StringBuffer();
+    final styles = <int>[];
+    void add(String part, [int style = 0]) {
+      text.write(part);
+      styles.addAll(List.filled(part.length, style));
+    }
+
+    for (final (i, line) in parseStory(story).indexed) {
+      if (i > 0) add('\n');
+      if (line.isBullet) add(_bullet);
+      for (final run in line.runs) {
+        add(run.text, (run.bold ? StoryStyle.bold.bit : 0) | (run.italic ? StoryStyle.italic.bit : 0));
+      }
+    }
+    _styles = styles;
+    super.value = TextEditingValue(text: '$text');
+  }
+
   static const _bullet = '• ';
 
   /// Kiểu của từng đơn vị chữ, dài bằng [text].

@@ -1,4 +1,5 @@
 import '../../../l10n/strings.dart';
+import '../../../map/map_types.dart';
 import '../../../result/failure.dart';
 import '../../../result/result.dart';
 import '../domain/community_models.dart';
@@ -67,6 +68,7 @@ class RemoteSharedTripRepository implements SharedTripRepository {
 SharedDay _toDay(int dayIndex, SharedDayDto day) => SharedDay(
       dayIndex: dayIndex,
       date: day.date,
+      destinationId: _textOf(day.destinationId),
       activities: [
         for (final a in day.activities)
           SharedActivity(
@@ -75,9 +77,30 @@ SharedDay _toDay(int dayIndex, SharedDayDto day) => SharedDay(
             type: _stopTypeOf(a.place),
             startTime: a.startTime,
             endTime: a.endTime,
+            position: _positionOf(a.place.coordinates),
+            address: _textOf(a.place.address),
+            rating: switch (a.place.rating) { final num value => value.toDouble(), _ => null },
+            ratingCount: switch (a.place.ratingCount) { final int value => value, _ => null },
+            photo: switch (a.place.coverPhoto) {
+              final url? => CommunityPhoto.network(url.toString()),
+              null => null,
+            },
           ),
       ],
     );
+
+/// Đủ `lat`, `lng` là số và nằm trong khoảng hợp lệ mới dùng; còn lại coi là không định vị được.
+MapLatLng? _positionOf(Object? raw) => switch (raw) {
+      {'lat': final num lat, 'lng': final num lng} when lat.abs() <= 90 && lng.abs() <= 180 =>
+        MapLatLng(lat.toDouble(), lng.toDouble()),
+      _ => null,
+    };
+
+/// Sai kiểu hoặc trống thì coi là thiếu.
+String? _textOf(Object? raw) {
+  final text = raw is String ? raw.trim() : '';
+  return text.isEmpty ? null : text;
+}
 
 /// Tên thiếu hoặc trống thì "chưa xác định", không để dòng trống (rule 04).
 String _nameOf(SharedPlaceDto place) {

@@ -8,10 +8,10 @@ import '../../../../core/l10n/strings.dart';
 import '../../../../core/shared/community/domain/community_models.dart';
 import '../../../../core/shared/community/presentation/community_widgets.dart';
 import '../../../../core/shared/trip_list/domain/trip_manage.dart';
+import '../../../../core/shared/trip_list/presentation/trip_ticket.dart';
 import '../../../../core/shared/visited_map/domain/visited_city.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/place_image.dart';
-import '../widgets/trip_card.dart';
 
 /// Tấm thành phố đã tới (`OVER.city36`): chuyến và check-in ở thành phố đó.
 class CitySheet extends StatelessWidget {
@@ -65,9 +65,9 @@ class CitySheet extends StatelessWidget {
               children: [
                 for (final trip in trips)
                   _Row(
-                    photo: PlaceImage(name: TripCard.tripCover(trip)),
+                    photo: PlaceImage(name: PlaceImage.keyFor(trip.destinations?.firstOrNull?.name ?? '')),
                     title: L10n.meTripCity(trip.title ?? context.l10n.notDetermined),
-                    sub: TripCard.tripDates(trip) ?? context.l10n.notDetermined,
+                    sub: tripDates(trip) ?? context.l10n.notDetermined,
                     onTap: () => onOpenTrip(trip),
                   ),
                 for (final checkin in checkins)

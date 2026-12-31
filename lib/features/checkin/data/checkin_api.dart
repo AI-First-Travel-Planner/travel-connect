@@ -2,6 +2,8 @@ import '../../../core/network/api_client.dart';
 import '../../../core/result/result.dart';
 import 'dto/checkin_place_dto.dart';
 
+typedef CheckinRatings = ({int? food, int? price, int? space, int? service});
+
 /// Client HTTP typed cho phần check-in của `community-api.md` v0.3. Chỉ tầng `data` gọi lớp này (rule 03 luật 2).
 class CheckinApi {
   const CheckinApi(this._client);
@@ -32,7 +34,7 @@ class CheckinApi {
     required String placeId,
     required List<String> mediaIds,
     String? story,
-    ({int? food, int? price, int? space, int? service})? ratings,
+    CheckinRatings? ratings,
     int? costVnd,
     required String visibility,
     required String visitedOn,
@@ -45,13 +47,7 @@ class CheckinApi {
       'placeId': placeId,
       'mediaIds': mediaIds,
       'story': ?story,
-      if (ratings != null)
-        'ratings': {
-          'food': ratings.food,
-          'price': ratings.price,
-          'space': ratings.space,
-          'service': ratings.service,
-        },
+      if (ratings != null) 'ratings': _ratings(ratings),
       'costVnd': ?costVnd,
       'visibility': visibility,
       'visitedOn': visitedOn,
@@ -59,4 +55,40 @@ class CheckinApi {
     },
     parse: (data) => (data as Map<String, dynamic>)['id'] as String,
   );
+
+  /// §2.12. Field `null` thì không gửi; bản ghi có giá trị `null` bên trong là gửi `null` để xoá. Không đọc phản hồi:
+  /// bài đã lưu rồi thì một field lạ không được thành lỗi lưu.
+  Future<Result<void>> updatePost(
+    String postId, {
+    required int version,
+    ({String? value})? story,
+    ({CheckinRatings? value})? ratings,
+    ({int? value})? costVnd,
+    String? visibility,
+    List<String>? mediaIds,
+  }) => _client.patch(
+    '$_posts/$postId',
+    body: {
+      'version': version,
+      if (story != null) 'story': story.value,
+      if (ratings != null) 'ratings': switch (ratings.value) {
+        null => null,
+        final value => _ratings(value),
+      },
+      if (costVnd != null) 'costVnd': costVnd.value,
+      'visibility': ?visibility,
+      'mediaIds': ?mediaIds,
+    },
+    parse: (_) {},
+  );
+
+  /// §2.12.
+  Future<Result<void>> deletePost(String postId) => _client.delete('$_posts/$postId', parse: (_) {});
+
+  static Map<String, int?> _ratings(CheckinRatings ratings) => {
+    'food': ratings.food,
+    'price': ratings.price,
+    'space': ratings.space,
+    'service': ratings.service,
+  };
 }

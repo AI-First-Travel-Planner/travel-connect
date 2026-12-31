@@ -273,11 +273,16 @@ class _TripInputs extends StatelessWidget {
 
 /// Lượt đã xong: thẻ phương án xoè ra và nút mở RD-62.
 class PlanningDoneContent extends StatelessWidget {
-  const PlanningDoneContent({super.key, required this.count, required this.photos, required this.onOpen});
+  const PlanningDoneContent({super.key, required this.count, required this.photos, this.image, required this.onOpen});
 
   /// 1 đến 3; `null` khi máy chủ không trả số hợp lệ.
   final int? count;
+
+  /// Khoá ảnh đóng gói.
   final List<String> photos;
+
+  /// Ảnh máy chủ đang hiện ở trên: mọi thẻ dùng chính ảnh này thay [photos], để nút ⓘ ghi công đúng cho cả cụm.
+  final ImageProvider? image;
   final VoidCallback onOpen;
 
   @override
@@ -297,7 +302,7 @@ class PlanningDoneContent extends StatelessWidget {
               key: const ValueKey('planning-fan'),
               behavior: HitTestBehavior.opaque,
               onTap: onOpen,
-              child: _Fan(count: count, photos: photos),
+              child: _Fan(count: count, photos: photos, image: image),
             ),
           ),
         ],
@@ -314,10 +319,11 @@ class PlanningDoneContent extends StatelessWidget {
 
 /// Cụm thẻ đánh số, bật lên lần lượt cách nhau 90 ms.
 class _Fan extends StatefulWidget {
-  const _Fan({required this.count, required this.photos});
+  const _Fan({required this.count, required this.photos, required this.image});
 
   final int count;
   final List<String> photos;
+  final ImageProvider? image;
 
   @override
   State<_Fan> createState() => _FanState();
@@ -398,6 +404,8 @@ class _FanState extends State<_Fan> with SingleTickerProviderStateMixin {
 
   Widget _card(int i) {
     final photos = widget.photos;
+    final image = widget.image;
+    final distinct = image == null ? photos.length : 1;
     return Container(
       width: 128,
       height: 164,
@@ -412,7 +420,7 @@ class _FanState extends State<_Fan> with SingleTickerProviderStateMixin {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (photos.isEmpty)
+            if (distinct == 0)
               DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -424,9 +432,10 @@ class _FanState extends State<_Fan> with SingleTickerProviderStateMixin {
               )
             else
               PlanningImage(
-                photo: photos[i % photos.length],
+                photo: image == null ? photos[i % distinct] : null,
+                image: image,
                 step: i + 1,
-                alignment: photos.length < widget.count ? _crops[i] : Alignment.center,
+                alignment: distinct < widget.count ? _crops[i] : Alignment.center,
               ),
             Positioned(
               left: AppSpace.s3,

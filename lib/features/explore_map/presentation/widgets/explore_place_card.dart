@@ -75,10 +75,64 @@ class ExplorePlaceCard extends StatelessWidget {
     );
   }
 
-  Widget _card(BuildContext context) {
-    final l10n = context.l10n;
-    final rating = place.rating;
-    final secondary = AppTypography.bodySm.copyWith(color: AppColors.textSecondary);
+  Widget _card(BuildContext context) => ExploreCard(
+    image: _photo(context),
+    title: place.name,
+    onTap: onTap,
+    details: [
+      ExploreRating(rating: place.rating, count: place.ratingCount),
+      if (showAddress)
+        Text(
+          place.address ?? context.l10n.exploreMapAddressUnknown,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+        ),
+    ],
+  );
+
+  Widget _photo(BuildContext context) {
+    final frame = ExploreCardFrame(icon: explorePlaceIcon(place));
+    final url = place.photoUrl;
+    if (url == null) return frame;
+    return Image.network(
+      url.toString(),
+      fit: BoxFit.cover,
+      excludeFromSemantics: true,
+      frameBuilder: (_, child, loaded, _) => loaded == null ? frame : child,
+      // Bắt buộc có: thiếu thì lỗi tải ảnh, có chứa URL ký, rơi vào nhật ký gỡ lỗi (TASK-138 §6.4).
+      errorBuilder: (_, _, _) => frame,
+    );
+  }
+}
+
+/// Khung thay ảnh của thẻ: biểu tượng theo loại.
+class ExploreCardFrame extends StatelessWidget {
+  const ExploreCardFrame({super.key, required this.icon});
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: AppColors.surfaceVariant,
+    child: Center(child: Icon(icon, size: 32, color: AppColors.textMuted)),
+  );
+}
+
+/// Thẻ ảnh trong lưới của tấm dưới: ảnh, tên, rồi các dòng của từng lớp.
+class ExploreCard extends StatelessWidget {
+  const ExploreCard({super.key, required this.image, required this.title, required this.details, required this.onTap});
+
+  /// Chiều cao ảnh; bề ngang theo cột của lưới.
+  static const double imageHeight = _frameHeight;
+
+  final Widget image;
+  final String title;
+  final List<Widget> details;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
     return Semantics(
       button: true,
       child: Material(
@@ -92,7 +146,7 @@ class ExplorePlaceCard extends StatelessWidget {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                child: SizedBox(height: _frameHeight, width: double.infinity, child: _photo(context)),
+                child: SizedBox(height: imageHeight, width: double.infinity, child: image),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpace.s1, vertical: AppSpace.s2),
@@ -100,29 +154,13 @@ class ExplorePlaceCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      place.name,
+                      title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.label.copyWith(color: AppColors.textPrimary),
                     ),
                     const SizedBox(height: AppSpace.s1),
-                    if (rating == null)
-                      Text(l10n.mapRatingUnknown, style: secondary)
-                    else
-                      Row(
-                        children: [
-                          ExcludeSemantics(child: Icon(AppIcons.starFill, size: 14, color: AppColors.warning)),
-                          const SizedBox(width: AppSpace.s1),
-                          Flexible(child: Text(_ratingText(rating, place.ratingCount), style: secondary)),
-                        ],
-                      ),
-                    if (showAddress)
-                      Text(
-                        place.address ?? l10n.exploreMapAddressUnknown,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: secondary,
-                      ),
+                    ...details,
                   ],
                 ),
               ),
@@ -133,20 +171,26 @@ class ExplorePlaceCard extends StatelessWidget {
     );
   }
 
-  Widget _photo(BuildContext context) {
-    final frame = ColoredBox(
-      color: AppColors.surfaceVariant,
-      child: Center(child: Icon(explorePlaceIcon(place), size: 32, color: AppColors.textMuted)),
-    );
-    final url = place.photoUrl;
-    if (url == null) return frame;
-    return Image.network(
-      url.toString(),
-      fit: BoxFit.cover,
-      excludeFromSemantics: true,
-      frameBuilder: (_, child, loaded, _) => loaded == null ? frame : child,
-      // Bắt buộc có: thiếu thì lỗi tải ảnh, có chứa URL ký, rơi vào nhật ký gỡ lỗi (TASK-138 §6.4).
-      errorBuilder: (_, _, _) => frame,
+}
+
+/// Dòng sao của một thẻ. [rating] `null` thì ghi chưa xác định, không hiện 0 sao.
+class ExploreRating extends StatelessWidget {
+  const ExploreRating({super.key, required this.rating, required this.count});
+
+  final double? rating;
+  final int? count;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = AppTypography.bodySm.copyWith(color: AppColors.textSecondary);
+    final rating = this.rating;
+    if (rating == null) return Text(context.l10n.mapRatingUnknown, style: style);
+    return Row(
+      children: [
+        ExcludeSemantics(child: Icon(AppIcons.starFill, size: 14, color: AppColors.warning)),
+        const SizedBox(width: AppSpace.s1),
+        Flexible(child: Text(_ratingText(rating, count), style: style)),
+      ],
     );
   }
 

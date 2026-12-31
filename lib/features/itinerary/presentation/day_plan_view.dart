@@ -18,8 +18,13 @@ import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/map/map_types.dart';
+import '../../../core/shared/assistant_proposal/domain/change_proposal.dart';
 import '../../../core/shared/community/state/community_providers.dart';
+import '../../../core/shared/destinations/presentation/destination_photo_loader.dart';
+import '../../../core/shared/destinations/state/destination_photos_provider.dart';
+import '../../../core/shared/photos/photo_info_sheet.dart';
 import '../../../core/shared/stay_choices/domain/stay_choices.dart';
+import '../../../core/shared/trip_members/domain/trip_access.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/utils/geo.dart';
@@ -66,11 +71,14 @@ class DayPlanView extends StatefulWidget {
     this.choosing = false,
     this.tripId,
     this.serverBacked = false,
+    this.role,
     this.title,
     this.onManageTrip,
+    this.onMembers,
     this.onCostEstimate,
     this.onOptimize,
     this.onOpenLeg,
+    this.onAddExpense,
   });
 
   final List<PlanDay> days;
@@ -107,12 +115,18 @@ class DayPlanView extends StatefulWidget {
   /// (TASK-032) và sửa trong RD-57 (TASK-120) ghi được.
   final bool serverBacked;
 
+  /// Vai trò trong chuyến: Người xem không thấy nút sửa, chỉ Trưởng nhóm thấy "Chia sẻ" (`collab-api.md` §1.2).
+  final TripRole? role;
+
   /// Tên chuyến hiện trên thanh trên khi đã cuộn qua ảnh bìa; vắng thì dùng [city].
   final String? title;
 
   /// Mục cuối của menu chuyến: "Quản lý chuyến đi" (RD-11d) với lịch trên máy chủ, "Thông tin chuyến" (RD-31) với
   /// chuyến chỉ có trong phiên (TASK-163). `null` thì ẩn mục.
   final VoidCallback? onManageTrip;
+
+  /// Mục "Thành viên" của menu chuyến mở RD-13; `null` (chuyến chỉ có trong phiên) thì mở màn chờ.
+  final VoidCallback? onMembers;
 
   /// Nút "Chi phí ước tính" trên thanh trên của phương án đang xem (RD-63e, TASK-097); `null` thì ẩn nút.
   final VoidCallback? onCostEstimate;
@@ -123,9 +137,15 @@ class DayPlanView extends StatefulWidget {
   /// Chạm chặng tới một nơi (`Activity.id`) mở RD-58 (TASK-030): chỉ lịch đã lưu trên máy chủ; `null` thì chỉ xem.
   final ValueChanged<String>? onOpenLeg;
 
+  /// Ghi khoản chi cho ngày đang xem, mục "Chi tiêu" ở menu nút cộng (TASK-229). `null` thì không có mục này.
+  final ValueChanged<DateTime>? onAddExpense;
+
   @override
   State<DayPlanView> createState() => DayPlanViewState();
 }
+
+/// Dòng chen trước nơi thứ [index] của ngày: bữa ăn, nhận phòng.
+typedef _Insert = ({int index, MapLatLng? position, Widget Function(TimelineLeg? leg) row});
 
 class DayPlanViewState extends State<DayPlanView> {
   int _day = 0;
@@ -135,16 +155,22 @@ class DayPlanViewState extends State<DayPlanView> {
   /// Đóng snackbar RD-65h đúng lúc bản hoàn tác hết hạn (TASK-123 FR-T123-6).
   Timer? _undoExpiry;
 
-  /// Lịch đã lưu trên máy chủ: thêm nơi ghi thật.
-  bool get _canAdd => widget.saved && widget.serverBacked && widget.tripId != null;
+  /// Lịch đã lưu trên máy chủ.
+  bool get _onServer => widget.saved && widget.serverBacked && widget.tripId != null;
 
-  /// RD-63e: phương án của máy chủ chỉ để xem, chọn rồi mới chỉnh (BUG-051).
-  bool get _viewOnly => widget.serverBacked && !widget.saved;
+  /// Thêm nơi ghi thật: lịch đã lưu trên máy chủ và vai trò sửa được.
+  bool get _canAdd => _onServer && widget.role.canEditItinerary;
+
+  /// RD-63e: phương án của máy chủ chỉ để xem, chọn rồi mới chỉnh (BUG-051). Lịch đã lưu thì Người xem chỉ xem.
+  bool get _viewOnly => widget.serverBacked && (!widget.saved || !widget.role.canEditItinerary);
 
   @override
   void initState() {
     super.initState();
-    if (!_canAdd) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) dropFailedDestinationPhotos(ProviderScope.containerOf(context, listen: false));
+    });
+    if (!_onServer) return;
     // Sau khung hình đầu mới có ScaffoldMessenger để báo.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -166,7 +192,7 @@ class DayPlanViewState extends State<DayPlanView> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Tấm hay màn che phía trên vừa đóng: nói nốt những gì đang chờ.
-    if (_canAdd && (ModalRoute.of(context)?.isCurrent ?? true)) {
+    if (_onServer && (ModalRoute.of(context)?.isCurrent ?? true)) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _showNotice());
     }
   }
@@ -228,9 +254,11 @@ class DayPlanViewState extends State<DayPlanView> {
   /// Nút cộng và nút của ngày trống: lịch máy chủ đi RD-63l → RD-18, còn lại giữ tấm cũ.
   Future<void> _addActivity() async {
     if (!_canAdd) return _addActivitySheet();
-    final type = await showAddMenu(context);
-    if (type == null || !mounted) return;
-    await _openAddSheet(type);
+    final onAddExpense = widget.onAddExpense;
+    final pick = await showAddMenu(context, withExpense: onAddExpense != null);
+    if (pick == null || !mounted) return;
+    if (pick.kind case final type?) return _openAddSheet(type);
+    onAddExpense?.call(_current.date);
   }
 
   /// RD-18 cho ngày đang xem, mở sẵn loại [type].
@@ -296,20 +324,75 @@ class DayPlanViewState extends State<DayPlanView> {
     }
   }
 
-  /// Chạm thẻ quán: đổi sang quán khác của bữa hoặc quán gần đó.
+  /// Quán của [meal] đang ghi trên dòng thời gian.
+  StayChoice? _mealOf(ItineraryDay? day, DiningMeal? meal) =>
+      [for (final c in day?.diningOptions ?? const <StayChoice>[]) if (c.meal == meal) c].shown.firstOrNull;
+
+  /// Chạm thẻ quán: đổi sang quán khác của bữa hoặc quán gần đó, hoặc xoá quán của bữa.
   Future<void> _changeMeal(DiningMeal meal) async {
     final (itinerary, day) = _savedDay() ?? (null, null);
-    final current = [for (final c in day?.diningOptions ?? const <StayChoice>[]) if (c.meal == meal) c].shown.firstOrNull;
+    final current = _mealOf(day, meal);
     if (itinerary == null || day == null || current == null) return;
-    final to = await showChangeMealSheet(
+    final pick = await showChangeMealSheet(
       context,
       day: day,
       meal: meal,
       taken: plannedPlaceIds(itinerary),
       addressOf: _addressOf(_current),
     );
-    if (to == null || !mounted) return;
-    await _replace((activityId: null, meal: meal, placeId: current.id, name: current.name, when: ''), to: to);
+    if (pick == null || !mounted) return;
+    if (pick.to case final to?) {
+      await _replace((activityId: null, meal: meal, placeId: current.id, name: current.name, when: ''), to: to);
+    } else {
+      await _removeMeal(meal, current);
+    }
+  }
+
+  /// Nút đổi quán trên thẻ quán có giờ: đổi sang quán gần đó (journal 2026-12-31-rd-63-doi-quan).
+  Future<void> _changeEatery(String activityId) async {
+    final (itinerary, day) = _savedDay() ?? (null, null);
+    final place = itinerary?.find(activityId)?.activity.place;
+    if (itinerary == null || day == null || place == null) return;
+    final pick = await showChangeMealSheet(
+      context,
+      day: day,
+      eatery: place,
+      taken: plannedPlaceIds(itinerary),
+      addressOf: _addressOf(_current),
+    );
+    if (pick?.to case final to? when mounted) {
+      await _replace((activityId: activityId, meal: null, placeId: place.id, name: place.name, when: ''), to: to);
+    }
+  }
+
+  /// Hỏi rồi xoá mọi quán của [meal] trong ngày: gửi hai danh sách rỗng (`itinerary-api.md` §2.8). Chừa quán dự phòng
+  /// lại thì quán đó hiện thay chỗ [current].
+  Future<void> _removeMeal(DiningMeal meal, StayChoice current) async {
+    final l10n = context.l10n;
+    final ok = await showAppDialog(
+      context: context,
+      title: l10n.mealRemoveTitle(current.name),
+      message: switch (meal) {
+        DiningMeal.lunch => l10n.mealRemoveLunch,
+        DiningMeal.dinner => l10n.mealRemoveDinner,
+        DiningMeal.cafe => l10n.mealRemoveCafe,
+      },
+      cancel: L10n.cancel,
+      confirm: L10n.delete,
+      destructive: true,
+    );
+    if (ok != true || !mounted) return;
+    // Lịch có thể đã đọc lại trong lúc tấm, hộp hỏi còn mở.
+    final (itinerary, day) = _savedDay() ?? (null, null);
+    if (itinerary == null || day == null || _mealOf(day, meal)?.id != current.id) return _say(l10n.suggestStale);
+
+    final kind = ProposalMealKind.values.byName(meal.name);
+    final draft = ItinerarySaveDraft.from(itinerary);
+    await _saveSwap(
+      draft.withMeals(day.date, [ProposalMeal(meal: kind)]),
+      before: draft.withMeals(day.date, [mealLists(day, kind)]),
+      message: L10n.activityDeleted,
+    );
   }
 
   /// Lưu lần thay rồi báo kèm Hoàn tác. Dựng thân trên lịch đang giữ lúc lưu, không phải lúc mở tấm.
@@ -320,7 +403,7 @@ class DayPlanViewState extends State<DayPlanView> {
     // Lịch có thể đã đọc lại trong lúc tấm còn mở.
     final now = target.activityId != null
         ? activity?.place.id
-        : [for (final c in day?.diningOptions ?? const <StayChoice>[]) if (c.meal == target.meal) c].shown.firstOrNull?.id;
+        : _mealOf(day, target.meal)?.id;
     if (itinerary == null || day == null || now != target.placeId) return _say(l10n.suggestStale);
 
     var draft = ItinerarySaveDraft.from(itinerary);
@@ -457,6 +540,7 @@ class DayPlanViewState extends State<DayPlanView> {
           activityId: s.activityId ?? '${s.id}',
           city: widget.city,
           serverBacked: widget.serverBacked,
+          canEdit: !_viewOnly,
         ),
       ),
     );
@@ -540,8 +624,8 @@ class DayPlanViewState extends State<DayPlanView> {
     });
   }
 
+  /// Tấm quán mẫu của chuyến cục bộ; lịch máy chủ đi [_changeEatery].
   void _swapStop(Stop s) {
-    if (s.kind != StopKind.eat || _blockedEdit()) return;
     final alternatives = ['Cao lầu Cô Sáu', 'Cơm gà Bà Lành', 'Mì Quảng Chú Năm', 'Bánh khọt Dì Tư']
         .where((n) => n != s.name)
         .toList();
@@ -799,6 +883,7 @@ class DayPlanViewState extends State<DayPlanView> {
                 activityId: activityId,
                 city: widget.city,
                 serverBacked: widget.serverBacked,
+                canEdit: !_viewOnly,
               ),
             ),
           ),
@@ -820,15 +905,16 @@ class DayPlanViewState extends State<DayPlanView> {
   /// đầu tiên, `null` thì giữ tab (TASK-122 FR-T122-6).
   Future<void> _openAskLaCa() async {
     final tripId = widget.tripId;
-    final onServer = widget.saved && widget.serverBacked && tripId != null;
     final container = ProviderScope.containerOf(context, listen: false);
     final result = await Navigator.of(context).push<Object?>(
       MaterialPageRoute<Object?>(
-        builder: (_) => onServer
+        builder: (_) => _onServer
             ? AssistantScreen(
                 tripId: tripId,
                 destinationName: widget.city,
-                applier: ItineraryProposalApplier(() => container.read(savedItineraryProvider(tripId).notifier)),
+                applier: _canAdd
+                    ? ItineraryProposalApplier(() => container.read(savedItineraryProvider(tripId!).notifier))
+                    : null,
               )
             : const AssistantScreen(),
       ),
@@ -898,14 +984,14 @@ class DayPlanViewState extends State<DayPlanView> {
       position: position,
       items: [
         PopupMenuItem(value: 'RD-64', child: Text(l10n.itineraryMenuEstimate)),
-        PopupMenuItem(value: 'RD-14', child: Text(l10n.itineraryMenuShare)),
+        if (widget.role.canManageTrip) PopupMenuItem(value: 'RD-14', child: Text(l10n.itineraryMenuShare)),
         PopupMenuItem(value: 'RD-13', child: Text(l10n.itineraryMenuMembers)),
         if (manage != null)
           PopupMenuItem(
             value: 'manage',
             child: Text(widget.serverBacked ? l10n.itineraryMenuManage : L10n.infoTripInfo),
           ),
-        if (_canAdd && _days.isNotEmpty) PopupMenuItem(value: 'RD-16', child: Text(l10n.itineraryMenuExport)),
+        if (_onServer && _days.isNotEmpty) PopupMenuItem(value: 'RD-16', child: Text(l10n.itineraryMenuExport)),
       ],
     );
     if (!mounted) return;
@@ -916,7 +1002,11 @@ class DayPlanViewState extends State<DayPlanView> {
         if (widget.serverBacked && tripId != null) {
           await Navigator.of(
             context,
-          ).push(MaterialPageRoute<void>(builder: (_) => CostEstimateScreen(tripId: tripId)));
+          ).push(
+            MaterialPageRoute<void>(
+              builder: (_) => CostEstimateScreen(tripId: tripId, canEditTrip: widget.role.canManageTrip),
+            ),
+          );
         } else {
           _openPlaceholder('RD-64', l10n.itineraryMenuEstimate);
         }
@@ -929,7 +1019,8 @@ class DayPlanViewState extends State<DayPlanView> {
           _openPlaceholder('RD-14', l10n.itineraryMenuShare);
         }
       case 'RD-13':
-        _openPlaceholder('RD-13', l10n.itineraryMenuMembers);
+        final onMembers = widget.onMembers;
+        onMembers == null ? _openPlaceholder('RD-13', l10n.itineraryMenuMembers) : onMembers();
       case 'manage':
         manage?.call();
       case 'RD-16':
@@ -946,6 +1037,7 @@ class DayPlanViewState extends State<DayPlanView> {
     final end = widget.start.add(Duration(days: _days.length - 1));
     final tabs = widget.saved ? widget.onTabs : null;
     final tabBody = widget.tabBody;
+    final topInset = MediaQuery.paddingOf(context).top;
 
     return Column(
       children: [
@@ -954,30 +1046,38 @@ class DayPlanViewState extends State<DayPlanView> {
             children: [
               CustomScrollView(
                 slivers: [
-                  SliverPersistentHeader(
-                    pinned: true,
-                    delegate: _CoverHeader(
-                      topInset: MediaQuery.paddingOf(context).top,
-                      title: widget.title ?? widget.city,
-                      city: widget.city,
-                      planName: widget.planName,
-                      cover: cover,
-                      range: widget.saved ? dateRange(widget.start, end) : '${_days.length} ngày',
-                      people: widget.people,
-                      activities: _days.fold(0, (t, d) => t + d.stops.length),
-                      onBack: () => Navigator.of(context).maybePop(),
-                      onMap: _openMap,
-                      onAskLaCa: widget.saved ? _openAskLaCa : null,
-                      onTripMenu: widget.saved ? _openTripMenu : null,
-                      onCostEstimate: widget.saved ? null : widget.onCostEstimate,
-                      tab: widget.tab,
-                      onTab: tabs,
+                  // Bộ tải nằm ngoài ảnh bìa ghim: ảnh bìa dựng lại ở mỗi khung cuộn, cỡ giải mã theo khung chưa cuộn.
+                  DestinationPhotoLoader(
+                    destinationId: widget.cityNames.entries.where((e) => e.value == widget.city).firstOrNull?.key,
+                    name: widget.city,
+                    kind: DestinationPhotoKind.large,
+                    frame: Size(MediaQuery.sizeOf(context).width, _CoverHeader.fullHeight(topInset, tabs: tabs != null)),
+                    builder: (context, loaded) => SliverPersistentHeader(
+                      pinned: true,
+                      delegate: _CoverHeader(
+                        topInset: topInset,
+                        title: widget.title ?? widget.city,
+                        city: widget.city,
+                        planName: widget.planName,
+                        cover: cover,
+                        loaded: loaded,
+                        range: widget.saved ? dateRange(widget.start, end) : '${_days.length} ngày',
+                        people: widget.people,
+                        activities: _days.fold(0, (t, d) => t + d.stops.length),
+                        onBack: () => Navigator.of(context).maybePop(),
+                        onMap: _openMap,
+                        onAskLaCa: widget.saved ? _openAskLaCa : null,
+                        onTripMenu: widget.saved ? _openTripMenu : null,
+                        onCostEstimate: widget.saved ? null : widget.onCostEstimate,
+                        tab: widget.tab,
+                        onTab: tabs,
+                      ),
                     ),
                   ),
                   if (tabBody != null)
                     SliverFillRemaining(hasScrollBody: false, child: tabBody)
                   else ...[
-                    if (widget.saved)
+                    if (widget.saved && !_viewOnly)
                       SliverToBoxAdapter(
                         child: InkWell(
                           onTap: () => _snack(l10n.itineraryDescriptionUnsupported),
@@ -1173,19 +1273,48 @@ class DayPlanViewState extends State<DayPlanView> {
   String Function(String?) _addressOf(PlanDay day) =>
       (address) => cardAddress(address, coverCity: widget.city, dayCity: _cityOf(day));
 
-  /// Dòng thời gian của ngày: các nơi, quán trưa, cà phê và quán tối chen giữa; kèm chặng về chỗ ở, `null` khi ngày chưa có
-  /// dòng nào. Chuyến cục bộ không có quán (TASK-096 AC-07).
+  /// Dòng thời gian của ngày: các nơi, quán trưa, nhận phòng, cà phê và quán tối chen giữa; kèm chặng về chỗ ở, `null` khi
+  /// ngày chưa có dòng nào hoặc đang ở đó. Chuyến cục bộ không có quán, chỗ ở (TASK-096 AC-07).
   (List<Widget>, TimelineLeg?) _timeline(PlanDay day) {
     final stops = day.stops;
-    final meals = [
-      if (widget.serverBacked)
-        for (final MapEntry(key: meal, value: window) in mealWindows.entries)
-          if ([for (final c in day.dining) if (c.meal == meal) c] case final choices when choices.isNotEmpty)
-            (
-              meal: meal,
-              choices: choices,
-              spot: mealSpot(stops, window, firstDay: _day == 0, lastDay: _day == _days.length - 1),
-            ),
+    final lodging = day.lodging?.shown.firstOrNull;
+    final firstNight = _day == 0 || _days[_day - 1].destinationId != day.destinationId;
+    final checkIn = widget.serverBacked && lodging != null && firstNight ? checkInSpot(stops) : null;
+    _Insert? meal(DiningMeal meal) {
+      final choices = [for (final c in day.dining) if (c.meal == meal) c];
+      if (!widget.serverBacked || choices.isEmpty) return null;
+      final spot = mealSpot(
+        stops,
+        mealWindows[meal]!,
+        firstDay: _day == 0,
+        lastDay: _day == _days.length - 1,
+        checkIn: meal == DiningMeal.cafe ? checkIn : null,
+      );
+      return (
+        index: spot.index,
+        position: choices.shown.first.position,
+        row: (leg) => MealRow(
+          meal: meal,
+          choices: choices,
+          addressOf: _addressOf(day),
+          time: spot.time,
+          leg: leg,
+          onChange: _canAdd ? () => _changeMeal(meal) : null,
+        ),
+      );
+    }
+
+    // Đúng thứ tự trong ngày khi cùng một khoảng trống.
+    final inserts = [
+      ?meal(DiningMeal.lunch),
+      if (checkIn != null)
+        (
+          index: checkIn.index,
+          position: lodging!.position,
+          row: (TimelineLeg? leg) => CheckInRow(lodging: lodging, time: checkIn.time, leg: leg),
+        ),
+      ?meal(DiningMeal.cafe),
+      ?meal(DiningMeal.dinner),
     ];
     final rows = <Widget>[];
     MapLatLng? previous;
@@ -1197,21 +1326,11 @@ class DayPlanViewState extends State<DayPlanView> {
     }
 
     for (var i = 0; i <= stops.length; i++) {
-      final here = meals.where((m) => m.spot.index == i);
+      final here = inserts.where((m) => m.index == i);
       final mode = i < stops.length ? stops[i].legMode : null;
       for (final m in here) {
-        final position = m.choices.shown.first.position;
-        rows.add(
-          MealRow(
-            meal: m.meal,
-            choices: m.choices,
-            addressOf: _addressOf(day),
-            time: m.spot.time,
-            leg: estimate(position, mode: mode),
-            onChange: _canAdd ? () => _changeMeal(m.meal) : null,
-          ),
-        );
-        previous = position;
+        rows.add(m.row(estimate(m.position, mode: mode)));
+        previous = m.position;
       }
       if (i == stops.length) break;
       final stop = stops[i];
@@ -1226,19 +1345,25 @@ class DayPlanViewState extends State<DayPlanView> {
               : i == 0
               ? null
               : (meters: stop.legMeters, mode: mode, estimated: false),
-          // Quán chen trước nơi này thì chặng đang ghi là ước tính từ quán, máy chủ không có số cho RD-58.
+          // Quán, chỗ ở chen trước nơi này thì chặng đang ghi là ước tính từ đó, máy chủ không có số cho RD-58.
           onLeg: here.isNotEmpty || i == 0 || onOpenLeg == null || activityId == null
               ? null
               : () => onOpenLeg(activityId),
           address: _addressOf(day)(stop.address),
           warnings: _warnings(stop, stops),
-          onTap: _viewOnly ? _openPlace(stop) : () => _editStop(stop),
-          onSwap: stop.kind == StopKind.eat && !_viewOnly ? () => _swapStop(stop) : null,
+          onTap: _viewOnly && !_onServer ? _openPlace(stop) : () => _editStop(stop),
+          onSwap: stop.kind != StopKind.eat
+              ? null
+              : !widget.serverBacked
+              ? () => _swapStop(stop)
+              : _canAdd && activityId != null
+              ? () => _changeEatery(activityId)
+              : null,
         ),
       );
       previous = stop.position;
     }
-    return (rows, estimate(day.lodging?.shown.firstOrNull?.position));
+    return (rows, rows.lastOrNull is CheckInRow ? null : estimate(lodging?.position));
   }
 
   Widget _emptyDay() => Padding(
@@ -1256,7 +1381,7 @@ class DayPlanViewState extends State<DayPlanView> {
                 onPressed: _addActivity,
               ),
             ],
-            if (widget.saved)
+            if (widget.saved && !_viewOnly)
               TextButton(
                 onPressed: _days.length < 2 ? null : _removeDay,
                 child: const Text(L10n.removeDay),
@@ -1392,6 +1517,7 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
     required this.city,
     required this.planName,
     required this.cover,
+    required this.loaded,
     required this.range,
     required this.people,
     required this.activities,
@@ -1409,6 +1535,9 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
   final String city;
   final String planName;
   final String cover;
+
+  /// Ảnh máy chủ của [city], vẽ thay [cover] và có nút ⓘ ghi công; `null` khi chưa có.
+  final LoadedDestinationPhoto? loaded;
   final String range;
   final int people;
   final int activities;
@@ -1426,8 +1555,11 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
 
   double get _tabsHeight => onTab == null ? 0 : _tabs;
 
+  /// Chiều cao lúc chưa cuộn.
+  static double fullHeight(double topInset, {required bool tabs}) => topInset + 200 + (tabs ? _tabs : 0);
+
   @override
-  double get maxExtent => topInset + 200 + _tabsHeight;
+  double get maxExtent => fullHeight(topInset, tabs: onTab != null);
 
   @override
   double get minExtent => topInset + _bar + _tabsHeight;
@@ -1463,7 +1595,7 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
             key: const ValueKey('rd63-cover-photo'),
             enabled: t > 0,
             imageFilter: ImageFilter.blur(sigmaX: 12 * t, sigmaY: 12 * t, tileMode: TileMode.mirror),
-            child: PlaceImage(name: cover, width: double.infinity, height: maxExtent),
+            child: PlaceImage(name: cover, image: loaded?.provider, width: double.infinity, height: maxExtent),
           ),
           const DecoratedBox(
             decoration: BoxDecoration(
@@ -1599,6 +1731,17 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
               bottom: AppSpace.s1,
               height: _tabs - AppSpace.s2,
               child: _PillTabs(selected: tab, onTab: onTab),
+            ),
+          // Ghi công ảnh, ngay dưới thanh trên. Mất hẳn từ một phần tư quãng cuộn (36dp): từ 40dp nút bản đồ đi lên
+          // chạm vùng này. Đứng cuối danh sách để lúc hiện, lúc mất không dựng lại thanh tab.
+          if (loaded case final loaded? when t < 0.25)
+            Positioned(
+              right: AppSpace.s2,
+              top: topInset + _bar,
+              child: Opacity(
+                opacity: 1 - t * 4,
+                child: PhotoInfoButton(photo: loaded.photo, placeName: city),
+              ),
             ),
         ],
       ),

@@ -20,9 +20,13 @@ import 'package:travel_connect/core/network/api_interceptors.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/widgets/skeleton.dart';
+import 'package:travel_connect/core/shared/community/state/community_providers.dart';
+import 'package:travel_connect/core/shared/trip_expense/data/trip_expense_repository_provider.dart';
+import 'package:travel_connect/core/shared/trip_expense/domain/trip_expense.dart';
 import 'package:travel_connect/core/shared/trip_list/data/fake_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/data/remote_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/data/trip_manage_api.dart';
+import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
@@ -39,7 +43,7 @@ import 'package:travel_connect/features/itinerary/state/itinerary_optimize_contr
 import 'package:travel_connect/features/share/domain/trip_share.dart';
 import 'package:travel_connect/features/share/presentation/share_trip_sheet.dart';
 import 'package:travel_connect/features/share/state/trip_share_controller.dart';
-import 'package:travel_connect/core/widgets/app_button.dart';
+import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/trip_create/data/remote_trip_edit_repository.dart';
 import 'package:travel_connect/features/trip_create/data/trip_edit_api.dart';
 import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
@@ -47,7 +51,9 @@ import 'package:travel_connect/features/trip_create/state/trip_edit_controller.d
 import 'package:travel_connect/features/trips/presentation/trip_manage_screen.dart';
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 
+import '../../../support/fake_community_navigator.dart';
 import '../../../support/fake_server_itinerary.dart';
+import '../../../support/fake_trip_expense_repository.dart';
 import '../../../support/optimization_fixture.dart';
 import '../../../support/sample_plan.dart';
 
@@ -218,6 +224,8 @@ Widget _host(
   _TripAdapter? trips,
   bool manage = false,
   _Shares? shares,
+  FakeCommunityNavigator? navigator,
+  FakeTripExpenseRepository? expenses,
 }) {
   final appState = state ?? AppState();
   final client = ApiClient(
@@ -238,6 +246,8 @@ Widget _host(
             : FakeTripManageRepository(source: source),
       ),
       if (shares != null) tripShareRepositoryProvider.overrideWithValue(shares),
+      communityNavigatorProvider.overrideWithValue(navigator ?? FakeCommunityNavigator()),
+      if (expenses != null) tripExpenseRepositoryProvider.overrideWithValue(expenses),
     ],
     child: AppScope(
       state: appState,
@@ -592,7 +602,8 @@ void main() {
     });
   });
 
-  _test('TC-08: chạm nơi → RD-57 với Activity.id của máy chủ; ẩn Ghi chú, Ngân sách, Dự phòng khi null', (tester) async {
+  // Type B (contract v0.21, Sang chốt 31/12): đã có route để thêm mới nên ba hàng trống phải hiện.
+  _test('TC-08: chạm nơi → RD-57 với Activity.id của máy chủ; Ghi chú, Ngân sách, Dự phòng trống vẫn hiện', (tester) async {
     final repo = _Repo()..replies.add(() => Ok(_itinerary()));
     await tester.pumpWidget(_host(_server, repo: repo));
     await tester.pumpAndSettle();
@@ -602,10 +613,10 @@ void main() {
     final detail = tester.widget<ActivityDetailScreen>(find.byType(ActivityDetailScreen));
     expect(detail.activityId, 'a-1');
     expect(detail.tripId, _tripId);
-    expect(find.text(L10n.activityNoteEmpty), findsNothing);
-    expect(find.text(L10n.activityBackupAdd), findsNothing);
-    expect(find.text(L10n.activityBudgetSet), findsNothing);
-    expect(find.text(L10n.activityPlannedUnknown), findsNothing);
+    expect(find.text(L10n.activityNoteEmpty), findsOneWidget);
+    expect(find.text(L10n.activityBackupAdd), findsOneWidget);
+    expect(find.text(L10n.activityBudgetSet), findsOneWidget);
+    expect(find.text(L10n.activityPlannedUnknown), findsOneWidget);
   });
 
   _test('TC-09: RD-57 nhánh server đổi giờ → snackbar chưa hỗ trợ, giờ giữ nguyên', (tester) async {
@@ -624,7 +635,7 @@ void main() {
     expect(find.bySemanticsLabel('${L10n.activityChipStart}: 10:00'), findsOneWidget);
   });
 
-  _test('Bốn tab: chuyến trên máy chủ hiện đủ; ba tab chưa có API hiện trạng thái rỗng, quay lại vẫn đúng ngày', (
+  _test('Bốn tab: chuyến trên máy chủ hiện đủ; hai tab chưa có API hiện trạng thái rỗng, quay lại vẫn đúng ngày', (
     tester,
   ) async {
     await tester.pumpWidget(_host(_server, repo: _Repo()..replies.add(() => Ok(_itinerary()))));
@@ -645,7 +656,6 @@ void main() {
     await _settle(tester);
 
     for (final (tab, title) in [
-      (L10n.tabsSpend, 'Chưa có chi tiêu nào'),
       (L10n.tabsMemory, 'Chưa có kỷ niệm nào'),
       (L10n.tabsNotes, 'Chưa có ghi chú nào'),
     ]) {
@@ -653,7 +663,7 @@ void main() {
       await _settle(tester);
       expectTabs(tab);
       expect(find.text(title), findsOneWidget);
-      expect(find.text(_vi.quickSoon), findsOneWidget);
+      expect(find.text('Sắp có'), findsNothing);
       // Không nhận dữ liệu chưa lưu được; không còn phần của lịch.
       expect(find.byType(TextField), findsNothing);
       expect(find.byType(FloatingActionButton), findsNothing);
@@ -668,7 +678,173 @@ void main() {
     expect(find.byType(FloatingActionButton), findsOneWidget);
   });
 
-  testWidgets('Bốn tab: chữ 130% ở khung 360dp, thân "Sắp có" không tràn', (tester) async {
+  _test('TASK-226: tab Chi tiêu đọc máy chủ, nút "+" đúng chỗ nút cộng; ghi từ RD-57 rồi mở tab thì thấy', (
+    tester,
+  ) async {
+    final expenses = FakeTripExpenseRepository();
+    await tester.pumpWidget(
+      _host(_server, repo: _Repo()..replies.add(() => Ok(_itinerary())), expenses: expenses),
+    );
+    await _settle(tester);
+    final addPlace = tester.getRect(find.byType(FloatingActionButton));
+    expect(expenses.summaryCalls, 0, reason: 'chưa mở tab thì chưa đọc');
+
+    await tester.tap(find.text(L10n.tabsSpend));
+    await _settle(tester);
+    expect(find.text('Chưa có chi tiêu nào'), findsOneWidget);
+    expect(find.text('Sắp có'), findsNothing);
+    expect(find.byTooltip(L10n.expenseAdd), findsOneWidget);
+    expect(tester.getRect(find.byType(FloatingActionButton)), addPlace);
+
+    await tester.tap(find.text(L10n.tabsItinerary));
+    await _settle(tester);
+    expect(find.byTooltip(L10n.expenseAdd), findsNothing);
+    await _tap(tester, find.text('Mì Quảng Bà Mua'));
+    await _tap(tester, find.widgetWithText(AppButton, L10n.activityExpense));
+    await tester.enterText(find.byKey(const Key('expense-amount-field')), '90000');
+    await tester.pump();
+    await _tap(tester, find.widgetWithText(AppButton, L10n.expenseAdd));
+    expect(expenses.debugExpenses(_tripId).single.activityId, 'a-2');
+    expect(find.text('Đã chi 90.000 đ'), findsOneWidget);
+
+    await tester.tap(find.byTooltip(L10n.back).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(L10n.tabsSpend));
+    await _settle(tester);
+    expect(find.byKey(const Key('expense-group-2026-12-01')), findsOneWidget);
+    expect(find.text('90.000 đ'), findsWidgets);
+    expect(find.text('Chưa có chi tiêu nào'), findsNothing);
+  });
+
+  for (final (role, canAdd, canBudget) in [
+    (TripRole.owner, true, true),
+    (TripRole.editor, true, false),
+    (TripRole.viewer, false, false),
+    (TripRole.unknown, false, false),
+  ]) {
+    _test('TASK-228 TC-07: tab Chi tiêu với vai trò ${role.name}', (tester) async {
+      final expenses = FakeTripExpenseRepository()
+        ..seedExpenses(_tripId, [
+          TripExpense(
+            id: 'e-1',
+            amountVnd: 90000,
+            category: ExpenseCategory.food,
+            description: 'Bữa trưa',
+            date: DateTime(2026, 12, 1),
+            activityId: null,
+            version: 1,
+          ),
+        ]);
+      await tester.pumpWidget(
+        _host(
+          ItineraryScreen.server(tripId: _tripId, title: 'Đà Nẵng 3 ngày', city: 'Đà Nẵng', role: role),
+          repo: _Repo()..replies.add(() => Ok(_itinerary())),
+          expenses: expenses,
+        ),
+      );
+      await _settle(tester);
+      await tester.tap(find.text(L10n.tabsSpend));
+      await _settle(tester);
+
+      expect(find.text('Bữa trưa'), findsOneWidget);
+      expect(find.byTooltip(L10n.expenseAdd), canAdd ? findsOneWidget : findsNothing);
+      expect(find.widgetWithText(AppButton, _vi.expenseBudgetSet), canBudget ? findsOneWidget : findsNothing);
+      await _tap(tester, find.byTooltip(_vi.expenseMenu));
+      expect(find.text(_vi.expenseViewByCategory), findsOneWidget);
+      expect(find.text(_vi.expenseBudgetSet), canBudget ? findsNWidgets(2) : findsNothing);
+      await _tap(tester, find.text(_vi.expenseViewByCategory));
+      await _tap(tester, find.text('Bữa trưa'));
+      expect(find.text(_vi.expenseEditTitle), canAdd ? findsOneWidget : findsNothing);
+    });
+  }
+
+  // Xem ngày 1: chuyến đã qua thì ngày mặc định của biểu mẫu là ngày 2, nên chỉ xanh khi biểu mẫu nhận ngày đang xem.
+  _test('TASK-229 TC-07: nút cộng ở ngày 1 → "Chi tiêu" → lưu → tab Chi tiêu có khoản ở ngày 1', (tester) async {
+    final expenses = FakeTripExpenseRepository();
+    await tester.pumpWidget(
+      _host(_server, repo: _Repo()..replies.add(() => Ok(_itinerary())), expenses: expenses),
+    );
+    await _settle(tester);
+    await _tap(tester, find.byType(FloatingActionButton));
+    for (final item in [_vi.addMenuAttraction, _vi.addMenuTour, _vi.addMenuLodging, _vi.addMenuDining]) {
+      expect(find.text(item), findsWidgets);
+    }
+    await _tap(tester, find.text(_vi.addMenuExpense).last);
+    expect(find.byKey(const Key('expense-place-row')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('expense-amount-field')), '90000');
+    await tester.pump();
+    await _tap(tester, find.widgetWithText(AppChip, L10n.expenseFood));
+    await _tap(tester, find.widgetWithText(AppButton, L10n.expenseAdd));
+    expect(find.text(L10n.expenseSaved), findsOneWidget);
+    expect(expenses.debugExpenses(_tripId).single.date, DateTime(2026, 12, 1));
+
+    await tester.tap(find.text(L10n.tabsSpend));
+    await _settle(tester);
+    expect(find.byKey(const Key('expense-group-2026-12-01')), findsOneWidget);
+  });
+
+  _test('TASK-229 TC-05, BUG-065: mở sẵn tab Chi tiêu; nút "+" nằm trong thân màn để không che câu báo', (tester) async {
+    final screen = ItineraryScreen.summary(
+      summary: const TripSummary(
+        id: _tripId,
+        title: 'Đà Nẵng 3 ngày',
+        hasItinerary: true,
+        myRole: TripRole.owner,
+        membership: TripMembership(status: MembershipStatus.active),
+      ),
+      initialTab: 'spend',
+    );
+    await tester.pumpWidget(
+      _host(screen, repo: _Repo()..replies.add(() => Ok(_itinerary())), expenses: FakeTripExpenseRepository()),
+    );
+    await _settle(tester);
+    expect(find.text('Chưa có chi tiêu nào'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(Scaffold), matching: find.byTooltip(L10n.expenseAdd)),
+      findsOneWidget,
+    );
+  });
+
+  _test('TASK-229 TC-08: chưa gắn kho chi tiêu thì menu nút cộng không có "Chi tiêu"', (tester) async {
+    await tester.pumpWidget(_host(_server, repo: _Repo()..replies.add(() => Ok(_itinerary()))));
+    await _settle(tester);
+    await _tap(tester, find.byType(FloatingActionButton));
+    expect(find.text(_vi.addMenuDining), findsOneWidget);
+    // Chỉ còn chữ của tab Chi tiêu.
+    expect(find.text(_vi.addMenuExpense), findsOneWidget);
+  });
+
+  _test('TASK-226: đang ở tab Chi tiêu, mở RD-57 qua bản đồ rồi ghi: quay lại tab thấy khoản mới', (tester) async {
+    final expenses = FakeTripExpenseRepository();
+    await tester.pumpWidget(
+      _host(_server, repo: _Repo()..replies.add(() => Ok(_itinerary())), expenses: expenses),
+    );
+    await _settle(tester);
+    await tester.tap(find.text(L10n.tabsSpend));
+    await _settle(tester);
+    expect(find.text('Chưa có chi tiêu nào'), findsOneWidget);
+
+    // Bản đồ RD-56 đè lên RD-63 mà không rời tab, rồi mở RD-57.
+    unawaited(
+      Navigator.of(tester.element(find.byType(DayPlanView))).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const ActivityDetailScreen(tripId: _tripId, activityId: 'a-2', serverBacked: true),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _tap(tester, find.widgetWithText(AppButton, L10n.activityExpense));
+    await tester.enterText(find.byKey(const Key('expense-amount-field')), '90000');
+    await tester.pump();
+    await _tap(tester, find.widgetWithText(AppButton, L10n.expenseAdd));
+    await tester.tap(find.byTooltip(L10n.back).last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Chưa có chi tiêu nào'), findsNothing);
+    expect(find.byKey(const Key('expense-group-2026-12-01')), findsOneWidget);
+  });
+
+  testWidgets('Bốn tab: chữ 130% ở khung 360dp, thân rỗng không tràn', (tester) async {
     tester.view.physicalSize = const Size(1080, 1920);
     tester.view.devicePixelRatio = 3;
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;
@@ -676,10 +852,10 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pumpWidget(_host(_server, repo: _Repo()..replies.add(() => Ok(_itinerary()))));
     await _settle(tester);
-    for (final tab in [L10n.tabsSpend, L10n.tabsMemory, L10n.tabsNotes]) {
+    for (final tab in [L10n.tabsMemory, L10n.tabsNotes]) {
       await tester.tap(find.text(tab));
       await _settle(tester);
-      expect(find.text(_vi.quickSoon), findsOneWidget);
+      expect(find.text('Sắp có'), findsNothing);
       expect(tester.takeException(), isNull);
     }
   });
@@ -722,7 +898,7 @@ void main() {
   });
 
   group('TASK-052 TC-13 · menu Tuỳ chọn chuyến đi', () {
-    _test('có chuyến cục bộ: bốn mục; Chi phí mở RD-64 (TASK-095), Chia sẻ mở tấm RD-14, Thành viên mở màn chờ RD-13; Quản lý mở RD-31 của chuyến', (tester) async {
+    _test('có chuyến cục bộ: bốn mục; Chi phí mở RD-64 (TASK-095), Chia sẻ mở tấm RD-14, Thành viên mở RD-13 (TASK-037); Quản lý mở RD-31 của chuyến', (tester) async {
       final state = AppState();
       final trip = state.addTrip(
         TripDraft(
@@ -733,9 +909,11 @@ void main() {
       );
       final repo = _Repo()..replies.add(() => Ok(_itinerary()));
       final trips = _TripAdapter();
+      final navigator = FakeCommunityNavigator();
       await tester.pumpWidget(
         _host(
           ItineraryScreen.server(tripId: _tripId, title: 'Đà Nẵng', localTrip: trip),
+          navigator: navigator,
           repo: repo,
           state: state,
           trips: trips,
@@ -763,9 +941,10 @@ void main() {
       await _tap(tester, find.byTooltip(_vi.itineraryTripOptions));
       expect(find.text(_vi.itineraryMenuManage), findsOneWidget);
       await _tap(tester, find.text(_vi.itineraryMenuMembers));
-      expect(tester.widget<PlaceholderScreen>(find.byType(PlaceholderScreen)).code, 'RD-13');
-      Navigator.of(tester.element(find.byType(PlaceholderScreen))).pop();
-      await tester.pumpAndSettle();
+      expect(find.byType(PlaceholderScreen), findsNothing);
+      expect(navigator.calls, ['members:$_tripId']);
+      // Về từ RD-13 thì đọc lại chuyến: vai trò có thể vừa đổi.
+      expect(trips.calls, [_detailCall]);
 
       await _tap(tester, find.byTooltip(_vi.itineraryTripOptions));
       await _tap(tester, find.text(_vi.itineraryMenuManage));
@@ -773,7 +952,7 @@ void main() {
       expect(tester.widget<TripManageScreen>(find.byType(TripManageScreen)).tripId, _tripId);
       expect(find.byType(TripInfoScreen), findsNothing);
       await _tap(tester, find.text('Điểm đến và ngày đi'));
-      _expectServerForm(tester, trips, calls: [_detailCall, _detailCall]);
+      _expectServerForm(tester, trips, calls: [_detailCall, _detailCall, _detailCall]);
     });
 
     _test('không có chuyến cục bộ: vẫn bốn mục, hiện Quản lý chuyến đi', (tester) async {

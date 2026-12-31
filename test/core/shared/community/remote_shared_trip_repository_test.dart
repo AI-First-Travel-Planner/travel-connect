@@ -1,5 +1,5 @@
 // TASK-113 · TC-T113-1 đến 7, 10, 11, 13: chuyến được chia sẻ (RD-10) và chép chuyến qua community-api v0.1.3 §2.6, §2.9
-// cùng tên, loại nơi máy chủ trả kèm trong lịch (31/12, thay TC-T113-13).
+// cùng tên, loại nơi máy chủ trả kèm trong lịch (31/12, thay TC-T113-13). TASK-221 · TC-T221-1, 2: vị trí, địa chỉ, điểm.
 
 import 'dart:async';
 import 'dart:convert';
@@ -8,6 +8,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/di/data_overrides.dart';
+import 'package:travel_connect/core/map/map_types.dart';
 import 'package:travel_connect/core/network/api_client.dart';
 import 'package:travel_connect/core/network/api_interceptors.dart';
 import 'package:travel_connect/core/result/failure.dart';
@@ -134,6 +135,45 @@ void main() {
     expect(detail.days!.single.dayIndex, 1);
   });
 
+  test('TC-T221-1: đọc vị trí, địa chỉ, điểm đánh giá của nơi và điểm đến của ngày', () async {
+    final trip = _trip([['p1']], places: {
+      'p1': {
+        ..._place('p1', 'Sơn Trà', 'attraction'),
+        'coordinates': {'lat': 16.118, 'lng': 108.278},
+        'address': 'Sơn Trà, Đà Nẵng',
+        'rating': 4.6,
+        'ratingCount': 120,
+      },
+    });
+    (((trip['itinerary']! as Map)['days'] as List).single as Map)['destinationId'] = 'd1';
+    final (repo, _) = _repo((_) => _data(trip));
+
+    final day = ((await repo.fetchSharedTrip('t1')) as Ok<SharedTripDetail>).value.days!.single;
+
+    expect(day.destinationId, 'd1');
+    final a = day.activities.single;
+    expect((a.position, a.address, a.rating, a.ratingCount), (const MapLatLng(16.118, 108.278), 'Sơn Trà, Đà Nẵng', 4.6, 120));
+  });
+
+  test('TC-T221-2: phần sai dạng thì coi là thiếu, chuyến vẫn đủ nơi và tên', () async {
+    final broken = <String, Map<String, Object?>>{
+      'p1': {'coordinates': null},
+      'p2': {'coordinates': {'lat': 16.1}},
+      'p3': {'coordinates': {'lat': '16.1', 'lng': 108.2}},
+      'p4': {'coordinates': {'lat': 95, 'lng': 108.2}},
+      'p5': {'coordinates': {'lat': 16.1, 'lng': 181}},
+      'p6': {'coordinates': 'gần chợ', 'address': '   ', 'rating': '4,6', 'ratingCount': 'nhiều'},
+    };
+    final places = {for (final MapEntry(:key, :value) in broken.entries) key: {..._place(key, 'Nơi $key', 'attraction'), ...value}};
+    final (repo, _) = _repo((_) => _data(_trip([broken.keys.toList()], places: places)));
+
+    final acts = ((await repo.fetchSharedTrip('t1')) as Ok<SharedTripDetail>).value.days!.single.activities;
+
+    expect([for (final a in acts) a.name], [for (final id in broken.keys) 'Nơi $id']);
+    expect([for (final a in acts) a.position], everyElement(isNull));
+    expect((acts.last.address, acts.last.rating, acts.last.ratingCount), (null, null, null));
+  });
+
   test('TC-T113-2 / AC-T113-2: nơi thiếu tên thì hoạt động đó "chưa xác định", loại lạ thì other; các nơi khác đúng', () async {
     final places = {'p2': _place('p2', null, null), 'p3': _place('p3', '  ', 'dining')};
     final (repo, _) = _repo((_) => _data(_trip([['p1', 'p2', 'p3', 'p4']], places: places)));
@@ -143,6 +183,22 @@ void main() {
     final acts = detail.days!.single.activities;
     expect(acts.map((a) => a.name), ['Nơi p1', 'chưa xác định', 'chưa xác định', 'Nơi p4']);
     expect(acts.map((a) => a.type), [StopType.attraction, StopType.other, StopType.dining, StopType.attraction]);
+  });
+
+  test('BUG-064: hoạt động mang ảnh bìa của nơi; ảnh sai hình dạng chỉ mất ảnh, lịch vẫn đọc được', () async {
+    const photo = {'url': 'https://img.example.test/a.jpg?sig=1', 'width': 320, 'height': 320, 'author': 'An Nhiên'};
+    final places = {
+      'p1': {..._place('p1', 'Bãi Sau', 'attraction'), 'coverPhoto': photo},
+      'p2': {..._place('p2', 'Quán', 'dining'), 'coverPhoto': null},
+      'p3': {..._place('p3', 'Chợ', 'attraction'), 'coverPhoto': 'a.jpg'},
+    };
+    final (repo, _) = _repo((_) => _data(_trip([['p1', 'p2', 'p3', 'p4']], places: places)));
+
+    final detail = ((await repo.fetchSharedTrip('t1')) as Ok<SharedTripDetail>).value;
+
+    final acts = detail.days!.single.activities;
+    expect(acts.map((a) => a.name), ['Bãi Sau', 'Quán', 'Chợ', 'Nơi p4']);
+    expect(acts.map((a) => a.photo?.url), [photo['url'], null, null, null]);
   });
 
   test('chuyến lỗi thì cả màn lỗi', () async {

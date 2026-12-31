@@ -2722,7 +2722,7 @@ $FourRatingsDtoCopyWith<$Res>? get ratings {
 /// @nodoc
 mixin _$SharedPlaceDto {
 
- String get id; String? get name; String? get type; String? get category;
+ String get id; String? get name; String? get type; String? get category; Object? get coordinates; Object? get address; Object? get rating; Object? get ratingCount;@JsonKey(fromJson: coverPhotoUrl, includeToJson: false) Uri? get coverPhoto;
 /// Create a copy of SharedPlaceDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2736,21 +2736,16 @@ $SharedPlaceDtoCopyWith<SharedPlaceDto> get copyWith => _$SharedPlaceDtoCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as SharedPlaceDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SharedPlaceDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.category, _this.category) || other.category == _this.category));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SharedPlaceDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.category, _this.category) || other.category == _this.category)&&const DeepCollectionEquality().equals(other.coordinates, _this.coordinates)&&const DeepCollectionEquality().equals(other.address, _this.address)&&const DeepCollectionEquality().equals(other.rating, _this.rating)&&const DeepCollectionEquality().equals(other.ratingCount, _this.ratingCount)&&(identical(other.coverPhoto, _this.coverPhoto) || other.coverPhoto == _this.coverPhoto));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as SharedPlaceDto;
-  return Object.hash(runtimeType,_this.id,_this.name,_this.type,_this.category);
+  return Object.hash(runtimeType,_this.id,_this.name,_this.type,_this.category,const DeepCollectionEquality().hash(_this.coordinates),const DeepCollectionEquality().hash(_this.address),const DeepCollectionEquality().hash(_this.rating),const DeepCollectionEquality().hash(_this.ratingCount),_this.coverPhoto);
 }
 
-@override
-String toString() {
-  final _this = this as SharedPlaceDto;
-  return 'SharedPlaceDto(id: ${_this.id}, name: ${_this.name}, type: ${_this.type}, category: ${_this.category})';
-}
 
 
 }
@@ -2760,7 +2755,7 @@ abstract mixin class $SharedPlaceDtoCopyWith<$Res>  {
   factory $SharedPlaceDtoCopyWith(SharedPlaceDto value, $Res Function(SharedPlaceDto) _then) = _$SharedPlaceDtoCopyWithImpl;
 @useResult
 $Res call({
- String id, String? name, String? type, String? category
+ String id, String? name, String? type, String? category, Object? coordinates, Object? address, Object? rating, Object? ratingCount,@JsonKey(fromJson: coverPhotoUrl, includeToJson: false) Uri? coverPhoto
 });
 
 
@@ -2777,13 +2772,14 @@ class _$SharedPlaceDtoCopyWithImpl<$Res>
 
 /// Create a copy of SharedPlaceDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = freezed,Object? type = freezed,Object? category = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = freezed,Object? type = freezed,Object? category = freezed,Object? coordinates = freezed,Object? address = freezed,Object? rating = freezed,Object? ratingCount = freezed,Object? coverPhoto = freezed,}) {
   return _then(SharedPlaceDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: freezed == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String?,type: freezed == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as String?,category: freezed == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,coordinates: freezed == coordinates ? _self.coordinates : coordinates ,address: freezed == address ? _self.address : address ,rating: freezed == rating ? _self.rating : rating ,ratingCount: freezed == ratingCount ? _self.ratingCount : ratingCount ,coverPhoto: freezed == coverPhoto ? _self.coverPhoto : coverPhoto // ignore: cast_nullable_to_non_nullable
+as Uri?,
   ));
 }
 
@@ -2868,10 +2864,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String? name,  String? type,  String? category)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String? name,  String? type,  String? category,  Object? coordinates,  Object? address,  Object? rating,  Object? ratingCount, @JsonKey(fromJson: coverPhotoUrl, includeToJson: false)  Uri? coverPhoto)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SharedPlaceDto() when $default != null:
-return $default(_that.id,_that.name,_that.type,_that.category);case _:
+return $default(_that.id,_that.name,_that.type,_that.category,_that.coordinates,_that.address,_that.rating,_that.ratingCount,_that.coverPhoto);case _:
   return orElse();
 
 }
@@ -2889,10 +2885,10 @@ return $default(_that.id,_that.name,_that.type,_that.category);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String? name,  String? type,  String? category)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String? name,  String? type,  String? category,  Object? coordinates,  Object? address,  Object? rating,  Object? ratingCount, @JsonKey(fromJson: coverPhotoUrl, includeToJson: false)  Uri? coverPhoto)  $default,) {final _that = this;
 switch (_that) {
 case _SharedPlaceDto():
-return $default(_that.id,_that.name,_that.type,_that.category);case _:
+return $default(_that.id,_that.name,_that.type,_that.category,_that.coordinates,_that.address,_that.rating,_that.ratingCount,_that.coverPhoto);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2909,10 +2905,10 @@ return $default(_that.id,_that.name,_that.type,_that.category);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String? name,  String? type,  String? category)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String? name,  String? type,  String? category,  Object? coordinates,  Object? address,  Object? rating,  Object? ratingCount, @JsonKey(fromJson: coverPhotoUrl, includeToJson: false)  Uri? coverPhoto)?  $default,) {final _that = this;
 switch (_that) {
 case _SharedPlaceDto() when $default != null:
-return $default(_that.id,_that.name,_that.type,_that.category);case _:
+return $default(_that.id,_that.name,_that.type,_that.category,_that.coordinates,_that.address,_that.rating,_that.ratingCount,_that.coverPhoto);case _:
   return null;
 
 }
@@ -2924,13 +2920,18 @@ return $default(_that.id,_that.name,_that.type,_that.category);case _:
 @JsonSerializable()
 
 class _SharedPlaceDto implements SharedPlaceDto {
-  const _SharedPlaceDto({required this.id, this.name, this.type, this.category});
+  const _SharedPlaceDto({required this.id, this.name, this.type, this.category, this.coordinates, this.address, this.rating, this.ratingCount, @JsonKey(fromJson: coverPhotoUrl, includeToJson: false) this.coverPhoto});
   factory _SharedPlaceDto.fromJson(Map<String, dynamic> json) => _$SharedPlaceDtoFromJson(json);
 
 @override final  String id;
 @override final  String? name;
 @override final  String? type;
 @override final  String? category;
+@override final  Object? coordinates;
+@override final  Object? address;
+@override final  Object? rating;
+@override final  Object? ratingCount;
+@override@JsonKey(fromJson: coverPhotoUrl, includeToJson: false) final  Uri? coverPhoto;
 
 /// Create a copy of SharedPlaceDto
 /// with the given fields replaced by the non-null parameter values.
@@ -2945,19 +2946,15 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SharedPlaceDto&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.category, category) || other.category == category));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SharedPlaceDto&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.category, category) || other.category == category)&&const DeepCollectionEquality().equals(other.coordinates, coordinates)&&const DeepCollectionEquality().equals(other.address, address)&&const DeepCollectionEquality().equals(other.rating, rating)&&const DeepCollectionEquality().equals(other.ratingCount, ratingCount)&&(identical(other.coverPhoto, coverPhoto) || other.coverPhoto == coverPhoto));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,name,type,category);
+    return Object.hash(runtimeType,id,name,type,category,const DeepCollectionEquality().hash(coordinates),const DeepCollectionEquality().hash(address),const DeepCollectionEquality().hash(rating),const DeepCollectionEquality().hash(ratingCount),coverPhoto);
 }
 
-@override
-String toString() {
-    return 'SharedPlaceDto(id: $id, name: $name, type: $type, category: $category)';
-}
 
 
 }
@@ -2967,7 +2964,7 @@ abstract mixin class _$SharedPlaceDtoCopyWith<$Res> implements $SharedPlaceDtoCo
   factory _$SharedPlaceDtoCopyWith(_SharedPlaceDto value, $Res Function(_SharedPlaceDto) _then) = __$SharedPlaceDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String? name, String? type, String? category
+ String id, String? name, String? type, String? category, Object? coordinates, Object? address, Object? rating, Object? ratingCount,@JsonKey(fromJson: coverPhotoUrl, includeToJson: false) Uri? coverPhoto
 });
 
 
@@ -2984,13 +2981,14 @@ class __$SharedPlaceDtoCopyWithImpl<$Res>
 
 /// Create a copy of SharedPlaceDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = freezed,Object? type = freezed,Object? category = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = freezed,Object? type = freezed,Object? category = freezed,Object? coordinates = freezed,Object? address = freezed,Object? rating = freezed,Object? ratingCount = freezed,Object? coverPhoto = freezed,}) {
   return _then(_SharedPlaceDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: freezed == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String?,type: freezed == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as String?,category: freezed == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,coordinates: freezed == coordinates ? _self.coordinates : coordinates ,address: freezed == address ? _self.address : address ,rating: freezed == rating ? _self.rating : rating ,ratingCount: freezed == ratingCount ? _self.ratingCount : ratingCount ,coverPhoto: freezed == coverPhoto ? _self.coverPhoto : coverPhoto // ignore: cast_nullable_to_non_nullable
+as Uri?,
   ));
 }
 
@@ -3295,7 +3293,7 @@ $SharedPlaceDtoCopyWith<$Res> get place {
 /// @nodoc
 mixin _$SharedDayDto {
 
- String? get date; List<SharedActivityDto> get activities;
+ String? get date; Object? get destinationId; List<SharedActivityDto> get activities;
 /// Create a copy of SharedDayDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -3309,20 +3307,20 @@ $SharedDayDtoCopyWith<SharedDayDto> get copyWith => _$SharedDayDtoCopyWithImpl<S
 @override
 bool operator ==(Object other) {
   final _this = this as SharedDayDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SharedDayDto&&(identical(other.date, _this.date) || other.date == _this.date)&&const DeepCollectionEquality().equals(other.activities, _this.activities));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SharedDayDto&&(identical(other.date, _this.date) || other.date == _this.date)&&const DeepCollectionEquality().equals(other.destinationId, _this.destinationId)&&const DeepCollectionEquality().equals(other.activities, _this.activities));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as SharedDayDto;
-  return Object.hash(runtimeType,_this.date,const DeepCollectionEquality().hash(_this.activities));
+  return Object.hash(runtimeType,_this.date,const DeepCollectionEquality().hash(_this.destinationId),const DeepCollectionEquality().hash(_this.activities));
 }
 
 @override
 String toString() {
   final _this = this as SharedDayDto;
-  return 'SharedDayDto(date: ${_this.date}, activities: ${_this.activities})';
+  return 'SharedDayDto(date: ${_this.date}, destinationId: ${_this.destinationId}, activities: ${_this.activities})';
 }
 
 
@@ -3333,7 +3331,7 @@ abstract mixin class $SharedDayDtoCopyWith<$Res>  {
   factory $SharedDayDtoCopyWith(SharedDayDto value, $Res Function(SharedDayDto) _then) = _$SharedDayDtoCopyWithImpl;
 @useResult
 $Res call({
- String? date, List<SharedActivityDto> activities
+ String? date, Object? destinationId, List<SharedActivityDto> activities
 });
 
 
@@ -3350,10 +3348,10 @@ class _$SharedDayDtoCopyWithImpl<$Res>
 
 /// Create a copy of SharedDayDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? date = freezed,Object? activities = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? date = freezed,Object? destinationId = freezed,Object? activities = null,}) {
   return _then(SharedDayDto(
 date: freezed == date ? _self.date : date // ignore: cast_nullable_to_non_nullable
-as String?,activities: null == activities ? _self.activities : activities // ignore: cast_nullable_to_non_nullable
+as String?,destinationId: freezed == destinationId ? _self.destinationId : destinationId ,activities: null == activities ? _self.activities : activities // ignore: cast_nullable_to_non_nullable
 as List<SharedActivityDto>,
   ));
 }
@@ -3439,10 +3437,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? date,  List<SharedActivityDto> activities)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? date,  Object? destinationId,  List<SharedActivityDto> activities)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SharedDayDto() when $default != null:
-return $default(_that.date,_that.activities);case _:
+return $default(_that.date,_that.destinationId,_that.activities);case _:
   return orElse();
 
 }
@@ -3460,10 +3458,10 @@ return $default(_that.date,_that.activities);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? date,  List<SharedActivityDto> activities)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? date,  Object? destinationId,  List<SharedActivityDto> activities)  $default,) {final _that = this;
 switch (_that) {
 case _SharedDayDto():
-return $default(_that.date,_that.activities);case _:
+return $default(_that.date,_that.destinationId,_that.activities);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -3480,10 +3478,10 @@ return $default(_that.date,_that.activities);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? date,  List<SharedActivityDto> activities)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? date,  Object? destinationId,  List<SharedActivityDto> activities)?  $default,) {final _that = this;
 switch (_that) {
 case _SharedDayDto() when $default != null:
-return $default(_that.date,_that.activities);case _:
+return $default(_that.date,_that.destinationId,_that.activities);case _:
   return null;
 
 }
@@ -3495,10 +3493,11 @@ return $default(_that.date,_that.activities);case _:
 @JsonSerializable()
 
 class _SharedDayDto implements SharedDayDto {
-  const _SharedDayDto({this.date,  List<SharedActivityDto> activities = const <SharedActivityDto>[]}): _activities = activities;
+  const _SharedDayDto({this.date, this.destinationId,  List<SharedActivityDto> activities = const <SharedActivityDto>[]}): _activities = activities;
   factory _SharedDayDto.fromJson(Map<String, dynamic> json) => _$SharedDayDtoFromJson(json);
 
 @override final  String? date;
+@override final  Object? destinationId;
  final  List<SharedActivityDto> _activities;
 @override@JsonKey() List<SharedActivityDto> get activities {
   if (_activities is EqualUnmodifiableListView) return _activities;
@@ -3520,18 +3519,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SharedDayDto&&(identical(other.date, date) || other.date == date)&&const DeepCollectionEquality().equals(other.activities, _activities));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SharedDayDto&&(identical(other.date, date) || other.date == date)&&const DeepCollectionEquality().equals(other.destinationId, destinationId)&&const DeepCollectionEquality().equals(other.activities, _activities));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,date,const DeepCollectionEquality().hash(_activities));
+    return Object.hash(runtimeType,date,const DeepCollectionEquality().hash(destinationId),const DeepCollectionEquality().hash(_activities));
 }
 
 @override
 String toString() {
-    return 'SharedDayDto(date: $date, activities: $activities)';
+    return 'SharedDayDto(date: $date, destinationId: $destinationId, activities: $activities)';
 }
 
 
@@ -3542,7 +3541,7 @@ abstract mixin class _$SharedDayDtoCopyWith<$Res> implements $SharedDayDtoCopyWi
   factory _$SharedDayDtoCopyWith(_SharedDayDto value, $Res Function(_SharedDayDto) _then) = __$SharedDayDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String? date, List<SharedActivityDto> activities
+ String? date, Object? destinationId, List<SharedActivityDto> activities
 });
 
 
@@ -3559,10 +3558,10 @@ class __$SharedDayDtoCopyWithImpl<$Res>
 
 /// Create a copy of SharedDayDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? date = freezed,Object? activities = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? date = freezed,Object? destinationId = freezed,Object? activities = null,}) {
   return _then(_SharedDayDto(
 date: freezed == date ? _self.date : date // ignore: cast_nullable_to_non_nullable
-as String?,activities: null == activities ? _self._activities : activities // ignore: cast_nullable_to_non_nullable
+as String?,destinationId: freezed == destinationId ? _self.destinationId : destinationId ,activities: null == activities ? _self._activities : activities // ignore: cast_nullable_to_non_nullable
 as List<SharedActivityDto>,
   ));
 }

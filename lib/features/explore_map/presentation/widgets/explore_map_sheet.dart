@@ -118,6 +118,7 @@ class ExploreRecommendedView extends StatelessWidget {
     required this.city,
     required this.trip,
     required this.content,
+    required this.hasEvents,
     required this.saved,
     required this.onLayer,
     required this.onPlace,
@@ -131,6 +132,9 @@ class ExploreRecommendedView extends StatelessWidget {
   /// Chuyến đang đi ở thành phố này; `null` thì hiện thẻ lên lịch với AI.
   final TripSummary? trip;
   final ExploreLayerContent content;
+
+  /// Bản chạy có lớp Sự kiện thì mới có chip sang lớp đó.
+  final bool hasEvents;
   final SavedPlaces? saved;
   final ValueChanged<ExplorePlace> onToggleSave;
   final ValueChanged<TripSummary> onTrip;
@@ -145,6 +149,7 @@ class ExploreRecommendedView extends StatelessWidget {
       (AppIcons.coffee, l10n.exploreMapChipCoffee, ExploreLayer.dining),
       (AppIcons.forkKnife, l10n.exploreMapChipBreakfast, ExploreLayer.dining),
       (AppIcons.bank, l10n.exploreMapLayerAttractions, ExploreLayer.attractions),
+      if (hasEvents) (AppIcons.confetti, l10n.exploreMapLayerEvents, ExploreLayer.events),
     ];
     return ListView(
       padding: const EdgeInsets.only(top: _handleOverlap, bottom: AppSpace.s4),
@@ -162,7 +167,7 @@ class ExploreRecommendedView extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSize.layoutGutter),
-          child: _Title(l10n.exploreMapMorning),
+          child: ExploreSheetTitle(l10n.exploreMapMorning),
         ),
         const SizedBox(height: AppSpace.s2),
         SingleChildScrollView(
@@ -189,7 +194,7 @@ class ExploreRecommendedView extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: AppSize.layoutGutter),
                 child: Row(
                   children: [
-                    Expanded(child: _Title(l10n.exploreMapFeatured(city))),
+                    Expanded(child: ExploreSheetTitle(l10n.exploreMapFeatured(city))),
                     Icon(AppIcons.arrowRight, size: AppMetrics.icon, color: AppColors.textPrimary),
                   ],
                 ),
@@ -225,7 +230,7 @@ class ExploreRecommendedView extends StatelessWidget {
   }
 }
 
-/// Lớp Tham quan, Ăn uống: tiêu đề và lưới hai cột. Hàng tự cao theo chữ để chữ 130% không tràn.
+/// Lớp Tham quan, Ăn uống: tiêu đề và lưới thẻ nơi.
 class ExplorePlaceGrid extends StatelessWidget {
   const ExplorePlaceGrid({
     super.key,
@@ -243,48 +248,89 @@ class ExplorePlaceGrid extends StatelessWidget {
   final ValueChanged<ExplorePlace> onToggleSave;
 
   @override
+  Widget build(BuildContext context) => ExploreCardGrid(
+    title: title,
+    count: places.length,
+    card: (i) => ExplorePlaceCard(
+      place: places[i],
+      onTap: () => onPlace(places[i]),
+      saved: saved,
+      onToggleSave: onToggleSave,
+    ),
+  );
+}
+
+/// Tiêu đề và lưới hai cột của một lớp. Hàng tự cao theo chữ để chữ 130% không tràn.
+class ExploreCardGrid extends StatelessWidget {
+  const ExploreCardGrid({super.key, required this.title, required this.count, required this.card, this.footer});
+
+  final String title;
+  final int count;
+  final Widget Function(int index) card;
+
+  /// Cuối lưới, chỉ dựng khi cuộn gần tới.
+  final Widget? footer;
+
+  @override
   Widget build(BuildContext context) {
+    final rows = (count + 1) ~/ 2;
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(AppSize.layoutGutter, 0, AppSize.layoutGutter, AppSpace.s4),
-      itemCount: 1 + (places.length + 1) ~/ 2,
+      itemCount: 1 + rows + (footer == null ? 0 : 1),
       itemBuilder: (context, i) {
-        if (i == 0) return Padding(padding: const EdgeInsets.only(bottom: AppSpace.s3), child: _Title(title));
+        if (i == 0) {
+          return Padding(padding: const EdgeInsets.only(bottom: AppSpace.s3), child: ExploreSheetTitle(title));
+        }
+        if (i > rows) return footer!;
         final left = (i - 1) * 2;
         return Padding(
           padding: const EdgeInsets.only(bottom: AppSpace.s3),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: _card(left)),
+              Expanded(child: card(left)),
               const SizedBox(width: AppSpace.s3),
-              Expanded(child: left + 1 < places.length ? _card(left + 1) : const SizedBox.shrink()),
+              Expanded(child: left + 1 < count ? card(left + 1) : const SizedBox.shrink()),
             ],
           ),
         );
       },
     );
   }
-
-  Widget _card(int i) => ExplorePlaceCard(
-    place: places[i],
-    onTap: () => onPlace(places[i]),
-    saved: saved,
-    onToggleSave: onToggleSave,
-  );
 }
 
-/// Lớp không có nơi nào ở thành phố đang xem (RD-02l).
+/// Lớp không có gì ở thành phố đang xem: lời mời lên lịch với AI (RD-02l), riêng lớp Bạn bè là "Tìm bạn bè" (RD-02b).
 class ExploreEmptyView extends StatelessWidget {
-  const ExploreEmptyView({super.key, required this.title, required this.onPlan});
+  const ExploreEmptyView({super.key, required this.title, required VoidCallback onPlan, this.heading})
+    : body = null,
+      _onPressed = onPlan;
 
+  const ExploreEmptyView.friends({
+    super.key,
+    required this.title,
+    required String this.body,
+    required VoidCallback onFind,
+    this.heading,
+  }) : _onPressed = onFind;
+
+  /// Tiêu đề của lớp, ở đầu tấm.
+  final String? heading;
   final String title;
-  final VoidCallback onPlan;
+
+  /// `null` thì là câu mời kể cho AI, đi cùng nút lên lịch.
+  final String? body;
+  final VoidCallback _onPressed;
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     padding: const EdgeInsets.fromLTRB(AppSpace.s5, 0, AppSpace.s5, AppSpace.s5),
     child: Column(
       children: [
+        if (heading case final heading?)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpace.s2),
+            child: SizedBox(width: double.infinity, child: ExploreSheetTitle(heading)),
+          ),
         const ExcludeSemantics(child: AppMascot(size: 112, mood: MascotMood.hi)),
         const SizedBox(height: AppSpace.s3),
         Semantics(
@@ -297,17 +343,20 @@ class ExploreEmptyView extends StatelessWidget {
         ),
         const SizedBox(height: AppSpace.s2),
         Text(
-          context.l10n.exploreMapEmptyBody,
+          body ?? context.l10n.exploreMapEmptyBody,
           textAlign: TextAlign.center,
           style: AppTypography.bodyMd.copyWith(color: AppColors.textSecondary),
         ),
         const SizedBox(height: AppSpace.s4),
-        AppButton(
-          label: context.l10n.exploreMapPlanAction,
-          icon: AppIcons.sparkle,
-          variant: AppButtonVariant.tonal,
-          onPressed: onPlan,
-        ),
+        if (body == null)
+          AppButton(
+            label: context.l10n.exploreMapPlanAction,
+            icon: AppIcons.sparkle,
+            variant: AppButtonVariant.tonal,
+            onPressed: _onPressed,
+          )
+        else
+          AppButton(label: context.l10n.exploreMapFriendsFind, icon: AppIcons.userPlus, onPressed: _onPressed),
       ],
     ),
   );
@@ -397,14 +446,26 @@ class _TopCard extends StatelessWidget {
   }
 }
 
-class _Title extends StatelessWidget {
-  const _Title(this.text);
+class ExploreSheetTitle extends StatelessWidget {
+  const ExploreSheetTitle(this.text, {super.key, this.note});
 
   final String text;
 
+  /// Chữ nhỏ cạnh tiêu đề, vd "2 sự kiện".
+  final String? note;
+
   @override
-  Widget build(BuildContext context) => Semantics(
-    header: true,
-    child: Text(text, style: AppTypography.titleSm.copyWith(color: AppColors.textPrimary)),
-  );
+  Widget build(BuildContext context) {
+    final title = Semantics(
+      header: true,
+      child: Text(text, style: AppTypography.titleSm.copyWith(color: AppColors.textPrimary)),
+    );
+    final note = this.note;
+    if (note == null) return title;
+    return Wrap(
+      spacing: AppSpace.s2,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [title, Text(note, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary))],
+    );
+  }
 }

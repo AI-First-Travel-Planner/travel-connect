@@ -13,6 +13,7 @@ import 'package:travel_connect/app/launch_persistence.dart';
 import 'package:travel_connect/app/launch_store.dart';
 import 'package:travel_connect/core/di/data_overrides.dart' show avatarOverride;
 import 'package:travel_connect/core/l10n/strings.dart';
+import 'package:travel_connect/core/location/location_service.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
@@ -31,6 +32,7 @@ import 'package:travel_connect/features/profile/state/travel_profile_controller.
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
 
 import '../support/auth_mocks.dart';
+import '../support/fake_location_service.dart';
 import '../support/fake_community_navigator.dart';
 import '../support/profile_scope.dart' show legacyTripOverride;
 
@@ -61,6 +63,7 @@ Future<void> _open(WidgetTester tester, {LaunchStore? launch, LaunchPersistence?
       legacyTripOverride,
       ...communityOverrides(MockCommunityRepository(latency: Duration.zero), FakeCommunityNavigator()),
       avatarOverride,
+      locationServiceProvider.overrideWith(FakeLocationService.new),
       profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
       travelProfileRepositoryProvider.overrideWithValue(FakeTravelProfileRepository()),
     ],
@@ -224,6 +227,8 @@ void main() {
       expect(find.byType(SettingsScreen), findsOneWidget);
       expect(find.text('090•••4567'), findsOneWidget, reason: 'AC-T174-7');
       hidden();
+      await tester.tap(find.text(L10n.settingsPrivacy));
+      await tester.pumpAndSettle();
       final row = find.text(L10n.settingsDeleteAccount);
       await tester.scrollUntilVisible(row, 200, scrollable: find.byType(Scrollable).last);
       await tester.pumpAndSettle();

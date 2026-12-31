@@ -18,8 +18,11 @@ import 'package:travel_connect/core/network/api_client.dart';
 import 'package:travel_connect/core/network/api_interceptors.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/activity_extras/domain/activity_extras_lookup.dart';
+import 'package:travel_connect/core/shared/activity_extras/state/activity_extras_provider.dart';
 import 'package:travel_connect/core/shared/trip_list/data/remote_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/data/trip_manage_api.dart';
+import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
 import 'package:travel_connect/features/itinerary_options/domain/plan_options_repository.dart';
@@ -74,7 +77,7 @@ Map<String, dynamic> _row({required bool hasItinerary, Map<String, dynamic>? pla
 
 const _pending = {'jobId': _jobId, 'jobStatus': 'succeeded', 'optionsPending': true};
 
-TripDetail _detail({required bool hasItinerary, TripPlanning? planning}) => TripDetail(
+TripDetail _detail({required bool hasItinerary, TripPlanning? planning, TripRole? myRole}) => TripDetail(
   id: _tripId,
   version: 1,
   destinations: const [TripStop(destinationId: _hanoi, name: 'Hà Nội', order: 1)],
@@ -85,6 +88,7 @@ TripDetail _detail({required bool hasItinerary, TripPlanning? planning}) => Trip
   hasItinerary: hasItinerary,
   itineraryMismatch: false,
   planning: planning,
+  myRole: myRole,
 );
 
 class _FakeDetail implements TripEditRepository {
@@ -146,6 +150,11 @@ class _FakeOptions implements PlanOptionsRepository {
   }
 }
 
+class _NoExtras implements ActivityExtrasLookup {
+  @override
+  Future<Result<List<ActivityWithExtras>>> of(String tripId) async => const Ok([]);
+}
+
 Future<({_FakeDetail detail, _FakeOptions options})> _pump(
   WidgetTester tester, {
   required Map<String, dynamic> row,
@@ -168,6 +177,7 @@ Future<({_FakeDetail detail, _FakeOptions options})> _pump(
     tripManageRepositoryProvider.overrideWith((ref, _) => RemoteTripManageRepository(api: TripManageApi(client))),
     tripEditRepositoryProvider.overrideWithValue(fakeDetail),
     planOptionsRepositoryProvider.overrideWithValue(fakeOptions),
+    activityExtrasLookupProvider.overrideWithValue(_NoExtras()),
   ];
   await tester.pumpWidget(
     appRoot(
@@ -206,6 +216,27 @@ void main() {
       expect(find.text('Phương án 3'), findsWidgets);
     },
   );
+
+  for (final role in [TripRole.editor, TripRole.viewer]) {
+    testWidgets('TASK-037 AC 11: ${role.name} chạm thông báo phương án cũ thì xem lịch, không chọn phương án', (
+      tester,
+    ) async {
+      final fakes = await _pump(
+        tester,
+        row: _row(hasItinerary: true, planning: _pending),
+        detail: () => _detail(
+          hasItinerary: true,
+          planning: const TripPlanning(jobId: _jobId, jobStatus: 'succeeded', optionsPending: true),
+          myRole: role,
+        ),
+        home: const ReopenOptionsScreen(tripId: _tripId),
+      );
+
+      expect(find.byType(OptionsScreen), findsNothing);
+      expect(fakes.options.listed, isEmpty);
+      expect(tester.widget<ItineraryScreen>(find.byType(ItineraryScreen)).role, role);
+    });
+  }
 
   testWidgets('AC-2: đọc chi tiết chuyến lỗi thì có Thử lại, bấm là đọc lại và mở RD-62', (tester) async {
     final fakes = await _pump(
