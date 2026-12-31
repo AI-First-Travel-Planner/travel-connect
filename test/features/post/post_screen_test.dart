@@ -13,6 +13,7 @@ import 'package:travel_connect/core/shared/community/domain/community_models.dar
 import 'package:travel_connect/core/shared/community/presentation/post_card.dart';
 import 'package:travel_connect/core/shared/community/presentation/story_text.dart';
 import 'package:travel_connect/core/shared/community/state/community_interactions.dart';
+import 'package:travel_connect/core/shared/community/state/shared_post_revision.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/core/widgets/state_view.dart';
 import 'package:travel_connect/features/post/presentation/post_screen.dart';
@@ -37,6 +38,10 @@ class _Repository extends MockCommunityRepository {
   }
 
   FeedPost? stub;
+
+  /// Bài vừa bị xoá ở nơi khác.
+  bool gone = false;
+  var fetches = 0;
   Completer<void>? hideGate;
   bool noTrips = false;
 
@@ -52,7 +57,9 @@ class _Repository extends MockCommunityRepository {
 
   @override
   Future<Result<FeedPost>> fetchPost(String postId) async {
+    fetches++;
     await loadGate?.future;
+    if (gone) return const Err(ApiFailure(code: 'COMMUNITY_POST_NOT_FOUND', messageVi: 'Không tìm thấy bài đăng.'));
     return stub == null ? super.fetchPost(postId) : Ok(stub!);
   }
 
@@ -74,6 +81,7 @@ CheckinPost _checkin({
   bool isMine = false,
   bool isVerified = false,
   PostVisibility? visibility,
+  int photoCount = 0,
 }) =>
     CheckinPost(
       id: 'c1',
@@ -86,6 +94,7 @@ CheckinPost _checkin({
       isMine: isMine,
       isVerified: isVerified,
       visibility: visibility,
+      photos: List.filled(photoCount, const CommunityPhoto.asset('hue')),
     );
 
 void main() {
@@ -194,7 +203,8 @@ void main() {
     expect(find.textContaining('Wikimedia', findRichText: true), findsNothing);
   });
 
-  testWidgets('bài của mình: không Theo dõi, không Thêm vào chuyến, không Tuỳ chọn', (tester) async {
+  // Sang cho đổi 31/12/2026 (TASK-193 §11 A1): trước đó không có nút Tuỳ chọn.
+  testWidgets('bài của mình: không Theo dõi, không Thêm vào chuyến, có Tuỳ chọn', (tester) async {
     repo.stub = CheckinPost(
       id: 'p4',
       author: const AuthorRef(accountId: 'me', displayName: 'Bạn'),
@@ -205,7 +215,7 @@ void main() {
     await open(tester, 'p4');
     expect(find.text('Theo dõi'), findsNothing);
     expect(find.text('Thêm vào chuyến đi'), findsNothing);
-    expect(iconButton('Tuỳ chọn'), findsNothing);
+    expect(iconButton('Tuỳ chọn'), findsOneWidget);
   });
 
   testWidgets('thích, lưu, theo dõi đổi trạng thái dùng chung', (tester) async {
@@ -389,6 +399,144 @@ void main() {
     await tester.drag(find.byType(SingleChildScrollView).first, const Offset(0, -2000));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  group('TASK-193 · bài của mình', () {
+    ProviderContainer container(WidgetTester tester) =>
+        ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
+
+    Future<void> openMenu(WidgetTester tester) async {
+      await tester.tap(iconButton('Tuỳ chọn'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> choose(WidgetTester tester, String item) async {
+      await openMenu(tester);
+      await tester.tap(find.text(item));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('TC-T193-8: đúng ba mục, không có Ẩn, Báo cáo', (tester) async {
+      repo.stub = _checkin(isMine: true);
+      await open(tester, 'c1');
+      await openMenu(tester);
+      expect(find.byWidgetPredicate((w) => w is PopupMenuItem), findsNWidgets(3));
+      for (final item in ['Sửa bài', 'Ai xem được', 'Xoá bài']) {
+        expect(find.text(item), findsOneWidget);
+      }
+    });
+
+    testWidgets('TC-T193-10: bài của người khác giữ ba mục cũ', (tester) async {
+      repo.stub = _checkin();
+      await open(tester, 'c1');
+      await openMenu(tester);
+      for (final item in ['Ẩn bài này', 'Ẩn bài của Thu Hà', 'Báo cáo']) {
+        expect(find.text(item), findsOneWidget);
+      }
+      expect(find.text('Xoá bài'), findsNothing);
+    });
+
+    for (final (item, call) in [('Sửa bài', 'edit-checkin:c1'), ('Ai xem được', 'checkin-audience:c1')]) {
+      testWidgets('chọn "$item" gọi đúng việc, vẫn ở màn bài', (tester) async {
+        repo.stub = _checkin(isMine: true);
+        await open(tester, 'c1');
+        await choose(tester, item);
+        expect(navigator.calls, [call]);
+        expect(find.byType(PostScreen), findsOneWidget);
+      });
+    }
+
+    testWidgets('TC-T193-14: xoá xong về màn trước, báo "Đã xoá bài", không đọc lại bài đã xoá', (tester) async {
+      repo.stub = _checkin(isMine: true);
+      await open(tester, 'c1');
+      navigator.onDelete = container(tester).read(sharedPostRevisionProvider.notifier).bump;
+      await choose(tester, 'Xoá bài');
+      expect(navigator.calls, ['delete-checkin:c1']);
+      expect(find.byType(PostScreen), findsNothing);
+      expect(find.text('Đã xoá bài'), findsOneWidget);
+      expect(repo.fetches, 1);
+    });
+
+    testWidgets('TC-T193-14: không xoá thì ở lại màn bài', (tester) async {
+      repo.stub = _checkin(isMine: true);
+      navigator.deletes = false;
+      await open(tester, 'c1');
+      await choose(tester, 'Xoá bài');
+      expect(find.byType(PostScreen), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('FR-T193-6: bài vừa sửa thì đọc lại, giữ bài cũ trong lúc chờ; bài không còn thì báo', (tester) async {
+      repo.stub = _checkin(isMine: true, caption: 'Bản cũ');
+      await open(tester, 'c1');
+      final posts = container(tester).read(sharedPostRevisionProvider.notifier);
+      final gate = repo.loadGate = Completer<void>();
+      repo.stub = _checkin(isMine: true, caption: 'Bản mới');
+      posts.bump();
+      await tester.pump();
+      expect(find.text('Bản cũ'), findsOneWidget);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Bản mới'), findsOneWidget);
+
+      repo.gone = true;
+      posts.bump();
+      await tester.pumpAndSettle();
+      expect(find.text('Bản mới'), findsNothing);
+      expect(find.text('Không tìm thấy bài đăng.'), findsOneWidget);
+    });
+  });
+
+  testWidgets('TASK-193 FR-T193-6: bài đổi khi màn khác đang che, quay về thì đọc lại một lần', (tester) async {
+    repo.stub = _checkin(isMine: true, caption: 'Bản cũ');
+    await open(tester, 'c1');
+    final posts = ProviderScope.containerOf(tester.element(find.byType(MaterialApp)))
+        .read(sharedPostRevisionProvider.notifier);
+    final navigator = Navigator.of(tester.element(find.byType(PostScreen)));
+    unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold())));
+    await tester.pumpAndSettle();
+    repo.stub = _checkin(isMine: true, caption: 'Bản mới');
+    posts.bump();
+    await tester.pumpAndSettle();
+    navigator.pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Bản mới'), findsOneWidget);
+    expect(repo.fetches, 2);
+  });
+
+  testWidgets('TASK-193: bài đổi khi RD-09 còn tải lần đầu thì đọc lại', (tester) async {
+    repo.stub = _checkin(isMine: true, caption: 'Bản cũ');
+    final gate = repo.loadGate = Completer<void>();
+    await open(tester, 'c1', settle: false);
+    ProviderScope.containerOf(tester.element(find.byType(MaterialApp)))
+        .read(sharedPostRevisionProvider.notifier)
+        .bump();
+    await tester.pump();
+    expect(repo.fetches, 2);
+    gate.complete();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('TASK-193: bài bớt ảnh khi đang xem ảnh cuối thì vẫn có một chấm sáng', (tester) async {
+    repo.stub = _checkin(isMine: true, photoCount: 3);
+    await open(tester, 'c1');
+    for (var i = 0; i < 2; i++) {
+      await tester.fling(find.byType(PageView), const Offset(-400, 0), 1000);
+      await tester.pumpAndSettle();
+    }
+    Iterable<double> dots() => tester
+        .widgetList<Container>(find.descendant(of: find.byType(PostScreen), matching: find.byType(Container)))
+        .map((c) => c.decoration)
+        .whereType<BoxDecoration>()
+        .where((d) => d.shape == BoxShape.circle && d.color != null && d.color!.withValues(alpha: 1) == const Color(0xFFFFFFFF))
+        .map((d) => d.color!.a);
+    expect(dots(), [0.5, 0.5, 1]);
+    repo.stub = _checkin(isMine: true, photoCount: 2);
+    ProviderScope.containerOf(tester.element(find.byType(MaterialApp)))
+        .read(sharedPostRevisionProvider.notifier)
+        .bump();
+    await tester.pumpAndSettle();
+    expect(dots(), [0.5, 1]);
   });
 
   group('TASK-188 · thông tin của bài check-in', () {

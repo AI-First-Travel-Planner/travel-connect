@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RD-01 Trang chủ, ghim chuyến sắp tới</title>
+<link rel="stylesheet" href="design-system/tokens.css">
+<style>
+@font-face{font-family:PhR;src:url(../../assets/fonts/phosphor/Phosphor-Regular.ttf)}
+@font-face{font-family:PhF;src:url(../../assets/fonts/phosphor/Phosphor-Fill.ttf)}
+*{box-sizing:border-box}
+body{margin:0;padding:32px;background:#DDE5EE;font-family:var(--type-family);color:var(--color-text-primary);-webkit-font-smoothing:antialiased}
+.board{display:flex;gap:32px;align-items:flex-start;width:max-content}
+figure{margin:0;width:360px}
+figcaption{height:76px;font-size:14px;line-height:20px;color:#4A5C73}
+figcaption b{display:block;font-size:17px;line-height:26px;color:#0F2137}
+.ph{position:relative;width:360px;height:900px;border-radius:36px;overflow:hidden;background:var(--color-background);color:var(--color-text-primary);box-shadow:0 18px 50px rgba(13,48,100,.18)}
+.dark{--color-primary:#4C95EE;--color-on-primary:#0F2137;--color-primary-container:#163963;--color-on-primary-container:#C9DFFB;--color-background:#0B1828;--color-surface:#15263B;--color-surface-variant:#21354D;--color-text-primary:#EEF4FB;--color-text-secondary:#B4C3D4;--color-text-muted:#9DAEC1}
+i{font-style:normal;font-family:PhR;font-weight:400;font-size:24px;line-height:1;display:inline-block;flex:none}i.f{font-family:PhF}
+.hd{background:var(--color-primary);color:var(--color-on-primary);border-radius:0 0 24px 24px;height:246px;padding:38px 8px 0 20px}
+.me{display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px}
+.av{width:44px;height:44px;border-radius:50%;background:var(--blue-100);border:2px solid var(--color-on-primary);color:var(--blue-700);display:grid;place-items:center}
+.bell{margin-left:auto;width:48px;height:48px;display:grid;place-items:center}
+.q{padding-top:8px;font-size:28px;line-height:36px;font-weight:700}
+.cp{position:relative;margin:-72px 16px 0;background:var(--color-surface);border-radius:24px;padding:18px 12px 12px;box-shadow:0 8px 28px rgba(13,48,100,.16)}
+.in{height:52px;padding:0 8px;font-size:16px;line-height:24px;color:var(--color-text-muted)}
+.ch{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ch span{height:48px;border-radius:16px;background:var(--color-surface-variant);display:flex;gap:4px;align-items:center;justify-content:center;font-size:12.5px;font-weight:600;color:var(--color-text-secondary);white-space:nowrap}.ch i{font-size:16px}
+.btn{margin-top:12px;height:52px;border-radius:16px;background:var(--color-surface-variant);color:var(--color-text-muted);font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px}
+h3{margin:16px 8px 4px 20px;font-size:18px;line-height:26px;display:flex;justify-content:space-between;align-items:center}
+h3 i{width:48px;height:48px;display:grid;place-items:center;color:var(--color-primary)}
+.row{margin:8px 16px 0;background:var(--color-surface);border-radius:24px;padding:8px 12px 8px 8px;display:grid;grid-template-columns:56px 1fr 20px;gap:12px;align-items:center}
+.row b,.mini b{display:block;font-size:16px;line-height:22px}
+.row small,.mini small{display:block;font-size:14px;line-height:20px;color:var(--color-text-secondary)}
+.row>i,.mini>i{font-size:20px;color:var(--color-primary)}
+.th{width:56px;height:56px;border-radius:16px;background-size:cover;background-position:center}
+/* Kiểu A: ảnh lớn */
+.pin{position:relative;margin:0 16px 12px;height:176px;border-radius:24px;overflow:hidden;background-size:cover;background-position:center;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:16px;box-shadow:var(--elevation-card)}
+.pin:before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(8,24,48,.05) 20%,rgba(8,24,48,.72) 66%,rgba(8,24,48,.88))}
+.pin>*{position:relative}
+.pin .tag{position:absolute;top:14px;left:14px;display:flex;align-items:center;gap:6px;background:#fff;color:#064EA8;font-size:14px;line-height:20px;font-weight:700;border-radius:8px;padding:4px 10px}.tag i{font-size:16px}
+.pin b{font-size:22px;line-height:30px}.pin small{font-size:14px;line-height:20px}
+.pin .go{position:absolute;right:16px;bottom:18px;font-size:22px}
+/* Kiểu B: thẻ gọn */
+.mini{margin:0 16px 12px;background:var(--color-primary-container);border-radius:24px;padding:12px;display:grid;grid-template-columns:72px 1fr 20px;gap:12px;align-items:center}
+.cnt{height:72px;border-radius:16px;background:var(--color-primary);color:var(--color-on-primary);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;line-height:16px;font-weight:600}.cnt em{font-style:normal;font-size:28px;line-height:32px;font-weight:700}
+</style></head><body>
+<script>
+const P='../../assets/photos/',ic=(h,f)=>`<i class="${f?'f':''}">&#x${h};</i>`,bg=n=>`style="background-image:url(${P}${n}.jpg)"`;
+const top_=`<div class="hd"><div class="me"><span class="av">${ic('e4c2',1)}</span>Chào Hoài An<span class="bell">${ic('e0ce')}</span></div><div class="q">Bạn muốn<br>đi đâu?</div></div>
+<div class="cp"><div class="in">Ví dụ: Đà Lạt, thích cà phê</div><div class="ch"><span>${ic('e10a')}Mấy ngày</span><span>${ic('e4d6')}Mấy người</span><span>${ic('e68a')}Ngân sách</span></div><div class="btn">${ic('e6a2',1)}Lên lịch với AI</div></div>
+<h3>Chuyến của bạn${ic('e06c')}</h3>`;
+const row=(p,t,s)=>`<div class="row"><div class="th" ${bg(p)}></div><div><b>${t}</b><small>${s}</small></div>${ic('e13a')}</div>`;
+const others=row('dalat','Đà Lạt, 4 ngày','Đã lưu lịch trình')+row('vungtau','Vũng Tàu, 2 ngày','Chưa có lịch trình');
+const pin=(tag,d)=>`<div class="pin" ${bg('hue')}><span class="tag">${ic('e10a')}${tag}</span><b>Huế, 3 ngày</b><small>${d}</small>${ic('e13a').replace('class=""','class="go"')}</div>`;
+const mini=`<div class="mini"><div class="cnt">Còn<em>3</em>ngày</div><div><b>Huế, 3 ngày</b><small>03/01 – 05/01/2027</small></div>${ic('e13a')}</div>`;
+const fig=(t,s,b,c='')=>`<figure><figcaption><b>${t}</b>${s}</figcaption><div class="ph ${c}">${top_}${b}</div></figure>`;
+document.write(`<div class="board">${
+fig('Hiện tại','Huế đi sau 3 ngày nhưng bị ẩn, vì Đà Lạt và Vũng Tàu vừa được sửa sau',others)}${
+fig('A · Ảnh lớn (đề xuất)','Chuyến gần ngày đi nhất nằm đầu mục, có đếm ngày',pin('Còn 3 ngày','03/01 – 05/01/2027')+others)}${
+fig('B · Thẻ gọn','Cùng thông tin, không có ảnh, thấp hơn khoảng 80dp',mini+others)}${
+fig('A · Khi đang đi','Vẫn ghim tới hết ngày về, nhãn đổi thành ngày thứ mấy',pin('Đang đi · Ngày 2/3','03/01 – 05/01/2027')+others)}${
+fig('A · Chế độ tối','Cùng bố cục, màu theo bảng tối của app',pin('Còn 3 ngày','03/01 – 05/01/2027')+others,'dark')}</div>`);
+</script></body></html>

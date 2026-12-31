@@ -51,9 +51,10 @@ Ghi nhận: Sang chốt "em bor casi xoa tai khoan vao quyen rieng tu giup anh" 
 
 - Cập nhật page spec `rd-39-cai-dat.md` ở travel-spec.
 - Màn con (Thông báo, Quyền riêng tư, Người đã chặn) vẫn thanh trên nền sáng, chưa theo kiểu mới.
-- Lời mời, yêu cầu: staging đã có route, app cần phiếu nối.
+- Lời mời, yêu cầu: app nối ở PR #369 (TASK-037). PR đó vào `main` rồi thì đổi dòng này thành dòng bấm được, mở thẳng thẻ Lời mời ở RD-05.
 - Sáu dòng "Sắp có" phải có chức năng hoặc ẩn trước khi nộp Play (B-19).
 
 ## Kiểm
 
 - `flutter test` 9 file ngoài `test/features/profile` có mở Cài đặt hoặc Quyền riêng tư, và cả `test/features/profile`: 621 ca xanh (chạy lại sau khi bỏ dòng Xoá tài khoản). Coverage chưa đo. Chưa thử trên máy thật.
+- Ghi nhận: Sang chốt 31/12/2026 "CODE va PR luon cho anh khoi test local chi khi conflict thi moi sua thoi con lai anh test tren staging" và "mo PR man cai dat luon di em" → mở PR luôn, treo phần chạy test trên máy của rule 05. Sau khi gộp `main` chưa chạy lại 621 ca trên; `main` không sửa file mã hay test nào của nhánh này, chỉ trùng ba file sổ theo dõi.

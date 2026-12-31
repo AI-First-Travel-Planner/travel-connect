@@ -5,6 +5,8 @@ import '../../../../core/design_system/tokens/app_icons.dart';
 import '../../../../core/design_system/tokens/app_overlay.dart';
 import '../../../../core/l10n/l10n_context.dart';
 import '../../domain/checkin_photo.dart';
+import '../../domain/photo_look.dart';
+import '../../domain/photo_painter.dart';
 
 /// Ảnh để hiện trên màn, giải mã ở cỡ vừa đủ. Ảnh lớn và ảnh nhỏ dùng chung nên chỉ giải mã một lần. `null` khi ảnh đang
 /// chuẩn bị hoặc máy chủ không trả URL.
@@ -70,13 +72,23 @@ class _Thumbnail extends StatelessWidget {
     final l10n = context.l10n;
     final colors = Theme.of(context).colorScheme;
     final status = switch (photo.status) {
-      CheckinPhotoStatus.preparing => l10n.checkinPhotoPreparing,
+      CheckinPhotoStatus.preparing || CheckinPhotoStatus.rendering => l10n.checkinPhotoPreparing,
       CheckinPhotoStatus.uploading => l10n.checkinPhotoUploading,
       CheckinPhotoStatus.checking => l10n.checkinPhotoChecking,
       CheckinPhotoStatus.failed => l10n.checkinPhotoFailed,
       CheckinPhotoStatus.idle || CheckinPhotoStatus.ready => null,
     };
-    final image = checkinPhotoImage(photo);
+    Widget? picture;
+    if (checkinPhotoImage(photo) case final image?) {
+      picture = Image(image: image, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink());
+      // Ảnh nhỏ chỉ có màu của bộ lọc: khung ở cỡ này không nhìn rõ.
+      if (photo.look.filter != PhotoFilter.original) {
+        picture = ColorFiltered(
+          colorFilter: ColorFilter.matrix(photoColorMatrix(photo.look.filter)),
+          child: picture,
+        );
+      }
+    }
     return Semantics(
       container: true,
       button: onTap != null,
@@ -97,8 +109,7 @@ class _Thumbnail extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              if (image != null)
-                Image(image: image, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+              ?picture,
               if (status != null)
                 ColoredBox(
                   color: AppOverlay.photoInk.withValues(alpha: 0.55),

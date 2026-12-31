@@ -9,6 +9,8 @@ import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
 import 'package:travel_connect/core/shared/community/presentation/post_card.dart';
+import 'package:travel_connect/core/shared/community/presentation/profile_header.dart';
+import 'package:travel_connect/core/shared/community/presentation/shared_trip_ticket.dart';
 import 'package:travel_connect/core/shared/community/state/community_interactions.dart';
 import 'package:travel_connect/core/shared/community/state/shared_post_revision.dart';
 import 'package:travel_connect/core/shared/visited_map/presentation/big_map_screen.dart';
@@ -19,6 +21,7 @@ import 'package:travel_connect/features/people/presentation/widgets/shared_trip_
 import 'package:travel_connect/features/people/state/person_controller.dart';
 
 import '../../support/fake_community_navigator.dart';
+import '../../support/profile_count.dart';
 
 const _follow = Key('person-follow');
 
@@ -213,7 +216,7 @@ void main() {
     expect(find.text('Minh Anh'), findsWidgets);
     expect(find.text('@minhanh'), findsOneWidget);
     expect(find.text('Ăn là chính, đi là phụ. Đà Nẵng và quanh đó.'), findsOneWidget);
-    expect(find.text('128 người theo dõi'), findsOneWidget);
+    expect(findProfileCount('128 người theo dõi'), findsOneWidget);
     expect(find.textContaining('lượt thích'), findsOneWidget);
     expect(find.text('Đang theo dõi bạn'), findsOneWidget);
     expect(find.text('Đi cùng bạn'), findsOneWidget);
@@ -238,6 +241,44 @@ void main() {
     await _tap(tester, find.text('Chuyến đi 1'));
     expect(find.byType(PostCard), findsNothing);
     expect(find.byType(SharedTripTile), findsOneWidget);
+  });
+
+  testWidgets('xem lưới: check-in là ô ảnh, chuyến là vé, cao bằng nhau; chạm thì mở', (tester) async {
+    final navigator = await _open(tester, 'u-minh-anh');
+
+    await _tap(tester, find.bySemanticsLabel('Xem lưới'));
+    expect(find.byType(PostCard), findsNothing);
+    expect(find.byType(CheckinPhotoTile), findsNWidgets(2));
+    expect(find.byType(SharedTripTicketTile), findsOneWidget);
+    expect(
+      {for (final type in [CheckinPhotoTile, SharedTripTicketTile]) tester.getSize(find.byType(type).first)},
+      hasLength(1),
+    );
+    await _tap(tester, find.byType(CheckinPhotoTile).first);
+    await _tap(tester, find.text('Đà Nẵng, Hội An'));
+    expect(navigator.calls, [startsWith('post:'), 'trip:t1']);
+
+    await _tap(tester, find.bySemanticsLabel('Xem khung'));
+    expect(find.byType(PostCard), findsNWidgets(2));
+    expect(find.byType(SharedTripTile), findsOneWidget);
+  });
+
+  testWidgets('đang cuộn sâu mà đổi cách xem thì về đầu danh sách', (tester) async {
+    await _open(
+      tester,
+      'u-minh-anh',
+      repo: _PostsRepo(checkins: [for (var i = 1; i <= 12; i++) _checkin('$i', day: i)]),
+      size: const Size(390, 844),
+    );
+    final position = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('12')), findsNothing);
+
+    await tester.tap(find.bySemanticsLabel('Xem lưới'));
+    await tester.pumpAndSettle();
+    // Mới nhất đứng đầu, nằm ngay dưới hàng thẻ đang ghim.
+    expect(tester.getTopLeft(find.byKey(const ValueKey('12'))).dy, lessThan(200));
   });
 
   testWidgets('thẻ rỗng ghi rõ người này chưa chia sẻ loại đó', (tester) async {
@@ -285,11 +326,11 @@ void main() {
     await _open(tester, 'u-minh-anh');
 
     await _tap(tester, find.byKey(_follow));
-    expect(find.text('129 người theo dõi'), findsOneWidget);
+    expect(findProfileCount('129 người theo dõi'), findsOneWidget);
     expect(_inFollow('Đang theo dõi'), findsOneWidget);
 
     await _tap(tester, find.byKey(_follow));
-    expect(find.text('128 người theo dõi'), findsOneWidget);
+    expect(findProfileCount('128 người theo dõi'), findsOneWidget);
     expect(_inFollow('Theo dõi'), findsOneWidget);
   });
 
@@ -300,7 +341,7 @@ void main() {
     _container(tester).invalidate(personProfileProvider('u-minh-anh'));
     await tester.pumpAndSettle();
 
-    expect(find.text('129 người theo dõi'), findsOneWidget);
+    expect(findProfileCount('129 người theo dõi'), findsOneWidget);
   });
 
   testWidgets('theo dõi lỗi thì trả lại như cũ và báo', (tester) async {
@@ -310,7 +351,7 @@ void main() {
 
     await _tap(tester, find.byKey(_follow));
 
-    expect(find.text('128 người theo dõi'), findsOneWidget);
+    expect(findProfileCount('128 người theo dõi'), findsOneWidget);
     expect(_inFollow('Theo dõi'), findsOneWidget);
     expect(find.byType(SnackBar), findsOneWidget);
   });
@@ -348,7 +389,7 @@ void main() {
     repo.failWith = null;
     await _tap(tester, find.text('Thử lại'));
 
-    expect(find.text('128 người theo dõi'), findsOneWidget);
+    expect(findProfileCount('128 người theo dõi'), findsOneWidget);
   });
 
   testWidgets('người không còn thì báo không tìm thấy', (tester) async {
@@ -372,7 +413,7 @@ void main() {
     final repo = _PartialRepo();
     await _open(tester, 'u-minh-anh', repo: repo);
 
-    expect(find.text('128 người theo dõi'), findsOneWidget);
+    expect(findProfileCount('128 người theo dõi'), findsOneWidget);
     // Sang cho đổi 31/12/2026 (TASK-189 §11 A1): thành phố này lấy từ bài check-in.
     expect(find.text('Đã tới 1 thành phố'), findsOneWidget);
     expect(find.textContaining('cùng bạn'), findsNothing);
@@ -388,7 +429,7 @@ void main() {
       ..postsFailure = const ApiFailure(code: 'COMMUNITY_PROFILE_PRIVATE', messageVi: 'Tài khoản này đang riêng tư.');
     await _open(tester, 'u-minh-anh', repo: repo);
 
-    expect(find.text('128 người theo dõi'), findsOneWidget);
+    expect(findProfileCount('128 người theo dõi'), findsOneWidget);
     expect(find.text('Tài khoản này đang riêng tư.'), findsOneWidget);
     expect(find.text('Thử lại'), findsNothing);
   });
@@ -538,6 +579,16 @@ void main() {
       expect(navigator.calls, ['post:moi']);
     });
 
+    testWidgets('TASK-193: chạm tên người này trên thẻ bài không mở chồng trang của họ', (tester) async {
+      final navigator = await _open(tester, 'u-minh-anh', repo: _PostsRepo(checkins: [_checkin('c1')]));
+      final name = find.descendant(of: find.byType(PostCard), matching: find.text('Minh Anh'));
+      await tester.ensureVisible(name);
+      await tester.pumpAndSettle();
+      await tester.tap(name, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(navigator.calls, isEmpty);
+    });
+
     testWidgets('A3: số trên thẻ là tổng của máy chủ, trừ bài đã ẩn trong phiên', (tester) async {
       await _open(tester, 'u-minh-anh', repo: _PostsRepo(checkins: [_checkin('1'), _checkin('2')], total: 73));
       expect(find.text('Check-in 73'), findsOneWidget);
@@ -662,17 +713,17 @@ void main() {
 
     testWidgets('§6.5: thích một bài check-in thì tổng lượt thích tăng theo', (tester) async {
       await _open(tester, 'u-minh-anh');
-      String likes() => tester
-          .widgetList<Text>(find.textContaining('lượt thích'))
-          .map((t) => t.textSpan?.toPlainText() ?? t.data!)
-          .single;
-      final before = int.parse(likes().split(' ').first);
+      int likes() => tester
+          .widgetList<ProfileCount>(find.byType(ProfileCount))
+          .singleWhere((count) => count.unit == 'lượt thích')
+          .value;
+      final before = likes();
       final post = tester.widgetList<PostCard>(find.byType(PostCard)).first.post;
 
       await _container(tester).read(communityInteractionsProvider.notifier).toggleLike(post);
       await tester.pumpAndSettle();
 
-      expect(likes(), '${before + 1} lượt thích');
+      expect(likes(), before + 1);
     });
 
     // `Profile.likeCount` chỉ tính bài công khai (community-api §3.1).

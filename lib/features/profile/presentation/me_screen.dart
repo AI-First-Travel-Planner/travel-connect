@@ -15,10 +15,15 @@ import '../../../../core/l10n/strings.dart';
 import '../../../../core/shared/community/domain/community_models.dart';
 import '../../../../core/shared/community/domain/community_repository.dart' show FollowListKind;
 import '../../../../core/shared/community/presentation/post_card.dart';
+import '../../../../core/shared/community/presentation/profile_header.dart';
+import '../../../../core/shared/community/presentation/profile_tabs.dart';
+import '../../../../core/shared/community/presentation/shared_trip_ticket.dart';
 import '../../../../core/shared/community/state/community_interactions.dart';
 import '../../../../core/shared/community/state/community_providers.dart';
 import '../../../../core/shared/community/state/person_checkins.dart';
+import '../../../../core/shared/community/state/profile_grid.dart';
 import '../../../../core/shared/trip_list/domain/trip_manage.dart';
+import '../../../../core/shared/trip_list/presentation/trip_ticket.dart';
 import '../../../../core/shared/trip_list/state/trip_list_controller.dart';
 import '../../../../core/shared/visited_map/domain/visited_city.dart';
 import '../../../../core/shared/visited_map/presentation/big_map_screen.dart';
@@ -27,6 +32,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_mascot.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../../core/widgets/state_view.dart';
+import '../../../../core/widgets/ticket.dart';
 import '../../share/domain/trip_share.dart';
 import '../../share/presentation/share_trip_sheet.dart';
 import '../../share/state/my_trip_shares_provider.dart';
@@ -129,6 +135,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
         _Header(
           name: name,
           username: loaded?.username,
+          onEdit: loaded == null || profile.hasError ? null : () => _openEdit(context, loaded),
           onSaved: () => _openSaved(context),
           onWallet: () => _notBuilt(context),
           onSettings: () => _openSettings(context),
@@ -162,14 +169,23 @@ class _MeScreenState extends ConsumerState<MeScreen> {
             ),
           ),
         ],
-        _Tabs(
-          index: _tab,
-          checkins: checkins?.total ?? 0,
-          trips: trips?.length ?? 0,
-          onSelect: (i) => setState(() => _tab = i),
+        ProfileTabs(
+          labels: [
+            L10n.meTabAll,
+            _countLabel(L10n.meTabCheckin, checkins?.total),
+            _countLabel(L10n.meTabTrips, trips?.length),
+          ],
+          selected: _tab,
+          onSelected: (i) => setState(() => _tab = i),
         ),
         // Con trực tiếp của ListView để thẻ ảnh (tới 50 bài) chỉ dựng khi cuộn tới.
         ..._posts(
+          grid: ref.watch(profileGridProvider),
+          author: AuthorRef(
+            accountId: accountId ?? '',
+            displayName: name ?? L10n.meYou,
+            avatar: switch (loaded?.avatar?.url) { final url? => CommunityPhoto.network(url), null => null },
+          ),
           accountId: accountId,
           checkins: checkins?.items,
           checkinsFailure: checkinsFailure,
@@ -202,6 +218,8 @@ class _MeScreenState extends ConsumerState<MeScreen> {
   /// Danh sách của thẻ đang chọn. [accountId], [checkins], [trips] là `null` khi chưa đọc được: đang tải, hoặc lỗi thì có
   /// câu lỗi đi kèm. [levels] là mức xem theo mã chuyến.
   List<Widget> _posts({
+    required bool grid,
+    required AuthorRef author,
     required String? accountId,
     required List<CheckinPost>? checkins,
     required Object? checkinsFailure,
@@ -209,7 +227,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
     required Object? tripsFailure,
     required Map<String, ShareLevel?>? levels,
   }) {
-    final checkinRows = [
+    final checkinStatus = [
       if (checkinsFailure != null)
         StateView.failure(
           checkinsFailure,
@@ -218,25 +236,48 @@ class _MeScreenState extends ConsumerState<MeScreen> {
               : ref.invalidate(personCheckinsProvider(accountId)),
         )
       else if (checkins == null)
-        const StateView.loading()
-      else
-        for (final post in checkins) PostCard(key: ValueKey(post.id), post: post),
+        const StateView.loading(),
     ];
-    final tripRows = [
+    final checkinCards = [
+      if (checkinsFailure == null)
+        for (final post in checkins ?? const <CheckinPost>[])
+          grid
+              ? CheckinPhotoTile(
+                  key: ValueKey(post.id),
+                  post: post,
+                  onTap: () => ref.read(communityNavigatorProvider).openPost(context, post),
+                )
+              : PostCard(key: ValueKey(post.id), post: post, opensAuthor: false),
+    ];
+    final tripStatus = [
       if (tripsFailure != null)
         StateView.failure(tripsFailure, onRetry: () => ref.invalidate(_tripsProvider))
       else if (trips == null)
-        const StateView.loading()
-      else
-        for (final t in trips)
-          TripCard(
-            key: ValueKey(t.id),
-            trip: t,
-            level: _levelOf(t.id, levels),
-            onOpen: () => _openTrip(t),
-            onPrivacy: () => _openShare(t),
-          ),
+        const StateView.loading(),
     ];
+    final tripCards = [
+      if (tripsFailure == null)
+        for (final t in trips ?? const <TripSummary>[])
+          switch (_levelOf(t.id, levels)) {
+            final level when grid => TripTicketTile(
+                key: ValueKey(t.id),
+                trip: t,
+                badge: level == null ? null : TripLevelBadge(level: level),
+                onTap: () => _openTrip(t),
+              ),
+            final level => TripCard(
+                key: ValueKey(t.id),
+                trip: t,
+                author: author,
+                level: level,
+                onOpen: () => _openTrip(t),
+                onPrivacy: () => _openShare(t),
+              ),
+          },
+    ];
+    List<Widget> laid(List<Widget> cards) => grid ? ticketGridRows(context, cards) : cards;
+    final checkinRows = [...checkinStatus, ...laid(checkinCards)];
+    final tripRows = [...tripStatus, ...laid(tripCards)];
     Widget invite(String title) => _Empty(
           title: title,
           body: L10n.meEmptyTripsBody,
@@ -262,12 +303,16 @@ class _MeScreenState extends ConsumerState<MeScreen> {
     return [
       gap,
       // Hồ sơ còn chờ hoặc lỗi thì đầu trang đã báo, không lặp ở đây.
-      if (accountId != null) ...checkinRows,
-      ...tripRows,
+      if (accountId != null) ...checkinStatus,
+      // Phần nào đang tải hoặc lỗi thì chưa có thẻ, nên gộp hai loại không đổi thứ tự.
+      ...laid([...checkinCards, ...tripCards]),
+      ...tripStatus,
       // Chưa biết có check-in hay không nên chỉ nói về chuyến.
       if (checkinsFailure != null && tripRows.isEmpty) invite(L10n.meEmptyTripsTitle),
     ];
   }
+
+  static String _countLabel(String label, int? count) => (count ?? 0) > 0 ? '$label $count' : label;
 
   /// Chuyến không có trong danh sách chia sẻ là Riêng tư; `null` là chưa biết.
   static ShareLevel? _levelOf(String tripId, Map<String, ShareLevel?>? levels) => switch (levels) {
@@ -315,68 +360,44 @@ class _MeScreenState extends ConsumerState<MeScreen> {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
   }
 
-  /// Phần hồ sơ khi đã đọc xong: ảnh và giới thiệu, hai số theo dõi (ẩn khi máy chủ không trả số), nút Sửa hồ sơ.
+  /// Phần hồ sơ khi đã đọc xong: ảnh, tên, hai số theo dõi (ẩn khi máy chủ không trả số), rồi giới thiệu.
   List<Widget> _profileSection(BuildContext context, MyProfile p, AvatarState avatar) {
     final bio = p.bio ?? '';
     final followers = p.followerCount;
     final following = p.followingCount;
     return [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            MeAvatar(
-              imageUrl: p.avatar?.url,
-              working: avatar is AvatarWorking ? avatar : null,
-              onTap: avatarTap(ref, avatar, _openPhoto),
+      ProfileIdentity(
+        avatar: MeAvatar(
+          imageUrl: p.avatar?.url,
+          size: ProfileIdentity.avatarSize,
+          working: avatar is AvatarWorking ? avatar : null,
+          onTap: avatarTap(ref, avatar, _openPhoto),
+        ),
+        // Chưa đặt tên người dùng thì tên hiển thị đã ở dòng trên cùng.
+        name: p.username == null ? null : p.displayName ?? L10n.meUnnamed,
+        details: [
+          // Hai số chỉ hiện khi có cả hai.
+          if (followers != null && following != null) ...[
+            ProfileCount(
+              value: followers,
+              unit: L10n.meFollowersUnit,
+              onTap: () => _openFollowList(p.accountId, FollowListKind.followers),
             ),
-            const SizedBox(width: 18),
-            Expanded(
-              child: bio.isNotEmpty ? _Bio(bio: bio) : _AddBio(onTap: () => _openEdit(context, p)),
+            ProfileCount(
+              value: following,
+              unit: L10n.meFollowingUnit,
+              onTap: () => _openFollowList(p.accountId, FollowListKind.following),
             ),
           ],
-        ),
+        ],
       ),
       Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s5),
         child: AvatarStatusLine(onPickOther: _openPhoto),
       ),
-      // Hai số chỉ hiện khi có cả hai.
-      if (followers != null && following != null)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-          child: Row(
-            children: [
-              Flexible(
-                child: _FollowerCount(
-                  count: followers,
-                  label: L10n.meFollowersUnit,
-                  onTap: () => _openFollowList(p.accountId, FollowListKind.followers),
-                ),
-              ),
-              const SizedBox(width: 20),
-              Flexible(
-                child: _FollowerCount(
-                  count: following,
-                  label: L10n.meFollowingUnit,
-                  onTap: () => _openFollowList(p.accountId, FollowListKind.following),
-                ),
-              ),
-            ],
-          ),
-        ),
       Padding(
-        padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
-        child: SizedBox(
-          width: double.infinity,
-          child: AppButton(
-            label: L10n.meEdit,
-            icon: Icons.edit_outlined,
-            variant: AppButtonVariant.tonal,
-            onPressed: () => _openEdit(context, p),
-          ),
-        ),
+        padding: const EdgeInsets.fromLTRB(AppSpace.s5, AppSpace.s3, AppSpace.s5, 0),
+        child: bio.isNotEmpty ? _Bio(bio: bio) : _AddBio(onTap: () => _openEdit(context, p)),
       ),
     ];
   }
@@ -515,6 +536,7 @@ class _Header extends StatelessWidget {
   const _Header({
     required this.name,
     required this.username,
+    required this.onEdit,
     required this.onSaved,
     required this.onWallet,
     required this.onSettings,
@@ -523,8 +545,11 @@ class _Header extends StatelessWidget {
   /// `null` khi hồ sơ chưa đọc xong hoặc đọc lỗi: chưa hiện tên nào, không hiện tên mẫu.
   final String? name;
 
-  /// `null` khi chưa đặt tên người dùng: ẩn dòng "@…".
+  /// `null` khi chưa đặt tên người dùng: dòng trên cùng là [name].
   final String? username;
+
+  /// `null` khi hồ sơ chưa đọc được: chưa có gì để sửa.
+  final VoidCallback? onEdit;
   final VoidCallback onSaved;
   final VoidCallback onWallet;
   final VoidCallback onSettings;
@@ -532,23 +557,16 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 38, 8, 0),
+      padding: const EdgeInsets.fromLTRB(AppSpace.s5, AppSpace.s2, AppSpace.s2, 0),
       child: Row(
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  name ?? '',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.headlineXs.copyWith(letterSpacing: -0.5),
-                ),
-                if (username != null)
-                  Text('@$username', style: AppTypography.bodyMd.copyWith(color: AppColors.textSecondary)),
-              ],
+            child: ProfileTitle(
+              key: const Key('me-edit'),
+              username: username,
+              name: name,
+              onEdit: onEdit,
+              editLabel: L10n.meEdit,
             ),
           ),
           AppIconButton(icon: Icons.bookmark_border, label: L10n.meSaved, onPressed: onSaved),
@@ -568,7 +586,7 @@ class _Bio extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(bio, style: AppTypography.body.copyWith(color: AppColors.textPrimary));
+    return Text(bio, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary));
   }
 }
 
@@ -586,105 +604,11 @@ class _AddBio extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.s1),
           child: Text(
             L10n.meAddBio,
             style: AppTypography.bodyMd.copyWith(color: AppColors.textSecondary),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _FollowerCount extends StatelessWidget {
-  const _FollowerCount({required this.count, required this.label, required this.onTap});
-
-  final int count;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return MergeSemantics(
-      child: Semantics(
-        button: true,
-        child: InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(
-                    '$count $label',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.bodyMd.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Tabs extends StatelessWidget {
-  const _Tabs({required this.index, required this.checkins, required this.trips, required this.onSelect});
-
-  final int index;
-  final int checkins;
-  final int trips;
-  final ValueChanged<int> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final labels = [
-      L10n.meTabAll,
-      checkins > 0 ? '${L10n.meTabCheckin} $checkins' : L10n.meTabCheckin,
-      trips > 0 ? '${L10n.meTabTrips} $trips' : L10n.meTabTrips,
-    ];
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 32, 20, 0),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (var i = 0; i < labels.length; i++)
-              Padding(
-                padding: EdgeInsets.only(right: i == labels.length - 1 ? 0 : 22),
-                child: Semantics(
-                  selected: i == index,
-                  button: true,
-                  child: InkWell(
-                    onTap: () => onSelect(i),
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 48),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        border: i == index
-                            ? Border(bottom: BorderSide(color: AppColors.textPrimary, width: 3))
-                            : null,
-                      ),
-                      child: Text(
-                        labels[i],
-                        style: AppTypography.bodyLg.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: i == index ? AppColors.textPrimary : AppColors.textMuted,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
         ),
       ),
     );
