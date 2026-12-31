@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Sinh dashboard nối API: route lấy từ `/v3/api-docs` của staging, route app gọi quét từ `lib/**/*_api.dart`,
+// Sinh dashboard nối API: route lấy từ `/v3/api-docs` của staging, route app gọi quét từ `lib/**/*_api.dart`
+// và repository gọi thẳng `ApiClient`,
 // mã F đọc từ `docs/progress/CHECKLIST-TINH-NANG.md`, phần ghi tay ở `data.mjs`.
 //
 //   node scripts/dashboard/build.mjs              # lấy api-docs theo config/staging.json, ghi build/dashboard/noi-api.html
@@ -71,7 +72,7 @@ function git(...a) {
 const { doc, from } = await loadApiDocs();
 const staging = parseApiDocs(doc);
 const callers = dartFiles(path.join(root, 'lib'), '_repository.dart').map((f) => fs.readFileSync(f, 'utf8')).join('\n');
-const calls = dartFiles(path.join(root, 'lib'), '_api.dart').flatMap((f) =>
+const calls = ['_api.dart', '_repository.dart'].flatMap((suffix) => dartFiles(path.join(root, 'lib'), suffix)).flatMap((f) =>
   scanDartApi(fs.readFileSync(f, 'utf8'), path.relative(root, f).replaceAll('\\', '/'), callers),
 );
 const routes = mergeRoutes(staging, calls, ROUTE_USE);

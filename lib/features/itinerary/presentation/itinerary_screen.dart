@@ -19,6 +19,7 @@ import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/async_state_view.dart';
+import '../../expense/presentation/expense_tab.dart';
 import '../../trip_create/presentation/trip_info_screen.dart';
 import '../../trips/presentation/trip_manage_screen.dart';
 import '../domain/itinerary_optimization.dart';
@@ -283,7 +284,7 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
     if (plan != null && plan.days.isNotEmpty && !naming) {
       _planShown = true;
       // Có lịch: ảnh bìa có thanh trên riêng, không có AppBar (TASK-052 FR-T052-1).
-      return Scaffold(
+      final screen = Scaffold(
         backgroundColor: AppColors.background,
         body: DayPlanView(
           days: itineraryPlanDays(plan),
@@ -299,7 +300,11 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
           serverBacked: true,
           role: role,
           tab: _tab,
-          tabBody: _tab == 'itinerary' ? null : _TabSoon(tab: _tab),
+          tabBody: switch (_tab) {
+            'itinerary' => null,
+            'spend' => ExpenseTab(tripId: tripId, firstDay: plan.days.first.date, lastDay: plan.days.last.date),
+            _ => _TabSoon(tab: _tab),
+          },
           onTabs: (tab) => setState(() => _tab = tab),
           onManageTrip: openManage,
           onMembers: openMembers,
@@ -310,6 +315,18 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
             if (day != null) showLegSheet(context, day: day, activityId: activityId);
           },
         ),
+      );
+      // Nút "+" của tab Chi tiêu, đúng chỗ nút cộng của tab Lịch trình. Luôn bọc Stack để đổi tab không mất ngày đang chọn.
+      return Stack(
+        children: [
+          screen,
+          if (_tab == 'spend')
+            Positioned(
+              right: AppSpace.s4,
+              bottom: AppSpace.s4,
+              child: ExpenseAddButton(tripId: tripId, firstDay: plan.days.first.date, lastDay: plan.days.last.date),
+            ),
+        ],
       );
     }
     return Scaffold(
@@ -340,7 +357,7 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
   }
 }
 
-/// Tab chưa có API trên máy chủ (B-35): trạng thái rỗng theo RD-22, RD-11, không nhận dữ liệu chưa lưu được.
+/// Tab chưa có API trên máy chủ (B-35): trạng thái rỗng theo RD-11, không nhận dữ liệu chưa lưu được.
 class _TabSoon extends StatelessWidget {
   const _TabSoon({required this.tab});
 
@@ -350,7 +367,6 @@ class _TabSoon extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final (icon, title, message) = switch (tab) {
-      'spend' => (AppIcons.coins, l10n.tripSpendEmpty, l10n.tripSpendEmptyHint),
       'memory' => (AppIcons.camera, l10n.tripMemoryEmpty, l10n.tripMemoryEmptyHint),
       _ => (Icons.sticky_note_2_outlined, l10n.tripNotesEmpty, l10n.tripNotesEmptyHint),
     };

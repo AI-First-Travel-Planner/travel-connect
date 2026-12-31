@@ -64,6 +64,13 @@ class DebugLogRedactor {
     'story',
     'costvnd',
     'distancemeters',
+    // Khoản chi của chuyến: mô tả và mọi số tiền (expense-api §3, TASK-226). Che luôn mô tả, số tiền của route khác.
+    'description',
+    'amountvnd',
+    'spentvnd',
+    'totalspentvnd',
+    'spendingbudgetvnd',
+    'remainingvnd',
     // Chữ của tin nhắn và dòng xem trước (chat-api §1.4, TASK-136). Che luôn lời hỏi La Cà, giới thiệu địa điểm.
     'text',
     'preview',
@@ -92,6 +99,7 @@ class DebugLogRedactor {
     'text',
     'preview',
     'story',
+    'description',
     'greeting',
     'content',
     'displayname',

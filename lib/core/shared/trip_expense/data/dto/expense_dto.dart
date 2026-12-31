@@ -4,8 +4,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'expense_dto.freezed.dart';
 part 'expense_dto.g.dart';
 
-// DTO đọc đúng các field TASK-029 §5 dùng từ `expense.md` v0.1-draft; `paidBy`, `split`, `receiptUrl`,
-// `createdBy`, `createdAt` thuộc RD-22 nên chưa đọc. Enum giữ dạng chuỗi để mapper đổi giá trị lạ thành `other`.
+// DTO chỉ đọc các field app dùng của `expense-api.md` v0.1 (TASK-226 §5). Enum giữ dạng chuỗi để mapper đổi giá trị lạ.
 
 /// `Expense` §3.2.
 @freezed
@@ -34,17 +33,26 @@ abstract class ExpenseCreatedDto with _$ExpenseCreatedDto {
   factory ExpenseCreatedDto.fromJson(Map<String, dynamic> json) => _$ExpenseCreatedDtoFromJson(json);
 }
 
-/// `ExpenseSummary` §3.1: app chỉ đọc `budget` để viết câu báo ngưỡng.
+/// `ExpenseSummary` §3.1.
 @freezed
 abstract class ExpenseSummaryDto with _$ExpenseSummaryDto {
   @JsonSerializable(explicitToJson: true)
-  const factory ExpenseSummaryDto({ExpenseBudgetDto? budget}) = _ExpenseSummaryDto;
+  const factory ExpenseSummaryDto({
+    required int totalSpentVnd,
+    required int expenseCount,
+    ExpenseBudgetDto? budget,
+  }) = _ExpenseSummaryDto;
   factory ExpenseSummaryDto.fromJson(Map<String, dynamic> json) => _$ExpenseSummaryDtoFromJson(json);
 }
 
 @freezed
 abstract class ExpenseBudgetDto with _$ExpenseBudgetDto {
-  const factory ExpenseBudgetDto({required int usedPercent, required int remainingVnd}) = _ExpenseBudgetDto;
+  const factory ExpenseBudgetDto({
+    required int spendingBudgetVnd,
+    required int usedPercent,
+    required int remainingVnd,
+    required String threshold,
+  }) = _ExpenseBudgetDto;
   factory ExpenseBudgetDto.fromJson(Map<String, dynamic> json) => _$ExpenseBudgetDtoFromJson(json);
 }
 

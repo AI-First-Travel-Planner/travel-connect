@@ -20,6 +20,16 @@ const _minAmount = 1;
 const _maxAmount = 10000000000;
 const _descriptionMax = 100;
 
+/// Tên nhóm máy chủ lưu khi mô tả trống (`expense-api.md` §3.3).
+const _defaultNames = {
+  ExpenseCategory.food: 'Ăn uống',
+  ExpenseCategory.transport: 'Đi lại',
+  ExpenseCategory.lodging: 'Chỗ ở',
+  ExpenseCategory.tickets: 'Vé',
+  ExpenseCategory.shopping: 'Mua sắm',
+  ExpenseCategory.other: 'Khác',
+};
+
 ApiFailure _invalid(String field) => ApiFailure(
       code: 'EXPENSE_VALIDATION_FAILED',
       messageVi: 'Khoản chi chưa hợp lệ.',
@@ -38,7 +48,15 @@ class FakeTripExpenseRepository implements TripExpenseRepository {
 
   final _byTrip = <String, List<TripExpense>>{};
   final _byKey = <String, ExpenseAdded>{};
+  final _budgets = <String, int?>{};
   var _seq = 0;
+
+  /// Số lần đọc tổng hợp, đọc danh sách.
+  var summaryCalls = 0;
+  var listCalls = 0;
+
+  /// Có thì chỉ lời đọc danh sách trả lỗi này.
+  Failure? listFailure;
 
   Future<Result<T>> _run<T>(Future<Result<T>> Function() body) async {
     final failure = scenarioFailure(_scenario());
@@ -60,14 +78,61 @@ class FakeTripExpenseRepository implements TripExpenseRepository {
     return _byTrip[tripId] = rows;
   }
 
-  int? _budget(String tripId) => tripId == fixtureExpenseTripId ? _fixtureBudgetVnd : null;
+  int? _budget(String tripId) =>
+      _budgets.containsKey(tripId) ? _budgets[tripId] : (tripId == fixtureExpenseTripId ? _fixtureBudgetVnd : null);
+
+  /// §2.1: phần trăm làm tròn xuống, chưa đặt ngân sách thì `budget` là null.
+  ExpenseSummary _summary(String tripId, List<TripExpense> rows) {
+    final spent = rows.fold<int>(0, (sum, e) => sum + e.amountVnd);
+    final budget = _budget(tripId);
+    return ExpenseSummary(
+      totalSpentVnd: spent,
+      expenseCount: rows.length,
+      budget: budget == null
+          ? null
+          : ExpenseBudget(
+              spendingBudgetVnd: budget,
+              usedPercent: spent * 100 ~/ budget,
+              remainingVnd: budget - spent,
+              threshold: spent >= budget
+                  ? BudgetThreshold.exceeded100
+                  : spent * 100 >= budget * 80
+                      ? BudgetThreshold.reached80
+                      : BudgetThreshold.none,
+            ),
+    );
+  }
+
+  /// Ngày giảm dần, rồi lúc ghi giảm dần (§2.2): khoản ghi sau nằm cuối danh sách trong bộ nhớ.
+  List<TripExpense> _ordered(Iterable<TripExpense> rows) {
+    final reversed = rows.toList().reversed.toList();
+    final order = {for (final (i, e) in reversed.indexed) e.id: i};
+    return reversed
+      ..sort((a, b) {
+        final byDate = b.date.compareTo(a.date);
+        return byDate != 0 ? byDate : order[a.id]!.compareTo(order[b.id]!);
+      });
+  }
+
+  @override
+  Future<Result<ExpenseSummary>> fetchSummary(String tripId) {
+    summaryCalls++;
+    return _run(() async => Ok(_summary(tripId, await _read(tripId))));
+  }
+
+  @override
+  Future<Result<List<TripExpense>>> fetchAll(String tripId) {
+    listCalls++;
+    return _run(() async => switch (listFailure) {
+          final failure? => Err(failure),
+          null => Ok(_ordered(await _read(tripId))),
+        });
+  }
 
   @override
   Future<Result<List<TripExpense>>> listForActivity(String tripId, String activityId) => _run(() async {
         final rows = [for (final e in await _read(tripId)) if (e.activityId == activityId) e];
-        // Ngày giảm dần, rồi lúc ghi giảm dần (§2.2): khoản ghi sau nằm cuối danh sách trong bộ nhớ.
-        final ordered = rows.reversed.toList()..sort((a, b) => b.date.compareTo(a.date));
-        return Ok(ordered);
+        return Ok(_ordered(rows));
       });
 
   @override
@@ -84,7 +149,7 @@ class FakeTripExpenseRepository implements TripExpenseRepository {
           id: 'expense-${++_seq}',
           amountVnd: draft.amountVnd,
           category: draft.category,
-          description: text.isEmpty ? draft.category.label : text,
+          description: text.isEmpty ? _defaultNames[draft.category]! : text,
           date: draft.date,
           activityId: draft.activityId,
           version: 1,
@@ -95,8 +160,7 @@ class FakeTripExpenseRepository implements TripExpenseRepository {
         final added = ExpenseAdded(
           expense: expense,
           budgetAlert: budget == null ? null : _crossed(before, after, budget),
-          usedPercent: budget == null ? null : after * 100 ~/ budget,
-          remainingVnd: budget == null ? null : budget - after,
+          summary: _summary(tripId, rows),
         );
         _byKey[idempotencyKey] = added;
         return Ok(added);
@@ -112,6 +176,10 @@ class FakeTripExpenseRepository implements TripExpenseRepository {
   /// Đặt sẵn các khoản chi của [tripId] để dựng tổng chi bất kỳ (TASK-029 TC-05, §11 Q6).
   @visibleForTesting
   void seedExpenses(String tripId, List<TripExpense> expenses) => _byTrip[tripId] = [...expenses];
+
+  /// Ngân sách chi tiêu của [tripId]; `null` là chưa đặt.
+  @visibleForTesting
+  void seedBudget(String tripId, int? budgetVnd) => _budgets[tripId] = budgetVnd;
 
   @visibleForTesting
   List<TripExpense> debugExpenses(String tripId) => List.unmodifiable(_byTrip[tripId] ?? const []);

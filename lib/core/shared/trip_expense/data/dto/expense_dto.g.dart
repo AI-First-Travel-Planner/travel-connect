@@ -47,24 +47,34 @@ Map<String, dynamic> _$ExpenseCreatedDtoToJson(_ExpenseCreatedDto instance) =>
 
 _ExpenseSummaryDto _$ExpenseSummaryDtoFromJson(Map<String, dynamic> json) =>
     _ExpenseSummaryDto(
+      totalSpentVnd: (json['totalSpentVnd'] as num).toInt(),
+      expenseCount: (json['expenseCount'] as num).toInt(),
       budget: json['budget'] == null
           ? null
           : ExpenseBudgetDto.fromJson(json['budget'] as Map<String, dynamic>),
     );
 
 Map<String, dynamic> _$ExpenseSummaryDtoToJson(_ExpenseSummaryDto instance) =>
-    <String, dynamic>{'budget': instance.budget?.toJson()};
+    <String, dynamic>{
+      'totalSpentVnd': instance.totalSpentVnd,
+      'expenseCount': instance.expenseCount,
+      'budget': instance.budget?.toJson(),
+    };
 
 _ExpenseBudgetDto _$ExpenseBudgetDtoFromJson(Map<String, dynamic> json) =>
     _ExpenseBudgetDto(
+      spendingBudgetVnd: (json['spendingBudgetVnd'] as num).toInt(),
       usedPercent: (json['usedPercent'] as num).toInt(),
       remainingVnd: (json['remainingVnd'] as num).toInt(),
+      threshold: json['threshold'] as String,
     );
 
 Map<String, dynamic> _$ExpenseBudgetDtoToJson(_ExpenseBudgetDto instance) =>
     <String, dynamic>{
+      'spendingBudgetVnd': instance.spendingBudgetVnd,
       'usedPercent': instance.usedPercent,
       'remainingVnd': instance.remainingVnd,
+      'threshold': instance.threshold,
     };
 
 _BudgetAlertDto _$BudgetAlertDtoFromJson(Map<String, dynamic> json) =>
