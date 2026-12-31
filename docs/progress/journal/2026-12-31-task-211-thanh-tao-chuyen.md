@@ -10,3 +10,4 @@
 - Kiểm: 1276 ca của La Cà, tạo chuyến, trò chuyện, `core/shared` và hai test khung app xanh trước lần sửa cuối; sau đó chạy lại ba file test đã đổi, 50 ca xanh. `flutter analyze` sạch. Build `app-dev-debug.apk` ở `2328d62c` được.
 - Gộp `main` có BUG-047: vùng tin thấp đi thì tin được nâng lên, nên thanh hiện ra đẩy câu vừa hỏi khuất 44px. Viết ca tái hiện, đỏ; sửa bằng cách cho thanh nằm đè lên đáy vùng tin, cuối danh sách chừa khoảng cao bằng thanh. Mở, đóng bàn phím tin về đúng chỗ cũ. Chưa review lại, chưa thử máy thật.
 - Ghim travel-spec `23063297` (PR #297 đã merge).
+- Ghi nhận: Sang chốt "review lại e05c8ebf rồi merge 328 luôn" → review `b44fc80f`, `e05c8ebf`: APPROVE, không lỗi chặn; lỗi nhỏ ghi ở BUG-048. Merge khi chưa chạy test toàn bộ, chưa đo coverage, chưa thử máy thật; treo đoạn tạm của rule 05 cho PR này.
