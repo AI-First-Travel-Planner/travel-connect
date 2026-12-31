@@ -110,7 +110,7 @@ void main() {
     await _tell(tester, 'Đà Lạt, thích cà phê');
     await _tap(tester, _plan);
 
-    const question = 'Đà Lạt, thích cà phê, 3 ngày, cả nhà, ngân sách tiết kiệm';
+    const question = 'Lên lịch Đà Lạt, thích cà phê, 3 ngày, cả nhà, ngân sách tiết kiệm';
     expect(find.byType(AssistantScreen), findsOneWidget);
     expect(find.byType(TripInfoScreen, skipOffstage: false), findsNothing);
     expect(assistant.sent.map((s) => (s.tripId, s.text)), [(null, question)]);
@@ -121,18 +121,18 @@ void main() {
     expect(find.text('Đà Lạt hợp đó.'), findsOneWidget);
   });
 
-  testWidgets('AC 2: chưa chọn gì thì gửi đúng câu kể', (tester) async {
+  testWidgets('AC 2: chưa chọn gì thì chỉ thêm lời nhờ lên lịch trước câu kể', (tester) async {
     final assistant = await _pump(tester);
     await _tell(tester, '  đi biển cho mát ');
     await _tap(tester, _plan);
-    expect(assistant.sent.single.text, 'đi biển cho mát');
+    expect(assistant.sent.single.text, 'Lên lịch đi biển cho mát');
     await tester.pump(assistantPollInterval);
   });
 
   testWidgets('câu kể đã có dấu cuối thì không chèn thêm dấu phẩy', (tester) async {
     for (final (prompt, expected) in [
-      ('Hội An, ', 'Hội An, 2 người'),
-      ('Cuối tuần đi đâu?', 'Cuối tuần đi đâu? 2 người'),
+      ('Hội An, ', 'Lên lịch Hội An, 2 người'),
+      ('Cuối tuần đi đâu?', 'Lên lịch Cuối tuần đi đâu? 2 người'),
     ]) {
       await tester.pumpWidget(const SizedBox());
       final assistant = await _pump(tester);
@@ -140,6 +140,17 @@ void main() {
       await _tell(tester, prompt);
       await _tap(tester, _plan);
       expect(assistant.sent.single.text, expected);
+      await tester.pump(assistantPollInterval);
+    }
+  });
+
+  testWidgets('câu kể đã có lời nhờ lên lịch thì không thêm lần nữa', (tester) async {
+    for (final prompt in ['Lên lịch Huế 3 ngày', 'Nhờ bạn lên lịch đi Huế']) {
+      await tester.pumpWidget(const SizedBox());
+      final assistant = await _pump(tester);
+      await _tell(tester, prompt);
+      await _tap(tester, _plan);
+      expect(assistant.sent.single.text, prompt);
       await tester.pump(assistantPollInterval);
     }
   });
@@ -169,7 +180,7 @@ void main() {
     await _tap(tester, _plan);
 
     expect(find.text(_vi.stateOfflineMessage), findsOneWidget);
-    expect(_input(tester), 'Huế, 3 ngày');
+    expect(_input(tester), 'Lên lịch Huế, 3 ngày');
     await _back(tester);
     expect(_input(tester), 'Huế');
     expect(find.text('3 ngày'), findsOneWidget);
