@@ -212,6 +212,37 @@ void main() {
       _expectNoBlock();
     });
 
+    testWidgets('AC-T186-3 · đang hiện mà đọc lại lỗi: ẩn khối, trang vẫn mở', (tester) async {
+      final env = await _pump(tester, _twentyFive());
+      expect(find.text(_title), findsOneWidget);
+      env.reviews.onReviews = (_, _) async => const Err(NetworkFailure());
+      await _container(tester).read(communityInteractionsProvider.notifier).setBlocked('u24', true);
+      await tester.pumpAndSettle();
+      _expectNoBlock();
+    });
+
+    testWidgets('NFR-11 · trình đọc màn hình: tiêu đề, thời gian, lời của từng người đứng riêng, sau tên người đó', (
+      tester,
+    ) async {
+      await _pump(tester, FakePlaceReviewRepository(count: 2, averageStars: 4.5)..entries = [_thuHa, _quocHuy]);
+      final spoken = tester.semantics.simulatedAccessibilityTraversal().map((node) => node.label).toList();
+      final start = spoken.indexOf(_title);
+      expect(start, isNonNegative, reason: 'tiêu đề là một nút riêng');
+      expect(spoken.skip(start).take(11), [
+        _title,
+        'Thu Hà',
+        'Tuỳ chọn cho đánh giá của Thu Hà',
+        '5 sao',
+        '1 tuần trước',
+        'Đi sớm thì vắng',
+        'Quốc Huy',
+        'Tuỳ chọn cho đánh giá của Quốc Huy',
+        '4 sao',
+        '1 tuần trước',
+        'Bãi rộng',
+      ]);
+    });
+
     testWidgets('TC-T186-11 · AC-T186-8 · lời dài cắt ba dòng, "Xem thêm" hiện hết tại chỗ', (tester) async {
       final long = 'Bãi rộng, cát mịn. Buổi chiều đông, tìm chỗ gửi xe hơi lâu. ' * 6;
       await _pump(
@@ -298,6 +329,42 @@ void main() {
       expect(_container(tester).read(placeReviewListProvider('p1')).list?.items, hasLength(25));
     });
 
+    testWidgets('AC-T186-4 · màn khác che lúc đang tải trang sau: không tải nối đuôi, quay lại vẫn tải tiếp được', (
+      tester,
+    ) async {
+      final repo = FakePlaceReviewRepository(count: 100, averageStars: 4.3)..entries = reviewEntries(100);
+      final env = await _pump(tester, repo, size: const Size(400, 900));
+      await tester.dragUntilVisible(find.text(_more(100)), find.byType(ListView).first, const Offset(0, -200));
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text(_more(100)));
+      final second = Completer<void>();
+      env.reviews.onReviews = (offset, _) async {
+        if (offset == 20) await second.future;
+        return Ok(env.reviews.page(offset));
+      };
+      await tester.drag(_scrollable, const Offset(0, -4000));
+      await tester.pump();
+      expect(env.reviews.reviewOffsets, [0, 20]);
+
+      final navigator = Navigator.of(tester.element(_screen));
+      unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('RD-08')))));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(_screen, findsNothing);
+      second.complete();
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(env.reviews.reviewOffsets, [0, 20], reason: 'không ai xem danh sách thì không tải thêm');
+
+      navigator.pop();
+      await tester.pumpAndSettle();
+      await tester.drag(_scrollable, const Offset(0, -4000));
+      await tester.pumpAndSettle();
+      expect(env.reviews.reviewOffsets.take(3), [0, 20, 40]);
+    });
+
     testWidgets('trang sau toàn đánh giá trùng, trả lời ngay: vẫn tải tiếp', (tester) async {
       final env = await _pump(
         tester,
@@ -354,6 +421,7 @@ void main() {
       expect(find.text('4.3'), findsOneWidget);
       expect(find.text(_mineTitle), findsOneWidget);
       expect(find.text(_vi.stateOfflineMessage), findsOneWidget);
+      expect(find.text('Thu Hà'), findsNothing);
 
       env.reviews.onReviews = null;
       final summaries = env.reviews.summaryCalls;

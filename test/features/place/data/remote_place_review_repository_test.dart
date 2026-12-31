@@ -181,7 +181,7 @@ void main() {
     expect(page.items.map((e) => e.id), ['r2']);
   });
 
-  test('§6 luật 5 · thiếu pagination, hoặc cả trang sai hình dạng: là lỗi', () async {
+  test('thiếu pagination (§6 luật 5) là lỗi; cả trang sai hình dạng cũng là lỗi', () async {
     var body = listBody([_review()]);
     final (repo, _) = _repo((_) => _json(body));
     expect(((await repo.fetchReviews('p1', limit: 20, offset: 0)) as Err).failure, isA<ServerFailure>());
