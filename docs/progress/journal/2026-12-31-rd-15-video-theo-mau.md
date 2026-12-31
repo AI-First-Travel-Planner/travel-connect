@@ -10,6 +10,8 @@ Ghi nhận: Sang chốt "xong TASK-222 thì làm tiếp 223, 224 luôn" → làm
 
 Ghi nhận: Sang chốt "xong cả 3 PR thì merge rồi build staging luôn" → review đạt thì merge lần lượt PR của TASK-222, 223, 224, rồi build bản staging từ `main`.
 
+Ghi nhận: Sang chốt "CODE va PR luon cho anh khoi test local chi khi conflict thi moi sua thoi con lai anh test tren staging" → từ lúc này không chạy test trên máy, không chờ review mới mở PR hay merge, chỉ sửa khi conflict hoặc bản build hỏng; treo rule 05 (test phần đổi, test toàn bộ khi build để giao), hard rule #2 và bước review của cỡ L cho TASK-222, 223, 224. Sang thử trên bản staging.
+
 ## Đổi so với điều đã chốt 30/12
 
 | Mục | Đã chốt 30/12 (TASK-044) | Nay |

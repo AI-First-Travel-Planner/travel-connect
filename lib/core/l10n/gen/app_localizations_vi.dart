@@ -1607,6 +1607,18 @@ class AppLocalizationsVi extends AppLocalizations {
   String get stayMealPlanned => 'dự kiến';
 
   @override
+  String get stayCheckIn => 'Nhận phòng';
+
+  @override
+  String stayCheckInAt(String place) {
+    return 'Nhận phòng · $place';
+  }
+
+  @override
+  String get stayCheckInHint =>
+      'Giờ nhận phòng thường từ 14:00, hỏi lại khách sạn';
+
+  @override
   String get stayNight => 'Đêm';
 
   @override
@@ -2963,6 +2975,85 @@ class AppLocalizationsVi extends AppLocalizations {
   String get checkinPhotoViewing => 'đang xem';
 
   @override
+  String get checkinFrame => 'Khung ảnh';
+
+  @override
+  String get checkinFrameNone => 'Không khung';
+
+  @override
+  String get checkinFrameInstant => 'Ảnh lấy liền';
+
+  @override
+  String get checkinFramePlaceCard => 'Thẻ địa điểm';
+
+  @override
+  String get checkinFrameFilm => 'Cuộn phim';
+
+  @override
+  String get checkinFramePlace => 'Tên nơi';
+
+  @override
+  String get checkinFilterTravel => 'Du lịch';
+
+  @override
+  String get checkinFilterTone => 'Tông màu';
+
+  @override
+  String get checkinFilterFilm => 'Phim';
+
+  @override
+  String get checkinFilterMono => 'Đen trắng';
+
+  @override
+  String get checkinFilterOriginal => 'Gốc';
+
+  @override
+  String get checkinFilterSea => 'Biển';
+
+  @override
+  String get checkinFilterDalat => 'Đà Lạt';
+
+  @override
+  String get checkinFilterOldTown => 'Phố cổ';
+
+  @override
+  String get checkinFilterFood => 'Món ngon';
+
+  @override
+  String get checkinFilterWarm => 'Ấm';
+
+  @override
+  String get checkinFilterCool => 'Lạnh';
+
+  @override
+  String get checkinFilterVivid => 'Tươi';
+
+  @override
+  String get checkinFilterClear => 'Trong';
+
+  @override
+  String get checkinFilterOldFilm => 'Phim cũ';
+
+  @override
+  String get checkinFilterFaded => 'Phai màu';
+
+  @override
+  String get checkinFilterNight => 'Đêm';
+
+  @override
+  String get checkinFilterHighContrast => 'Tương phản';
+
+  @override
+  String get checkinFilterSepia => 'Nâu xưa';
+
+  @override
+  String get checkinLookFailed =>
+      'Không áp được bộ lọc hoặc khung cho ảnh này.';
+
+  @override
+  String get checkinUseOriginal => 'Dùng ảnh gốc';
+
+  @override
   String get checkinUploadNotReceived => 'Chưa nhận được ảnh. Hãy tải lại.';
 
   @override
@@ -3017,6 +3108,10 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get checkinNoSuggestions => 'Chưa có gợi ý. Hãy tìm theo tên nơi.';
+
+  @override
+  String get checkinNothingNearby =>
+      'Không có nơi nào trong 2 km quanh bạn. Hãy tìm theo tên nơi.';
 
   @override
   String checkinNoResults(String query) {
@@ -3181,6 +3276,48 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get checkinCostRemove => 'Bỏ chi phí';
+
+  @override
+  String get checkinEditTitle => 'Sửa bài';
+
+  @override
+  String get checkinDelete => 'Xoá bài';
+
+  @override
+  String get checkinEditSave => 'Lưu bài';
+
+  @override
+  String get checkinEditSaving => 'Đang lưu bài';
+
+  @override
+  String get checkinEditSaved => 'Đã lưu bài';
+
+  @override
+  String get checkinEditOffline =>
+      'Không có mạng. Những gì bạn sửa vẫn còn ở đây.';
+
+  @override
+  String get checkinEditDiscardTitle => 'Bỏ các thay đổi?';
+
+  @override
+  String get checkinEditSendingBody =>
+      'Thay đổi đang được gửi, có thể vẫn được lưu.';
+
+  @override
+  String get checkinReload => 'Tải lại';
+
+  @override
+  String get checkinDeleteTitle => 'Xoá bài này?';
+
+  @override
+  String get checkinDeleteBody =>
+      'Bài cùng lượt thích và bình luận sẽ mất, không lấy lại được.';
+
+  @override
+  String get checkinDeleteKeep => 'Giữ lại';
+
+  @override
+  String get checkinDeleted => 'Đã xoá bài';
 
   @override
   String get recapTitle => 'Nhìn lại chuyến đi';
@@ -3373,4 +3510,39 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get homeSharedTrips => 'Lịch trình mọi người đã đi';
+
+  @override
+  String get ticketStartDate => 'Ngày đi';
+
+  @override
+  String get ticketPhase => 'Tình trạng';
+
+  @override
+  String checkinTileDate(String date) {
+    return 'Check-in · $date';
+  }
+
+  @override
+  String get profileViewGrid => 'Xem lưới';
+
+  @override
+  String get profileViewList => 'Xem khung';
+
+  @override
+  String homePinnedDaysLeft(int days) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    return 'Còn $daysString ngày';
+  }
+
+  @override
+  String get homePinnedTomorrow => 'Ngày mai đi';
+
+  @override
+  String homePinnedOngoing(int day, int total) {
+    return 'Đang đi · Ngày $day/$total';
+  }
 }

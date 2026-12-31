@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RD-36 · Tên, ảnh đại diện và số theo dõi</title>
+<link rel="stylesheet" href="brand/fonts/fonts.css">
+<style>
+/* Màu lấy từ lib/core/design_system/tokens/app_colors.dart, sáng và tối */
+.ph{--primary:#0862D2;--pc:#E6F0FD;--opc:#064EA8;--bg:#F1F6FC;--surface:#FFFFFF;--variant:#E9F0F8;--ink:#0F2137;--ink2:#4A5C73;--muted:#52647B}
+.ph.dark{--primary:#4C95EE;--pc:#163963;--opc:#C9DFFB;--bg:#0B1828;--surface:#15263B;--variant:#21354D;--ink:#EEF4FB;--ink2:#B4C3D4;--muted:#9DAEC1}
+*{box-sizing:border-box}
+body{margin:0;padding:32px;background:#DDE5EE;color:#0F2137;font:400 15px/1.5 'Be Vietnam Pro',Roboto,'Noto Sans',system-ui,sans-serif}
+h1{font-size:24px;line-height:1.3;margin:0 0 6px}
+.lead{margin:0 0 28px;max-width:78ch}
+.board{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start}
+figure{margin:0;width:360px}
+figcaption{min-height:92px;margin-bottom:12px;font-size:14px}
+figcaption b{display:block;font-size:17px}
+.ph{--fs:1;width:360px;height:700px;overflow:hidden;border-radius:32px;background:var(--bg);color:var(--ink);box-shadow:0 14px 40px #0f213733}
+.ph svg{width:1em;height:1em;display:block;fill:currentColor;flex:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:left}
+button:focus-visible{outline:3px solid #0B57D0;outline-offset:2px}
+.dark button:focus-visible{outline-color:#7FB2F2}
+.ib{width:48px;height:48px;flex:none;display:grid;place-items:center;font-size:24px}
+.av{position:relative;flex:none;border-radius:50%;background:var(--variant) center/cover;color:var(--primary);display:grid;place-items:center}
+.av u{position:absolute;display:grid;place-items:center;border-radius:50%;background:var(--surface);color:var(--primary);box-shadow:0 2px 8px #0f21371f}
+
+/* Đang có: số đo theo me_screen.dart, me_avatar.dart, trip_card.dart */
+.a header{display:flex;align-items:center;padding:38px 8px 0 20px}
+.a header>div{flex:1;min-width:0}
+.a h2{margin:0;font-size:26px;line-height:1.2;letter-spacing:-.5px}
+.a header small{font-size:15px;line-height:22px;color:var(--ink2)}
+.a .id{display:flex;align-items:center;gap:18px;padding:16px 20px 0}
+.a .av{width:100px;height:100px}.a .av u{width:38px;height:38px;right:-4px;bottom:-2px;font-size:20px}
+.a .id p{margin:0;font-size:16px;line-height:24px}
+.a .fo{display:flex;gap:20px;padding:10px 20px 0}
+.a .fo button{min-height:48px;font-size:15px;font-weight:600;color:var(--ink2)}
+.a .ed{display:flex;align-items:center;justify-content:center;gap:8px;width:320px;height:52px;margin:6px 20px 0;border-radius:16px;background:var(--pc);color:var(--opc);font-weight:600}
+.a .ed svg{font-size:20px}
+
+/* Đề xuất */
+.b header{display:flex;align-items:center;min-height:48px;margin-top:36px;padding:0 8px 0 20px}
+.b header>button:first-child{display:flex;align-items:center;gap:8px;flex:1;min-width:0;min-height:48px}
+.b header h2{margin:0;font-size:calc(22px*var(--fs));line-height:1.25;letter-spacing:-.3px;min-width:0;overflow-wrap:anywhere}
+.b header h2.long{font-size:calc(17px*var(--fs))}
+.b header>button:first-child svg{font-size:20px;color:var(--ink2)}
+.b .id{display:flex;align-items:center;gap:20px;padding:8px 20px 0}
+.b .av.me{width:92px;height:92px}.b .av u{width:34px;height:34px;right:-4px;bottom:-2px;font-size:18px}
+.b .id>div{flex:1;min-width:0}
+.b h3{margin:0;font-size:calc(20px*var(--fs));line-height:1.3;overflow-wrap:anywhere}
+.b .fo{display:flex;gap:20px;margin-top:2px}
+.b .fo button{min-height:48px;padding:3px 0}
+.b .fo b{display:block;font-size:calc(18px*var(--fs));line-height:1.25;font-weight:700}
+.b .fo span{display:block;font-size:calc(13px*var(--fs));line-height:1.38;color:var(--ink2)}
+.b .bio{margin:0;padding:12px 20px 0;font-size:calc(15px*var(--fs));line-height:1.47}
+.b .bio.add{display:block;color:var(--ink2);min-height:48px}
+.b .av.sm{width:44px;height:44px}
+
+/* Dùng chung: hàng thẻ và chuyến đi */
+.tb{display:flex;gap:22px;padding:0 20px;white-space:nowrap;overflow:hidden}
+.a .tb{margin-top:32px}.b .tb{margin-top:16px}
+.tb button{min-height:48px;font-size:calc(17px*var(--fs));font-weight:700;color:var(--muted)}
+.tb .on{color:var(--ink);box-shadow:inset 0 -3px var(--ink)}
+.who{display:flex;align-items:center;gap:12px;padding:8px 4px 8px 16px}
+.who>div{flex:1;min-width:0}
+.a .who{padding-top:16px}.a .who b{display:block;font-size:14px;line-height:20px}.a .who small{display:block;font-size:12px;line-height:16px;color:var(--ink2)}
+.b .who{padding-top:12px}.b .who b{display:block;font-size:calc(16px*var(--fs));line-height:1.5}.b .who small{display:block;font-size:calc(13px*var(--fs));line-height:1.38;color:var(--ink2)}
+.tr{display:flex;gap:12px;align-items:center;margin:0 16px;padding:8px;border-radius:16px;background:var(--surface)}
+.tr i{width:84px;height:84px;flex:none;border-radius:12px;background:center/cover}
+.tr b{display:block;font-size:calc(16px*var(--fs));line-height:1.5}
+.tr small{display:block;font-size:calc(14px*var(--fs));line-height:1.43;color:var(--ink2)}
+</style>
+</head>
+<body>
+<h1>Tên, ảnh đại diện và số theo dõi ở trang cá nhân (RD-36)</h1>
+<p class="lead">Theo bố cục ảnh Sang gửi 31/12/2026, giữ màu và cỡ chữ của Travel Connect. Tên, ảnh, số và chuyến đi trong hình là dữ liệu vẽ.</p>
+<div class="board" id="board"></div>
+<script src="icons.js"></script>
+<script>
+const I = n => `<svg viewBox="0 0 256 256" aria-hidden="true">${PH[n][0]}</svg>`;
+const ib = (n, t) => `<button type="button" class="ib" aria-label="${t}">${I(n)}</button>`;
+const icons = ib('bookmark-simple', 'Đã lưu') + ib('wallet', 'Ví') + ib('gear', 'Cài đặt');
+const pic = 'style="background-image:url(photos/palms.jpg)"';
+const tabs = `<div class="tb"><button type="button" class="on">Tất cả</button><button type="button">Check-in 3</button><button type="button">Chuyến đi 7</button></div>`;
+const trip = (t, s, p) => `<div class="tr"><i style="background-image:url(photos/${p}.jpg)"></i><div><b>${t}</b><small>${s}</small></div></div>`;
+
+const now = `<header><div><h2>Hoài An</h2><small>@hoaian</small></div>${icons}</header>
+<div class="id"><button type="button" class="av" aria-label="Đổi ảnh đại diện" ${pic}><u>${I('camera')}</u></button><p>Thích biển, cà phê sáng và những chuyến đi ngắn.</p></div>
+<div class="fo"><button type="button">12 người theo dõi</button><button type="button">28 đang theo dõi</button></div>
+<button type="button" class="ed">${I('pencil-simple')}Sửa hồ sơ</button>${tabs}
+<div class="who"><div><b>Bạn</b><small>Chuyến đi · Công khai</small></div>${ib('globe-hemisphere-west', 'Ai xem được')}</div>${trip('Vũng Tàu cuối tuần', '26/12 – 27/12 · Đã đi', 'vungtau')}`;
+
+const next = ({ n = 'Hoài An', u = 'hoaian', bio = 'Thích biển, cà phê sáng và những chuyến đi ngắn.', long = '' } = {}) => `<header><button type="button" aria-label="Sửa hồ sơ"><h2 class="${long}">@${u}</h2>${I('pencil-simple')}</button>${icons}</header>
+<div class="id"><button type="button" class="av me" aria-label="Đổi ảnh đại diện" ${pic}><u>${I('camera')}</u></button><div><h3>${n}</h3><div class="fo"><button type="button"><b>12</b><span>người theo dõi</span></button><button type="button"><b>28</b><span>đang theo dõi</span></button></div></div></div>
+${bio ? `<p class="bio">${bio}</p>` : `<button type="button" class="bio add">Thêm vài dòng giới thiệu và liên kết mạng xã hội để mọi người biết thêm về bạn.</button>`}${tabs}
+<div class="who"><span class="av sm" ${pic}></span><div><b>${n}</b><small>Chuyến đi · Công khai</small></div>${ib('globe-hemisphere-west', 'Ai xem được')}</div>${trip('Vũng Tàu cuối tuần', '26/12 – 27/12 · Đã đi', 'vungtau')}
+<div class="who"><span class="av sm" ${pic}></span><div><b>${n}</b><small>Chuyến đi · Riêng tư</small></div>${ib('lock-simple', 'Ai xem được')}</div>${trip('Hà Nội', '02/01 – 04/01 · Sắp đi', 'hanoi')}`;
+
+const fig = (t, s, cls, html, st = '') => `<figure><figcaption><b>${t}</b>${s}</figcaption><div class="ph ${cls}" style="${st}">${html}</div></figure>`;
+document.getElementById('board').innerHTML =
+  fig('Đang có', 'Tên một nơi, ảnh một nơi, hai số viết liền chữ, nút Sửa hồ sơ chiếm một hàng. Chuyến đi ghi “Bạn”, không có ảnh.', 'a', now) +
+  fig('Đề xuất', '@tên to trên cùng, bấm để sửa hồ sơ. Tên và hai số nằm cạnh ảnh, số đậm trên chữ. Mỗi chuyến có ảnh và tên người đăng.', 'b', next()) +
+  fig('Đề xuất, nền tối', 'Cùng bố cục khi máy đang bật chế độ tối.', 'b dark', next()) +
+  fig('Đề xuất, tên dài và chữ 130%', '@tên dài thì nhỏ chữ lại và xuống dòng, không cắt. Chưa có giới thiệu thì hiện câu mời thêm.', 'b', next({ n: 'Nguyễn Thị Hoài An', u: 'nguyenthihoaian_dulich', bio: '', long: 'long' }), '--fs:1.3');
+</script>
+</body>
+</html>

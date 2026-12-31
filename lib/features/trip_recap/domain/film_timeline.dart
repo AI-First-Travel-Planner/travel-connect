@@ -152,7 +152,12 @@ class FilmFrame {
 }
 
 class FilmTimeline {
-  FilmTimeline({required this.stops, required this.segments, required this.total});
+  FilmTimeline({
+    required this.stops,
+    required this.segments,
+    required this.total,
+    this.clockFollowsSchedule = false,
+  });
 
   final List<FilmStop> stops;
   final List<FilmSegment> segments;
@@ -164,6 +169,9 @@ class FilmTimeline {
   late final bool needsDarkMap = [
     for (var i = 0; i / 24 <= total; i++) i / 24,
   ].any((t) => frameAt(t).darkness > 0.001);
+
+  /// Xem [RecapFilm.clockFollowsSchedule].
+  final bool clockFollowsSchedule;
 
   /// Phim phải có ít nhất một đoạn. Thời điểm ngoài phim bị kéo về đầu hoặc cuối.
   FilmFrame frameAt(double t) {
@@ -243,6 +251,17 @@ class FilmTimeline {
     return from == null ? target : lerpDouble(from, target, _smooth(elapsed / _lightFade))!;
   }
 
+  /// Đồng hồ khi đã đi tỉ lệ [f] của đoạn. Chuyến của mình chạy theo thời gian đi của chặng; theo lịch thì tới đúng giờ
+  /// bắt đầu nơi sau, giờ đó thiếu hoặc sớm hơn giờ rời đi thì đứng yên, không chạy lùi (TASK-221).
+  int? _moveClock(FilmSegment s, double f) {
+    final depart = _minutes(s.from.stop.endTime) ?? _minutes(s.from.stop.startTime);
+    if (depart == null) return null;
+    final minutes = clockFollowsSchedule
+        ? math.max(0, (_minutes(s.to.stop.startTime) ?? depart) - depart)
+        : s.move?.minutes ?? _fallbackMinutes;
+    return (depart + (f * minutes).round()) % (24 * 60);
+  }
+
   /// Phần tuyến của đoạn thứ [index] đã đi tại [frame]. Rỗng khi chưa đi hoặc đoạn không có tuyến.
   List<MapLatLng> traveled(int index, FilmFrame frame) {
     final segment = segments[index];
@@ -310,7 +329,12 @@ FilmTimeline buildFilmTimeline(RecapFilm film, {int? dayNumber}) {
       headingOut = leave;
     }
   }
-  return FilmTimeline(stops: stops, segments: segments, total: at);
+  return FilmTimeline(
+    stops: stops,
+    segments: segments,
+    total: at,
+    clockFollowsSchedule: film.clockFollowsSchedule,
+  );
 }
 
 bool _bikeAt(List<RecapMove> moves, int stop) {
@@ -482,12 +506,6 @@ double _length(List<MapLatLng> points) {
 }
 
 double _easeInOut(double f) => f < 0.5 ? 2 * f * f : 1 - math.pow(-2 * f + 2, 2) / 2;
-
-/// Giờ trên đồng hồ khi đoạn đi [s] qua được phần [f] thời lượng.
-int? _moveClock(FilmSegment s, double f) {
-  final depart = _minutes(s.from.stop.endTime) ?? _minutes(s.from.stop.startTime);
-  return depart == null ? null : (depart + (f * (s.move?.minutes ?? _fallbackMinutes)).round()) % (24 * 60);
-}
 
 double _smooth(double x) {
   final t = x.clamp(0.0, 1.0);

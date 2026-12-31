@@ -16,9 +16,11 @@ import '../features/chat/presentation/chat_list_screen.dart';
 import '../features/chat/presentation/chat_thread_screen.dart';
 import '../features/chat/state/chat_list_controller.dart';
 import '../features/chat/state/chat_thread_controller.dart';
+import '../features/checkin/presentation/my_checkin_actions.dart';
 import '../features/explore/presentation/explore_screen.dart';
 import '../features/explore_map/presentation/explore_map_screen.dart';
 import '../features/itinerary/presentation/itinerary_screen.dart';
+import '../features/map/presentation/trip_map_screen.dart';
 import '../features/people/presentation/find_person_screen.dart';
 import '../features/people/presentation/person_screen.dart';
 import '../features/place/presentation/place_detail_screen.dart';
@@ -33,6 +35,7 @@ import '../features/shared_trip/presentation/shared_trip_screen.dart';
 import '../features/trip_create/domain/trip_patch_builder.dart';
 import '../features/trip_create/presentation/home_screen.dart';
 import '../features/trip_create/presentation/trip_info_screen.dart';
+import '../features/trip_recap/presentation/recap_screen.dart';
 import '../features/trips/presentation/trips_screen.dart';
 import 'app.dart' show AppTripSource;
 import 'app_state.dart';
@@ -67,8 +70,7 @@ class AppCommunityNavigator implements CommunityNavigator {
       _push(context, SharedTripScreen(sharedTripId: sharedTripId, openUse: use));
 
   @override
-  bool canEditSharedTrip(BuildContext context) =>
-      ProviderScope.containerOf(context, listen: false).read(shareLevelsEnabledProvider);
+  bool canEditSharedTrip(BuildContext context) => _hasPublicLevel(context);
 
   @override
   Future<void> openSharedTripEditor(BuildContext context, String sharedTripId) => openMyPostEditor(
@@ -183,14 +185,34 @@ class AppCommunityNavigator implements CommunityNavigator {
 
   @override
   Future<void> openTripVideo(BuildContext context, String sharedTripId) =>
-      _push(context, PlaceholderScreen(code: 'RD-15', title: context.l10n.sharedTripTitle));
+      _push(context, SharedRecapScreen(sharedTripId: sharedTripId));
 
   @override
-  Future<void> openTripMap(BuildContext context, String sharedTripId) =>
-      _push(context, PlaceholderScreen(code: 'RD-56', title: context.l10n.sharedTripTitle));
+  Future<void> openTripMap(BuildContext context, String sharedTripId) => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (context) => TripMapScreen.shared(
+            sharedTripId: sharedTripId,
+            onOpenPlace: (placeId, name) => openPlace(context, placeId: placeId, name: name),
+          ),
+        ),
+      );
 
   @override
   Future<void> openCheckin(BuildContext context, String postId) => _push(context, PostScreen(postId: postId));
+
+  @override
+  Future<void> openCheckinEditor(BuildContext context, CheckinPost post) =>
+      editMyCheckin(context, post, canPostPublicly: _hasPublicLevel(context));
+
+  @override
+  Future<void> changeCheckinAudience(BuildContext context, CheckinPost post) =>
+      changeMyCheckinAudience(context, post, canPostPublicly: _hasPublicLevel(context));
+
+  @override
+  Future<bool> deleteCheckin(BuildContext context, CheckinPost post) => deleteMyCheckin(context, post);
+
+  bool _hasPublicLevel(BuildContext context) =>
+      ProviderScope.containerOf(context, listen: false).read(shareLevelsEnabledProvider);
 
   @override
   Future<void> openTour(BuildContext context, String tourId) =>

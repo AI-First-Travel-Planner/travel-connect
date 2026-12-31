@@ -19,6 +19,9 @@ import 'widgets/checkin_photo_strip.dart';
 
 const _queryMax = 100;
 
+/// Máy chủ chỉ đưa vào "Gần bạn" những nơi trong chừng này mét.
+const _nearbyMeters = 2000;
+
 /// Chọn nơi check-in (RD-50 bước 2, TASK-191). [onPick] nhận nơi đã chọn và toạ độ vừa đọc, `null` khi không có.
 class CheckinPlaceScreen extends ConsumerStatefulWidget {
   const CheckinPlaceScreen({super.key, required this.session, required this.onPick});
@@ -177,23 +180,40 @@ class _CheckinPlaceScreenState extends ConsumerState<CheckinPlaceScreen> {
   Widget _row(CheckinPlace place, CheckinPlacesState state) =>
       _PlaceRow(place: place, isWaiting: place.id == state.pickingId, onTap: () => _pick(place));
 
+  Widget _sectionTitle(String title) => Padding(
+    padding: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s4, AppSize.layoutGutter, AppSpace.s1),
+    child: Semantics(header: true, child: Text(title, style: AppTypography.titleSm)),
+  );
+
+  /// Nơi gần đã có ở lịch hôm nay thì không lặp ở "Gần bạn", nên mục đó rỗng chưa chắc là quanh đây không có nơi nào.
+  static bool _isFar(CheckinPlace place) => place.isDistanceKnown && (place.distanceMeters ?? _nearbyMeters + 1) > _nearbyMeters;
+
   Widget _suggestions(CheckinPlacesState state) {
     final l10n = context.l10n;
     return switch (state.suggestions) {
       AsyncData(:final value) when value.today.isEmpty && value.nearby.isEmpty => StateView.empty(
-        message: l10n.checkinNoSuggestions,
+        message: state.location == null ? l10n.checkinNoSuggestions : l10n.checkinNothingNearby,
       ),
       AsyncData(:final value) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final (title, places) in [(l10n.checkinToday, value.today), (l10n.checkinNearby, value.nearby)])
-            if (places.isNotEmpty) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s4, AppSize.layoutGutter, AppSpace.s1),
-                child: Semantics(header: true, child: Text(title, style: AppTypography.titleSm)),
+          if (value.today.isNotEmpty) ...[
+            _sectionTitle(l10n.checkinToday),
+            for (final place in value.today) _row(place, state),
+          ],
+          if (value.nearby.isNotEmpty) ...[
+            _sectionTitle(l10n.checkinNearby),
+            for (final place in value.nearby) _row(place, state),
+          ] else if (state.location != null && value.today.every(_isFar)) ...[
+            _sectionTitle(l10n.checkinNearby),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSize.layoutGutter),
+              child: Text(
+                l10n.checkinNothingNearby,
+                style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
               ),
-              for (final place in places) _row(place, state),
-            ],
+            ),
+          ],
         ],
       ),
       AsyncError(:final error) => StateView.failure(error, onRetry: _controller.retrySuggestions),

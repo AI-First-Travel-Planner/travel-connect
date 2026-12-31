@@ -26,6 +26,8 @@ import 'package:travel_connect/features/itinerary_options/domain/planner_reposit
 import 'package:travel_connect/features/itinerary_options/state/plan_job_controller.dart';
 import 'package:travel_connect/features/itinerary_options/state/plan_options_controller.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
+import 'package:travel_connect/core/shared/activity_extras/state/activity_extras_provider.dart';
+import 'package:travel_connect/features/itinerary/data/itinerary_extras_lookup.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_repository.dart';
@@ -125,6 +127,7 @@ Future<void> _pumpOptions(WidgetTester tester, AppState state, PlanningJob job) 
         plannerRepositoryProvider.overrideWithValue(server),
         planOptionsRepositoryProvider.overrideWithValue(server),
         itineraryRepositoryProvider.overrideWithValue(_Itineraries()),
+        activityExtrasLookupProvider.overrideWithValue(ItineraryExtrasLookup(_Itineraries())),
       ],
       child: AppScope(
         state: state,
@@ -470,8 +473,9 @@ void main() {
       await tester.pumpWidget(_host(const TripsScreen(), state: state));
       await tester.pumpAndSettle();
       expect(find.text(L10n.tripsGoing), findsOneWidget);
-      expect(find.text(L10n.tripsNext), findsOneWidget);
-      expect(find.text(L10n.tripsPast), findsOneWidget);
+      // Sang chốt 31/12/2026 (BUG-060): vé có ô "Tình trạng", nên chữ có ở tiêu đề nhóm và trên vé.
+      expect(find.text(L10n.tripsNext), findsNWidgets(2));
+      expect(find.text(L10n.tripsPast), findsNWidgets(2));
       expect(find.byType(FloatingActionButton), findsOneWidget);
 
       await _tap(tester, find.text('Hội An').first);

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -24,6 +26,13 @@ class FakeCommunityNavigator implements CommunityNavigator {
 
   /// Trả lời của [canEditSharedTrip], như cờ `SHARE_LEVELS_ENABLED`.
   bool canEdit = true;
+
+  /// Trả lời của [deleteCheckin].
+  bool deletes = true;
+  VoidCallback? onDelete;
+
+  /// Chờ khi đang đổi người xem bài check-in.
+  Completer<void>? audienceGate;
 
   Future<void> _log(String call) async => calls.add(call);
 
@@ -95,6 +104,21 @@ class FakeCommunityNavigator implements CommunityNavigator {
   @override
   Future<void> openCheckin(BuildContext context, String postId) => _log('checkin:$postId');
   @override
+  Future<void> openCheckinEditor(BuildContext context, CheckinPost post) => _log('edit-checkin:${post.id}');
+  @override
+  Future<void> changeCheckinAudience(BuildContext context, CheckinPost post) async {
+    await _log('checkin-audience:${post.id}');
+    await audienceGate?.future;
+  }
+
+  @override
+  Future<bool> deleteCheckin(BuildContext context, CheckinPost post) async {
+    await _log('delete-checkin:${post.id}');
+    onDelete?.call();
+    return deletes;
+  }
+
+  @override
   Future<void> openTour(BuildContext context, String tourId) => _log('tour:$tourId');
   @override
   Future<void> openEvent(BuildContext context, String eventId) => _log('event:$eventId');
@@ -103,7 +127,7 @@ class FakeCommunityNavigator implements CommunityNavigator {
 }
 
 /// Gắn dữ liệu mẫu và đường đi giả cho test màn cộng đồng; truyền [repo] có `latency: Duration.zero`.
-List<Override> communityOverrides(MockCommunityRepository repo, FakeCommunityNavigator navigator) => [
+List<Override> communityOverrides(MockCommunityRepository repo, CommunityNavigator navigator) => [
       feedRepositoryProvider.overrideWithValue(repo),
       peopleRepositoryProvider.overrideWithValue(repo),
       commentRepositoryProvider.overrideWithValue(repo),
