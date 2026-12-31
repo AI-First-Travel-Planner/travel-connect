@@ -21,13 +21,15 @@ import 'package:travel_connect/features/profile/state/account_deletion.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
 
-const _row = TripSummary(id: 't1', membership: TripMembership(status: MembershipStatus.active));
+TripSummary _row(int i, [TripRole? role]) =>
+    TripSummary(id: 't$i', membership: const TripMembership(status: MembershipStatus.active), myRole: role);
 
-/// Máy chủ chuyến đi: luôn trả tối đa một dòng, tổng là [total].
+/// Máy chủ chuyến đi: [total] chuyến của mình, theo sau là các chuyến mình chỉ là thành viên, vai trò trong [joined].
 class _Trips {
-  _Trips(this.total);
+  _Trips(this.total, {this.joined = const []});
 
   int total;
+  final List<TripRole> joined;
   Failure? failure;
   Completer<void>? gate;
   final calls = <({TripPhase? phase, int limit, int offset})>[];
@@ -36,9 +38,13 @@ class _Trips {
     calls.add((phase: phase, limit: limit, offset: offset));
     await gate?.future;
     if (failure case final f?) return Err(f);
+    final rows = [
+      for (var i = 0; i < total; i++) _row(i, i.isEven ? TripRole.owner : null),
+      for (final (i, role) in joined.indexed) _row(total + i, role),
+    ];
     return Ok(TripListResult(
-      items: total == 0 ? const [] : const [_row],
-      pagination: (limit: limit, offset: offset, total: total),
+      items: rows.skip(offset).take(limit).toList(),
+      pagination: (limit: limit, offset: offset, total: rows.length),
       counts: (ongoing: 0, upcoming: 0, past: 0),
     ));
   }
@@ -161,8 +167,21 @@ void main() {
   testWidgets('TC-T176-1: ghi tổng số chuyến của máy chủ, không phải số dòng của trang', (tester) async {
     final page = _Page(_Trips(7));
     await page.start(tester);
-    expect(page.trips.calls, [(phase: null, limit: 1, offset: 0)]);
+    expect(page.trips.calls, [(phase: null, limit: 50, offset: 0)]);
     _expectRow('7 chuyến đi');
+  });
+
+  testWidgets('TASK-037 (B-41): chỉ đếm chuyến mình là trưởng nhóm, đọc đủ mọi trang', (tester) async {
+    final page = _Page(_Trips(52, joined: [TripRole.viewer, TripRole.editor, TripRole.unknown]));
+    await page.start(tester);
+    expect([for (final call in page.trips.calls) call.offset], [0, 50]);
+    _expectRow('52 chuyến đi');
+  });
+
+  testWidgets('TASK-037 (B-41): chỉ có chuyến của người khác thì ghi "Mọi chuyến đi", không ghi số 0', (tester) async {
+    final page = _Page(_Trips(0, joined: [TripRole.viewer]));
+    await page.start(tester);
+    _expectRow('Mọi chuyến đi');
   });
 
   testWidgets('TC-T176-2: số chưa về thì ghi "Mọi chuyến đi", hai nút bấm được; số về thì đổi tại chỗ', (tester) async {

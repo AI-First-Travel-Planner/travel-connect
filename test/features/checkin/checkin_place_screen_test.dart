@@ -246,7 +246,8 @@ void main() {
       expect(
         find.text(
           'Travel Connect dùng vị trí để gợi ý nơi gần bạn và xác nhận bạn đang ở đó. '
-          'Vị trí gửi lên máy chủ lúc bạn chọn nơi và đăng bài, không được lưu lại.',
+          'Vị trí gửi lên máy chủ lúc bạn chọn nơi và đăng bài, không được lưu lại. '
+          'Bản đồ do Vietmap cung cấp nên Vietmap biết khu vực bạn đang đứng.',
         ),
         findsOneWidget,
       );

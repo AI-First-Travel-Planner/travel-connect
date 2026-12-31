@@ -417,7 +417,9 @@ class FilmPlaceCard extends StatelessWidget {
     // Nhãn giữ màu đặc ở mọi giờ: chữ trắng đọc được trên cả nền sáng lẫn tối.
     final chips = [
       _chip(AppIcons.calendar, l.recapDay(frame.dayNumber), light.textPrimary),
-      if (leg != null) _chip(_modeIcon(leg.mode), _moveText(l.recapMoving, leg), light.primary),
+      // Đã đến mà chặng không có phương tiện lẫn quãng đường (chuyến được chia sẻ) thì không có gì để ghi.
+      if (leg != null && (moving || leg.mode != null || leg.meters != null))
+        _chip(_modeIcon(leg.mode), _moveText(l.recapMoving, leg), light.primary),
       if (moving)
         _chip(AppIcons.navigationArrow, l.recapHeading, light.warning)
       else

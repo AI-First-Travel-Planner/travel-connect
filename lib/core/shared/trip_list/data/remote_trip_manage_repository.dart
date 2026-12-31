@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../../../result/failure.dart';
 import '../../../result/result.dart';
 import '../domain/trip_manage.dart';
@@ -48,7 +50,7 @@ class RemoteTripManageRepository implements TripManageRepository {
   }
 
   /// Staging chưa có `deletion-preview`: dựng từ `GET /trips/{id}` (còn lập lịch không, đã có lịch trình chưa).
-  /// Không có số hoạt động, chi tiêu, thành viên nên các số đó là 0 và hộp xoá bỏ dòng đếm.
+  /// Không có số hoạt động, chi tiêu nên các số đó là 0 và hộp xoá bỏ dòng đếm.
   @override
   Future<Result<TripDeletionPreview>> fetchDeletionPreview(String tripId) async {
     final result = await _api.getTrip(tripId);
@@ -59,7 +61,7 @@ class RemoteTripManageRepository implements TripManageRepository {
       TripDeletionPreview(
         tripId: trip.id,
         planningInProgress: status == 'queued' || status == 'running',
-        otherMemberCount: 0,
+        otherMemberCount: max((trip.memberCount ?? 1) - 1, 0),
         willDelete: TripWillDelete(
           itinerary: trip.hasItinerary,
           activityCount: 0,

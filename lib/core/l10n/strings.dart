@@ -785,29 +785,17 @@ abstract final class L10n {
   static const noticeInvitesEmptyBody = 'Khi có người mời bạn vào chuyến đi, lời mời sẽ hiện ở đây.';
   static const noticeRequestsEmpty = 'Không có yêu cầu đang chờ';
   static const noticeRequestsEmptyBody = 'Có mã của bạn bè? Nhập mã để xin vào chuyến đi của họ.';
-  static const noticeWaitingTitle = 'Chờ bạn đồng ý';
   static const noticeSentTitle = 'Bạn đã gửi';
   static const noticeAccept = 'Đồng ý';
   static const noticeDecline = 'Từ chối';
   static const noticeJoin = 'Tham gia';
   static const noticeSendRequest = 'Gửi yêu cầu';
-  static const noticeRequestSent = 'Đã gửi yêu cầu tới ';
-  static const noticeCodeAlreadySent = 'Bạn đã gửi yêu cầu, đang chờ đồng ý.';
   static const noticeCodeLabel = 'Mã chuyến đi';
   static const noticeJoinByCode = 'Nhập mã chuyến đi';
-  static const noticeCodeHint = 'NT8Q2M';
   static const noticeLockFrom = 'Đi từ';
   static String noticeLockFromPlace(String place, String time) => 'Đi từ $place khoảng $time';
   static String noticeReminderDetail(String time) => 'Lúc $time, hoạt động kế tiếp';
-  static String tripOf(String name) => 'Chuyến của $name';
-  static const noticeInviteJoined = 'Bạn đã vào chuyến ';
-  static const noticeInviteDeclined = 'Đã từ chối lời mời của ';
-  static const noticeRequestAccepted = 'Đã đồng ý ';
-  static const noticeRequestDeclined = 'Đã từ chối ';
-  static String noticeWantsToJoin(String name, String trip) => '$name muốn tham gia chuyến $trip';
-  static String noticeWaitingOwner(String owner) => 'Chờ $owner đồng ý';
   static String noticeInvitedYou(String name) => '$name mời bạn đi cùng';
-  static String noticeInvitePeople(int people) => '$people người';
   static const noticePermissionTitle = 'Nhắc trước 30 phút';
   static const noticePermissionBody = 'Bật thông báo để không lỡ giờ đi.';
   static const noticePermissionTurnOn = 'Bật thông báo';
@@ -827,8 +815,6 @@ abstract final class L10n {
   static const noticeLockEmpty = 'Chưa có hoạt động nào để nhắc';
   static String noticeLockDay(String weekday, int day, int month) => '$weekday, $day tháng $month';
   static String noticeDay(int day, int month) => '$day thg $month';
-  static String noticeFeedInvite(String city, String span) => 'mời bạn đi $city, $span';
-  static String noticeFeedRequest(String trip) => 'muốn tham gia chuyến $trip';
 
   // Chi tiết hoạt động (RD-57, TASK-028): chữ theo design page rd-57-chi-tiet-hoat-dong và PRD FR-LT-25.
   static const activityOptions = 'Tuỳ chọn hoạt động';
