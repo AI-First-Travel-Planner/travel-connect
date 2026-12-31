@@ -6,10 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/result/failure.dart';
 import '../core/result/result.dart';
 import '../core/shared/assistant_proposal/domain/change_proposal.dart';
+import '../core/shared/trip_members/domain/trip_access.dart';
 import '../features/assistant/presentation/assistant_screen.dart';
 import '../features/assistant/state/assistant_chat_controller.dart';
 import '../features/itinerary/presentation/itinerary_screen.dart';
+import '../features/itinerary/state/itinerary_trip_controller.dart';
 import '../features/itinerary/state/saved_itinerary_controller.dart';
+import 'app.dart' show AppTripSource;
+import 'app_state.dart';
 
 /// La Cà (RD-28) của một chuyến khi mở từ Trò chuyện (TASK-209). RD-63 không nằm dưới như khi mở từ lịch trình, nên
 /// màn này tự giữ lịch của chuyến để áp đề xuất (§6 quy tắc 7 → 11).
@@ -85,10 +89,15 @@ class _TripAssistantScreenState extends ConsumerState<TripAssistantScreen> {
     // Lịch đổi thì dựng lại La Cà: đề xuất cũ còn nút hay không tuỳ `version` của lịch.
     ref.watch(_itinerary);
     ref.listen(assistantChatControllerProvider(widget.tripId), _onChat);
+    // Người xem của chuyến không áp được đề xuất. Đang đọc vai trò thì chưa mở; đọc lỗi thì để máy chủ chặn.
+    final trip = ref.watch(
+      itineraryTripProvider((source: AppTripSource.of(AppScope.read(context)), tripId: widget.tripId)),
+    );
+    final canApply = !trip.isLoading && (trip.value?.myRole).canEditItinerary;
     return AssistantScreen(
       tripId: widget.tripId,
       destinationName: widget.destinationName,
-      applier: _applier,
+      applier: canApply ? _applier : null,
       onViewItinerary: _openItinerary,
     );
   }

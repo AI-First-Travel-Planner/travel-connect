@@ -78,7 +78,12 @@ class GeolocatorLocationService implements LocationService {
         },
       );
       // Người dùng có thể bấm "Ngừng dùng vị trí" trong lúc đang đọc.
-      return _consent ? GeoPoint(position.latitude, position.longitude) : null;
+      if (!_consent) return null;
+      return GeoPoint(
+        position.latitude,
+        position.longitude,
+        accuracyMeters: position.hasAccuracy && position.accuracy > 0 ? position.accuracy : null,
+      );
     } catch (_) {
       return null;
     }

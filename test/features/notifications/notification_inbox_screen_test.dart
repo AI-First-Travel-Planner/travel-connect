@@ -369,6 +369,9 @@ void main() {
         expect(find.text(text), findsOneWidget);
         expect(find.text('Hà'), findsNothing);
         fail = false;
+        // Hàng thẻ luôn hiện nên nút nằm dưới mép khung thử cao 600.
+        await tester.ensureVisible(find.text(_vi.stateRetry));
+        await tester.pumpAndSettle();
         await tester.tap(find.text(_vi.stateRetry));
         await tester.pumpAndSettle();
 

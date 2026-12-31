@@ -47,6 +47,7 @@ _TripDetailDto _$TripDetailDtoFromJson(Map<String, dynamic> json) =>
           : TripDetailPlanningDto.fromJson(
               json['planning'] as Map<String, dynamic>,
             ),
+      myRole: json['myRole'] as String?,
     );
 
 Map<String, dynamic> _$TripDetailDtoToJson(_TripDetailDto instance) =>
@@ -66,4 +67,5 @@ Map<String, dynamic> _$TripDetailDtoToJson(_TripDetailDto instance) =>
       'hasItinerary': instance.hasItinerary,
       'itineraryMismatch': instance.itineraryMismatch,
       'planning': instance.planning,
+      'myRole': instance.myRole,
     };

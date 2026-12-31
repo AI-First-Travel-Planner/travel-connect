@@ -106,6 +106,10 @@ _ChatMessageDto _$ChatMessageDtoFromJson(Map<String, dynamic> json) =>
           : ChatPlaceDto.fromJson(json['place'] as Map<String, dynamic>),
       recalled: json['recalled'] as bool,
       createdAt: DateTime.parse(json['createdAt'] as String),
+      sender: json['sender'] == null
+          ? null
+          : ProfileSummaryDto.fromJson(json['sender'] as Map<String, dynamic>),
+      hiddenByBlock: json['hiddenByBlock'] as bool? ?? false,
     );
 
 Map<String, dynamic> _$ChatMessageDtoToJson(_ChatMessageDto instance) =>
@@ -120,6 +124,8 @@ Map<String, dynamic> _$ChatMessageDtoToJson(_ChatMessageDto instance) =>
       'place': instance.place,
       'recalled': instance.recalled,
       'createdAt': instance.createdAt.toIso8601String(),
+      'sender': instance.sender,
+      'hiddenByBlock': instance.hiddenByBlock,
     };
 
 _ChatMessagePageDto _$ChatMessagePageDtoFromJson(Map<String, dynamic> json) =>
