@@ -1821,6 +1821,8 @@
   "@checkinLocationUnreadable": {"description": "RD-50 bước 2 · Có quyền mà không đọc được vị trí · TASK-191."},
   "checkinNoSuggestions": "Chưa có gợi ý. Hãy tìm theo tên nơi.",
   "@checkinNoSuggestions": {"description": "RD-50 bước 2 · Không có gợi ý nào · TASK-191."},
+  "checkinNothingNearby": "Không có nơi nào trong 2 km quanh bạn. Hãy tìm theo tên nơi.",
+  "@checkinNothingNearby": {"description": "RD-50 bước 2 · Đã có vị trí mà không có gợi ý nào · BUG-059."},
   "checkinNoResults": "Không tìm thấy nơi nào tên “{query}”.",
   "@checkinNoResults": {"description": "RD-50 bước 2 · Tìm không ra · TASK-191.", "placeholders": {"query": {"type": "String"}}},
   "checkinNoResultsHint": "Chỉ check-in được nơi đã có trong ứng dụng.",
