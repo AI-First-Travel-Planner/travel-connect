@@ -1,4 +1,5 @@
 // TASK-190 · TC-T190-11, 14 → 17, 22: màn ảnh của Check-in (RD-50 bước 1).
+// TASK-194 · TC-T194-12 → 16: bộ lọc và khung ảnh.
 
 import 'dart:async';
 import 'dart:convert';
@@ -17,8 +18,11 @@ import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/media/domain/media_object.dart';
 import 'package:travel_connect/core/shared/media/state/media_upload_controller.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
+import 'package:travel_connect/features/checkin/data/photo_renderer.dart';
 import 'package:travel_connect/features/checkin/domain/checkin_photo.dart';
+import 'package:travel_connect/features/checkin/domain/photo_look.dart';
 import 'package:travel_connect/features/checkin/presentation/checkin_photos_screen.dart';
+import 'package:travel_connect/features/checkin/presentation/widgets/photo_look_bar.dart';
 import 'package:travel_connect/features/checkin/state/checkin_photos_controller.dart';
 
 import '../../support/fake_image_source.dart';
@@ -48,12 +52,15 @@ class _Rig {
   late FakeLocationService location;
   final sanitizer = FakeImageSanitizer(SanitizedImage(_pixel));
   final repo = FakeMediaRepository();
+  final renderer = FakePhotoRenderer();
+  late CheckinPhotoSession session;
   var nexts = 0;
   VoidCallback? onNext;
 
   Future<void> open(
     WidgetTester tester, {
     List<CheckinPhoto> existing = const [],
+    PhotoCaption caption = (place: null, day: null),
     bool otherInput = false,
     String? discardTitle,
     Size size = const Size(360, 780),
@@ -64,7 +71,7 @@ class _Rig {
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    final session = CheckinPhotoSession(existing: existing);
+    session = CheckinPhotoSession(existing: existing, caption: caption);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -73,6 +80,7 @@ class _Rig {
           locationServiceProvider.overrideWith((ref) => location = FakeLocationService(ref)),
           imageSanitizerProvider.overrideWithValue(sanitizer),
           mediaRepositoryProvider.overrideWithValue(repo),
+          photoRendererProvider.overrideWithValue(renderer),
         ],
         retry: (_, _) => null,
         child: MaterialApp(
@@ -121,6 +129,24 @@ final _screen = find.byType(CheckinPhotosScreen);
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.tap(finder);
   await tester.pumpAndSettle();
+}
+
+/// Bộ lọc hoặc nhóm tên [label], là nút có tên.
+Finder _look(String label) => find.descendant(of: find.byType(PhotoLookBar), matching: find.bySemanticsLabel(label));
+Finder _frame(String label) => find.descendant(of: find.byType(PhotoFrameSheet), matching: find.bySemanticsLabel(label));
+
+void _expectSelected(WidgetTester tester, Finder finder, {bool selected = true}) =>
+    expect(tester.getSemantics(finder), isSemantics(isButton: true, isSelected: selected));
+
+/// Ảnh lớn đang xem.
+PhotoLookView _view(WidgetTester tester) => tester.widget(
+  find.descendant(of: _screen, matching: find.byType(PhotoLookView)),
+);
+
+Future<void> _tapLook(WidgetTester tester, String label) async {
+  await tester.ensureVisible(_look(label));
+  await tester.pumpAndSettle();
+  await _tap(tester, _look(label));
 }
 
 Future<void> _resume(WidgetTester tester) async {
@@ -471,6 +497,167 @@ void main() {
         expect(find.text(text), findsNothing);
       });
     }
+  });
+
+  group('TASK-194 · bộ lọc, khung ảnh', () {
+    testWidgets('TC-T194-12: Đêm ở ảnh 1, ảnh 2 vẫn Gốc, quay lại thì Đêm đang chọn', (tester) async {
+      final handle = tester.ensureSemantics();
+      final rig = _Rig();
+      await rig.open(tester);
+      await rig.choose(tester, 2);
+      _expectSelected(tester, _look('Du lịch'));
+      _expectSelected(tester, _look('Gốc'));
+      for (final label in ['Biển', 'Đà Lạt', 'Phố cổ', 'Món ngon']) {
+        expect(_look(label), findsOneWidget);
+      }
+      await _tapLook(tester, 'Phim');
+      expect(_look('Biển'), findsNothing);
+      _expectSelected(tester, _look('Gốc'));
+      await _tapLook(tester, 'Đêm');
+      _expectSelected(tester, _look('Đêm'));
+      _expectSelected(tester, _look('Gốc'), selected: false);
+      expect(_view(tester).look.filter, PhotoFilter.night);
+
+      await _tap(tester, find.bySemanticsLabel('Ảnh 2'));
+      _expectSelected(tester, _look('Gốc'));
+      expect(_view(tester).look, originalLook);
+      await _tapLook(tester, 'Tông màu');
+      await _tap(tester, find.bySemanticsLabel('Ảnh 1'));
+      _expectSelected(tester, _look('Phim'));
+      _expectSelected(tester, _look('Đêm'));
+      expect(_view(tester).look.filter, PhotoFilter.night);
+      expect(rig.renderer.calls, isEmpty);
+      handle.dispose();
+    });
+
+    testWidgets('TC-T194-13: tấm Khung ảnh ghi "Tên nơi" khi chưa chọn nơi; chọn thì đổi ảnh đang xem', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final rig = _Rig();
+      await rig.open(tester, caption: (place: null, day: DateTime.utc(2026, 12, 30)));
+      await rig.choose(tester, 2);
+      await _tapLook(tester, 'Du lịch');
+      await _tapLook(tester, 'Biển');
+      await _tapLook(tester, 'Khung ảnh');
+      final samples = tester.widgetList<PhotoLookView>(
+        find.descendant(of: find.byType(PhotoFrameSheet), matching: find.byType(PhotoLookView)),
+      );
+      expect([for (final sample in samples) sample.look.frame], PhotoFrame.values);
+      for (final sample in samples) {
+        expect(sample.look.filter, PhotoFilter.sea, reason: 'xem trước bằng chính ảnh đó');
+        expect(sample.caption, (place: 'Tên nơi', day: DateTime.utc(2026, 12, 30)));
+      }
+      _expectSelected(tester, _frame('Không khung'));
+      for (final label in ['Ảnh lấy liền', 'Thẻ địa điểm', 'Cuộn phim']) {
+        _expectSelected(tester, _frame(label), selected: false);
+      }
+      await _tap(tester, _frame('Ảnh lấy liền'));
+      expect(find.byType(PhotoFrameSheet), findsNothing);
+      expect(_view(tester).look, (filter: PhotoFilter.sea, frame: PhotoFrame.instant));
+      await _tap(tester, find.bySemanticsLabel('Ảnh 2'));
+      expect(_view(tester).look, originalLook);
+      handle.dispose();
+    });
+
+    testWidgets('TC-T194-13: đã chọn nơi thì xem trước ghi tên nơi và ngày đi', (tester) async {
+      final rig = _Rig();
+      final PhotoCaption caption = (place: 'Mì Quảng Bà Mua', day: DateTime.utc(2026, 12, 30));
+      await rig.open(tester, caption: caption);
+      await rig.choose(tester, 1);
+      expect(_view(tester).caption, caption);
+    });
+
+    testWidgets('TC-T194-14: ảnh đã có trên máy chủ không có bộ lọc, khung; ảnh mới có', (tester) async {
+      final handle = tester.ensureSemantics();
+      final rig = _Rig();
+      await rig.open(tester, existing: [_remote.first]);
+      expect(find.byType(PhotoLookBar), findsNothing);
+      await _tap(tester, _add);
+      await _tap(tester, find.text(_take));
+      expect(find.byType(PhotoLookBar), findsOneWidget);
+      await _tap(tester, find.bySemanticsLabel('Ảnh 1'));
+      expect(find.byType(PhotoLookBar), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('TC-T194-15: chưa có ảnh thì không có bộ lọc; đang dựng thì ghi đang chuẩn bị', (tester) async {
+      final handle = tester.ensureSemantics();
+      final rig = _Rig();
+      final gate = rig.renderer.gates[1] = Completer();
+      await rig.open(tester);
+      expect(find.byType(PhotoLookBar), findsNothing);
+      await _tap(tester, find.text(_take));
+      await _tapLook(tester, 'Biển');
+      await tester.tap(find.text('Tiếp (1)'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.bySemanticsLabel('Ảnh 1, đang chuẩn bị, đang xem'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('TC-T194-15: dựng lỗi thì Thử lại, Dùng ảnh gốc', (tester) async {
+      const text = 'Không áp được bộ lọc hoặc khung cho ảnh này.';
+      const broken = ImageNotSanitized(ImageSanitizeError.unsupported);
+      final handle = tester.ensureSemantics();
+      final rig = _Rig()..renderer.outcomes.addAll([broken, broken]);
+      await rig.open(tester);
+      await _tap(tester, find.text(_take));
+      await _tapLook(tester, 'Biển');
+      await _tap(tester, find.text('Tiếp (1)'));
+      expect(find.text(text), findsOneWidget);
+      await _tap(tester, find.text(_retry));
+      expect(rig.renderer.calls, hasLength(2));
+      expect(find.text(text), findsOneWidget);
+      await tester.ensureVisible(find.text('Dùng ảnh gốc'));
+      await _tap(tester, find.text('Dùng ảnh gốc'));
+      expect(find.text(text), findsNothing);
+      expect(_view(tester).look, originalLook);
+      expect(rig.repo.sent, [_pixel.length]);
+      handle.dispose();
+    });
+
+    testWidgets('TC-T194-15: mất mạng vẫn chọn được bộ lọc, câu lỗi tải biến mất', (tester) async {
+      final handle = tester.ensureSemantics();
+      final rig = _Rig()..repo.signReplies.add(const Err(OfflineFailure()));
+      await rig.open(tester);
+      await _tap(tester, find.text(_take));
+      await _tap(tester, find.text('Tiếp (1)'));
+      expect(find.text('Không có mạng. Ảnh chưa tải lên.'), findsOneWidget);
+      await _tapLook(tester, 'Biển');
+      expect(find.text('Không có mạng. Ảnh chưa tải lên.'), findsNothing);
+      _expectSelected(tester, _look('Biển'));
+      handle.dispose();
+    });
+
+    testWidgets('TC-T194-16: 360 × 640, chữ 130%: bộ lọc, khung, câu lỗi', (tester) async {
+      final handle = tester.ensureSemantics();
+      final rig = _Rig()..renderer.outcomes.add(const ImageNotSanitized(ImageSanitizeError.unsupported));
+      await rig.open(tester, size: const Size(360, 640), textScale: 1.3);
+      await rig.choose(tester, 2);
+      expect(tester.takeException(), isNull);
+      for (final label in ['Khung ảnh', 'Du lịch', 'Đen trắng', 'Gốc', 'Món ngon']) {
+        final size = tester.getSize(_look(label));
+        expect(size.height, greaterThanOrEqualTo(48), reason: label);
+        expect(size.width, greaterThanOrEqualTo(48), reason: label);
+      }
+      await _tapLook(tester, 'Món ngon');
+      await _tapLook(tester, 'Khung ảnh');
+      expect(tester.takeException(), isNull);
+      await _tap(tester, _frame('Không khung'));
+      await _tap(tester, find.text('Tiếp (2)'));
+      expect(find.text('Dùng ảnh gốc'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      for (final label in [_retry, 'Dùng ảnh gốc']) {
+        final button = find.ancestor(of: find.text(label), matching: find.byType(TextButton));
+        expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
+      }
+      handle.dispose();
+    });
   });
 
   group('TC-T190-17 · chữ 130%', () {

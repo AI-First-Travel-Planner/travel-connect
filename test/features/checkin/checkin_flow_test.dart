@@ -1,4 +1,5 @@
 // TASK-192 · TC-T192-5, 7, 8, 12 → 19, 21: luồng check-in ba bước, viết và đăng (RD-50).
+// TASK-194 · AC-T194-3: khung in đúng nơi và ngày của bài.
 
 import 'dart:async';
 import 'dart:convert';
@@ -22,11 +23,13 @@ import 'package:travel_connect/core/shared/community/state/community_providers.d
 import 'package:travel_connect/core/shared/media/domain/media_object.dart';
 import 'package:travel_connect/core/shared/media/state/media_upload_controller.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
+import 'package:travel_connect/features/checkin/data/photo_renderer.dart';
 import 'package:travel_connect/features/checkin/domain/checkin_repository.dart';
 import 'package:travel_connect/features/checkin/presentation/checkin_form_screen.dart';
 import 'package:travel_connect/features/checkin/presentation/checkin_photos_screen.dart';
 import 'package:travel_connect/features/checkin/presentation/checkin_place_screen.dart';
 import 'package:travel_connect/features/checkin/presentation/widgets/checkin_photo_strip.dart';
+import 'package:travel_connect/features/checkin/presentation/widgets/photo_look_bar.dart';
 import 'package:travel_connect/features/checkin/state/checkin_places_controller.dart';
 import 'package:travel_connect/features/post/presentation/post_screen.dart';
 import 'package:travel_connect/features/share/state/trip_share_controller.dart';
@@ -66,6 +69,7 @@ class _Community extends MockCommunityRepository {
 class _Rig {
   final source = FakeImageSource();
   final media = FakeMediaRepository();
+  final renderer = FakePhotoRenderer();
   final navigator = FakeCommunityNavigator();
   final repo = FakeCheckinRepository()
     ..suggestions = (near) => CheckinSuggestions(
@@ -95,6 +99,7 @@ class _Rig {
         photoLibraryProvider.overrideWithValue(FakePhotoLibrary()),
         imageSanitizerProvider.overrideWithValue(FakeImageSanitizer(SanitizedImage(_pixel))),
         mediaRepositoryProvider.overrideWithValue(media),
+        photoRendererProvider.overrideWithValue(renderer),
         checkinRepositoryProvider.overrideWith((ref) {
           ref.watch(communitySessionProvider);
           return _SessionRepository(repo);
@@ -244,6 +249,56 @@ void main() {
     await tester.pumpAndSettle();
     expect(_form, findsNothing);
     expect(find.byType(CheckinPlaceScreen), findsOneWidget);
+  });
+
+  group('TASK-194 · khung in tên nơi, ngày', () {
+    /// Hai ảnh, ảnh đầu có khung Thẻ địa điểm.
+    Future<void> openWithFrame(WidgetTester tester, _Rig rig) async {
+      await rig.open(tester);
+      await rig.choosePhotos(tester, 2);
+      final view = find.descendant(of: find.byType(CheckinPhotosScreen), matching: find.byType(PhotoLookView));
+      expect(tester.widget<PhotoLookView>(view).caption, (place: 'Tên nơi', day: DateTime.utc(2026, 12, 31)));
+      await _tap(tester, find.text('Khung ảnh'));
+      await _tap(tester, find.text('Thẻ địa điểm'));
+      await _tap(tester, find.text('Tiếp (2)'));
+    }
+
+    testWidgets('chọn nơi thì dựng; đổi ngày, đổi nơi thì chỉ ảnh có khung dựng lại', (tester) async {
+      final rig = _Rig();
+      await openWithFrame(tester, rig);
+      expect(rig.media.sent, hasLength(1), reason: 'ảnh không khung tải ngay ở bước 1');
+      expect(rig.renderer.calls, isEmpty);
+      await _tap(tester, find.text('Mì Quảng Bà Mua'));
+      expect(rig.renderer.calls.single.caption, (place: 'Mì Quảng Bà Mua', day: DateTime.utc(2026, 12, 31)));
+
+      await _tap(tester, _chip('Hôm nay'));
+      await _tap(tester, find.text('Hôm qua'));
+      expect(rig.renderer.calls, hasLength(2));
+      expect(rig.renderer.calls.last.caption.day, DateTime.utc(2026, 12, 30));
+
+      await _tap(tester, find.text('Mì Quảng Bà Mua').last);
+      await _tap(tester, find.text('Biển Mỹ Khê'));
+      expect(rig.renderer.calls.last.caption, (place: 'Biển Mỹ Khê', day: DateTime.utc(2026, 12, 30)));
+      expect(rig.media.sent, hasLength(4));
+
+      await _tap(tester, _button(_post));
+      expect(rig.lastDraft.mediaIds, ['m4', 'm1']);
+    });
+
+    testWidgets('bấm đăng khi còn đang dựng thì chờ, xong mới đăng bản cuối', (tester) async {
+      final rig = _Rig();
+      final gate = rig.renderer.gates[1] = Completer<void>();
+      await openWithFrame(tester, rig);
+      await tester.tap(find.text('Mì Quảng Bà Mua'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await _tapWhileSending(tester, _button(_post));
+      expect(find.text('Đang tải ảnh 1/2'), findsOneWidget);
+      expect(rig.repo.posts, isEmpty);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(rig.lastDraft.mediaIds, ['m2', 'm1']);
+    });
   });
 
   testWidgets('chấm sao: bấm sao thứ tư, bấm lại thì bỏ, trình đọc màn hình tăng giảm được', (tester) async {
