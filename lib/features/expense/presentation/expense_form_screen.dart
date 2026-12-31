@@ -39,15 +39,16 @@ class ExpenseEditActions {
 ///
 /// Thêm: xong thì đóng và trả [ExpenseAdded] để nơi mở báo ngưỡng ngân sách. Sửa: đóng và trả câu cần báo.
 class ExpenseFormScreen extends StatefulWidget {
-  /// Mở từ tab Chi tiêu: chọn được ngày trong [days] và nơi trong [places].
+  /// Mở từ tab Chi tiêu, menu nút giữa, nút cộng của lịch: chọn được ngày trong [days] và nơi trong [places]. Có [date]
+  /// thì chọn sẵn ngày đó.
   const ExpenseFormScreen({
     super.key,
     required ExpenseDays this.days,
+    this.date,
     this.places = const [],
     required Future<Result<ExpenseAdded>> Function(ExpenseDraft draft, String idempotencyKey) this.onSubmit,
   }) : activity = null,
        category = null,
-       date = null,
        expense = null,
        actions = null;
 

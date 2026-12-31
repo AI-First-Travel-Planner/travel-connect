@@ -43,7 +43,7 @@ import 'package:travel_connect/features/itinerary/state/itinerary_optimize_contr
 import 'package:travel_connect/features/share/domain/trip_share.dart';
 import 'package:travel_connect/features/share/presentation/share_trip_sheet.dart';
 import 'package:travel_connect/features/share/state/trip_share_controller.dart';
-import 'package:travel_connect/core/widgets/app_button.dart';
+import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/trip_create/data/remote_trip_edit_repository.dart';
 import 'package:travel_connect/features/trip_create/data/trip_edit_api.dart';
 import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
@@ -757,6 +757,40 @@ void main() {
       expect(find.text(_vi.expenseEditTitle), canAdd ? findsOneWidget : findsNothing);
     });
   }
+
+  _test('TASK-229 TC-07: nút cộng ở ngày 2 → "Chi tiêu" → lưu → tab Chi tiêu có khoản ở ngày 2', (tester) async {
+    final expenses = FakeTripExpenseRepository();
+    await tester.pumpWidget(
+      _host(_server, repo: _Repo()..replies.add(() => Ok(_itinerary())), expenses: expenses),
+    );
+    await _settle(tester);
+    await _tap(tester, find.text('2 thg 12'));
+    await _tap(tester, find.byType(FloatingActionButton));
+    for (final item in [_vi.addMenuAttraction, _vi.addMenuTour, _vi.addMenuLodging, _vi.addMenuDining]) {
+      expect(find.text(item), findsWidgets);
+    }
+    await _tap(tester, find.text(_vi.addMenuExpense).last);
+    expect(find.byKey(const Key('expense-place-row')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('expense-amount-field')), '90000');
+    await tester.pump();
+    await _tap(tester, find.widgetWithText(AppChip, L10n.expenseFood));
+    await _tap(tester, find.widgetWithText(AppButton, L10n.expenseAdd));
+    expect(find.text(L10n.expenseSaved), findsOneWidget);
+    expect(expenses.debugExpenses(_tripId).single.date, DateTime(2026, 12, 2));
+
+    await tester.tap(find.text(L10n.tabsSpend));
+    await _settle(tester);
+    expect(find.byKey(const Key('expense-group-2026-12-02')), findsOneWidget);
+  });
+
+  _test('TASK-229 TC-08: chưa gắn kho chi tiêu thì menu nút cộng không có "Chi tiêu"', (tester) async {
+    await tester.pumpWidget(_host(_server, repo: _Repo()..replies.add(() => Ok(_itinerary()))));
+    await _settle(tester);
+    await _tap(tester, find.byType(FloatingActionButton));
+    expect(find.text(_vi.addMenuDining), findsOneWidget);
+    // Chỉ còn chữ của tab Chi tiêu.
+    expect(find.text(_vi.addMenuExpense), findsOneWidget);
+  });
 
   _test('TASK-226: đang ở tab Chi tiêu, mở RD-57 qua bản đồ rồi ghi: quay lại tab thấy khoản mới', (tester) async {
     final expenses = FakeTripExpenseRepository();
