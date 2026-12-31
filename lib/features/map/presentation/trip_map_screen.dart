@@ -21,7 +21,9 @@ import 'trip_map_photo_strip.dart';
 import 'trip_map_sheet.dart';
 
 /// Mã lỗi của chuyến hoặc lịch không còn: báo `messageVi` rồi đóng màn (TASK-086 §7).
-const _closingCodes = {'TRIP_NOT_FOUND', 'ITINERARY_NOT_FOUND'};
+const _closingCodes = {'TRIP_NOT_FOUND', 'ITINERARY_NOT_FOUND', _sharedGone};
+
+const _sharedGone = 'COMMUNITY_SHARED_TRIP_NOT_FOUND';
 
 /// Thanh trên nổi: nút tròn 48dp, tên điểm đến, hàng ngày.
 const double _barHeight = 56;
@@ -43,12 +45,24 @@ class TripMapScreen extends ConsumerStatefulWidget {
     required this.onOpenActivity,
     this.initialDate,
     this.initialActivityId,
-  });
+  }) : onOpenPlace = null;
 
+  /// Lịch của chuyến được chia sẻ (RD-10, TASK-221). "Xem chi tiết" mở trang địa điểm vì người xem không có RD-57.
+  const TripMapScreen.shared({
+    super.key,
+    required String sharedTripId,
+    required void Function(String placeId, String name) this.onOpenPlace,
+  }) : tripId = sharedTripId,
+       title = null,
+       onOpenActivity = null,
+       initialDate = null,
+       initialActivityId = null;
+
+  /// Mã chuyến; ở [TripMapScreen.shared] là mã chuyến chia sẻ.
   final String tripId;
 
-  /// Tên điểm đến: hiện trên thanh trên và làm dòng địa chỉ của thẻ.
-  final String title;
+  /// Tên điểm đến: hiện trên thanh trên. `null` ở chuyến được chia sẻ, tên về cùng dữ liệu.
+  final String? title;
 
   /// Ngày mở sẵn; vắng hoặc không có trong lịch thì mở ngày đầu có nơi (không có thì ngày đầu).
   final DateTime? initialDate;
@@ -57,7 +71,10 @@ class TripMapScreen extends ConsumerStatefulWidget {
   final String? initialActivityId;
 
   /// "Xem chi tiết": RD-63 mở RD-57 của hoạt động.
-  final ValueChanged<String> onOpenActivity;
+  final ValueChanged<String>? onOpenActivity;
+
+  /// Khác `null` là đang xem chuyến được chia sẻ.
+  final void Function(String placeId, String name)? onOpenPlace;
 
   @override
   ConsumerState<TripMapScreen> createState() => _TripMapScreenState();
@@ -73,7 +90,9 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
   bool _resolved = false;
   bool _closing = false;
   bool _all = false;
-  DateTime? _date;
+
+  /// [TripMapDay.key] của ngày đang xem.
+  Object? _day;
   String? _selectedId;
   PageController? _pages;
   int _pagerEpoch = 0;
@@ -99,7 +118,7 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
 
   _View? _view(TripMap? data) {
     if (data == null || !_resolved) return null;
-    final days = _all ? data.days : [for (final d in data.days) if (_sameDay(d.date, _date)) d];
+    final days = _all ? data.days : [for (final d in data.days) if (d.key == _day) d];
     final entries = [
       for (final d in days)
         for (final s in d.stops) TripMapEntry(day: d, stop: s),
@@ -108,9 +127,15 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
     return _View(days: days, entries: entries, index: found < 0 ? 0 : found, all: _all);
   }
 
-  static bool _sameDay(DateTime a, DateTime? b) => b != null && a.year == b.year && a.month == b.month && a.day == b.day;
+  static bool _sameDay(DateTime? a, DateTime? b) =>
+      a != null && b != null && a.year == b.year && a.month == b.month && a.day == b.day;
 
-  TripMap? get _data => ref.read(tripMapControllerProvider(widget.tripId)).value;
+  bool get _shared => widget.onOpenPlace != null;
+
+  AsyncNotifierProvider<TripMapController, TripMap> get _provider =>
+      _shared ? sharedTripMapControllerProvider(widget.tripId) : tripMapControllerProvider(widget.tripId);
+
+  TripMap? get _data => ref.read(_provider).value;
 
   /// Lần đầu có dữ liệu: ngày và nơi mở sẵn. Dữ liệu tải lại sau đó giữ nguyên lựa chọn của người dùng.
   void _onData(TripMap data) {
@@ -136,7 +161,7 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
     stop ??= day?.stops.firstOrNull;
     _resolved = true;
     _all = false;
-    _date = day?.date;
+    _day = day?.key;
     _selectedId = stop?.activityId;
     _newPager();
     _scheduleFit();
@@ -148,7 +173,13 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final l10n = context.l10n;
-    final message = error.messageVi ?? (error.code == 'ITINERARY_NOT_FOUND' ? l10n.mapItineraryNotFound : l10n.tripNotFound);
+    final message =
+        error.messageVi ??
+        switch (error.code) {
+          'ITINERARY_NOT_FOUND' => l10n.mapItineraryNotFound,
+          _sharedGone => l10n.sharedTripGone,
+          _ => l10n.tripNotFound,
+        };
     // Sau khung hình: listener có thể chạy giữa lúc dựng cây.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       navigator.maybePop();
@@ -167,12 +198,13 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
     _pagerEpoch++;
   }
 
-  void _selectDay(DateTime? date) {
+  /// [day] là [TripMapDay.key]; `null` là "Tất cả".
+  void _selectDay(Object? day) {
     final data = _data;
     if (data == null) return;
     setState(() {
-      _all = date == null;
-      _date = date;
+      _all = day == null;
+      _day = day;
       final entries = _view(data)!.entries;
       _selectedId = entries.firstOrNull?.stop.activityId;
       _newPager();
@@ -215,10 +247,17 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
     _ensureVisibleAfterFrame(stop);
   }
 
-  /// Không nơi nào có toạ độ thì không có thẻ để hiện: chạm một nơi mở thẳng RD-57.
+  /// Không nơi nào có toạ độ thì không có thẻ để hiện: chạm một nơi mở thẳng trang chi tiết.
   void _openFromList(TripMapStop stop) {
     setState(() => _selectedId = stop.activityId);
-    widget.onOpenActivity(stop.activityId);
+    _openDetail(stop);
+  }
+
+  /// RD-57 của hoạt động, hoặc RD-06 của nơi ở chuyến được chia sẻ.
+  void _openDetail(TripMapStop stop) {
+    final placeId = stop.placeId;
+    if (widget.onOpenPlace case final open? when placeId != null) return open(placeId, stop.name);
+    widget.onOpenActivity?.call(stop.activityId);
   }
 
   void _step(int delta) {
@@ -295,7 +334,7 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
 
   void _retry() {
     setState(() => _reloadCount++);
-    ref.read(tripMapControllerProvider(widget.tripId).notifier).reload();
+    ref.read(_provider.notifier).reload();
   }
 
   void _directionsLater() {
@@ -309,7 +348,7 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final provider = tripMapControllerProvider(widget.tripId);
+    final provider = _provider;
     ref.listen<AsyncValue<TripMap>>(provider, (_, next) {
       switch (next) {
         case AsyncData(:final value):
@@ -329,10 +368,12 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
     final topInset = MediaQuery.paddingOf(context).top;
     final bottomSafe = MediaQuery.paddingOf(context).bottom;
 
+    // Chuyến chia sẻ không còn lịch trình: không có ngày nào để chọn.
+    final hasTabs = data != null && _resolved && !(_shared && data.days.isEmpty);
     final noLocatable = view != null && view.entries.isNotEmpty && view.entries.every((e) => !e.stop.hasPosition);
     final showList = view != null && view.entries.isNotEmpty && (_expanded || noLocatable);
     final baseHeight = tripMapPagerHeight(context);
-    final topSpace = topInset + _gap + _barHeight + (view == null ? 0 : _gap + _tabsHeight) + _gap;
+    final topSpace = topInset + _gap + _barHeight + (hasTabs ? _gap + _tabsHeight : 0) + _gap;
     final photosFit =
         MediaQuery.sizeOf(context).height - topSpace - baseHeight - tripMapPhotoStripHeight - bottomSafe >= _minMapHeight;
     final placeId = view == null || view.entries.isEmpty ? null : view.entries[view.index].stop.placeId;
@@ -403,14 +444,17 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
               children: [
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: AppSpace.s2),
-                  child: _TopBar(title: widget.title, onFitAll: view == null ? null : _fitAllNow),
+                  child: _TopBar(
+                    title: widget.title ?? data?.title ?? l10n.sharedTripTitle,
+                    onFitAll: view == null ? null : _fitAllNow,
+                  ),
                 ),
-                if (data != null && _resolved) ...[
+                if (hasTabs) ...[
                   const SizedBox(height: _gap),
                   _DayTabs(
                     days: data.days,
                     all: _all,
-                    selected: _date,
+                    selected: _day,
                     onAll: () => _selectDay(null),
                     onDay: _selectDay,
                   ),
@@ -452,7 +496,7 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
         final stop = view.entries.firstWhere((e) => e.stop.activityId == id).stop;
         noLocatable ? _openFromList(stop) : _selectFromList(stop);
       },
-      onOpenActivity: widget.onOpenActivity,
+      onOpenActivity: (id) => _openDetail(view.entries.firstWhere((e) => e.stop.activityId == id).stop),
       header: noLocatable
           ? TripMapNoLocatableHeader(
               index: view.index,
@@ -476,6 +520,13 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
         _ => const StateView.loading(),
       };
     }
+    if (_shared && view.days.isEmpty) {
+      return StateView.empty(
+        message: context.l10n.mapNoLocatable,
+        actionLabel: context.l10n.mapViewList,
+        onAction: () => Navigator.of(context).maybePop(),
+      );
+    }
     if (view.entries.isEmpty) return StateView.empty(message: emptyText);
     final pages = _pages!;
     return TripMapStopPager(
@@ -488,7 +539,7 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
       onPage: (i) => _select(view.entries[i].stop.activityId),
       onPrevious: view.index > 0 ? () => _step(-1) : null,
       onNext: view.index < view.entries.length - 1 ? () => _step(1) : null,
-      onDetail: () => widget.onOpenActivity(view.entries[view.index].stop.activityId),
+      onDetail: () => _openDetail(view.entries[view.index].stop),
       onDirections: _directionsLater,
     );
   }
@@ -571,15 +622,18 @@ class _RoundButton extends StatelessWidget {
   }
 }
 
-/// Hàng ngày trượt ngang: "Tất cả" rồi từng ngày "25 thg 12". Tab đang chọn luôn cuộn vào thấy trọn.
+/// Hàng ngày trượt ngang: "Tất cả" rồi từng ngày "25 thg 12", ẩn ngày đi thì "Ngày 1". Tab đang chọn luôn cuộn vào thấy
+/// trọn.
 class _DayTabs extends StatefulWidget {
   const _DayTabs({required this.days, required this.all, required this.selected, required this.onAll, required this.onDay});
 
   final List<TripMapDay> days;
   final bool all;
-  final DateTime? selected;
+
+  /// [TripMapDay.key] của ngày đang chọn.
+  final Object? selected;
   final VoidCallback onAll;
-  final ValueChanged<DateTime> onDay;
+  final ValueChanged<Object> onDay;
 
   @override
   State<_DayTabs> createState() => _DayTabsState();
@@ -604,7 +658,7 @@ class _DayTabsState extends State<_DayTabs> {
   void _revealSelected(Duration duration) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final index = widget.all ? 0 : widget.days.indexWhere((d) => d.date == widget.selected) + 1;
+      final index = widget.all ? 0 : widget.days.indexWhere((d) => d.key == widget.selected) + 1;
       final context = index >= 0 && index < _keys.length ? _keys[index].currentContext : null;
       if (context != null && context.mounted) {
         unawaited(Scrollable.ensureVisible(context, duration: duration, alignment: 0.5));
@@ -630,9 +684,12 @@ class _DayTabsState extends State<_DayTabs> {
               const SizedBox(width: AppSpace.s2),
               _Tab(
                 key: _keys[i + 1],
-                label: '${widget.days[i].date.day} ${monthName(widget.days[i].date)}',
-                selected: !widget.all && widget.days[i].date == widget.selected,
-                onTap: () => widget.onDay(widget.days[i].date),
+                label: switch (widget.days[i].date) {
+                  null => l10n.sharedTripDayTitle(widget.days[i].dayNumber),
+                  final date => dayMonth(date),
+                },
+                selected: !widget.all && widget.days[i].key == widget.selected,
+                onTap: () => widget.onDay(widget.days[i].key),
               ),
             ],
           ],
