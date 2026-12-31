@@ -78,6 +78,15 @@ abstract interface class CommunityNavigator {
 
   /// Bài check-in RD-09 khi chỉ có mã bài.
   Future<void> openCheckin(BuildContext context, String postId);
+
+  /// Màn sửa bài check-in của mình (RD-50p).
+  Future<void> openCheckinEditor(BuildContext context, CheckinPost post);
+
+  /// Tấm "Ai xem được bài này?" của bài check-in của mình; chọn mức khác thì lưu ngay. Xong khi đã lưu.
+  Future<void> changeCheckinAudience(BuildContext context, CheckinPost post);
+
+  /// Hỏi lại rồi xoá bài check-in của mình. `true` khi đã xoá.
+  Future<bool> deleteCheckin(BuildContext context, CheckinPost post);
   Future<void> openTour(BuildContext context, String tourId);
   Future<void> openEvent(BuildContext context, String eventId);
 

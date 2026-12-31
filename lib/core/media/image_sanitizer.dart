@@ -47,6 +47,9 @@ final class ImageNotSanitized extends ImageSanitizeOutcome {
 /// Bỏ EXIF, GPS và thu nhỏ ảnh ngay trên máy, trước khi có lời gọi mạng nào (CQ-M02). Không ném lỗi.
 abstract interface class ImageSanitizer {
   Future<ImageSanitizeOutcome> sanitize(String path);
+
+  /// Nén ảnh app vừa vẽ ra thành JPEG sẵn sàng tải, cùng trần cỡ và bước kiểm như [sanitize] (TASK-194).
+  Future<ImageSanitizeOutcome> encode(Uint8List image);
 }
 
 final imageSanitizerProvider = Provider<ImageSanitizer>(
@@ -66,10 +69,17 @@ class DeviceImageSanitizer implements ImageSanitizer {
   final CompressBytes _compressBytes;
 
   @override
-  Future<ImageSanitizeOutcome> sanitize(String path) async {
+  Future<ImageSanitizeOutcome> sanitize(String path) =>
+      _clean((quality) => _compressFile(path, minWidth: _maxEdge, minHeight: _maxEdge, quality: quality));
+
+  @override
+  Future<ImageSanitizeOutcome> encode(Uint8List image) =>
+      _clean((quality) => _compressBytes(image, minWidth: _maxEdge, minHeight: _maxEdge, quality: quality));
+
+  Future<ImageSanitizeOutcome> _clean(Future<Uint8List?> Function(int quality) compress) async {
     try {
       for (final quality in _qualities) {
-        final first = await _compressFile(path, minWidth: _maxEdge, minHeight: _maxEdge, quality: quality);
+        final first = await compress(quality);
         if (first == null) return const ImageNotSanitized(ImageSanitizeError.unsupported);
         var bytes = _withoutGainmap(first);
         var header = readJpegHeader(bytes);

@@ -7,17 +7,22 @@ import '../../../core/media/image_sanitizer.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/shared/media/domain/media_object.dart';
 import '../../../core/shared/media/state/media_upload_controller.dart';
+import '../data/photo_renderer.dart';
 import '../domain/checkin_photo.dart';
+import '../domain/photo_look.dart';
 
 /// Số ảnh tải cùng lúc (TASK-190 §6.1).
 const _maxParallel = 2;
 
 /// Một lần mở luồng check-in: mọi bước dùng chung một đối tượng để thấy cùng danh sách ảnh.
 class CheckinPhotoSession {
-  CheckinPhotoSession({this.existing = const []});
+  CheckinPhotoSession({this.existing = const [], this.caption = (place: null, day: null)});
 
   /// Ảnh đã có của bài đang sửa.
   final List<CheckinPhoto> existing;
+
+  /// Nơi và ngày của bài lúc mở luồng, để in lên khung.
+  final PhotoCaption caption;
 }
 
 /// [overLimit]: có ảnh bị bỏ vì quá [maxCheckinPhotos]. [issues]: lý do của từng ảnh không làm sạch được.
@@ -41,10 +46,18 @@ class CheckinPhotosController extends Notifier<List<CheckinPhoto>> {
   final _slots = <String, ({_Slot provider, ProviderSubscription<MediaUploadState> subscription})>{};
   final _waiting = <String>[];
   final _running = <String>{};
+
+  /// Ảnh chờ dựng theo thứ tự, ảnh đầu đang dựng. Mỗi lượt một đối tượng riêng để nhận ra lượt đã bỏ.
+  final _renders = <String, Object>{};
+  bool _isRendering = false;
+  late PhotoCaption _caption;
   ({CheckinPhoto photo, int index})? _removed;
 
   @override
-  List<CheckinPhoto> build() => _session.existing;
+  List<CheckinPhoto> build() {
+    _caption = _session.caption;
+    return _session.existing;
+  }
 
   /// Danh sách khác lúc mở màn.
   bool get isChanged => !listEquals([for (final p in state) p.id], [for (final p in _session.existing) p.id]);
@@ -55,7 +68,7 @@ class CheckinPhotosController extends Notifier<List<CheckinPhoto>> {
     final accepted = [
       for (final path in paths.take(maxCheckinPhotos - state.length)) (id: 'moi-${++_lastId}', path: path),
     ];
-    state = [...state, for (final entry in accepted) CheckinPhoto.picked(entry.id)];
+    state = [...state, for (final entry in accepted) CheckinPhoto.picked(entry.id, caption: _caption)];
     final sanitizer = ref.read(imageSanitizerProvider);
     final issues = <CheckinPhotoIssue>[];
     for (final (:id, :path) in accepted) {
@@ -81,6 +94,7 @@ class CheckinPhotosController extends Notifier<List<CheckinPhoto>> {
     var photo = state[index];
     if (_running.contains(id)) _closeSlot(id);
     _waiting.remove(id);
+    _renders.remove(id);
     if (photo.isBusy && photo.bytes != null) photo = photo.at(CheckinPhotoStatus.idle);
     _removed = (photo: photo, index: index);
     state = [...state]..removeAt(index);
@@ -97,7 +111,43 @@ class CheckinPhotosController extends Notifier<List<CheckinPhoto>> {
     return true;
   }
 
-  /// Tải mọi ảnh chưa tải, gồm ảnh lỗi còn thử lại được.
+  /// Đổi bộ lọc, khung của một ảnh. Bản cũ đang dựng hay đã tải thì bỏ; bản mới dựng ở lần [uploadAll] tới.
+  void setLook(String id, PhotoLook look) {
+    final photo = state.where((p) => p.id == id).firstOrNull;
+    if (photo == null || photo.bytes == null || photo.look == look) return;
+    _stop(id);
+    _update(id, (photo) => photo.withLook(look));
+    _startWaiting();
+  }
+
+  /// Bỏ bộ lọc và khung không áp được, tải thẳng ảnh gốc.
+  void useOriginal(String id) {
+    setLook(id, originalLook);
+    _upload(state.where((p) => p.id == id && p.status == CheckinPhotoStatus.idle));
+  }
+
+  /// Bài đổi nơi hoặc ngày: chỉ ảnh có khung in chữ phải dựng và tải lại, làm ngay để lúc đăng khỏi chờ (§6.3, §6.4).
+  void setCaption(PhotoCaption caption) {
+    if (caption == _caption) return;
+    _caption = caption;
+    final stale = [
+      for (final photo in [...state, ?_removed?.photo])
+        if (photo.look.frame.showsCaption) photo.id,
+    ];
+    stale.forEach(_stop);
+    if (_removed case (:final photo, :final index)) _removed = (photo: photo.withCaption(caption), index: index);
+    state = [for (final photo in state) photo.withCaption(caption)];
+    _upload(state.where((p) => stale.contains(p.id)));
+  }
+
+  /// Dừng việc đang làm cho ảnh; lượt tải sau dùng `Idempotency-Key` mới vì ảnh đã khác.
+  void _stop(String id) {
+    _closeSlot(id);
+    _waiting.remove(id);
+    _renders.remove(id);
+  }
+
+  /// Tải mọi ảnh chưa tải, gồm ảnh lỗi còn thử lại được. Ảnh có bộ lọc hoặc khung thì dựng trước.
   void uploadAll() => _upload(state.where((p) => p.status == CheckinPhotoStatus.idle || p.canRetry));
 
   /// Thử lại riêng một ảnh lỗi.
@@ -110,18 +160,49 @@ class CheckinPhotosController extends Notifier<List<CheckinPhoto>> {
         if (photo.bytes != null && (photo.issue == null || photo.canRetry)) photo,
     ];
     for (final photo in photos) {
-      _closeSlot(photo.id);
-      _waiting.remove(photo.id);
+      _stop(photo.id);
     }
     _upload(photos);
   }
 
   void _upload(Iterable<CheckinPhoto> photos) {
     for (final photo in photos.toList()) {
-      _waiting.add(photo.id);
-      _update(photo.id, (photo) => photo.at(CheckinPhotoStatus.uploading));
+      if (photo.awaitsPlace) continue;
+      if (photo.needsRender) {
+        _renders[photo.id] = Object();
+        _update(photo.id, (photo) => photo.at(CheckinPhotoStatus.rendering));
+      } else {
+        _waiting.add(photo.id);
+        _update(photo.id, (photo) => photo.at(CheckinPhotoStatus.uploading));
+      }
     }
+    unawaited(_render());
     _startWaiting();
+  }
+
+  /// Dựng lần lượt từng ảnh, để không giữ nhiều ảnh lớn trong bộ nhớ (§6.6). Dựng xong mới vào hàng tải.
+  Future<void> _render() async {
+    if (_isRendering) return;
+    _isRendering = true;
+    final renderer = ref.read(photoRendererProvider);
+    while (_renders.isNotEmpty) {
+      final MapEntry(key: id, value: run) = _renders.entries.first;
+      final CheckinPhoto(:bytes, :look, :caption) = state[_indexOf(id)];
+      final outcome = await renderer.render(bytes!, look: look, caption: caption);
+      if (!ref.mounted) return;
+      if (!identical(_renders[id], run)) continue;
+      _renders.remove(id);
+      switch (outcome) {
+        case SanitizedImage(:final bytes):
+          _update(id, (photo) => photo.drawn(bytes));
+          _waiting.add(id);
+          _startWaiting();
+        case ImageNotSanitized(:final error):
+          final issue = error == ImageSanitizeError.tooLarge ? CheckinPhotoIssue.tooBig : CheckinPhotoIssue.lookFailed;
+          _update(id, (photo) => photo.failed(issue));
+      }
+    }
+    _isRendering = false;
   }
 
   void _startWaiting() {
@@ -136,7 +217,7 @@ class CheckinPhotosController extends Notifier<List<CheckinPhoto>> {
     final slot = failedBefore?.provider ?? _openSlot(id);
     final upload = ref.read(slot.notifier);
     if (failedBefore == null) {
-      final image = SanitizedImage(state[_indexOf(id)].bytes!);
+      final image = SanitizedImage(state[_indexOf(id)].upload);
       await upload.uploadPrepared(kind: MediaKind.checkin, image: image);
     } else {
       await upload.retry();

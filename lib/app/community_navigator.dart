@@ -16,6 +16,7 @@ import '../features/chat/presentation/chat_list_screen.dart';
 import '../features/chat/presentation/chat_thread_screen.dart';
 import '../features/chat/state/chat_list_controller.dart';
 import '../features/chat/state/chat_thread_controller.dart';
+import '../features/checkin/presentation/my_checkin_actions.dart';
 import '../features/explore/presentation/explore_screen.dart';
 import '../features/explore_map/presentation/explore_map_screen.dart';
 import '../features/itinerary/presentation/itinerary_screen.dart';
@@ -67,8 +68,7 @@ class AppCommunityNavigator implements CommunityNavigator {
       _push(context, SharedTripScreen(sharedTripId: sharedTripId, openUse: use));
 
   @override
-  bool canEditSharedTrip(BuildContext context) =>
-      ProviderScope.containerOf(context, listen: false).read(shareLevelsEnabledProvider);
+  bool canEditSharedTrip(BuildContext context) => _hasPublicLevel(context);
 
   @override
   Future<void> openSharedTripEditor(BuildContext context, String sharedTripId) => openMyPostEditor(
@@ -191,6 +191,20 @@ class AppCommunityNavigator implements CommunityNavigator {
 
   @override
   Future<void> openCheckin(BuildContext context, String postId) => _push(context, PostScreen(postId: postId));
+
+  @override
+  Future<void> openCheckinEditor(BuildContext context, CheckinPost post) =>
+      editMyCheckin(context, post, canPostPublicly: _hasPublicLevel(context));
+
+  @override
+  Future<void> changeCheckinAudience(BuildContext context, CheckinPost post) =>
+      changeMyCheckinAudience(context, post, canPostPublicly: _hasPublicLevel(context));
+
+  @override
+  Future<bool> deleteCheckin(BuildContext context, CheckinPost post) => deleteMyCheckin(context, post);
+
+  bool _hasPublicLevel(BuildContext context) =>
+      ProviderScope.containerOf(context, listen: false).read(shareLevelsEnabledProvider);
 
   @override
   Future<void> openTour(BuildContext context, String tourId) =>

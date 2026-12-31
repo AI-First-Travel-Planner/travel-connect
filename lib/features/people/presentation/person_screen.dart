@@ -355,7 +355,7 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
             child: switch (post) {
               SharedTripPost(:final trip) =>
                 SharedTripTile(trip: trip, onOpen: () => navigator.openSharedTrip(context, trip.id)),
-              final CheckinPost post => PostCard(post: post),
+              final CheckinPost post => PostCard(post: post, opensAuthor: false),
             },
           ),
       ];
