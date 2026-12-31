@@ -1,6 +1,7 @@
 import '../../../core/l10n/l10n_context.dart';
 import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/shared/trip_list/domain/trip_manage.dart';
+import '../../../core/shared/trip_expense/presentation/expense_inputs.dart' show expenseSavedText;
 import '../../../core/shared/trip_members/domain/trip_access.dart';
 
 import 'package:flutter/material.dart';
@@ -20,9 +21,11 @@ import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/async_state_view.dart';
 import '../../expense/presentation/expense_tab.dart';
+import '../../expense/presentation/quick_expense_flow.dart' show openDayExpense;
 import '../../trip_create/presentation/trip_info_screen.dart';
 import '../../trips/presentation/trip_manage_screen.dart';
 import '../domain/itinerary_optimization.dart';
+import '../state/activity_detail_controller.dart' show expenseAvailableProvider;
 import '../state/itinerary_optimize_controller.dart';
 import '../state/itinerary_trip_controller.dart';
 import '../state/saved_itinerary_controller.dart';
@@ -44,10 +47,11 @@ class ItineraryScreen extends StatefulWidget {
       cityNames = const {},
       role = null,
       readTrip = false,
-      localTrip = null;
+      localTrip = null,
+      initialTab = 'itinerary';
 
   /// Chuyến trên máy chủ, mở từ RD-11.
-  ItineraryScreen.summary({super.key, required TripSummary summary, this.localTrip})
+  ItineraryScreen.summary({super.key, required TripSummary summary, this.localTrip, this.initialTab = 'itinerary'})
     : trip = null,
       serverTripId = summary.id,
       title = summary.title,
@@ -69,7 +73,8 @@ class ItineraryScreen extends StatefulWidget {
     this.readTrip = false,
     this.localTrip,
   }) : trip = null,
-       serverTripId = tripId;
+       serverTripId = tripId,
+       initialTab = 'itinerary';
 
   final Trip? trip;
   final String? serverTripId;
@@ -89,6 +94,9 @@ class ItineraryScreen extends StatefulWidget {
   /// Bản chép trong phiên của chuyến trên máy chủ, do nơi gọi truyền vào. Màn không còn dùng: RD-31 đọc chuyến theo
   /// [serverTripId] nên "Thông tin chuyến" và "Quản lý chuyến đi" luôn hiện (Sang chốt 24/12, thay chốt ẩn 23/12).
   final Trip? localTrip;
+
+  /// Tab mở sẵn: `spend` khi bấm "Xem" sau khi ghi chi tiêu nhanh (TASK-229).
+  final String initialTab;
 
   static String? _firstDestination(TripSummary summary) {
     final list = [...?summary.destinations]..sort((a, b) => a.order.compareTo(b.order));
@@ -117,6 +125,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
         cityNames: widget.cityNames,
         role: widget.role,
         readTrip: widget.readTrip,
+        initialTab: widget.initialTab,
       );
     }
     // Theo dõi thay đổi lịch trình (lên lịch lại, sửa tay).
@@ -194,6 +203,7 @@ class _ServerItinerary extends ConsumerStatefulWidget {
     required this.cityNames,
     required this.role,
     required this.readTrip,
+    required this.initialTab,
   });
 
   final String tripId;
@@ -202,13 +212,14 @@ class _ServerItinerary extends ConsumerStatefulWidget {
   final Map<String, String> cityNames;
   final TripRole? role;
   final bool readTrip;
+  final String initialTab;
 
   @override
   ConsumerState<_ServerItinerary> createState() => _ServerItineraryState();
 }
 
 class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
-  String _tab = 'itinerary';
+  late String _tab = widget.initialTab;
 
   /// Lịch đã hiện thì đọc lại tên không được thay lịch bằng khung tải: sẽ mất ngày đang chọn.
   bool _planShown = false;
@@ -289,6 +300,21 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
           for (final a in d.activities)
             ExpensePlace(activityId: a.id, name: a.place.name, date: a.date, startTime: a.startTime),
       ];
+      Future<void> addExpense(DateTime day) async {
+        final messenger = ScaffoldMessenger.of(context);
+        final added = await openDayExpense(
+          context,
+          tripId: tripId,
+          firstDay: plan.days.first.date,
+          lastDay: plan.days.last.date,
+          day: day,
+          places: places,
+          onDenied: rereadTrip,
+        );
+        if (added == null || !messenger.mounted) return;
+        messenger.showSnackBar(SnackBar(content: Text(expenseSavedText(added))));
+      }
+
       // Có lịch: ảnh bìa có thanh trên riêng, không có AppBar (TASK-052 FR-T052-1).
       final screen = Scaffold(
         backgroundColor: AppColors.background,
@@ -322,6 +348,7 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
           onTabs: (tab) => setState(() => _tab = tab),
           onManageTrip: openManage,
           onMembers: openMembers,
+          onAddExpense: role.canEditItinerary && ref.watch(expenseAvailableProvider) ? addExpense : null,
           // FR-T123-3: lịch không lệch và còn ngày sau hôm nay.
           onOptimize: !plan.isMismatched && hasUpcomingDay(plan, now) ? () => openOptimize(context, tripId) : null,
           onOpenLeg: (activityId) {

@@ -646,6 +646,12 @@ abstract class AppLocalizations {
   /// **'Nhà hàng'**
   String get addMenuDining;
 
+  /// RD-63l · Mục ghi khoản chi trong menu nút cộng.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chi tiêu'**
+  String get addMenuExpense;
+
   /// RD-18 · Loại nơi ở đầu tấm.
   ///
   /// In vi, this message translates to:
@@ -6591,6 +6597,36 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đang đi · Ngày {day}/{total}'**
   String homePinnedOngoing(int day, int total);
+
+  /// RD-22 · Tấm chọn chuyến khi ghi chi tiêu từ menu nút giữa.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chi cho chuyến nào?'**
+  String get expensePickTrip;
+
+  /// RD-22 · Tấm chọn chuyến khi chưa có chuyến.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn chưa có chuyến đi nào.'**
+  String get expenseNoTrips;
+
+  /// RD-22 · Tấm chọn chuyến khi mọi chuyến đều chỉ được xem.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn chưa có chuyến nào ghi được chi tiêu.'**
+  String get expenseNoEditableTrips;
+
+  /// RD-22 · Nhãn chuyến đang đi ở tấm chọn chuyến.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang đi'**
+  String get expenseTripOngoing;
+
+  /// RD-22 · Nút mở tab Chi tiêu sau khi ghi từ menu nút giữa.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem'**
+  String get expenseSee;
 
   /// RD-22b · Lối đặt ngân sách chi tiêu khi chưa có.
   ///

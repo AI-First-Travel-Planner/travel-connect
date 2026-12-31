@@ -11,9 +11,6 @@ import '../../core/theme/app_spacing.dart';
 /// Việc làm nhanh mở từ nút giữa thanh dưới, theo thứ tự từ trên xuống.
 enum QuickAction { checkIn, addExpense, joinTrip, createTrip }
 
-/// Mục đã có màn. Mục còn lại hiện mờ kèm "Sắp có"; làm xong màn nào thì thêm vào đây (B-32).
-const _ready = {QuickAction.checkIn, QuickAction.joinTrip, QuickAction.createTrip};
-
 /// Phủ nền tối và bung các mục phía trên nút giữa. Trả về mục đã chọn, `null` khi đóng.
 ///
 /// [discBottom] là khoảng từ đáy màn tới đáy nút giữa, để dấu X nằm đúng chỗ nút.
@@ -84,7 +81,7 @@ class _QuickActionMenu extends StatelessWidget {
                               QuickAction.joinTrip => l10n.quickJoinTrip,
                               QuickAction.createTrip => l10n.quickCreateTrip,
                             },
-                            onTap: _ready.contains(action) ? () => Navigator.pop(context, action) : null,
+                            onTap: () => Navigator.pop(context, action),
                           ),
                         ),
                       ),
@@ -134,67 +131,44 @@ class _ActionPill extends StatelessWidget {
 
   final IconData icon;
   final String label;
-
-  /// `null` khi mục chưa có màn.
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final soon = context.l10n.quickSoon;
-    final ready = onTap != null;
-    return Semantics(
-      button: true,
-      enabled: ready,
-      label: ready ? label : '$label, $soon',
-      onTap: onTap,
-      excludeSemantics: true,
-      child: Material(
-        color: ready ? AppColors.surface : AppColors.surfaceVariant,
-        shape: const StadiumBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          // Mục tắt vẫn nhận chạm để không lọt xuống lớp dưới làm đóng menu.
-          onTap: onTap ?? () {},
-          splashFactory: ready ? null : NoSplash.splashFactory,
-          highlightColor: ready ? null : AppOverlay.transparent,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpace.s2, AppSpace.s2, AppSpace.s5, AppSpace.s2),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: ready ? AppColors.primaryContainer : AppColors.surface,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(icon, size: AppMetrics.icon, color: ready ? AppColors.primary : AppColors.textMuted),
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: label,
+    onTap: onTap,
+    excludeSemantics: true,
+    child: Material(
+      color: AppColors.surface,
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpace.s2, AppSpace.s2, AppSpace.s5, AppSpace.s2),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: AppColors.primaryContainer, shape: BoxShape.circle),
+                child: Icon(icon, size: AppMetrics.icon, color: AppColors.primary),
+              ),
+              const SizedBox(width: AppSpace.s3),
+              Flexible(
+                child: Text(
+                  label,
+                  style: AppTypography.body.copyWith(fontWeight: FontWeight.w600, color: AppColors.textPrimary),
                 ),
-                const SizedBox(width: AppSpace.s3),
-                Flexible(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        label,
-                        style: AppTypography.body.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: ready ? AppColors.textPrimary : AppColors.textMuted,
-                        ),
-                      ),
-                      if (!ready) Text(soon, style: AppTypography.captionSm.copyWith(color: AppColors.textMuted)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// Dấu X đè đúng lên nút giữa, xoay vào khi mở.

@@ -10,11 +10,12 @@ import '../state/destination_photos_provider.dart';
 /// Ảnh lớn là một ảnh trong `photos`, ảnh nhỏ là `coverPhoto`.
 enum DestinationPhotoKind { large, cover }
 
-/// Ảnh máy chủ đã tải và giải mã xong: [image] để vẽ, [photo] để ghi công.
+/// Ảnh máy chủ đã tải và giải mã xong: [image] để vẽ, [photo] để ghi công. [provider] cho nơi tự cắt ảnh (`PlaceImage`).
 class LoadedDestinationPhoto {
-  const LoadedDestinationPhoto._(this.photo, this.image);
+  const LoadedDestinationPhoto._(this.photo, this.provider, this.image);
 
   final DestinationPhoto photo;
+  final ImageProvider provider;
   final Widget image;
 }
 
@@ -61,8 +62,9 @@ class DestinationPhotoLoader extends ConsumerWidget {
             ? null
             : LoadedDestinationPhoto._(
                 photo!,
+                provider!,
                 Image(
-                  image: provider!,
+                  image: provider,
                   fit: BoxFit.cover,
                   excludeFromSemantics: true,
                   // Bắt buộc có: thiếu thì lỗi tải lại, có chứa URL ký, rơi vào nhật ký gỡ lỗi. Không về ảnh đóng gói

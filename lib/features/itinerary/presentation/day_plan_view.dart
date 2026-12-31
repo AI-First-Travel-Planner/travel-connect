@@ -19,6 +19,9 @@ import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/map/map_types.dart';
 import '../../../core/shared/community/state/community_providers.dart';
+import '../../../core/shared/destinations/presentation/destination_photo_loader.dart';
+import '../../../core/shared/destinations/state/destination_photos_provider.dart';
+import '../../../core/shared/photos/photo_info_sheet.dart';
 import '../../../core/shared/stay_choices/domain/stay_choices.dart';
 import '../../../core/shared/trip_members/domain/trip_access.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -74,6 +77,7 @@ class DayPlanView extends StatefulWidget {
     this.onCostEstimate,
     this.onOptimize,
     this.onOpenLeg,
+    this.onAddExpense,
   });
 
   final List<PlanDay> days;
@@ -132,6 +136,9 @@ class DayPlanView extends StatefulWidget {
   /// Chạm chặng tới một nơi (`Activity.id`) mở RD-58 (TASK-030): chỉ lịch đã lưu trên máy chủ; `null` thì chỉ xem.
   final ValueChanged<String>? onOpenLeg;
 
+  /// Ghi khoản chi cho ngày đang xem, mục "Chi tiêu" ở menu nút cộng (TASK-229). `null` thì không có mục này.
+  final ValueChanged<DateTime>? onAddExpense;
+
   @override
   State<DayPlanView> createState() => DayPlanViewState();
 }
@@ -159,6 +166,9 @@ class DayPlanViewState extends State<DayPlanView> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) dropFailedDestinationPhotos(ProviderScope.containerOf(context, listen: false));
+    });
     if (!_onServer) return;
     // Sau khung hình đầu mới có ScaffoldMessenger để báo.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -243,9 +253,11 @@ class DayPlanViewState extends State<DayPlanView> {
   /// Nút cộng và nút của ngày trống: lịch máy chủ đi RD-63l → RD-18, còn lại giữ tấm cũ.
   Future<void> _addActivity() async {
     if (!_canAdd) return _addActivitySheet();
-    final type = await showAddMenu(context);
-    if (type == null || !mounted) return;
-    await _openAddSheet(type);
+    final onAddExpense = widget.onAddExpense;
+    final pick = await showAddMenu(context, withExpense: onAddExpense != null);
+    if (pick == null || !mounted) return;
+    if (pick.kind case final type?) return _openAddSheet(type);
+    onAddExpense?.call(_current.date);
   }
 
   /// RD-18 cho ngày đang xem, mở sẵn loại [type].
@@ -969,6 +981,7 @@ class DayPlanViewState extends State<DayPlanView> {
     final end = widget.start.add(Duration(days: _days.length - 1));
     final tabs = widget.saved ? widget.onTabs : null;
     final tabBody = widget.tabBody;
+    final topInset = MediaQuery.paddingOf(context).top;
 
     return Column(
       children: [
@@ -977,24 +990,32 @@ class DayPlanViewState extends State<DayPlanView> {
             children: [
               CustomScrollView(
                 slivers: [
-                  SliverPersistentHeader(
-                    pinned: true,
-                    delegate: _CoverHeader(
-                      topInset: MediaQuery.paddingOf(context).top,
-                      title: widget.title ?? widget.city,
-                      city: widget.city,
-                      planName: widget.planName,
-                      cover: cover,
-                      range: widget.saved ? dateRange(widget.start, end) : '${_days.length} ngày',
-                      people: widget.people,
-                      activities: _days.fold(0, (t, d) => t + d.stops.length),
-                      onBack: () => Navigator.of(context).maybePop(),
-                      onMap: _openMap,
-                      onAskLaCa: widget.saved ? _openAskLaCa : null,
-                      onTripMenu: widget.saved ? _openTripMenu : null,
-                      onCostEstimate: widget.saved ? null : widget.onCostEstimate,
-                      tab: widget.tab,
-                      onTab: tabs,
+                  // Bộ tải nằm ngoài ảnh bìa ghim: ảnh bìa dựng lại ở mỗi khung cuộn, cỡ giải mã theo khung chưa cuộn.
+                  DestinationPhotoLoader(
+                    destinationId: widget.cityNames.entries.where((e) => e.value == widget.city).firstOrNull?.key,
+                    name: widget.city,
+                    kind: DestinationPhotoKind.large,
+                    frame: Size(MediaQuery.sizeOf(context).width, _CoverHeader.fullHeight(topInset, tabs: tabs != null)),
+                    builder: (context, loaded) => SliverPersistentHeader(
+                      pinned: true,
+                      delegate: _CoverHeader(
+                        topInset: topInset,
+                        title: widget.title ?? widget.city,
+                        city: widget.city,
+                        planName: widget.planName,
+                        cover: cover,
+                        loaded: loaded,
+                        range: widget.saved ? dateRange(widget.start, end) : '${_days.length} ngày',
+                        people: widget.people,
+                        activities: _days.fold(0, (t, d) => t + d.stops.length),
+                        onBack: () => Navigator.of(context).maybePop(),
+                        onMap: _openMap,
+                        onAskLaCa: widget.saved ? _openAskLaCa : null,
+                        onTripMenu: widget.saved ? _openTripMenu : null,
+                        onCostEstimate: widget.saved ? null : widget.onCostEstimate,
+                        tab: widget.tab,
+                        onTab: tabs,
+                      ),
                     ),
                   ),
                   if (tabBody != null)
@@ -1420,6 +1441,7 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
     required this.city,
     required this.planName,
     required this.cover,
+    required this.loaded,
     required this.range,
     required this.people,
     required this.activities,
@@ -1437,6 +1459,9 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
   final String city;
   final String planName;
   final String cover;
+
+  /// Ảnh máy chủ của [city], vẽ thay [cover] và có nút ⓘ ghi công; `null` khi chưa có.
+  final LoadedDestinationPhoto? loaded;
   final String range;
   final int people;
   final int activities;
@@ -1454,8 +1479,11 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
 
   double get _tabsHeight => onTab == null ? 0 : _tabs;
 
+  /// Chiều cao lúc chưa cuộn.
+  static double fullHeight(double topInset, {required bool tabs}) => topInset + 200 + (tabs ? _tabs : 0);
+
   @override
-  double get maxExtent => topInset + 200 + _tabsHeight;
+  double get maxExtent => fullHeight(topInset, tabs: onTab != null);
 
   @override
   double get minExtent => topInset + _bar + _tabsHeight;
@@ -1491,7 +1519,7 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
             key: const ValueKey('rd63-cover-photo'),
             enabled: t > 0,
             imageFilter: ImageFilter.blur(sigmaX: 12 * t, sigmaY: 12 * t, tileMode: TileMode.mirror),
-            child: PlaceImage(name: cover, width: double.infinity, height: maxExtent),
+            child: PlaceImage(name: cover, image: loaded?.provider, width: double.infinity, height: maxExtent),
           ),
           const DecoratedBox(
             decoration: BoxDecoration(
@@ -1627,6 +1655,17 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
               bottom: AppSpace.s1,
               height: _tabs - AppSpace.s2,
               child: _PillTabs(selected: tab, onTab: onTab),
+            ),
+          // Ghi công ảnh, ngay dưới thanh trên. Mất hẳn từ một phần tư quãng cuộn (36dp): từ 40dp nút bản đồ đi lên
+          // chạm vùng này. Đứng cuối danh sách để lúc hiện, lúc mất không dựng lại thanh tab.
+          if (loaded case final loaded? when t < 0.25)
+            Positioned(
+              right: AppSpace.s2,
+              top: topInset + _bar,
+              child: Opacity(
+                opacity: 1 - t * 4,
+                child: PhotoInfoButton(photo: loaded.photo, placeName: city),
+              ),
             ),
         ],
       ),

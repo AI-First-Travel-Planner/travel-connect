@@ -14,6 +14,7 @@ import 'package:travel_connect/app/launch_store.dart';
 import 'package:travel_connect/core/di/data_overrides.dart' show avatarOverride;
 import 'package:travel_connect/core/l10n/gen/app_localizations_vi.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
+import 'package:travel_connect/core/location/location_service.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
@@ -40,6 +41,7 @@ import 'package:travel_connect/features/trip_create/presentation/trip_info_scree
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 
 import '../support/auth_mocks.dart';
+import '../support/fake_location_service.dart';
 import '../support/fake_notification_repository.dart';
 import '../support/fake_push_client.dart';
 
@@ -107,6 +109,7 @@ Future<void> _openApp(WidgetTester tester, {required bool planning}) async {
       tripManageRepositoryProvider.overrideWith((ref, source) => _Trips(source: source)),
       profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
       avatarOverride,
+      locationServiceProvider.overrideWith(FakeLocationService.new),
       communityNavigatorProvider.overrideWithValue(const AppCommunityNavigator()),
       peopleRepositoryProvider.overrideWith((ref) {
         ref.watch(communitySessionProvider);
@@ -225,6 +228,7 @@ void main() {
 
     testWidgets('BUG-041 · xoá tài khoản xong thì không đọc danh sách chuyến$suffix', (tester) async {
       await _openSettings(tester, planning: planning);
+      await _tapRow(tester, L10n.settingsPrivacy);
       await _tapRow(tester, L10n.settingsDeleteAccount);
       await tester.tap(find.widgetWithText(AppButton, L10n.settingsDeleteAccount));
       await _beat(tester);

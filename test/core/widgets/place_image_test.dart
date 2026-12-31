@@ -45,6 +45,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.landscape_outlined), findsNWidgets(2));
   });
+  testWidgets('TC-T181-1 · có image thì vẽ đúng ảnh đó, giữ góc cắt, lớp tối, errorBuilder; null thì ảnh đóng gói', (
+    tester,
+  ) async {
+    final server = MemoryImage(File('assets/photos/hue.jpg').readAsBytesSync());
+    for (final (image, drawn) in [(server, server), (null, const AssetImage('assets/photos/dalat.jpg'))]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: SizedBox(
+              width: 200,
+              height: 104,
+              child: PlaceImage(name: 'dalat', image: image, overlay: true, alignment: const Alignment(0.7, 0.7)),
+            ),
+          ),
+        ),
+      );
+
+      final picture = tester.widget<Image>(find.byType(Image));
+      expect(picture.image, drawn);
+      expect(picture.alignment, const Alignment(0.7, 0.7));
+      expect(picture.fit, BoxFit.cover);
+      expect(picture.errorBuilder, isNotNull);
+      final overlay = find.descendant(of: find.byType(PlaceImage), matching: find.byType(DecoratedBox));
+      expect((tester.widget<DecoratedBox>(overlay).decoration as BoxDecoration).gradient, isNotNull);
+      expect(tester.getSize(overlay), const Size(200, 104), reason: 'lớp tối phủ kín ảnh');
+    }
+  });
+
   test('photoKeyOf: có ảnh riêng thì trả khoá, không có thì null', () {
     expect(PlaceImage.photoKeyOf('Đà Lạt'), 'dalat');
     expect(PlaceImage.photoKeyOf('Sài Gòn'), 'hcm');
