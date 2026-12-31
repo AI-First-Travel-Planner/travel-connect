@@ -2,6 +2,7 @@
 // (itinerary-api v0.11 §2.7, §3.3, §3.4, §3.9; field RD §3.3 đọc là tuỳ chọn).
 // TASK-124 · TC-T124-1, 2: `isManuallyEdited`, `DiningOption.meal`, `isSelected` (v0.13 §3.4, §3.7).
 // TASK-142 · TC-T142-1 → 6: `Place.coverPhoto` trong lịch trình (place-api v0.4 §3.1, §3.7).
+// TASK-029 · journal 2026-12-31-noi-issue-114-115.md: ghi chú, ngân sách, dự phòng (v0.21 §2.9, §2.13).
 
 import 'dart:convert';
 
@@ -261,14 +262,14 @@ void main() {
 
     final results = <Result<Object?>>[
       // TASK-120 §11 A6 (Type B, Sang chốt 27/12): patch chỉ có `isPinned` nay gọi `PATCH`, xem TC-04 bên dưới.
-      await repo.updateActivity(_tripId, 'a-1', const ActivityPatch(version: 1, note: (value: 'x'))),
+      // TASK-029 (Type B, contract v0.21): ghi chú, ngân sách, dự phòng và `swapBackup` cũng đã có route.
+      await repo.updateActivity(_tripId, 'a-1', const ActivityPatch(version: 1)),
       await repo.updateActivity(_tripId, 'a-1', const ActivityPatch(version: 1, startTime: 600)),
       await repo.updateActivity(_tripId, 'a-1', const ActivityPatch(version: 1, isPinned: true, durationMinutes: 60)),
       await repo.deleteActivity(_tripId, 'a-1', 1),
       await repo.reorderDay(_tripId, date, const [(activityId: 'a-1', version: 1)]),
       await repo.undo(_tripId, 'u-1'),
       await repo.searchPlaces(_tripId),
-      await repo.swapBackup(_tripId, 'a-1', 1),
     ];
 
     for (final r in results) {
@@ -305,6 +306,82 @@ void main() {
       }
       final (repo, _) = _repo((o) => throw DioException(requestOptions: o, type: DioExceptionType.connectionError));
       expect(((await repo.updateActivity(_tripId, 'a-1', pin)) as Err).failure, isA<OfflineFailure>());
+    });
+  });
+
+  group('TASK-029 · ghi chú, ngân sách, dự phòng (v0.21 §2.9, §2.13)', () {
+    final reply = _json(
+      _itinerary([
+        _day('2026-12-01', 1, [
+          _activity('a-1', '08:30', '10:30', extra: {
+            'note': 'Mang áo khoác',
+            'budgetVnd': 450000,
+            'backup': {'place': _place('attraction', name: 'Chùa Linh Ứng')},
+          }),
+        ]),
+      ]),
+    );
+
+    test('mỗi field một PATCH, thân chỉ có version và field vừa đổi; null là xoá', () async {
+      for (final (patch, body) in <(ActivityPatch, Map<String, Object?>)>[
+        (const ActivityPatch(version: 4, note: (value: 'Mang áo khoác')), {'version': 4, 'note': 'Mang áo khoác'}),
+        (const ActivityPatch(version: 4, note: (value: null)), {'version': 4, 'note': null}),
+        (const ActivityPatch(version: 4, budgetVnd: (value: 450000)), {'version': 4, 'budgetVnd': 450000}),
+        (const ActivityPatch(version: 4, budgetVnd: (value: null)), {'version': 4, 'budgetVnd': null}),
+        (const ActivityPatch(version: 4, backupPlaceId: (value: 'p-9')), {'version': 4, 'backupPlaceId': 'p-9'}),
+        (const ActivityPatch(version: 4, backupPlaceId: (value: null)), {'version': 4, 'backupPlaceId': null}),
+      ]) {
+        final (repo, adapter) = _repo((_) => reply);
+
+        final result = await repo.updateActivity(_tripId, 'a-1', patch);
+
+        final r = adapter.requests.single;
+        expect((r.method, r.uri.path), ('PATCH', '/api/app/v1/itinerary/trips/$_tripId/itinerary/activities/a-1'));
+        expect(r.data, body);
+        final activity = (result as Ok<ItineraryEdit>).value.itinerary.find('a-1')!.activity;
+        expect((activity.note, activity.budgetVnd, activity.backup?.name), ('Mang áo khoác', 450000, 'Chùa Linh Ứng'));
+      }
+    });
+
+    test('đổi sang dự phòng: POST backup-swap, thân chỉ có version, không Idempotency-Key', () async {
+      final (repo, adapter) = _repo((_) => reply);
+
+      final result = await repo.swapBackup(_tripId, 'a-1', 4);
+
+      final r = adapter.requests.single;
+      expect(
+        (r.method, r.uri.path),
+        ('POST', '/api/app/v1/itinerary/trips/$_tripId/itinerary/activities/a-1/backup-swap'),
+      );
+      expect(r.data, {'version': 4});
+      expect(r.headers.keys.map((k) => k.toLowerCase()), isNot(contains('idempotency-key')));
+      expect((result as Ok<ItineraryEdit>).value.changedActivityIds, ['a-1']);
+    });
+
+    test('nơi để chọn dự phòng: danh sách của điểm đến, lọc theo loại', () async {
+      final (repo, adapter) = _repo((_) => _json({'success': true, 'data': [_place('dining', name: 'Quán A')]}));
+
+      final result = await repo.searchPlaces(_tripId, kind: ActivityKind.dining, destinationId: _destId);
+
+      final uri = adapter.requests.single.uri;
+      expect(uri.path, '/api/app/v1/place/destinations/$_destId/places');
+      expect(uri.queryParameters['type'], 'dining');
+      final found = (result as Ok<List<PlaceCandidate>>).value.single;
+      expect((found.kind, found.place.name), (ActivityKind.dining, 'Quán A'));
+    });
+
+    test('lỗi giữ nguyên Failure: chưa có dự phòng, dự phòng ngoài chuyến, xung đột, mất mạng', () async {
+      for (final (code, status) in [
+        ('ITINERARY_NO_BACKUP', 422),
+        ('ITINERARY_BACKUP_OUTSIDE_TRIP', 422),
+        ('ITINERARY_VERSION_CONFLICT', 409),
+      ]) {
+        final (repo, _) = _repo((_) => _json(_error(code), status: status));
+        final failure = ((await repo.swapBackup(_tripId, 'a-1', 4)) as Err).failure;
+        expect(failure, isA<ApiFailure>().having((f) => f.code, 'code', code));
+      }
+      final (repo, _) = _repo((o) => throw DioException(requestOptions: o, type: DioExceptionType.connectionError));
+      expect(((await repo.swapBackup(_tripId, 'a-1', 4)) as Err).failure, isA<OfflineFailure>());
     });
   });
 

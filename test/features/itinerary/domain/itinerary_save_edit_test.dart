@@ -79,6 +79,30 @@ void main() {
       expect(undo.days, hasLength(3));
     });
 
+    test('TASK-029: nơi trở lại mang ghi chú, ngân sách, dự phòng cũ; nơi còn id thì không gửi (v0.21 §2.8)', () {
+      ItineraryActivity rich(ItineraryActivity x) => x.copyWith(
+        note: (value: 'Vé đã mua'),
+        budgetVnd: (value: 450000),
+        backup: (value: serverActivity('z', 'Cầu Rồng', 0, 60).place),
+      );
+      final lich = _lich(5, [rich(a), rich(b)]);
+      for (final draft in [ItinerarySaveDraft.from(lich), ItinerarySaveDraft.restoreOf(lich)]) {
+        final day = (draft.undoOnto(_lich(6, [rich(b)])).toJson()['days']! as List).first as Map;
+        final [gone, kept] = (day['activities'] as List).cast<Map<String, Object?>>();
+
+        expect(gone['id'], isNull);
+        expect((gone['note'], gone['budgetVnd'], gone['backupPlaceId']), ('Vé đã mua', 450000, 'p-z'));
+        expect(kept['id'], 'b');
+        expect(kept.keys, isNot(anyOf(contains('note'), contains('budgetVnd'), contains('backupPlaceId'))));
+      }
+    });
+
+    test('TASK-029: nơi trở lại không có giá trị nào thì không gửi ba field', () {
+      final day = (before.undoOnto(_lich(6, [b])).toJson()['days']! as List).first as Map;
+      final gone = (day['activities'] as List).first as Map;
+      expect(gone.keys, ['id', 'placeId', 'startTime', 'endTime']);
+    });
+
     test('isReflectedIn: nơi khôi phục có id mới, trùng nơi, ngày, giờ', () {
       final undo = before.undoOnto(_lich(6, [b]));
 

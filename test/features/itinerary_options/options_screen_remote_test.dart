@@ -13,11 +13,13 @@ import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/activity_extras/state/activity_extras_provider.dart';
 import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/core/shared/trip_list/data/fake_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/core/utils/format.dart';
 import 'package:travel_connect/core/widgets/skeleton.dart';
+import 'package:travel_connect/features/itinerary/data/itinerary_extras_lookup.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_repository.dart';
@@ -29,6 +31,7 @@ import 'package:travel_connect/features/itinerary_options/state/plan_options_con
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 
 import '../../support/fake_community_navigator.dart';
+import '../../support/fake_server_itinerary.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
 
@@ -137,9 +140,13 @@ class _FakeOptions implements PlanOptionsRepository {
 class _Itineraries implements ItineraryRepository {
   final loads = <String>[];
 
+  /// Câu trả lời xếp sẵn; hết thì trả lịch một ngày trống.
+  final replies = <Result<Itinerary>>[];
+
   @override
   Future<Result<Itinerary>> load(String tripId) async {
     loads.add(tripId);
+    if (replies.isNotEmpty) return replies.removeAt(0);
     return Ok(
       Itinerary(
         tripId: tripId,
@@ -190,6 +197,7 @@ class _Rig {
         overrides: [
           planOptionsRepositoryProvider.overrideWithValue(repo),
           itineraryRepositoryProvider.overrideWithValue(itineraries),
+          activityExtrasLookupProvider.overrideWithValue(ItineraryExtrasLookup(itineraries)),
           communityNavigatorProvider.overrideWithValue(navigator),
           tripManageRepositoryProvider.overrideWith((ref, source) => FakeTripManageRepository(seed: const [])),
         ],
@@ -408,7 +416,7 @@ void main() {
     expect(screen.trip, isNull, reason: 'không mở lịch dựng từ AppState');
     expect(screen.serverTripId, _tripId);
     expect(screen.localTrip, same(rig.job.trip), reason: 'chỉ để nút Thông tin chuyến mở RD-31 của chuyến');
-    expect(rig.itineraries.loads, [_tripId]);
+    expect(rig.itineraries.loads, [_tripId, _tripId], reason: 'một lần trước hộp hỏi lại, một lần khi mở RD-63');
     expect(rig.state.results, isNull);
     await tester.pumpWidget(const SizedBox());
   });
@@ -548,6 +556,113 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  // itinerary-api v0.21 §2.6: báo trước nơi sẽ mất ghi chú, ngân sách, dự phòng (journal 2026-12-31-noi-issue-114-115).
+  group('TASK-029 · hộp hỏi lại báo nơi sẽ mất ghi chú, ngân sách, dự phòng', () {
+    /// Lịch đang có: mỗi tên một hoạt động mang ghi chú, `placeId` là `p-{tên}`.
+    Itinerary current(List<String> names, {ItineraryActivity Function(ItineraryActivity)? change}) => Itinerary(
+      tripId: _tripId,
+      version: 3,
+      days: [
+        ItineraryDay(
+          date: DateTime(2026, 12, 1),
+          dayIndex: 1,
+          destinationId: 'd-1',
+          activities: [
+            for (final (i, name) in names.indexed)
+              (change ?? (a) => a.copyWith(note: (value: 'Ghi chú')))(serverActivity(name, name, 480 + i * 60, 540 + i * 60)),
+          ],
+          legs: const [],
+        ),
+      ],
+    );
+
+    PlanOption option(List<Stop> stops) => PlanOption(
+      name: 'Phương án 1',
+      summary: '',
+      estimatedCost: 1,
+      who: '',
+      days: [PlanDay(date: DateTime(2026, 12, 1), stops: stops)],
+      overBudget: false,
+      missing: const [],
+      serverId: 'o-1',
+      jobId: _jobId,
+      rank: 1,
+    );
+
+    Stop stop(String name, {String? placeId}) =>
+        Stop(id: 1, name: name, time: 480, length: 60, kind: StopKind.spot, address: '', placeId: placeId);
+
+    /// Mở hộp hỏi lại của phương án duy nhất.
+    Future<_Rig> ask(WidgetTester tester, PlanOption option, Result<Itinerary> reply) async {
+      final rig = _Rig(tester);
+      rig.repo.listReplies.add(() => Ok([option]));
+      rig.itineraries.replies.add(reply);
+      await rig.open();
+      await rig.choose(0);
+      return rig;
+    }
+
+    testWidgets('nơi không có trong phương án thì nêu tên; vẫn chọn được', (tester) async {
+      final rig = await ask(tester, option([stop('A', placeId: 'p-A')]), Ok(current(['A', 'Cầu Rồng'])));
+
+      expect(find.textContaining(L10n.optionsExtrasLost(['Cầu Rồng'])), findsOneWidget);
+      expect(find.textContaining(L10n.optionsPickBodyFor(1)), findsOneWidget);
+      expect(rig.repo.selects, isEmpty);
+
+      await rig.tap(find.descendant(of: find.byType(Dialog), matching: find.text(L10n.optionsChoose)));
+      expect(rig.repo.selects, hasLength(1));
+      expect(find.byType(ItineraryScreen), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('ngân sách hoặc dự phòng cũng được báo; không có gì thì không báo', (tester) async {
+      for (final (change, warned) in <(ItineraryActivity Function(ItineraryActivity), bool)>[
+        ((a) => a.copyWith(budgetVnd: (value: 1000)), true),
+        ((a) => a.copyWith(backup: (value: serverActivity('z', 'Z', 0, 60).place)), true),
+        ((a) => a, false),
+      ]) {
+        await ask(tester, option([stop('A', placeId: 'p-A')]), Ok(current(['Cầu Rồng'], change: change)));
+        expect(find.textContaining('sẽ mất'), warned ? findsOneWidget : findsNothing);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('nơi tự thêm không có placeId trong phương án: đối chiếu theo tên, không báo nhầm', (tester) async {
+      await ask(tester, option([stop('Nhà cô Ba')]), Ok(current(['Nhà cô Ba'])));
+      expect(find.text(L10n.optionsPickBodyFor(1)), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('lịch có một nơi hai lần, phương án có một lần: lần thứ hai được báo', (tester) async {
+      await ask(tester, option([stop('A', placeId: 'p-A')]), Ok(current(['A', 'A'])));
+      expect(find.textContaining(L10n.optionsExtrasLost(['A'])), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('chuyến chưa có lịch (404): hộp như cũ', (tester) async {
+      await ask(tester, option([stop('A', placeId: 'p-A')]), const Err(ApiFailure(code: 'ITINERARY_NOT_FOUND')));
+      expect(find.text(L10n.optionsPickBodyFor(1)), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('không đọc được lịch: nói chưa kiểm tra được, vẫn chọn được', (tester) async {
+      final rig = await ask(tester, option([stop('A', placeId: 'p-A')]), const Err(ServerFailure()));
+      expect(find.textContaining(L10n.optionsExtrasUnknown), findsOneWidget);
+      await rig.tap(find.descendant(of: find.byType(Dialog), matching: find.text(L10n.optionsChoose)));
+      expect(rig.repo.selects, hasLength(1));
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    test('câu báo: một nơi, nhiều nơi, quá ba nơi', () {
+      expect(
+        L10n.optionsExtrasLost(['Cầu Rồng']),
+        'Ghi chú, ngân sách và nơi dự phòng của Cầu Rồng sẽ mất vì phương án này không có nơi đó.',
+      );
+      expect(L10n.optionsExtrasLost(['A', 'B']), contains('của A, B sẽ mất vì phương án này không có những nơi đó.'));
+      expect(L10n.optionsExtrasLost(['A', 'B', 'C', 'D', 'E']), contains('của A, B, C và 2 nơi khác sẽ mất'));
+    });
+  });
+
   group('BUG-024: "Chọn lịch này" ở RD-63e', () {
     testWidgets('lượt máy chủ: gửi selection một lần, 200 mới báo đã lưu và mở lịch trên máy chủ', (tester) async {
       final rig = _Rig(tester);
@@ -563,7 +678,7 @@ void main() {
       expect(rig.repo.selects.single.optionId, 'o-1');
       final screen = tester.widget<ItineraryScreen>(find.byType(ItineraryScreen));
       expect(screen.serverTripId, _tripId);
-      expect(rig.itineraries.loads, [_tripId]);
+      expect(rig.itineraries.loads, [_tripId, _tripId], reason: 'một lần trước hộp hỏi lại, một lần khi mở RD-63');
       expect(find.text(L10n.optionsSaved), findsOneWidget);
       await rig.expectPlanRoutesClosedThenBackHome();
       await tester.pumpWidget(const SizedBox());
@@ -746,7 +861,7 @@ void main() {
 
       expect(rig.repo.selects.single.optionId, 'o-1');
       expect(tester.widget<ItineraryScreen>(find.byType(ItineraryScreen)).serverTripId, _tripId);
-      expect(rig.itineraries.loads, [_tripId]);
+      expect(rig.itineraries.loads, [_tripId, _tripId], reason: 'một lần trước hộp hỏi lại, một lần khi mở RD-63');
       expect(_snapshot(rig.job.trip.days), before);
       await tester.pumpWidget(const SizedBox());
     });
