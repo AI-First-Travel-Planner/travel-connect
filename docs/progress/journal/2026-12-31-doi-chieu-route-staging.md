@@ -44,5 +44,7 @@ Ghi nhận: Sang chốt "giữ ghi chú, bỏ tên người viết, ghi vào #20
 
 Ghi nhận: Sang chốt "có, ghi thêm vào B-45 trong #356" → đọc `/legal/privacy.html` trên staging (v2, hiệu lực 31/12) rồi sửa B-45: tin La Cà theo chuyến đã có trong chính sách (TASK-206), còn mục 5 ghi xoá ngay toàn bộ dữ liệu khi xoá tài khoản nên trái BR-04. Danh sách Data safety ở `RELEASE-GOOGLE-PLAY.md` chưa có tin La Cà và dữ liệu được giữ.
 
+Ghi nhận: Sang chốt "duyệt, tạo issue và sửa BR-04, B-45 đi" → đã tạo travel-backend #212 cho ba chỗ lệch của chính sách (xoá tài khoản, vị trí, độ tuổi). Tin nhắn riêng cũng được giữ ở phía người kia (`chat-api.md` §3.5, CQ-E21 chốt 17/12), nên thêm vào B-45 và BR-04 (PR #364).
+
 ## Còn lại
-- PRD BR-04 sửa ở PR #364: thêm ngoại lệ cho ghi chú, việc cần làm và khoản chi của chuyến.
+- PRD BR-04 sửa ở PR #364: ngoại lệ gồm tin nhắn riêng và tin trong nhóm, ghi chú, việc cần làm, khoản chi của chuyến.
