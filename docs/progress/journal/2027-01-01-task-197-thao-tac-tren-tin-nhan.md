@@ -17,3 +17,14 @@ Ghi nhận: Sang chốt ngày 01/01/2027: TASK-197 giữ số SP-76; TASK-235 l�
 
 ## Kiểm
 
+Trên `075c4fe3` (đã gộp `main`, gồm TASK-192):
+
+- `flutter analyze`: No issues found.
+- `flutter build apk --flavor dev --debug`: ra `app-dev-debug.apk`.
+- `node scripts/dashboard/build.mjs --check`: thoát mã 0. TASK-236 được ghi vào J45, vì bản `specs/` mới ghim đã có phiếu đó.
+- `flutter test`: chưa chạy (rule 05). Coverage: chưa đo.
+- Review: lượt một REQUEST CHANGES, một lỗi là thiếu import trong tệp test; lượt hai APPROVE. Đã làm thêm ba góp ý: tải lại cả trang không làm tin vừa thu hồi hiện lại chữ, vòng theo dõi của menu tự dừng khi menu bị gỡ, thêm ca kết quả về muộn và rời màn.
+
+## Còn chờ
+
+- Chạy test, TC-T197-28 (cần token staging) và SP-76 trên hai máy thật.
