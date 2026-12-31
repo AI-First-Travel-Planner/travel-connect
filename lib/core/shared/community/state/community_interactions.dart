@@ -141,7 +141,13 @@ class CommunityInteractionsController extends Notifier<CommunityInteractions> {
   Future<Failure?> toggleSave(FeedPost post) {
     final saved = !state.isSaved(post);
     return _flag('save:${post.id}', () => state.saves, (m) => state.copyWith(saves: m), post.id, saved,
-        () => ref.read(feedRepositoryProvider).setSaved(post.id, saved));
+        () {
+      final repository = ref.read(feedRepositoryProvider);
+      return switch (post) {
+        SharedTripPost() => repository.setSaved(post.id, saved),
+        CheckinPost() => repository.setCheckinSaved(post.id, saved),
+      };
+    });
   }
 
   Future<Failure?> setFollowing(String accountId, bool following) => _flag(

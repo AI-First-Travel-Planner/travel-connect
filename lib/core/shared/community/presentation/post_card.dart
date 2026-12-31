@@ -18,6 +18,7 @@ import '../state/community_interactions.dart';
 import '../state/community_providers.dart';
 import 'community_sheets.dart';
 import 'community_widgets.dart';
+import 'story_text.dart';
 
 const double _photoHeight = 340;
 const double _avatarSize = 44;
@@ -205,7 +206,13 @@ class _PostCardState extends ConsumerState<PostCard> with AutomaticKeepAliveClie
             Padding(
               // Nút dịch đã có khoảng đệm riêng của vùng chạm.
               padding: EdgeInsets.fromLTRB(AppSpace.s4, 0, AppSpace.s4, language == null ? AppSpace.s2 : 0),
-              child: Text(caption, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
+              // Chỉ lời kể của bài check-in có định dạng (TASK-188 FR-T188-3).
+              child: switch (_post) {
+                CheckinPost() =>
+                  StoryText(caption, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
+                SharedTripPost() =>
+                  Text(caption, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
+              },
             ),
           if (language != null) _translateButton(context, language),
         ],

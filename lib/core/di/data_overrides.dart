@@ -343,7 +343,7 @@ final _communityOverrides = <Override>[
   feedRepositoryProvider.overrideWith((ref) {
     ref.watch(communitySessionProvider);
     final client = ref.watch(apiClientProvider);
-    return RemoteFeedRepository(feed: FeedApi(client), trips: SharedTripApi(client));
+    return RemoteFeedRepository(feed: FeedApi(client));
   }),
   peopleRepositoryProvider.overrideWith((ref) {
     ref.watch(communitySessionProvider);

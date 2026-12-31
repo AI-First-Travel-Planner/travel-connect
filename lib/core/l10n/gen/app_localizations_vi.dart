@@ -869,6 +869,25 @@ class AppLocalizationsVi extends AppLocalizations {
   String get postMarkService => 'Dịch vụ';
 
   @override
+  String postVisitedOn(String date) {
+    return 'Đi ngày $date';
+  }
+
+  @override
+  String postSpent(String amount) {
+    return 'Đã chi $amount';
+  }
+
+  @override
+  String get postAudiencePublic => 'Công khai';
+
+  @override
+  String get postAudienceFollowers => 'Bạn bè';
+
+  @override
+  String get postAudiencePrivate => 'Chỉ mình tôi';
+
+  @override
   String get postGone => 'Bài này không còn nữa';
 
   @override

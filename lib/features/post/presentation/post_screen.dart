@@ -13,8 +13,10 @@ import '../../../core/result/failure.dart';
 import '../../../core/shared/community/domain/community_models.dart';
 import '../../../core/shared/community/presentation/comment_thread.dart';
 import '../../../core/shared/community/presentation/community_widgets.dart';
+import '../../../core/shared/community/presentation/story_text.dart';
 import '../../../core/shared/community/state/community_interactions.dart';
 import '../../../core/shared/community/state/community_providers.dart';
+import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/state_view.dart';
 import '../state/post_controller.dart';
@@ -32,9 +34,12 @@ const double _stubHeight = 76;
 
 /// Bài check-in đầy đủ (RD-09d).
 class PostScreen extends ConsumerStatefulWidget {
-  const PostScreen({super.key, required this.postId});
+  const PostScreen({super.key, required this.postId, this.notice});
 
   final String postId;
+
+  /// Câu báo của nơi mở màn, hiện thành snackbar một lần khi vào (vd "Đã đăng check-in").
+  final String? notice;
 
   @override
   ConsumerState<PostScreen> createState() => _PostScreenState();
@@ -44,9 +49,20 @@ class _PostScreenState extends ConsumerState<PostScreen> {
   final _scroll = ScrollController();
   final _composerFocus = FocusNode();
   final _commentsKey = GlobalKey();
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
 
   /// Đã cuộn qua ảnh: thanh trên có nền và tên nơi.
   bool _past = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final notice = widget.notice;
+    if (notice == null) return;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _messenger.currentState?.showSnackBar(SnackBar(content: Text(notice))),
+    );
+  }
 
   @override
   void dispose() {
@@ -73,6 +89,7 @@ class _PostScreenState extends ConsumerState<PostScreen> {
     final post = switch (value.value) { final CheckinPost p => p, _ => null };
     // Messenger riêng: snackbar của màn này đi theo màn, không sót lại màn trước.
     return ScaffoldMessenger(
+      key: _messenger,
       child: Scaffold(
         backgroundColor: AppColors.background,
         bottomNavigationBar: post == null ? null : CommentComposer(post: post, focusNode: _composerFocus),
@@ -148,11 +165,12 @@ class _PostScreenState extends ConsumerState<PostScreen> {
                         child: _PlaceCard(post: post),
                       ),
                       _Actions(post: post, onComments: _showComments),
+                      _Facts(post: post),
                       if (post.caption?.trim().isNotEmpty ?? false)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(
                               AppSpace.s4 + AppSpace.s1, AppSpace.s1, AppSpace.s4 + AppSpace.s1, 0),
-                          child: Text(post.caption!,
+                          child: StoryText(post.caption!,
                               style: AppTypography.body.copyWith(color: AppColors.textPrimary)),
                         ),
                       if (!post.isMine)
@@ -650,6 +668,59 @@ class _Action extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// Vị trí đã xác thực hay chưa, ngày đi, chi phí, ai xem được (FR-T188-4). Thiếu thì bỏ dòng.
+class _Facts extends StatelessWidget {
+  const _Facts({required this.post});
+
+  final CheckinPost post;
+
+  /// Ngày đi, chỉ khi khác ngày đăng theo giờ Việt Nam.
+  DateTime? get _visitedOn {
+    final visited = post.visitedOn;
+    final posted = post.publishedAt.toUtc().add(const Duration(hours: 7));
+    return visited == null || DateUtils.isSameDay(visited, posted) ? null : visited;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final visited = _visitedOn;
+    final cost = post.costVnd;
+    final facts = [
+      post.isVerified ? (AppIcons.checkCircle, l10n.postCardVerified) : (AppIcons.info, l10n.postCardUnverified),
+      if (visited != null) (AppIcons.calendar, l10n.postVisitedOn(dayMonth(visited))),
+      if (cost != null) (AppIcons.coins, l10n.postSpent(money(cost))),
+      if (post.isMine)
+        ...switch (post.visibility) {
+          PostVisibility.public => [(AppIcons.eye, l10n.postAudiencePublic)],
+          PostVisibility.followers => [(AppIcons.eye, l10n.postAudienceFollowers)],
+          PostVisibility.private => [(AppIcons.eye, l10n.postAudiencePrivate)],
+          null => const <(IconData, String)>[],
+        },
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpace.s4 + AppSpace.s1, AppSpace.s1, AppSpace.s4 + AppSpace.s1, AppSpace.s2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpace.s1,
+        children: [
+          for (final (icon, text) in facts)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(icon, size: 20, color: AppColors.textSecondary),
+                const SizedBox(width: AppSpace.s2),
+                Expanded(
+                  child: Text(text, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 class _DashedLine extends StatelessWidget {
