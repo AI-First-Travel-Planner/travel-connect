@@ -530,6 +530,36 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('nút Gốc và bốn bộ lọc Du lịch có biểu tượng, nút khác chỉ có chữ', (tester) async {
+      final handle = tester.ensureSemantics();
+      final rig = _Rig();
+      await rig.open(tester);
+      await rig.choose(tester, 1);
+      Finder iconIn(String label) => find.descendant(of: _look(label), matching: find.byType(Icon));
+      for (final (label, icon) in [
+        ('Gốc', AppIcons.prohibit),
+        ('Biển', AppIcons.waves),
+        ('Đà Lạt', AppIcons.mountains),
+        ('Phố cổ', AppIcons.bank),
+        ('Món ngon', AppIcons.forkKnife),
+      ]) {
+        expect(tester.widget<Icon>(iconIn(label)).icon, icon, reason: label);
+      }
+      for (final (group, labels) in [
+        ('Tông màu', ['Ấm', 'Lạnh', 'Tươi', 'Trong']),
+        ('Phim', ['Phim cũ', 'Phai màu', 'Đêm']),
+        ('Đen trắng', ['Tương phản', 'Nâu xưa']),
+      ]) {
+        await _tapLook(tester, group);
+        expect(iconIn('Gốc'), findsOneWidget);
+        for (final label in labels) {
+          expect(_look(label), findsOneWidget);
+          expect(iconIn(label), findsNothing, reason: label);
+        }
+      }
+      handle.dispose();
+    });
+
     testWidgets('TC-T194-13: tấm Khung ảnh ghi "Tên nơi" khi chưa chọn nơi; chọn thì đổi ảnh đang xem', (
       tester,
     ) async {

@@ -4,8 +4,10 @@ import 'dart:ui' as ui;
 import 'package:flutter/painting.dart';
 
 import '../../../core/design_system/tokens/app_colors.dart';
+import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_icons.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
+import '../../../core/design_system/tokens/app_typography.dart';
 import 'photo_look.dart';
 
 /// Cạnh dài tối đa của ảnh gửi lên (`media-api.md` §1.3).
@@ -67,7 +69,7 @@ void paintPhotoLook(
     case PhotoFrame.instant:
       _paintBlurredBack(canvas, photo, unit, drawPhoto);
       final (:paper, :window) = _instantRects(photo);
-      final sheet = RRect.fromRectAndRadius(paper, Radius.circular(6 * unit));
+      final sheet = RRect.fromRectAndRadius(paper, Radius.circular(AppRadius.sm * unit));
       canvas
         ..drawRRect(
           sheet.shift(Offset(0, 10 * unit)),
@@ -128,19 +130,21 @@ void _paintPlaceCard(Canvas canvas, Size photo, PhotoCaption caption) {
   final unit = _unitOf(photo);
   final layout = layoutPhotoCaption(photo, PhotoFrame.placeCard, caption);
   canvas.drawRRect(
-    RRect.fromRectAndRadius(layout.box, Radius.circular(18 * unit)),
+    RRect.fromRectAndRadius(layout.box, Radius.circular(AppRadius.md * unit)),
     Paint()..color = AppOverlay.paper.withValues(alpha: 0.94),
   );
   const icon = AppIcons.mapPinFill;
   final pin = _textOf(
     String.fromCharCode(icon.codePoint),
-    TextStyle(
-      fontFamily: icon.fontFamily,
-      package: icon.fontPackage,
-      fontSize: 20 * unit,
-      height: 1,
-      color: AppColorPalette.light.primary,
-    ),
+    AppTypography.titleSm
+        .apply(fontSizeFactor: unit)
+        .copyWith(
+          fontFamily: icon.fontFamily,
+          package: icon.fontPackage,
+          fontWeight: FontWeight.w400,
+          height: 1,
+          color: AppColorPalette.light.primary,
+        ),
   )..layout();
   pin
     ..paint(canvas, layout.placeAt + Offset(-_pinWidth, 1) * unit)
@@ -157,22 +161,20 @@ PhotoCaptionLayout layoutPhotoCaption(Size photo, PhotoFrame frame, PhotoCaption
   final isCard = frame == PhotoFrame.placeCard;
   final place = _textOf(
     caption.place ?? '',
-    TextStyle(
-      fontSize: (isCard ? 16 : 15) * unit,
-      height: isCard ? 22 / 16 : 20 / 15,
-      fontWeight: FontWeight.w700,
-      color: AppColorPalette.light.textPrimary,
-    ),
+    (isCard ? AppTypography.body : AppTypography.bodyMd)
+        .apply(fontSizeFactor: unit)
+        .copyWith(
+          height: isCard ? 22 / 16 : 20 / 15,
+          fontWeight: FontWeight.w700,
+          color: AppColorPalette.light.textPrimary,
+        ),
     maxLines: 2,
   );
   final day = _textOf(
     _dayText(caption.day),
-    TextStyle(
-      fontSize: 13 * unit,
-      height: 18 / 13,
-      fontWeight: FontWeight.w500,
-      color: AppColorPalette.light.textSecondary,
-    ),
+    AppTypography.caption
+        .apply(fontSizeFactor: unit)
+        .copyWith(fontWeight: FontWeight.w500, color: AppColorPalette.light.textSecondary),
   )..layout();
 
   if (isCard) {

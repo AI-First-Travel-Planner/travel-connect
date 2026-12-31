@@ -163,6 +163,7 @@ class _PhotoLookBarState extends State<PhotoLookBar> {
           children: [
             _LookButton(
               label: l10n.checkinFrame,
+              icon: AppIcons.image,
               onTap: widget.onOpenFrames,
               decoration: BoxDecoration(color: AppColorPalette.dark.primaryContainer, borderRadius: _pill),
               color: AppColorPalette.dark.onPrimaryContainer,
@@ -197,6 +198,7 @@ class _PhotoLookBarState extends State<PhotoLookBar> {
                 _LookButton(
                   key: filter == widget.look.filter ? _selectedFilter : null,
                   label: _filterName(l10n, filter),
+                  icon: _filterIcon(filter),
                   isSelected: filter == widget.look.filter,
                   onTap: () => widget.onFilter(filter),
                   decoration: BoxDecoration(
@@ -235,6 +237,7 @@ class _LookButton extends StatelessWidget {
     required this.onTap,
     required this.decoration,
     required this.color,
+    this.icon,
     this.isSelected,
     this.opensSheet = false,
   });
@@ -243,11 +246,12 @@ class _LookButton extends StatelessWidget {
   final VoidCallback onTap;
   final BoxDecoration decoration;
   final Color color;
+  final IconData? icon;
 
   /// `null`: nút thường, không phải mục để chọn.
   final bool? isSelected;
 
-  /// Nút mở tấm: có biểu tượng ảnh và mũi tên lên.
+  /// Nút mở tấm: có mũi tên lên.
   final bool opensSheet;
 
   @override
@@ -269,7 +273,7 @@ class _LookButton extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           spacing: AppSpace.s1,
           children: [
-            if (opensSheet) Icon(AppIcons.image, size: 20, color: color),
+            if (icon != null) Icon(icon, size: 20, color: color),
             Text(
               label,
               style: AppTypography.bodySm.copyWith(color: color, fontWeight: FontWeight.w600),
@@ -393,6 +397,16 @@ String _groupName(AppLocalizations l10n, PhotoFilterGroup group) => switch (grou
   PhotoFilterGroup.tone => l10n.checkinFilterTone,
   PhotoFilterGroup.film => l10n.checkinFilterFilm,
   PhotoFilterGroup.mono => l10n.checkinFilterMono,
+};
+
+/// Như prototype: chỉ "Gốc" và nhóm Du lịch có biểu tượng.
+IconData? _filterIcon(PhotoFilter filter) => switch (filter) {
+  PhotoFilter.original => AppIcons.prohibit,
+  PhotoFilter.sea => AppIcons.waves,
+  PhotoFilter.dalat => AppIcons.mountains,
+  PhotoFilter.oldTown => AppIcons.bank,
+  PhotoFilter.food => AppIcons.forkKnife,
+  _ => null,
 };
 
 String _filterName(AppLocalizations l10n, PhotoFilter filter) => switch (filter) {

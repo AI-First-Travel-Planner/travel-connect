@@ -191,6 +191,16 @@ export const ROUTE_USE = {
   "DELETE trip/trips/{tripId}/members/{memberId}": "RD-13 · TASK-037",
   "PATCH trip/trips/{tripId}/members/{memberId}": "RD-13 · TASK-037",
   "POST trip/trips/{tripId}/ownership-transfer": "RD-13 · TASK-037",
+  "PUT community/posts/{postId}/trip": "RD-50 · gắn chuyến, chưa có phiếu",
+  "DELETE community/posts/{postId}/trip": "RD-50 · gắn chuyến, chưa có phiếu",
+  "GET expense/trips/{tripId}/expenses": "RD-22 · TASK-045",
+  "POST expense/trips/{tripId}/expenses": "RD-22 · TASK-045",
+  "PATCH expense/trips/{tripId}/expenses/{expenseId}": "RD-22 · TASK-046",
+  "DELETE expense/trips/{tripId}/expenses/{expenseId}": "RD-22 · TASK-046",
+  "GET expense/trips/{tripId}/summary": "RD-22 · TASK-045",
+  "GET tour/tours": "RD-19 · F-36, chưa có phiếu",
+  "GET tour/tours/{tourId}": "RD-19 · F-36, chưa có phiếu",
+  "GET trip/trips/{tripId}/memories": "RD-63, 11 · F-44, chưa có phiếu",
 };
 
 /** lane: ready (có phiếu) · write (cần viết phiếu) · build (thiếu màn hoặc package). rt là khoá của ROUTE_USE. */
@@ -232,18 +242,18 @@ export const WAIT = [
   {"t":"La Cà nhận ảnh, xoá riêng một cuộc, bỏ hạn mức lượt","k":"field","rd":"RD-28","f":"F-37","b":"B-24","iss":"","d":"Cuộc theo chuyến và tin cũ đã có route (31/12), app nối ở TASK-208, 209; ảnh, xoá cuộc và hạn mức lượt chờ Sang duyệt handoff."},
   {"t":"Tối ưu: Gần hơn có đổi quán, Rẻ hơn, tiền đi lại nội thành","k":"field","rd":"RD-65, 64","f":"F-34","b":"B-25","iss":"","d":"Staging chỉ có less_travel_time. Chờ Sang duyệt handoff."},
   {"t":"WalletTrip thiếu spendingBudgetVnd","k":"field","rd":"RD-22","f":"F-56","b":"B-08","iss":"#118","d":"Ví không hiện ngân sách, thanh tiến độ."},
-  {"t":"expense","k":"domain","rd":"RD-22","f":"F-54, 55, 56","b":"B-09","iss":"","d":"Chi tiêu, chia tiền, Ví."},
-  {"t":"Kỷ niệm, ghi chú và việc cần làm của chuyến","k":"route","rd":"RD-63, 11","f":"F-43, 44","b":"B-35","iss":"","d":"Hai tab ở RD-63 đang hiện \"Sắp có\"; tab Chi tiêu chờ domain expense."},
+  {"t":"expense","k":"domain","rd":"RD-22","f":"F-54, 55, 56","b":"B-09","iss":"","d":"Staging đã có ghi, sửa, xoá, xem tổng khoản chi của chuyến (31/12), app chưa nối; phiếu TASK-045, 046 đang viết theo dữ liệu giả. Còn thiếu chia tiền, Ví."},
+  {"t":"Kỷ niệm, ghi chú và việc cần làm của chuyến","k":"route","rd":"RD-63, 11","f":"F-43, 44","b":"B-35","iss":"","d":"Hai tab ở RD-63 đang hiện \"Sắp có\". Staging đã có route đọc Kỷ niệm (31/12), app chưa nối; ghi chú, việc cần làm chưa có."},
   {"t":"Lượt thêm, lượt ghé của địa điểm; thời tiết theo ngày; giấy tờ của chuyến; ảnh ở SharedTripSummary","k":"field","rd":"RD-63","f":"F-24","b":"","iss":"","d":"Dải \"Mọi người hay đến\", dòng thời tiết, mục giấy tờ theo ảnh mẫu Sang gửi 29/12. Chưa có thì không hiện."},
   {"t":"receipt","k":"domain","rd":"RD-54","f":"F-57","b":"","iss":"","d":"Quét hoá đơn."},
   {"t":"collab","k":"domain","rd":"RD-13","f":"F-45, 46, 47","b":"B-11","iss":"","d":"Staging đã có thành viên, mời, mã tham gia, xin vào, rời và chuyển chủ chuyến (31/12), app chưa nối (TASK-037). Còn thiếu bình chọn, nhật ký."},
-  {"t":"tour","k":"domain","rd":"RD-19","f":"F-36","b":"","iss":"","d":""},
+  {"t":"tour","k":"domain","rd":"RD-19","f":"F-36","b":"","iss":"","d":"Staging đã có danh sách và chi tiết tour (31/12), app chưa nối."},
   {"t":"ontrip","k":"domain","rd":"RD-66","f":"F-52, 53","b":"","iss":"","d":"Hôm nay trên đường, thời tiết."},
   {"t":"chat, realtime","k":"domain","rd":"RD-03","f":"F-72, 73, 89","b":"B-27","iss":"#189","d":"Nhắn riêng đã đủ route (chat-api v0.1). Tin tức thì và thông báo đẩy đã lên staging (31/12), app nối ở TASK-199. Còn thiếu: hoàn tác thu hồi, xoá cuộc, báo cáo tin, tìm trong một cuộc, nhóm chuyến, bình chọn (#162)."},
   {"t":"search","k":"domain","rd":"RD-04","f":"F-65","b":"","iss":"","d":""},
   {"t":"event","k":"domain","rd":"RD-25","f":"F-67","b":"","iss":"","d":""},
   {"t":"discover-map","k":"domain","rd":"RD-02","f":"F-66","b":"","iss":"","d":""},
-  {"t":"Check-in gắn chuyến: ảnh vào Kỷ niệm, tiền vào Chi tiêu","k":"domain","rd":"RD-50","f":"F-62","b":"B-43","iss":"#191","d":"AC-KP-62.5. Cùng issue: ảnh của nơi khi gợi ý, nơi ghim hoặc tự gõ tên, Hoàn tác xoá bài (Sang chốt làm 31/12). Các phần khác của check-in đã có route, làm ở TASK-188 đến 194."}
+  {"t":"Check-in gắn chuyến: ảnh vào Kỷ niệm, tiền vào Chi tiêu","k":"domain","rd":"RD-50","f":"F-62","b":"B-43","iss":"#191","d":"AC-KP-62.5. Staging đã có route gắn, gỡ chuyến của bài (31/12), app chưa nối. Cùng issue: ảnh của nơi khi gợi ý, nơi ghim hoặc tự gõ tên, Hoàn tác xoá bài (Sang chốt làm 31/12). Các phần khác của check-in đã có route, làm ở TASK-188 đến 194."}
 ];
 
 export const QUESTIONS = [
