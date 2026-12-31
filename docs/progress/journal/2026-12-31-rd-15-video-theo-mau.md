@@ -52,3 +52,24 @@ Ghi nhận: Sang chốt "CODE va PR luon cho anh khoi test local chi khi conflic
 - Ảnh khung dựng bằng bản đồ vẽ giả, so mắt với bản xem thử.
 
 **Chưa kiểm được (cần máy thật, SP-67):** lớp phim có khớp nền Vietmap ở nghiêng 60 độ không · độ trễ camera bản đồ so với lớp vẽ khi phim chạy · bản đồ tối chồng bằng `Opacity` trên view gốc · ẩn lớp `quiet` trên SDK Android · chụp bản đồ nghiêng 640×640 dp · thời gian dựng video · bộ nhớ khi có bốn bản đồ cùng lúc (xuất phim có chạng vạng).
+
+## TASK-224 · triển khai
+
+**Đã làm:** bìa 3 giây (ảnh điểm đến, tên chuyến, dòng ngày, ảnh đại diện và tên, La Cà đi xe vào) · thẻ kết 3,8 giây trên bản đồ tối nhìn thẳng xuống, ba số Ngày, Địa điểm, Km · ảnh đại diện cạnh La Cà · cả ba có trong video; ảnh bìa và ảnh đại diện tải chung lượt, chung hạn 15 giây với ảnh nơi · cổng `accountUsernameProvider` · câu ở RD-15f.
+
+**Chỗ phiếu không nói rõ, đã chọn:**
+- Phim chuyến được chia sẻ (`trip == null`): không có tên, ảnh đại diện. Tên trên bìa là tên điểm đến của các ngày, dòng ngày chỉ có số ngày, ảnh bìa theo điểm đến của ngày đầu.
+- Bản đồ tối trên màn: phim có khung tối trước thẻ kết thì gắn từ đầu, không thì khi tới nơi cuối.
+- Thẻ nơi ở nơi đầu trượt vào sau bìa, như bản xem thử.
+- Đang dừng ở giây 0 thì bìa hiện đủ chữ. Khung đầu của video chữ chưa hiện, như bản xem thử.
+- Thẻ kết thấp thì tên và "Tạo bằng Travel Connect" chung một hàng, thấp nữa mới bỏ hàng tên; La Cà vẫy chỉ có ở thẻ đầy đủ. Khung thấp dưới 300 dp thì bìa không có La Cà.
+- "Địa điểm" đếm theo tên và toạ độ.
+
+**Ngoài danh sách tệp của phiếu:** `photo_info_sheet.dart` (`onOpen` để bấm ⓘ thì phim dừng) · `film_place.dart` (cỡ giải mã ảnh bìa; ảnh bìa, đại diện trong `FilmPictures`) · `film_place_test`, `shared_trip_recap_test` (dời mốc) · dashboard, checklist.
+
+**Kiểm:**
+- Theo lời chốt 31/12 (code và PR luôn, khỏi test trên máy): không chạy test, không build. Chỉ `flutter analyze`.
+- Đã viết, chưa chạy: TC-T224-1 đến 5 và 13. TC-T224-6 đến 12, 14 chưa viết.
+- Test cũ của phim đã dời mốc 3 giây theo bảng ở phiếu §11, chưa chạy.
+
+**Chưa kiểm được (SP-69):** bìa, thẻ kết trên máy thật và khung vuông · mọi ghim có nằm trên mép thẻ với bản đồ Vietmap không · đổi camera sang thẻ kết sau lớp tối.
