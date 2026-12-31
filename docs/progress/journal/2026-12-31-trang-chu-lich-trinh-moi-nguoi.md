@@ -34,3 +34,10 @@ Hai ca đang đòi mục này phải ẩn: `test/trip_create_widget_test.dart` v
 
 - Page spec `rd-01-trang-chu.md` (dòng 9, 84, 102) vẫn ghi ẩn mục; `specs/` chỉ đọc, cần PR riêng ở travel-spec.
 - Mất mạng thì "Chuyến của bạn" và mục này cùng báo lỗi, mỗi mục một nút "Thử lại" (page spec: lỗi báo ở từng mục).
+
+## Merge PR #338
+
+- Ghi nhận: Sang chốt (31/12) "merge luon" → merge khi review lần 2 còn các điểm dưới đây, chưa sửa. Treo rule 11 (chỉ đóng khi review PASS) theo `00-authority` §A.
+- `home_shared_trips_controller.dart`: ẩn hoặc bỏ chặn khi Trang chủ đang bị màn khác che thì lượt đọc lại bị treo; quay về đọc hai lần, đăng xuất ngay sau đó có thể gọi bảng tin thêm một lần không kèm token. Hướng sửa: bỏ qua khi `ref.isPaused`.
+- Cùng file: đọc nhiều trang chưa dừng khi lượt đọc đã bị thay, chưa bỏ thẻ trùng giữa hai trang.
+- `home_shared_trips_test.dart`: ca hết phiên và ca hoàn tác vẫn xanh nếu gỡ phần sửa tương ứng; chưa có ca cho giới hạn 10 thẻ, 3 trang, trang sau lỗi.
