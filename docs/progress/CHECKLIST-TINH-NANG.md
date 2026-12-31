@@ -35,7 +35,7 @@
 - [ ] **F-16** Kể một câu rồi lên lịch · Must · câu kể ở RD-01 gửi vào trò chuyện La Cà RD-28 (Sang chốt 31/12), chưa tạo chuyến; `POST /trip/trips/from-narrative` staging chưa có (B-14)
 - [x] **F-17** Tự điền thông tin chuyến, 1 đến 5 điểm đến, giờ đi và về, hỏi số người · Must · TASK-020, 025, 099, 100 · ảnh điểm đến từ máy chủ, có ghi công: TASK-180
 - [x] **F-18** So thứ tự điểm đến với thứ tự AI đề xuất · Should · TASK-083 · số phút từng chặng đã nối 31/12
-- [x] **F-19** Chờ AI lên lịch, quá 60 giây thì dừng cho thử lại · Must · TASK-021, 082, 084, 098 · ảnh nơi đến từ máy chủ: TASK-182 đã viết phiếu · không làm nút Huỷ (Sang chốt 24/12)
+- [x] **F-19** Chờ AI lên lịch, quá 60 giây thì dừng cho thử lại · Must · TASK-021, 082, 084, 098 · ảnh nơi đến từ máy chủ, có ghi công: TASK-182 · không làm nút Huỷ (Sang chốt 24/12)
 - [x] **F-20** So sánh 3 phương án, chọn thì bỏ phương án còn lại · Must · TASK-022, 085, 097 · ảnh điểm đến từ máy chủ, có ghi công: TASK-181 · tên theo nhịp đi: TASK-156 đã vào `main` (#191), ca staging đạt (B-30 đã đóng) · nhãn vượt ngân sách chưa có phiếu
 - [x] **F-21** Báo phương án không phù hợp kèm lý do · Should · TASK-022
 - [ ] **F-22** Lên lịch lại với điều muốn đổi, giữ hoạt động cố định · Must · Mới gửi được lượt mới (TASK-085); chưa có ô "điều muốn đổi" và chưa giữ hoạt động cố định (contract chưa có field)
@@ -139,7 +139,7 @@
 |---|---|---|---|---|
 | RD-01 | Trang chủ | [x] | Một phần | Danh sách chuyến, ghim chuyến gần ngày đi (31/12, chưa có việc kế tiếp trong ngày), số chưa đọc ở chuông (TASK-150) nối; "kể một câu" gửi vào La Cà RD-28, tạo chuyến chờ `from-narrative` (B-14); mục "Lịch trình mọi người đã đi" nối `community/feed` (31/12), chưa có tên lịch, ảnh bìa |
 | RD-31 | Thông tin chuyến | [x] | Đủ | Tạo, sửa, điểm đến, thứ tự điểm đến (TASK-020, 025, 026, 083), ảnh điểm đến từ máy chủ (TASK-180), điền sẵn từ La Cà (TASK-210, 211) |
-| RD-61 | AI đang lên lịch trình | [x] | Đủ | `plan-jobs` (TASK-021); không có nút Huỷ (Sang chốt 24/12) |
+| RD-61 | AI đang lên lịch trình | [x] | Đủ | `plan-jobs` (TASK-021); ảnh nơi đến từ máy chủ (TASK-182); không có nút Huỷ (Sang chốt 24/12) |
 | RD-62 | So sánh 3 phương án | [x] | Đủ | Xem, báo, chọn (TASK-022); "Lên lịch lại" mới gửi lượt mới; tên theo nhịp đi TASK-156 (#191); ảnh điểm đến từ máy chủ (TASK-181) |
 | RD-63 | Lịch từng ngày, tuỳ chỉnh | [x] | Một phần | Đọc và ghi `PUT activities` nối; ảnh bìa từ máy chủ (TASK-181); sửa trong RD-57 (TASK-120); dải gợi ý quanh nơi cuối ngày và chuyến công khai (`nearby`, `destinations/{id}/places`, `feed?destinationId`); thay nơi, đổi quán từng bữa, đổi chỗ ở qua `PUT activities`; đưa nơi chưa xếp giờ vào ngày (TASK-088); quản lý ngày chưa có phiếu; tab Chi tiêu nối staging (TASK-226); xem Kỷ niệm: staging đã có route (31/12), chưa có phiếu nối; tab Ghi chú chờ B-35 |
 | RD-64 | Chi phí ước tính | [x] | Đủ | TASK-095; chi tiết từng khoản chờ B-18 |
