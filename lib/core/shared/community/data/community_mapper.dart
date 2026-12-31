@@ -35,6 +35,7 @@ SharedTripSummary toSummary(SharedTripSummaryDto dto) => SharedTripSummary(
       id: dto.id,
       author: toAuthor(dto.author),
       destinationNames: [for (final d in dto.destinations) d.name],
+      destinationIds: [for (final d in dto.destinations) d.id],
       dayCount: dto.dayCount,
       activityCount: dto.activityCount,
       isMine: dto.isMine,
