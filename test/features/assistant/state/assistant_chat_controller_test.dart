@@ -775,6 +775,26 @@ void main() {
 
         expect(h.repo.historyCalls, hasLength(3));
       });
+
+      test('tin cũ hơn về trong lúc đang đọc lại thì không bị ghép xuống cuối cuộc, không gọi thêm', () async {
+        for (final status in [AssistantReplyStatus.completed, AssistantReplyStatus.pending]) {
+          slow = Completer();
+          final older = Completer<Result<AssistantHistory>>();
+          await open([_page([_q('u0'), _a('r0')], hasMore: true), older.future, slow.future]);
+          final loading = h.controller.loadOlder();
+          h.repo.sendReplies.add(Err(_api('ASSISTANT_REPLY_PENDING')));
+          await h.controller.send('Câu mới');
+          older.complete(_page([_q('u-1'), _a('r-1')]));
+          await loading;
+
+          slow.complete(_page([_q('u0'), _a('r0'), _q('ub'), _a('rb', status: status)], hasMore: true));
+          await pumpEventQueue();
+
+          expect(h.state.entries.map((e) => e.id), ['u0', 'r0', 'ub', 'rb'], reason: '$status');
+          expect(h.state.hasMore, isTrue, reason: 'cuộn lên thì tải lại tin cũ');
+          expect(h.repo.historyCalls, hasLength(3));
+        }
+      });
     });
 
     group('các lời gọi chen nhau', () {
