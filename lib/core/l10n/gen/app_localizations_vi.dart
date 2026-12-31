@@ -3107,6 +3107,23 @@ class AppLocalizationsVi extends AppLocalizations {
       'Không có nơi nào trong 2 km quanh bạn. Hãy tìm theo tên nơi.';
 
   @override
+  String get checkinYourLocation => 'Vị trí của bạn';
+
+  @override
+  String checkinLocationAccuracy(String accuracy) {
+    return ', sai số khoảng $accuracy';
+  }
+
+  @override
+  String get checkinLocating => 'Đang tìm vị trí của bạn';
+
+  @override
+  String get checkinRereadLocation => 'Đọc lại vị trí';
+
+  @override
+  String get checkinMapLabel => 'Bản đồ quanh vị trí của bạn';
+
+  @override
   String checkinNoResults(String query) {
     return 'Không tìm thấy nơi nào tên “$query”.';
   }
@@ -3130,7 +3147,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get checkinLocationBody =>
-      'Travel Connect dùng vị trí để gợi ý nơi gần bạn và xác nhận bạn đang ở đó. Vị trí gửi lên máy chủ lúc bạn chọn nơi và đăng bài, không được lưu lại.';
+      'Travel Connect dùng vị trí để gợi ý nơi gần bạn và xác nhận bạn đang ở đó. Vị trí gửi lên máy chủ lúc bạn chọn nơi và đăng bài, không được lưu lại. Bản đồ do Vietmap cung cấp nên Vietmap biết khu vực bạn đang đứng.';
 
   @override
   String get checkinHere => 'Bạn đang ở đây';

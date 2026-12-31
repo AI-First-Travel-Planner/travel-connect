@@ -15,6 +15,7 @@ import '../../../core/widgets/state_view.dart';
 import '../domain/checkin_repository.dart';
 import '../state/checkin_photos_controller.dart';
 import '../state/checkin_places_controller.dart';
+import 'widgets/checkin_here_map.dart';
 import 'widgets/checkin_photo_strip.dart';
 
 const _queryMax = 100;
@@ -137,15 +138,17 @@ class _CheckinPlaceScreenState extends ConsumerState<CheckinPlaceScreen> {
             ),
             _SearchField(text: _text, onChanged: _controller.setText, onClear: _clear),
             Expanded(
-              child: ListView(
-                // Mỗi chế độ một vị trí cuộn riêng.
-                key: ValueKey(state.results == null),
-                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + AppSpace.s5),
-                children: switch (state.results) {
-                  null => [_locationLine(state), _suggestions(state)],
-                  final results => [_results(results, state)],
-                },
+              // Mỗi chế độ một vị trí cuộn riêng. Đang tìm thì chỉ ẩn gợi ý: gỡ ra là phải tải lại bản đồ.
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Visibility(
+                    visible: state.results == null,
+                    maintainState: true,
+                    child: _list([_here(state), _locationLine(state), _suggestions(state)]),
+                  ),
+                  if (state.results case final results?) _list([_results(results, state)]),
+                ],
               ),
             ),
           ],
@@ -154,11 +157,63 @@ class _CheckinPlaceScreenState extends ConsumerState<CheckinPlaceScreen> {
     );
   }
 
+  Widget _list(List<Widget> children) => ListView(
+    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+    padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + AppSpace.s5),
+    children: children,
+  );
+
+  /// Bản đồ nhỏ khi đã có toạ độ, khung chờ khi đang đọc lần đầu.
+  Widget _here(CheckinPlacesState state) {
+    if (state.location case final point?) {
+      return CheckinHereMap(
+        key: const ValueKey('checkin-here-map'),
+        point: point,
+        isApproximate: state.locationStatus == CheckinLocationStatus.approximate,
+        isSettled: state.locationStatus != CheckinLocationStatus.checking,
+        isRefreshing: state.isRefreshing,
+        onRefresh: () => _explain(_controller.refreshLocation()),
+      );
+    }
+    if (state.locationStatus != CheckinLocationStatus.checking) return const SizedBox.shrink();
+    return CheckinMapFrame(
+      child: Center(
+        child: Text(
+          context.l10n.checkinLocating,
+          style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+        ),
+      ),
+    );
+  }
+
+  /// "Vị trí của bạn, sai số khoảng 12 m".
+  Widget _accuracyLine(GeoPoint point) {
+    final l10n = context.l10n;
+    return _HereCaption(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: l10n.checkinYourLocation,
+            style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600),
+          ),
+          if (point.accuracyMeters case final meters?)
+            TextSpan(text: l10n.checkinLocationAccuracy(formatCheckinDistance(meters.ceil()))),
+        ],
+      ),
+    );
+  }
+
   Widget _locationLine(CheckinPlacesState state) {
     final l10n = context.l10n;
     final chip = AppChip(label: l10n.checkinUseLocation, icon: AppIcons.navigationArrow, selected: false, onPressed: _useLocation);
     return switch (state.locationStatus) {
-      CheckinLocationStatus.checking || CheckinLocationStatus.precise => const SizedBox.shrink(),
+      CheckinLocationStatus.unknown => const SizedBox.shrink(),
+      // Lần đầu thì câu này đã nằm trong khung chờ; ở đây chỉ giữ chỗ cho dòng sai số.
+      CheckinLocationStatus.checking => _HereCaption(TextSpan(text: state.location == null ? '' : l10n.checkinLocating)),
+      CheckinLocationStatus.precise => switch (state.location) {
+        final point? => _accuracyLine(point),
+        null => const SizedBox.shrink(),
+      },
       CheckinLocationStatus.off => _LocationLine(action: chip),
       CheckinLocationStatus.unreadable => _LocationLine(message: l10n.checkinLocationUnreadable, action: chip),
       CheckinLocationStatus.approximate => _LocationLine(
@@ -296,6 +351,19 @@ class _SearchField extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Một dòng dưới bản đồ nhỏ.
+class _HereCaption extends StatelessWidget {
+  const _HereCaption(this.text);
+
+  final TextSpan text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s2, AppSize.layoutGutter, 0),
+    child: Text.rich(text, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+  );
 }
 
 /// Câu về vị trí và nút đi kèm, nằm trên phần gợi ý.
