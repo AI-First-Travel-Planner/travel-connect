@@ -8,3 +8,5 @@
 - Nhánh này gộp sẵn nhánh TASK-181 vì hai phiếu sửa cùng dòng ở dashboard, checklist.
 - Hai review độc lập (đối chiếu AC và FR; vòng đời ảnh, bộ nhớ, dựng cây): đều APPROVE. Hai góp ý nhỏ đã sửa, chưa review lại sau khi sửa: huỷ bộ đếm khi chỉ còn một nơi có ảnh; ghi nhớ ảnh đã tải theo cả cỡ giải mã. Góp ý thứ ba là dòng FR-T182-2 ở trên, giữ theo phiếu.
 - Kiểm trên máy: chỉ `dart analyze` phần đổi (sạch). Chưa chạy test nào, chưa build, chưa đo coverage.
+- Soát test độc lập: APPROVE. Thêm hai ca ngoài bảng TC: lượt xong khi còn là cảnh vẽ (§6.5), nơi đứng trước vừa có ảnh (§6.3).
+- Phiếu §4 ghi mất mạng giữa lượt thì ảnh nhạt màu "như hiện có", nhưng app và page spec chỉ làm nhạt khi lượt thất bại. Giữ nguyên hành vi; câu ở §4 cần sửa bên travel-spec.

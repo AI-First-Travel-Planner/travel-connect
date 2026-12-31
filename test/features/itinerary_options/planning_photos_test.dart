@@ -1,4 +1,4 @@
-// TASK-182 · TC-T182-1 đến 11, 11b: ảnh nơi đến từ máy chủ ở màn chờ RD-61.
+// TASK-182 · TC-T182-1 đến 11, 11b, hai ca thêm cho §6.3 và §6.5: ảnh nơi đến từ máy chủ ở màn chờ RD-61.
 //
 // Ca chỉ cần phần ảnh thì dựng thẳng `PlanningBackdrop`. Ca cần nút ⓘ, tờ trắng hoặc thẻ xoè thì dựng màn thật.
 // Ảnh giải mã theo giờ thật, còn hiệu ứng và các bộ đếm chạy theo đồng hồ giả: ảnh chỉ về khi gọi `_loadImages`.
@@ -436,6 +436,24 @@ void main() {
       await _close(t);
     });
 
+    testWithPhotos('TC-T182-7 (c) · §6.5 · xong khi còn là cảnh vẽ: ảnh về sau không thay cảnh và thẻ', (t) async {
+      final planner = await _open(t, [
+        photoPlace('cd', 'Côn Đảo', ['A1']),
+      ]);
+      await t.pump();
+      planner.reply = Ok(job(PlanJobStatus.succeeded));
+      await _until(t, 'Có 3 phương án cho bạn');
+      await _loadImages(t);
+      expect(await _loaded('A1'), isTrue);
+      await run(t, 1000);
+
+      expect(_inBackdrop(find.byType(PlanningScenery)), findsOneWidget);
+      expect(find.byType(PhotoInfoButton), findsNothing);
+      expect(_inFan(find.byType(Image)), findsNothing);
+      expect(t.takeException(), isNull);
+      await _close(t);
+    });
+
     testWithPhotos('TC-T182-8 · AC-T182-6 · hai nơi: tên, ảnh và tấm đổi cùng nhau, nhãn không chồng nút', (t) async {
       final loads = _traceLoads();
       await _open(t, [
@@ -459,6 +477,28 @@ void main() {
       expect(shownLabel(t), 'Côn Đảo', reason: 'hết vòng thì quay lại nơi đầu');
       expect(shownPhotoAuthor(t), 'C1');
       expect(loads, _urls(['C1', 'P1']), reason: 'nhiều nơi thì mỗi nơi chỉ tải ảnh đầu');
+      await _close(t);
+    });
+
+    testWithPhotos('TC-T182-8 (b) · §6.3 · nơi đứng trước vừa có ảnh: giữ nơi đang hiện, lượt sau mới tới', (t) async {
+      await _open(t, [
+        photoPlace('cd', 'Côn Đảo', ['C1']),
+        photoPlace('hue', 'Huế', const []),
+      ]);
+      await _loadImages(t);
+      void expectHue() {
+        expect(shownLabel(t), 'Huế');
+        expect(_inBackdrop(photo('hue')), findsOneWidget);
+        expect(find.byType(PhotoInfoButton), findsNothing);
+      }
+
+      expect(await _loaded('C1'), isTrue);
+      expectHue();
+      await run(t, 3700);
+      expect(shownLabel(t), 'Côn Đảo');
+      expect(shownPhotoAuthor(t), 'C1');
+      await run(t, 3600);
+      expectHue();
       await _close(t);
     });
 
