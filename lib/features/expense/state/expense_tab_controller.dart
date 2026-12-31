@@ -117,6 +117,20 @@ class ExpenseTabController extends AsyncNotifier<ExpenseBook> {
     }
   }
 
+  /// Ngân sách và `version` của chuyến, đọc mỗi lần mở tấm vì từ tab này vẫn sửa được chuyến (TASK-228 §5).
+  Future<Result<SpendingBudget>> fetchBudget() async {
+    final result = await _repository.fetchBudget(tripId);
+    if (result case Err(:final failure) when ref.mounted) _reloadWhenGone(failure);
+    return result;
+  }
+
+  /// Đặt ngân sách. Phản hồi của chuyến không có số đã dùng và ngưỡng nên xong thì tab phải đọc lại.
+  Future<Result<void>> setBudget(int version, int budgetVnd) async {
+    final result = await _repository.setBudget(tripId, version: version, budgetVnd: budgetVnd);
+    if (result case Err(:final failure) when ref.mounted) _reloadWhenGone(failure);
+    return result;
+  }
+
   /// Chuyến hoặc khoản chi không còn: tab đang nằm dưới biểu mẫu phải đọc lại.
   void _reloadWhenGone(Failure failure) {
     if (failure case ApiFailure(code: 'TRIP_NOT_FOUND' || 'EXPENSE_NOT_FOUND')) ref.invalidateSelf();

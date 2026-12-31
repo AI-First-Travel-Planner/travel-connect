@@ -1,4 +1,4 @@
-// TASK-227 · TC-14 (gồm phần đọc, ghi của TASK-226): gọi `travel-backend` staging thật cho expense-api, không mock.
+// TASK-227 · TC-14 (gồm phần đọc, ghi của TASK-226), TASK-228 · TC-13: gọi `travel-backend` staging thật cho expense-api, không mock.
 // Bỏ qua khi không truyền API_BASE_URL; ca có đăng nhập bỏ qua khi không có STAGING_ID_TOKEN. Chạy:
 //   flutter test test/staging/trip_expense_staging_test.dart --dart-define-from-file=config/staging.json \
 //     --dart-define=STAGING_ID_TOKEN=<id token>
@@ -65,6 +65,12 @@ void main() {
 
     final before = _ok(await repo.fetchSummary(trip));
     expect((before.totalSpentVnd, before.expenseCount, before.budget), (0, 0, null));
+
+    final unset = _ok(await repo.fetchBudget(trip));
+    expect(unset.budgetVnd, isNull);
+    _ok(await repo.setBudget(trip, version: unset.version, budgetVnd: 5000));
+    expect(_ok(await repo.fetchSummary(trip)).budget?.spendingBudgetVnd, 5000);
+    expect(_code(await repo.setBudget(trip, version: unset.version, budgetVnd: 6000)), 'TRIP_VERSION_CONFLICT');
 
     final key = generateUuidV7();
     final draft = ExpenseDraft(

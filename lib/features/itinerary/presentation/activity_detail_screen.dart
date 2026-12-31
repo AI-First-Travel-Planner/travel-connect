@@ -1104,7 +1104,7 @@ class _Extras {
       children: [
         if (canEdit)
           AppButton(label: L10n.activityNote, icon: Icons.edit_note, variant: AppButtonVariant.tonal, onPressed: onNote),
-        if (expenses != null)
+        if (expenses != null && canEdit)
           AppButton(
             label: L10n.activityExpense,
             icon: Icons.receipt_long_outlined,

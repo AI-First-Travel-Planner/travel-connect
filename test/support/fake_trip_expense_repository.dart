@@ -210,6 +210,28 @@ class FakeTripExpenseRepository implements TripExpenseRepository {
         return Ok(_summary(tripId, rows));
       });
 
+  /// `version` của chuyến; đặt khác số app đang giữ để dựng xung đột.
+  var tripVersion = 1;
+
+  @override
+  Future<Result<SpendingBudget>> fetchBudget(String tripId) =>
+      _run(() async => Ok(SpendingBudget(version: tripVersion, budgetVnd: _budget(tripId))));
+
+  @override
+  Future<Result<SpendingBudget>> setBudget(String tripId, {required int version, required int budgetVnd}) =>
+      _run(() async {
+        if (version != tripVersion) {
+          return const Err(
+            ApiFailure(
+              code: 'TRIP_VERSION_CONFLICT',
+              messageVi: 'Chuyến đi vừa được sửa ở thiết bị khác. Vui lòng tải lại.',
+            ),
+          );
+        }
+        _budgets[tripId] = budgetVnd;
+        return Ok(SpendingBudget(version: ++tripVersion, budgetVnd: budgetVnd));
+      });
+
   static const _notFound = ApiFailure(code: 'EXPENSE_NOT_FOUND', messageVi: 'Không tìm thấy khoản chi này.');
 
   /// Ngưỡng khoản này vừa vượt qua mà trước đó chưa vượt (§2.3 quy tắc 1); báo đúng một lần.

@@ -95,6 +95,17 @@ class ExpenseSummary {
   final ExpenseBudget? budget;
 }
 
+/// Ngân sách chi tiêu đang đặt trên chuyến, kèm `version` để sửa (`trip-api.md` v0.7 §2.4, §2.5). Khác ngân sách để
+/// lên lịch (`budgetVnd`), app không gửi lẫn hai số (CQ-D14).
+class SpendingBudget {
+  const SpendingBudget({required this.version, required this.budgetVnd});
+
+  final int version;
+
+  /// `null` là chưa đặt.
+  final int? budgetVnd;
+}
+
 /// Thân §2.3 app gửi.
 class ExpenseDraft {
   const ExpenseDraft({
@@ -168,4 +179,10 @@ abstract interface class TripExpenseRepository {
 
   /// Xoá hẳn một khoản (§2.5), trả tổng hợp mới. Đã xoá rồi thì `404 EXPENSE_NOT_FOUND`.
   Future<Result<ExpenseSummary>> delete(String tripId, String expenseId);
+
+  /// Ngân sách chi tiêu và `version` của chuyến, đọc ngay trước khi sửa.
+  Future<Result<SpendingBudget>> fetchBudget(String tripId);
+
+  /// Đặt ngân sách chi tiêu. Chỉ Trưởng nhóm (`403 TRIP_NOT_OWNER`); chuyến vừa đổi thì `409 TRIP_VERSION_CONFLICT`.
+  Future<Result<SpendingBudget>> setBudget(String tripId, {required int version, required int budgetVnd});
 }

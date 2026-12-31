@@ -22,9 +22,11 @@ import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/widgets/skeleton.dart';
 import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/core/shared/trip_expense/data/trip_expense_repository_provider.dart';
+import 'package:travel_connect/core/shared/trip_expense/domain/trip_expense.dart';
 import 'package:travel_connect/core/shared/trip_list/data/fake_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/data/remote_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/data/trip_manage_api.dart';
+import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
@@ -713,6 +715,48 @@ void main() {
     expect(find.text('90.000 đ'), findsWidgets);
     expect(find.text('Chưa có chi tiêu nào'), findsNothing);
   });
+
+  for (final (role, canAdd, canBudget) in [
+    (TripRole.owner, true, true),
+    (TripRole.editor, true, false),
+    (TripRole.viewer, false, false),
+    (TripRole.unknown, false, false),
+  ]) {
+    _test('TASK-228 TC-07: tab Chi tiêu với vai trò ${role.name}', (tester) async {
+      final expenses = FakeTripExpenseRepository()
+        ..seedExpenses(_tripId, [
+          TripExpense(
+            id: 'e-1',
+            amountVnd: 90000,
+            category: ExpenseCategory.food,
+            description: 'Bữa trưa',
+            date: DateTime(2026, 12, 1),
+            activityId: null,
+            version: 1,
+          ),
+        ]);
+      await tester.pumpWidget(
+        _host(
+          ItineraryScreen.server(tripId: _tripId, title: 'Đà Nẵng 3 ngày', city: 'Đà Nẵng', role: role),
+          repo: _Repo()..replies.add(() => Ok(_itinerary())),
+          expenses: expenses,
+        ),
+      );
+      await _settle(tester);
+      await tester.tap(find.text(L10n.tabsSpend));
+      await _settle(tester);
+
+      expect(find.text('Bữa trưa'), findsOneWidget);
+      expect(find.byTooltip(L10n.expenseAdd), canAdd ? findsOneWidget : findsNothing);
+      expect(find.widgetWithText(AppButton, _vi.expenseBudgetSet), canBudget ? findsOneWidget : findsNothing);
+      await _tap(tester, find.byTooltip(_vi.expenseMenu));
+      expect(find.text(_vi.expenseViewByCategory), findsOneWidget);
+      expect(find.text(_vi.expenseBudgetSet), canBudget ? findsNWidgets(2) : findsNothing);
+      await _tap(tester, find.text(_vi.expenseViewByCategory));
+      await _tap(tester, find.text('Bữa trưa'));
+      expect(find.text(_vi.expenseEditTitle), canAdd ? findsOneWidget : findsNothing);
+    });
+  }
 
   _test('TASK-226: đang ở tab Chi tiêu, mở RD-57 qua bản đồ rồi ghi: quay lại tab thấy khoản mới', (tester) async {
     final expenses = FakeTripExpenseRepository();

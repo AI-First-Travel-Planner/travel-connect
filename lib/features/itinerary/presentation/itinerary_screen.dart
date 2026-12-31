@@ -313,6 +313,9 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
               firstDay: plan.days.first.date,
               lastDay: plan.days.last.date,
               places: places,
+              canEdit: role.canEditItinerary,
+              canSetBudget: role.canManageTrip,
+              onDenied: rereadTrip,
             ),
             _ => _TabSoon(tab: _tab),
           },
@@ -331,7 +334,7 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
       return Stack(
         children: [
           screen,
-          if (_tab == 'spend')
+          if (_tab == 'spend' && role.canEditItinerary)
             Positioned(
               right: AppSpace.s4,
               bottom: AppSpace.s4,
@@ -340,6 +343,7 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
                 firstDay: plan.days.first.date,
                 lastDay: plan.days.last.date,
                 places: places,
+                onDenied: rereadTrip,
               ),
             ),
         ],
