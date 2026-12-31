@@ -133,6 +133,8 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
             const SizedBox(height: 16),
             AppButton(label: l.tripsPlanWithAi, onPressed: create),
             AppButton(label: l.tripsFillManually, variant: AppButtonVariant.text, onPressed: create),
+            // Người vừa cài app để xem link được gửi thường chưa có chuyến nào, lúc đó nút cộng ẩn (TASK-235).
+            AppButton(label: l.tripsJoinByCode, variant: AppButtonVariant.text, onPressed: _openJoin),
           ],
         ),
       ),
@@ -177,8 +179,13 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
     return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 96), children: children);
   }
 
-  Future<void> _push(Widget screen) async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+  Future<void> _push(Widget screen) =>
+      _reloadAfter(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen)));
+
+  Future<void> _openJoin() => _reloadAfter(ref.read(communityNavigatorProvider).openJoinTrip(context));
+
+  Future<void> _reloadAfter(Future<void> closed) async {
+    await closed;
     // Hết phiên thì mọi màn cùng đóng: màn này còn trượt ra nhưng không phải người dùng quay lại (BUG-041).
     if (mounted && LaunchScope.maybeOf(context)?.store.signedIn != false) {
       ref.invalidate(tripListControllerProvider(source));
@@ -297,10 +304,9 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
             ListTile(
               leading: Icon(Icons.key_outlined, color: AppColors.primary),
               title: Text(context.l10n.tripsJoinByCode),
-              onTap: () async {
+              onTap: () {
                 Navigator.pop(ctx);
-                await ref.read(communityNavigatorProvider).openJoinTrip(this.context);
-                if (mounted) ref.invalidate(myJoinRequestsProvider);
+                _openJoin();
               },
             ),
           ],

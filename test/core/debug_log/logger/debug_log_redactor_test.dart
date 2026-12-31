@@ -235,6 +235,13 @@ void main() {
       expect(redactor.text('(uri: "travelconnect://s/tok-1")'), isNot(contains('tok-1')));
     });
 
+    test('TC-T235-14: link chia sẻ trong chữ tự do ở cả ba dạng, giữ phần còn lại', () {
+      expect(redactor.text('dán https://a.test/s/tok-1?x=1 rồi'), 'dán https://a.test/s/***?x=1 rồi');
+      expect(redactor.text('mở intent://s/tok-1#Intent'), 'mở intent://s/***#Intent');
+      expect(redactor.text('mở travelconnect://s/tok-1'), 'mở travelconnect://s/***');
+      expect(redactor.url(Uri.parse('https://a.test/s/tok-1')), 'https://a.test/s/***');
+    });
+
     test('token trông như số điện thoại vẫn che hết', () {
       expect(redactor.text('travelconnect://s/ab-0912345678-cd'), 'travelconnect://s/***');
     });
