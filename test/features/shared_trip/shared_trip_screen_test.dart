@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
@@ -40,6 +41,7 @@ Future<void> pumpTrip(
   double textScale = 1,
   bool openUse = false,
   bool settle = true,
+  List<Override> overrides = const [],
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
@@ -49,6 +51,7 @@ Future<void> pumpTrip(
     overrides: [
       ...communityOverrides(repo, navigator),
       sharedTripTodayProvider.overrideWithValue(today ?? DateTime(2026, 12, 1)),
+      ...overrides,
     ],
     child: MaterialApp(
       theme: AppTheme.light(),
