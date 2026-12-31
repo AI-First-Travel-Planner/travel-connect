@@ -221,6 +221,7 @@ class Stop {
     this.note,
     this.entryFee,
     this.activityId,
+    this.placeId,
     this.legMeters,
     this.legMode,
     this.position,
@@ -230,6 +231,9 @@ class Stop {
 
   /// `Activity.id` (UUID) khi nơi đọc từ lịch đã lưu trên máy chủ: mở RD-57 bằng id này (TASK-051).
   final String? activityId;
+
+  /// `Place.id` của nơi có trong kho địa điểm, ở phương án đang xem: chạm thẻ mở RD-06. `null` là nơi tự thêm hoặc không rõ (BUG-051).
+  final String? placeId;
   String name;
   int time;
   int length;

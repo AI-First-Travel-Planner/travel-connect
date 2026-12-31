@@ -63,8 +63,8 @@ class AppCommunityNavigator implements CommunityNavigator {
       _push(context, isMe ? const MeScreen() : PersonScreen(accountId: accountId));
 
   @override
-  Future<void> openSharedTrip(BuildContext context, String sharedTripId) =>
-      _push(context, SharedTripScreen(sharedTripId: sharedTripId));
+  Future<void> openSharedTrip(BuildContext context, String sharedTripId, {bool use = false}) =>
+      _push(context, SharedTripScreen(sharedTripId: sharedTripId, openUse: use));
 
   @override
   bool canEditSharedTrip(BuildContext context) =>
