@@ -246,7 +246,7 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
         switch (result) {
           case Ok(:final value):
             if (mounted) _controller.undone(value.itinerary);
-          case Err(:final failure) when mounted:
+          case Err(:final failure) when mounted && !_left:
             _handleFailure(failure);
           case Err(:final failure):
             showUndoFailure(
