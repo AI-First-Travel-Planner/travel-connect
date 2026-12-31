@@ -5512,11 +5512,17 @@ abstract class AppLocalizations {
   /// **'Vuông 1:1'**
   String get recapSquare;
 
-  /// RD-15f · TASK-044, TASK-222.
+  /// RD-15f · TASK-044, TASK-222, TASK-223.
   ///
   /// In vi, this message translates to:
-  /// **'Video gồm bản đồ, tên các nơi, giờ đến và phương tiện. Không gồm chi phí và người đi cùng.'**
+  /// **'Video gồm bản đồ, ảnh, tên, địa chỉ các nơi, giờ đến, phương tiện và quãng đường. Không gồm chi phí và người đi cùng.'**
   String get recapExportNote;
+
+  /// RD-15 · Ghi công dưới ảnh polaroid; credit là tác giả, kèm giấy phép nếu có · TASK-223.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh: {credit}'**
+  String recapPhotoCredit(String credit);
 
   /// RD-15f · TASK-044.
   ///

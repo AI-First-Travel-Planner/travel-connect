@@ -20,6 +20,7 @@ import '../../../core/widgets/async_state_view.dart';
 import '../domain/film_timeline.dart';
 import '../domain/recap_film.dart';
 import '../domain/video_export.dart';
+import '../state/film_photos.dart';
 import '../state/recap_controller.dart';
 import '../state/video_export_controller.dart';
 import 'film_frame.dart';
@@ -176,6 +177,12 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
   late final Ticker _ticker = createTicker(_onTick);
   late FilmTimeline _timeline = buildFilmTimeline(widget.film);
 
+  /// Các nơi trong phạm vi đang xem.
+  late List<RecapStop> _stops = [for (final s in _timeline.stops) s.stop];
+
+  /// Ảnh nơi đã giải mã; rời màn là bỏ.
+  late final FilmImages _images = FilmImages(ref.read(filmImageProvider), onError: _photoFailed);
+
   /// Tuỳ chọn phim (RD-15e). Rời màn là về mặc định.
   FilmSpeed _speed = FilmSpeed.normal;
   int? _dayNumber;
@@ -205,7 +212,27 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _time.addListener(_syncCamera);
+    _time
+      ..addListener(_syncCamera)
+      ..addListener(_preload);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _preload());
+  }
+
+  /// Tải ảnh của nơi đang tới và nơi kế. Gọi ở mỗi khung hình được: ảnh đã xin thì thôi.
+  void _preload() {
+    if (!mounted) return;
+    final current = _timeline.frameAt(_time.value).stop.stop;
+    ref.read(filmPhotosProvider.notifier).loadAhead(_stops, current);
+    final photos = ref.read(filmPhotosProvider);
+    for (final stop in _stops.skip(math.max(0, _stops.indexOf(current))).take(2)) {
+      for (final photo in [photos.thumbnail(stop), photos.polaroid(stop)]) {
+        if (photo != null) unawaited(_images.load(photo));
+      }
+    }
+  }
+
+  void _photoFailed(RecapPhoto photo) {
+    if (mounted) unawaited(ref.read(filmPhotosProvider.notifier).markBroken(photo));
   }
 
   @override
@@ -219,9 +246,12 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
   void _rebuildFilm() {
     _ticker.stop();
     _timeline = buildFilmTimeline(widget.film, dayNumber: _dayNumber);
+    _stops = [for (final s in _timeline.stops) s.stop];
     if (!_timeline.needsDarkMap) _darkMap = null;
     _time.value = 0;
     _syncCamera();
+    // Thời điểm vẫn là 0 thì không ai được báo.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _preload());
   }
 
   @override
@@ -229,6 +259,7 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
     WidgetsBinding.instance.removeObserver(this);
     _ticker.dispose();
     _time.dispose();
+    _images.dispose();
     super.dispose();
   }
 
@@ -301,6 +332,8 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
     final darkReady = _timeline.needsDarkMap ? Completer<AppMapController>() : null;
     setState(() => _capture = (size: shape.mapSize, ready: ready, darkReady: darkReady));
     final spec = VideoSpec(shape: shape, speed: _speed, filmSeconds: _timeline.total);
+    final stops = _stops;
+    final photos = ref.read(filmPhotosProvider.notifier);
     final run = ref
         .read(videoExportControllerProvider.notifier)
         .make(
@@ -314,6 +347,10 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
             cityOf: _cityOf,
             map: ready.future,
             darkMap: darkReady?.future,
+            photos: (cancelled) async {
+              final ready = await photos.prepareForVideo(stops, loadImage: _images.load, cancelled: cancelled);
+              return ready == null || !mounted ? null : _images.snapshot(ready);
+            },
           )),
         );
     unawaited(showVideoProgressSheet(context, length: length));
@@ -384,6 +421,9 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
     final ready = _map != null;
     // Giữ lượt xuất và tệp tạm để chia sẻ tới lúc rời màn.
     ref.listen(videoExportControllerProvider, (_, _) {});
+    // Nghe suốt thời gian mở màn để ảnh không bị bỏ; ảnh lớn về thì tải điểm ảnh.
+    ref.listen(filmPhotosProvider, (_, _) => _preload());
+    final photos = ref.watch(filmPhotosProvider);
     final fromOsm = widget.film.days
         .expand((d) => d.moves)
         .any((m) => m.sourceName?.toLowerCase().contains(_osmName) ?? false);
@@ -413,11 +453,15 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
                       ),
                       // Gắn sau khi bản đồ sáng lên để không dò khoá lần hai (ADR-E05 S23).
                       if (ready && _timeline.needsDarkMap) _darkLayer(textScale),
-                      ValueListenableBuilder(
-                        valueListenable: _time,
-                        builder: (context, at, _) {
-                          final frame = _timeline.frameAt(at);
+                      ListenableBuilder(
+                        listenable: Listenable.merge([_time, _images]),
+                        builder: (context, _) {
+                          final frame = _timeline.frameAt(_time.value);
                           final logo = ready ? _logoArea(textScale) : null;
+                          final still = MediaQuery.disableAnimationsOf(context);
+                          final pictures = FilmPictures(photos: photos, images: _images.images);
+                          // Ảnh thuộc lớp phim: bản đồ chưa lên thì không che câu báo, nút "Thử lại".
+                          final spot = ready ? filmSpot(_timeline, frame, pictures) : null;
                           return Stack(
                             fit: StackFit.expand,
                             children: [
@@ -426,10 +470,19 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
                                   timeline: _timeline,
                                   frame: frame,
                                   keepClear: logo,
-                                  still: MediaQuery.disableAnimationsOf(context),
+                                  still: still,
                                   dim: _darkMap == null ? frame.darkness : 0,
+                                  spot: spot,
                                 ),
-                              FilmLabels(frame: frame, city: _cityOf(frame), keepClear: logo),
+                              FilmLabels(
+                                frame: frame,
+                                city: _cityOf(frame),
+                                keepClear: logo,
+                                pictures: pictures,
+                                spot: spot,
+                                enter: still ? 1 : filmCardEnter(_timeline, frame),
+                                still: still,
+                              ),
                             ],
                           );
                         },
