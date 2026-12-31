@@ -43,7 +43,10 @@ Future<MessageAction?> showMessageMenu(
   // Menu được xếp chỗ trước danh sách trong cùng khung hình, nên so lại sau mỗi khung hình.
   void follow(Duration _) {
     if (!open) return;
-    if (menu case final menu? when menu.mounted && (anchor.rectIn(overlay) ?? rect) != rect) menu.markNeedsBuild();
+    if (menu case final menu?) {
+      if (!menu.mounted) return;
+      if ((anchor.rectIn(overlay) ?? rect) != rect) menu.markNeedsBuild();
+    }
     WidgetsBinding.instance.addPostFrameCallback(follow);
   }
 

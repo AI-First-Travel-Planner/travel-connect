@@ -578,8 +578,11 @@ class ChatThreadController extends Notifier<ChatThreadState> {
     _syncSeq = page.latestSyncSeq;
     _noteRecalled(page.messages);
     final last = page.messages.lastOrNull?.seq ?? 0;
+    final known = {for (final m in state.messages) m.id: m};
     final messages = _sorted([
-      ...page.messages,
+      // Trang có thể chụp trước lúc thu hồi: giữ bản mới hơn đang có.
+      for (final m in page.messages)
+        if (known[m.id] case final old? when old.syncSeq > m.syncSeq) old else m,
       // Tin vừa gửi xong trong lúc chờ: bản chụp của máy chủ chưa có, lượt bù sau mới trả.
       ...state.messages.where((m) => m.seq > last && m.syncSeq > page.latestSyncSeq),
     ]);
