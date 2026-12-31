@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../../../models/models.dart';
+import '../../../widgets/place_image.dart';
 import '../../destinations/state/destination_photos_provider.dart';
 import '../domain/community_models.dart';
 
@@ -24,3 +25,10 @@ List<TripPhotoPage> tripPhotoPages(SharedTripSummary trip, List<Destination> cat
   final start = trip.id.codeUnits.fold(0, (sum, unit) => sum + unit) % count;
   return [for (var i = 0; i < count; i++) (destinationId: id, name: name, index: (start + i) % count)];
 }
+
+/// Có ít nhất một ảnh để vẽ trong [pages]: ảnh đóng gói, hoặc ảnh máy chủ trong [catalog].
+bool hasTripPhoto(List<TripPhotoPage> pages, List<Destination> catalog) => pages.any(
+  (p) =>
+      PlaceImage.photoKeyOf(p.name) != null ||
+      (destinationWithPhotos(catalog, id: p.destinationId, name: p.name)?.photos.isNotEmpty ?? false),
+);

@@ -6,6 +6,7 @@ import '../../../../core/design_system/tokens/app_typography.dart';
 import '../../../../core/l10n/l10n_context.dart';
 import '../../../../core/shared/community/domain/community_models.dart';
 import '../../../../core/shared/community/presentation/community_widgets.dart';
+import '../../../../core/shared/community/presentation/trip_photo.dart';
 
 const double _coverWidth = 104;
 const double _coverHeight = 108;
@@ -22,12 +23,18 @@ class SharedTripTile extends StatelessWidget {
   final VoidCallback onOpen;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => TripCover(
+        trip: trip,
+        size: const Size(_coverWidth, _coverHeight),
+        radius: AppRadius.md,
+        builder: _tile,
+      );
+
+  /// Chuyến không có ảnh thì là thẻ liền, không kẻ đường xé vé.
+  Widget _tile(BuildContext context, Widget? cover) {
     final l10n = context.l10n;
     final at = trip.publishedAt.toLocal();
     final date = '${'${at.day}'.padLeft(2, '0')}/${'${at.month}'.padLeft(2, '0')}/${at.year}';
-    // Chuyến không có ảnh thì là thẻ liền, không kẻ đường xé vé.
-    final cover = trip.photos.firstOrNull;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpace.s2),
       child: Column(
@@ -89,13 +96,7 @@ class SharedTripTile extends StatelessWidget {
                             ],
                           ),
                         ),
-                        if (cover != null) ...[
-                          const SizedBox(width: AppSpace.s5),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                            child: SizedBox(width: _coverWidth, height: _coverHeight, child: CommunityImage(photo: cover)),
-                          ),
-                        ],
+                        if (cover != null) ...[const SizedBox(width: AppSpace.s5), cover],
                       ],
                     ),
                   ),
