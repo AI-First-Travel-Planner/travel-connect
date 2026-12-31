@@ -3,6 +3,7 @@
 // TASK-122 · TC-T122-1, TC-T122-2: đọc `proposal` (§3.4) thành `ChangeProposal`.
 // TASK-208 · TC-T208-1 → TC-T208-3: đọc lịch sử cuộc theo chuyến (assistant-api v0.6 §2.5).
 // TASK-210 · TC-T210-1, TC-T210-2: đọc `tripDraft` (§3.8) thành `PlannedTrip`.
+// TASK-211 · TC-T211-1 → 3: đọc cả `tripDraft` chưa đủ thành `PartialTrip`.
 
 import 'dart:convert';
 
@@ -418,6 +419,71 @@ void main() {
         expect(reply.text, 'Mình gom đủ rồi.');
       });
     }
+
+    test('TC-T211-1: chưa đủ thì vẫn đọc phần đã có', () async {
+      final reply = await read({
+        'destinations': [
+          {'id': 'd-dl', 'name': 'Đà Lạt'},
+        ],
+        'startDate': null,
+        'endDate': null,
+        'dayCount': 3,
+        'budgetVnd': null,
+        'departureTime': null,
+        'returnTime': null,
+        'travelerCount': 2,
+        'interests': ['cafe', 'food'],
+        'preferredTransport': null,
+        'intercityTransport': null,
+        'missing': ['startDate', 'endDate', 'budgetVnd'],
+        'isReady': false,
+      });
+      final trip = reply.partialTrip!;
+
+      expect(reply.plannedTrip, isNull);
+      expect(trip.destinations, [(id: 'd-dl', name: 'Đà Lạt')]);
+      expect(trip.travelerCount, 2);
+      expect(trip.interests, ['cafe', 'food']);
+      expect((trip.startDate, trip.endDate, trip.budgetVnd), (null, null, null));
+    });
+
+    test('TC-T211-1: bản đủ thông tin cũng có phần đã gom', () async {
+      final trip = (await read(_tripDraft())).partialTrip!;
+
+      expect(trip.destinations, [(id: 'd-dn', name: 'Đà Nẵng'), (id: 'd-ha', name: 'Hội An')]);
+      expect((trip.startDate, trip.endDate, trip.budgetVnd), (DateTime(2027, 1, 8), DateTime(2027, 1, 10), 5000000));
+      expect((trip.departureTime, trip.returnTime, trip.travelerCount), (7 * 60 + 30, 18 * 60, 2));
+      expect((trip.preferredTransport, trip.intercityTransport), ('motorbike', 'train'));
+    });
+
+    for (final (name, draft) in <(String, Object?)>[
+      ('null', null),
+      ('là mảng', <Object>[]),
+      ('nơi đến thiếu id', _tripDraft({'isReady': false, 'destinations': [{'name': 'Đà Nẵng'}]})),
+      ('ngân sách là chuỗi', _tripDraft({'isReady': false, 'budgetVnd': '5000000'})),
+      ('ngày không có thật', _tripDraft({'isReady': false, 'startDate': '2027-02-30'})),
+    ]) {
+      test('TC-T211-2: $name thì không có phần đã gom, chữ vẫn còn', () async {
+        final reply = await read(draft);
+
+        expect(reply.partialTrip, isNull);
+        expect(reply.text, 'Mình gom đủ rồi.');
+      });
+    }
+
+    test('TC-T211-3: giá trị không dùng được thì chỉ trống riêng phần đó', () async {
+      for (final (change, people, budget) in <(Map<String, dynamic>, int?, int?)>[
+        ({'endDate': null}, 2, 5000000),
+        ({'startDate': '2027-01-10', 'endDate': '2027-01-08'}, 2, 5000000),
+        ({'startDate': null, 'endDate': null, 'budgetVnd': 0, 'travelerCount': 25}, null, null),
+      ]) {
+        final trip = (await read(_tripDraft({'isReady': false, ...change}))).partialTrip!;
+
+        expect(trip.destinations.first.name, 'Đà Nẵng');
+        expect((trip.startDate, trip.endDate), (null, null), reason: '$change');
+        expect((trip.travelerCount, trip.budgetVnd), (people, budget), reason: '$change');
+      }
+    });
   });
 }
 

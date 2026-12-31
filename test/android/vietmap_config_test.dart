@@ -24,11 +24,10 @@ void main() {
     expect(mentions, isEmpty);
   });
 
-  // TASK-160, theo TASK-031 AC-25 sửa 28/12 (ADR-AP-04): COARSE mở cho vị trí lúc dùng, thêm chặn quyền nền.
-  test('TC-49 manifest gỡ quyền không dùng, giữ vị trí gần đúng, R8 có luật, không mã Android riêng cho bản đồ', () {
+  // TASK-160, theo TASK-031 AC-25 (ADR-AP-04): mở vị trí lúc dùng, thêm chặn quyền nền. TASK-191 §11 A1 mở mức chính xác.
+  test('TC-49, TC-T191-18 manifest gỡ quyền không dùng, giữ hai quyền vị trí lúc dùng, R8 có luật, không mã Android riêng cho bản đồ', () {
     final manifest = _read('android/app/src/main/AndroidManifest.xml');
     for (final permission in [
-      'ACCESS_FINE_LOCATION',
       'ACCESS_WIFI_STATE',
       'ACCESS_BACKGROUND_LOCATION',
     ]) {
@@ -42,10 +41,9 @@ void main() {
         reason: 'chưa gỡ $permission',
       );
     }
-    expect(
-      manifest,
-      contains('<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />'),
-    );
+    for (final permission in ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION']) {
+      expect(manifest, contains('<uses-permission android:name="android.permission.$permission" />'));
+    }
     expect(
       manifest,
       matches(

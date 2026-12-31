@@ -7,18 +7,28 @@ import '../../../../core/design_system/tokens/app_icons.dart';
 import '../../../../core/design_system/tokens/app_typography.dart';
 import '../../../../core/l10n/strings.dart';
 import '../../../../core/shared/community/domain/community_models.dart';
+import '../../../../core/shared/community/presentation/community_widgets.dart';
 import '../../../../core/shared/visited_map/domain/visited_city.dart';
 import '../../../../core/widgets/place_image.dart';
 
-/// Tấm thành phố ở bản đồ của một người (RD-08f): các chuyến công khai đi qua những thành phố của ghim.
+/// Tấm thành phố ở bản đồ của một người (RD-08f): các chuyến công khai và bài check-in ở những thành phố của ghim.
 class PersonCitySheet extends StatelessWidget {
-  const PersonCitySheet({super.key, required this.cities, required this.trips, required this.onOpenTrip});
+  const PersonCitySheet({
+    super.key,
+    required this.cities,
+    required this.trips,
+    required this.checkins,
+    required this.onOpenTrip,
+    required this.onOpenCheckin,
+  });
 
   final List<VisitedCity> cities;
 
-  /// Mọi chuyến đang hiện trên trang; tấm tự lọc theo [cities].
+  /// Mọi chuyến, bài check-in đang hiện trên trang; tấm tự lọc theo [cities].
   final List<SharedTripSummary> trips;
+  final List<CheckinPost> checkins;
   final ValueChanged<SharedTripSummary> onOpenTrip;
+  final ValueChanged<CheckinPost> onOpenCheckin;
 
   /// Khớp theo tên trong danh mục, để "TP.HCM" và "Hồ Chí Minh" là một.
   static String _key(String place) => DestinationCatalog.find(place)?.name ?? place;
@@ -31,6 +41,14 @@ class PersonCitySheet extends StatelessWidget {
         if (trip.destinationNames.where((n) => keys.contains(_key(n))).firstOrNull case final String first)
           (trip: trip, photo: DestinationCatalog.coverFor(first)),
     ];
+    final here = [
+      for (final post in checkins)
+        if (post.place.destinationName case final String city when keys.contains(_key(city))) post,
+    ];
+    final summary = [
+      if (rows.isNotEmpty) L10n.meTripsInCity(rows.length),
+      if (here.isNotEmpty) L10n.meCheckinsInCity(here.length),
+    ].join(' · ');
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpace.s5, AppSpace.s2, AppSpace.s5, AppSpace.s5),
       child: Column(
@@ -46,7 +64,7 @@ class PersonCitySheet extends StatelessWidget {
                   children: [
                     Text(cities.map((c) => c.name).join(', '), style: AppTypography.titleMd),
                     Text(
-                      L10n.meTripsInCity(rows.length),
+                      summary,
                       style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
                     ),
                   ],
@@ -65,11 +83,23 @@ class PersonCitySheet extends StatelessWidget {
               padding: const EdgeInsets.only(top: AppSpace.s2),
               children: [
                 for (final (:trip, :photo) in rows)
-                  _TripRow(
+                  _Row(
                     key: Key('person-city-trip-${trip.id}'),
-                    trip: trip,
-                    photo: photo,
+                    title: trip.title,
+                    publishedAt: trip.publishedAt,
+                    photo: photo == null ? null : PlaceImage(name: photo),
                     onTap: () => onOpenTrip(trip),
+                  ),
+                for (final post in here)
+                  _Row(
+                    key: Key('person-city-checkin-${post.id}'),
+                    title: post.place.name,
+                    publishedAt: post.publishedAt,
+                    photo: switch (post.photos.firstOrNull) {
+                      null => null,
+                      final photo => CommunityImage(photo: photo),
+                    },
+                    onTap: () => onOpenCheckin(post),
                   ),
               ],
             ),
@@ -80,16 +110,19 @@ class PersonCitySheet extends StatelessWidget {
   }
 }
 
-class _TripRow extends StatelessWidget {
-  const _TripRow({super.key, required this.trip, required this.photo, required this.onTap});
+class _Row extends StatelessWidget {
+  const _Row({super.key, required this.title, required this.publishedAt, required this.photo, required this.onTap});
 
-  final SharedTripSummary trip;
-  final String? photo;
+  final String title;
+  final DateTime publishedAt;
+
+  /// `null` thì hiện ô có biểu tượng nơi.
+  final Widget? photo;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final at = trip.publishedAt.toLocal();
+    final at = publishedAt.toLocal();
     final date = '${'${at.day}'.padLeft(2, '0')}/${'${at.month}'.padLeft(2, '0')}/${at.year}';
     return InkWell(
       onTap: onTap,
@@ -102,12 +135,11 @@ class _TripRow extends StatelessWidget {
               child: SizedBox(
                 width: 56,
                 height: 56,
-                child: photo == null
-                    ? ColoredBox(
-                        color: AppColors.surfaceVariant,
-                        child: Icon(Icons.place_outlined, color: AppColors.primary),
-                      )
-                    : PlaceImage(name: photo!),
+                child: photo ??
+                    ColoredBox(
+                      color: AppColors.surfaceVariant,
+                      child: Icon(Icons.place_outlined, color: AppColors.primary),
+                    ),
               ),
             ),
             const SizedBox(width: AppSpace.s3),
@@ -117,7 +149,7 @@ class _TripRow extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    trip.title,
+                    title,
                     style: AppTypography.body.copyWith(fontWeight: FontWeight.w600),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

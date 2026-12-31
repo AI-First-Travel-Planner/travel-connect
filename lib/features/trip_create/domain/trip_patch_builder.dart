@@ -1,4 +1,5 @@
 import '../../../core/models/models.dart';
+import '../../../core/shared/assistant_proposal/domain/partial_trip.dart';
 import '../../../core/shared/assistant_proposal/domain/planned_trip.dart';
 import 'trip_detail.dart';
 import 'trip_draft_mapper.dart';
@@ -33,6 +34,21 @@ TripDraft draftFromPlannedTrip(PlannedTrip plan) => TripDraft(
   likes: _indices(plan.interests, interestCodes),
   near: _indices([?plan.preferredTransport], nearTransportCodes),
   far: plan.destinations.length < 2 ? {} : _indices([?plan.intercityTransport], farTransportCodes),
+);
+
+/// Phần đã có ở cuộc hỏi chung thành nháp RD-31, phần thiếu để trống (TASK-211). Nơi chưa có `id` thì RD-31 tra danh
+/// mục theo tên khi gửi.
+TripDraft draftFromPartialTrip(PartialTrip trip) => TripDraft(
+  destinations: [for (final d in trip.destinations) Destination(id: d.id, name: d.name, province: '')],
+  start: trip.startDate,
+  end: trip.endDate,
+  budget: trip.budgetVnd,
+  goTime: trip.departureTime,
+  backTime: trip.returnTime,
+  people: trip.travelerCount,
+  likes: _indices(trip.interests, interestCodes),
+  near: _indices([?trip.preferredTransport], nearTransportCodes),
+  far: trip.destinations.length < 2 ? {} : _indices([?trip.intercityTransport], farTransportCodes),
 );
 
 Set<int> _indices(List<String> codes, List<String> table) => {

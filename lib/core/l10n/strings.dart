@@ -34,6 +34,10 @@ abstract final class L10n {
   static const homeComposerHint = 'Ví dụ: Đà Lạt, thích cà phê';
   static const homeComposerLabel = 'Kể chuyến đi bạn muốn';
   static const homePlan = 'Lên lịch với AI';
+
+  /// Lời nhờ đứng trước câu kể gửi La Cà.
+  static const homePlanRequest = 'Lên lịch';
+
   static const homeDays = 'Mấy ngày';
   static const homePeople = 'Mấy người';
   static const homeBudget = 'Ngân sách';
@@ -486,11 +490,6 @@ abstract final class L10n {
   static const meEmptyTripsTitle = 'Bạn chưa có chuyến đi nào';
   static const meEmptyTripsBody = 'Kể nơi bạn muốn đến, AI sẽ lên lịch.';
   static const meCheckin = 'Check-in';
-  static const meCheckinKind = 'Check-in';
-  static const meLike = 'Thích';
-  static const meComment = 'Bình luận';
-  static const meShare = 'Gửi cho bạn bè';
-  static const meSave = 'Lưu';
   static const meTripDays = 'Ngày';
   static const meTripPeople = 'Người đi';
   static const meTripUpcoming = 'Sắp đi';

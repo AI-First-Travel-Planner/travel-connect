@@ -869,6 +869,25 @@ class AppLocalizationsVi extends AppLocalizations {
   String get postMarkService => 'Dịch vụ';
 
   @override
+  String postVisitedOn(String date) {
+    return 'Đi ngày $date';
+  }
+
+  @override
+  String postSpent(String amount) {
+    return 'Đã chi $amount';
+  }
+
+  @override
+  String get postAudiencePublic => 'Công khai';
+
+  @override
+  String get postAudienceFollowers => 'Bạn bè';
+
+  @override
+  String get postAudiencePrivate => 'Chỉ mình tôi';
+
+  @override
   String get postGone => 'Bài này không còn nữa';
 
   @override
@@ -2227,6 +2246,25 @@ class AppLocalizationsVi extends AppLocalizations {
   String get assistantReviewTrip => 'Xem lại thông tin chuyến';
 
   @override
+  String get assistantCreateTrip => 'Tạo chuyến';
+
+  @override
+  String assistantCreateTripTo(String places) {
+    return 'Tạo chuyến $places';
+  }
+
+  @override
+  String get assistantNoDestination => 'Chưa có nơi đến';
+
+  @override
+  String get assistantPickDestinationLater => 'Chọn ở bước sau';
+
+  @override
+  String assistantTravelers(int count) {
+    return '$count người';
+  }
+
+  @override
   String get tripPrefilledByLaCa =>
       'Mình điền sẵn rồi nè. Bạn xem lại rồi bấm tạo nhé!';
 
@@ -2951,6 +2989,198 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get checkinGridEmptyHint => 'Chụp một tấm để thêm vào bài check-in.';
+
+  @override
+  String get checkinPlaceTitle => 'Bạn đang ở đâu?';
+
+  @override
+  String get checkinPlaceSearchHint => 'Tìm quán, địa danh, địa chỉ';
+
+  @override
+  String get checkinUseLocation => 'Dùng vị trí hiện tại';
+
+  @override
+  String get checkinToday => 'Lịch trình hôm nay';
+
+  @override
+  String get checkinNearby => 'Gần bạn';
+
+  @override
+  String get checkinApproximate =>
+      'Đang dùng vị trí gần đúng nên bài có thể không được xác thực.';
+
+  @override
+  String get checkinUsePrecise => 'Dùng vị trí chính xác';
+
+  @override
+  String get checkinLocationUnreadable => 'Chưa đọc được vị trí của bạn.';
+
+  @override
+  String get checkinNoSuggestions => 'Chưa có gợi ý. Hãy tìm theo tên nơi.';
+
+  @override
+  String checkinNoResults(String query) {
+    return 'Không tìm thấy nơi nào tên “$query”.';
+  }
+
+  @override
+  String get checkinNoResultsHint =>
+      'Chỉ check-in được nơi đã có trong ứng dụng.';
+
+  @override
+  String checkinResultCount(int count) {
+    return '$count kết quả';
+  }
+
+  @override
+  String checkinDistanceAway(String distance) {
+    return 'cách $distance';
+  }
+
+  @override
+  String get checkinLocationTitle => 'Cho phép dùng vị trí';
+
+  @override
+  String get checkinLocationBody =>
+      'Travel Connect dùng vị trí để gợi ý nơi gần bạn và xác nhận bạn đang ở đó. Vị trí gửi lên máy chủ lúc bạn chọn nơi và đăng bài, không được lưu lại.';
+
+  @override
+  String get checkinHere => 'Bạn đang ở đây';
+
+  @override
+  String checkinFar(String distance) {
+    return 'Bạn đang cách địa điểm này $distance. Bài sẽ ghi “Chưa xác thực vị trí”.';
+  }
+
+  @override
+  String get checkinPlaceUnmapped =>
+      'Nơi này chưa có vị trí trên bản đồ. Bài sẽ ghi “Chưa xác thực vị trí”.';
+
+  @override
+  String get checkinDistanceUnknown =>
+      'Chưa biết bạn cách địa điểm này bao xa. Bài có thể ghi “Chưa xác thực vị trí”.';
+
+  @override
+  String get checkinLocationOff =>
+      'Chưa bật vị trí. Bài sẽ ghi “Chưa xác thực vị trí”.';
+
+  @override
+  String get checkinPastDay =>
+      'Check-in cho ngày đã qua. Bài sẽ ghi “Chưa xác thực vị trí”.';
+
+  @override
+  String get checkinAddressUnknown => 'Địa chỉ: chưa xác định';
+
+  @override
+  String get checkinChangePlace => 'Đổi nơi';
+
+  @override
+  String get checkinEditPhotos => 'Sửa ảnh';
+
+  @override
+  String get checkinPhotosUnusable => 'Có ảnh chưa dùng được';
+
+  @override
+  String get checkinRateTitle => 'Đánh giá trải nghiệm';
+
+  @override
+  String get checkinStoryHint => 'Cảm nghĩ của bạn thế nào về địa điểm này?';
+
+  @override
+  String get checkinBold => 'In đậm';
+
+  @override
+  String get checkinItalic => 'In nghiêng';
+
+  @override
+  String get checkinList => 'Danh sách';
+
+  @override
+  String checkinMark(String aspect, int value) {
+    return '$aspect, $value trên 5';
+  }
+
+  @override
+  String checkinMarkNone(String aspect) {
+    return '$aspect, chưa chấm';
+  }
+
+  @override
+  String get checkinAddCost => 'Ghi chi phí';
+
+  @override
+  String get checkinPost => 'Đăng check-in';
+
+  @override
+  String get checkinSave => 'Lưu check-in';
+
+  @override
+  String checkinSendingPhotos(int current, int total) {
+    return 'Đang tải ảnh $current/$total';
+  }
+
+  @override
+  String get checkinSending => 'Đang đăng bài';
+
+  @override
+  String get checkinSendingBody => 'Bài đang được gửi, có thể vẫn được đăng.';
+
+  @override
+  String get checkinPostOffline =>
+      'Không có mạng. Bài vẫn còn ở đây, bấm để đăng lại.';
+
+  @override
+  String get checkinPhotosReloading =>
+      'Ảnh đang được tải lại. Hãy bấm đăng lại.';
+
+  @override
+  String get checkinMaybePosted =>
+      'Bài có thể đã được đăng. Hãy xem ở trang của bạn.';
+
+  @override
+  String get checkinSeeProfile => 'Xem';
+
+  @override
+  String get checkinPhotoInOtherPost => 'Ảnh này đã nằm trong một bài khác.';
+
+  @override
+  String get checkinOtherPlace => 'Chọn nơi khác';
+
+  @override
+  String get checkinPosted => 'Đã đăng check-in';
+
+  @override
+  String get checkinSaved => 'Đã lưu check-in';
+
+  @override
+  String get checkinDayTitle => 'Check-in ngày nào?';
+
+  @override
+  String get checkinYesterday => 'Hôm qua';
+
+  @override
+  String get checkinThisDay => 'Hôm nay';
+
+  @override
+  String get checkinAudienceTitle => 'Ai xem được bài này?';
+
+  @override
+  String get checkinAudiencePublic => 'Mọi người xem được ở Khám phá';
+
+  @override
+  String get checkinAudienceFollowers => 'Người đang theo dõi bạn xem được';
+
+  @override
+  String get checkinAudiencePrivate => 'Không ai khác thấy bài này';
+
+  @override
+  String get checkinCostTitle => 'Bạn đã chi bao nhiêu?';
+
+  @override
+  String get checkinCostNote => 'Ai xem được bài cũng thấy số tiền này.';
+
+  @override
+  String get checkinCostRemove => 'Bỏ chi phí';
 
   @override
   String get recapTitle => 'Nhìn lại chuyến đi';

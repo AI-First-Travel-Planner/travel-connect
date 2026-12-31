@@ -61,7 +61,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.descendant(of: find.byType(AssistantScreen), matching: find.text('Đà Lạt, thích cà phê')),
+      find.descendant(of: find.byType(AssistantScreen), matching: find.text('Lên lịch Đà Lạt, thích cà phê')),
       findsOneWidget,
     );
     expect(find.byType(TripInfoScreen), findsNothing);
