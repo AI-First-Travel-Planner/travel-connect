@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -564,6 +565,41 @@ class _ChatScrollController extends ScrollController {
 
   bool get isAtEnd => hasClients && position.hasContentDimensions && position.extentAfter < 1;
 
+  /// Khoảng cách tới cuối lúc thanh Tạo chuyến bị bàn phím làm ẩn, để thanh hiện lại thì trả tin về đúng chỗ. Người dùng
+  /// cuộn, hoặc có tin mới thì bỏ (BUG-048).
+  double? _beforeHidden;
+
+  /// Đang theo câu vừa hỏi: bật khi có câu hỏi mới, hoặc tin mới về lúc đang ở cuối; người dùng tự kéo tin thì thôi.
+  bool followsQuestion = true;
+
+  /// Lần tự cuộn gần nhất dừng ở cuối. Đo lúc đó, vì đóng bàn phím xong thì ở cuối hay ở đầu có thể như nhau.
+  bool _stoppedAtEnd = false;
+
+  void messagesChanged({required bool newQuestion}) {
+    followsQuestion = followsQuestion || newQuestion || isAtEnd;
+    _beforeHidden = null;
+    _stoppedAtEnd = false;
+  }
+
+  void barHidden() {
+    if (!hasClients || !position.hasContentDimensions) return;
+    _beforeHidden = position.maxScrollExtent - position.pixels;
+    if (isAtEnd) _toEnd = 0;
+  }
+
+  /// Thanh vừa hiện. `true` là phải cuộn tới câu vừa hỏi sau khi dàn trang, để thanh không che câu trả lời.
+  bool barShown() {
+    final before = _beforeHidden;
+    _beforeHidden = null;
+    if (before != null) {
+      _toEnd = before;
+      return false;
+    }
+    if (followsQuestion) return true;
+    if (_stoppedAtEnd) _toEnd = 0;
+    return false;
+  }
+
   /// Vùng tin đổi chiều cao giữa lúc [isDriven]: đích cũ đã lệch.
   VoidCallback? onTargetMoved;
 
@@ -622,8 +658,18 @@ class _ChatScrollPosition extends ScrollPositionWithSingleContext {
 
   @override
   void beginActivity(ScrollActivity? newActivity) {
-    if (newActivity?.isScrolling ?? false) _lifted = 0;
+    if (newActivity?.isScrolling ?? false) {
+      _lifted = 0;
+      _controller._beforeHidden = null;
+    }
+    if (newActivity is DragScrollActivity) _controller.followsQuestion = false;
     super.beginActivity(newActivity);
+  }
+
+  @override
+  void didEndScroll() {
+    _controller._stoppedAtEnd = extentAfter < 1;
+    super.didEndScroll();
   }
 }
 
@@ -692,12 +738,27 @@ class _MessagesState extends State<_Messages> {
         before.hasMore != now.hasMore ||
         before.greeting != now.greeting ||
         before.olderFailure != now.olderFailure;
-    // Thanh Tạo chuyến hiện hay ẩn lúc đang ở cuối thì vẫn ở cuối, tin cuối không nằm khuất sau thanh.
-    final barChanged = (old.createTripBar == null) != (widget.createTripBar == null);
-    final onlyBarChanged = barChanged && identical(before.entries.lastOrNull, now.entries.lastOrNull);
-    if (topChanged || (onlyBarChanged && _scroll.isAtEnd)) _scroll.holdDistanceToEnd();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _afterLayout(topChanged: topChanged));
+    final sameMessages = identical(before.entries.lastOrNull, now.entries.lastOrNull);
+    final barShown = old.createTripBar == null && widget.createTripBar != null;
+    final barHidden = old.createTripBar != null && widget.createTripBar == null;
+    if (!sameMessages) {
+      _scroll.messagesChanged(newQuestion: !identical(_lastQuestion(before.entries), _lastQuestion(now.entries)));
+    }
+    var toQuestion = false;
+    if (topChanged) {
+      _scroll.holdDistanceToEnd();
+    } else if (sameMessages && barHidden) {
+      _scroll.barHidden();
+    } else if (barShown) {
+      toQuestion = _scroll.barShown();
+    }
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _afterLayout(moved: topChanged || barShown, toQuestion: toQuestion),
+    );
   }
+
+  static AssistantChatEntry? _lastQuestion(List<AssistantChatEntry> entries) =>
+      entries.whereType<AssistantUserEntry>().lastOrNull;
 
   @override
   void dispose() {
@@ -705,12 +766,27 @@ class _MessagesState extends State<_Messages> {
     super.dispose();
   }
 
-  void _afterLayout({bool topChanged = false}) {
+  void _afterLayout({bool moved = false, bool toQuestion = false}) {
     if (!mounted) return;
     _scroll.release();
-    // Đang cuộn tới câu vừa gửi mà phía trên đổi chiều cao: đích cũ đã lệch, cuộn lại tới đúng câu đó.
-    if (topChanged) _rescroll();
+    // Đang cuộn tới câu vừa gửi mà phía trên đổi chiều cao, hoặc thanh hiện ra: đích cũ đã lệch, cuộn lại tới câu đó.
+    if (moved) _rescroll();
+    if (toQuestion) _revealReply();
     _loadNearTop();
+  }
+
+  /// Đưa câu vừa hỏi lên đầu vùng tin để thấy câu trả lời, như lúc vừa gửi (FR-T121-3). Câu đó đã ở đầu, hoặc đã trôi
+  /// lên trên, thì để yên.
+  void _revealReply() {
+    final question = _questionOffset();
+    if (question != null && question - _scroll.offset > AppSpace.s3) _scrollToQuestion(widget.latestQuestion);
+  }
+
+  /// Mốc cuộn đưa câu vừa hỏi lên đầu vùng tin, theo lần dàn trang gần nhất.
+  double? _questionOffset() {
+    final target = widget.latestQuestion.currentContext?.findRenderObject();
+    if (target == null || !target.attached) return null;
+    return RenderAbstractViewport.maybeOf(target)?.getOffsetToReveal(target, 0).offset;
   }
 
   void _rescroll() {

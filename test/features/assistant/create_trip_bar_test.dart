@@ -1,4 +1,5 @@
 // TASK-211 · TC-T211-6 → 14, 16 → 22: thanh Tạo chuyến ở cuộc hỏi chung với La Cà.
+// BUG-048: thanh hiện, ẩn không làm lệch tin.
 
 import 'dart:async';
 
@@ -519,6 +520,163 @@ void main() {
       expect(lastBottom(), lessThanOrEqualTo(tester.getRect(find.byType(TextField)).top));
       await keyboard(tester, open: false);
       expect(lastBottom(), lessThanOrEqualTo(tester.getRect(_bar).top));
+    });
+  });
+
+  group('BUG-048', () {
+    String answer(int sentences) => List.filled(sentences, 'Câu trả lời của La Cà.').join(' ');
+    final messages = find.byKey(const ValueKey('assistant-messages'));
+    ScrollPosition position(WidgetTester tester) =>
+        tester.state<ScrollableState>(find.descendant(of: messages, matching: find.byType(Scrollable))).position;
+    // Câu người dùng đứng trước; khoảng chừa ẩn của thanh ở cuối cũng có tên nơi đến.
+    double topOf(WidgetTester tester, String text) =>
+        tester.getRect(find.descendant(of: messages, matching: find.text(text)).first).top;
+
+    Future<void> keyboard(WidgetTester tester, {required bool open}) async {
+      // Bước cuối ngắn như Android: khung hình trước khi thanh hiện lại gần như đã đủ chiều cao.
+      for (final inset in open ? [15.0, 240.0, 540.0, 780.0, 885.0, 900.0] : [660.0, 420.0, 210.0, 75.0, 15.0, 0.0]) {
+        tester.view.viewInsets = FakeViewPadding(bottom: inset);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      // Đủ khung hình cho hoạt ảnh cuộn chạy hết, nếu có.
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    // Từ ngắn hơn một màn, vừa sát một màn, tới dài nhiều màn.
+    for (final (length, scale) in [
+      for (final n in [1, 7, 8, 9, 10, 11, 40]) (n, 1.0),
+      for (final n in [2, 3, 4, 5, 40]) (n, 1.3),
+    ]) {
+      testWidgets('1: mở rồi đóng bàn phím mà không cuộn thì tin về đúng chỗ cũ, $length câu, chữ $scale', (
+        tester,
+      ) async {
+        final host = _Host(tester);
+        await host.pump(size: const Size(360, 640), scale: scale);
+        await host.ask('Đà Lạt', _reply(text: answer(length)));
+        final end = position(tester).maxScrollExtent;
+        for (final start in {0.0, end / 2, end - 30, end}.where((p) => p >= 0)) {
+          position(tester).jumpTo(start);
+          await tester.pump();
+          await keyboard(tester, open: true);
+          expect(_bar, findsNothing);
+          await keyboard(tester, open: false);
+          expect(_bar, findsOneWidget);
+          expect(position(tester).pixels, moreOrLessEquals(start, epsilon: 1), reason: 'đứng ở $start, cuối là $end');
+        }
+      });
+
+      testWidgets('1: có trả lời lúc bàn phím mở rồi mới đóng thì câu vừa hỏi không khuất, $length câu, chữ $scale', (
+        tester,
+      ) async {
+        final host = _Host(tester);
+        await host.pump(size: const Size(360, 640), scale: scale);
+        await keyboard(tester, open: true);
+        await host.ask('Đà Lạt', _reply(text: answer(length)));
+        await keyboard(tester, open: false);
+        expect(_bar, findsOneWidget);
+        expect(topOf(tester, 'Đà Lạt'), greaterThanOrEqualTo(tester.getRect(messages).top));
+      });
+    }
+
+    for (final (length, scale) in [(1, 1.0), (40, 1.0), (1, 1.3), (40, 1.3)]) {
+      testWidgets('2: thanh hiện cùng câu trả lời mới thì không che câu đó, câu vừa hỏi còn thấy, $length câu, chữ $scale', (
+        tester,
+      ) async {
+        final host = _Host(tester);
+        await host.pump(size: const Size(360, 640), scale: scale);
+        await host.ask(
+          'Lên lịch Đà Lạt',
+          _reply(text: answer(30), plan: _plan, partial: const PartialTrip(destinations: [_daLat])),
+        );
+        expect(_bar, findsNothing);
+        await host.ask(
+          'Đổi sang Vũng Tàu',
+          _reply(text: 'Mới. ${answer(length)}', partial: const PartialTrip(destinations: [_vungTau])),
+        );
+
+        final reply = tester.getRect(find.textContaining('Mới.'));
+        final bar = tester.getRect(_bar);
+        expect(reply.top, lessThan(bar.top - 40));
+        if (length == 1) expect(reply.bottom, lessThanOrEqualTo(bar.top));
+        final question = topOf(tester, 'Đổi sang Vũng Tàu') - tester.getRect(messages).top;
+        expect(question, greaterThanOrEqualTo(0));
+        // Câu trả lời dài thì câu hỏi lên sát đầu vùng tin, nhường hết chỗ cho câu trả lời.
+        if (length == 40) expect(question, lessThan(40));
+      });
+    }
+
+    for (final (length, scale) in [
+      for (final n in [6, 7, 8, 9, 10, 40]) (n, 1.0),
+      for (final n in [2, 3, 4, 5, 40]) (n, 1.3),
+    ]) {
+      testWidgets('đã tự cuộn tới cuối lúc bàn phím mở thì đóng lại vẫn thấy trọn tin cuối, $length câu, chữ $scale', (
+        tester,
+      ) async {
+        final host = _Host(tester);
+        await host.pump(size: const Size(360, 640), scale: scale);
+        await host.ask('Đà Lạt', _reply(text: answer(length)));
+        await keyboard(tester, open: true);
+        await tester.drag(messages, const Offset(0, -4000));
+        await host.settle();
+        await keyboard(tester, open: false);
+        expect(tester.getRect(find.text(answer(length))).bottom, lessThanOrEqualTo(tester.getRect(_bar).top));
+      });
+
+      testWidgets('đã tự cuộn về đầu lúc bàn phím mở thì đóng lại câu hỏi vẫn thấy, $length câu, chữ $scale', (
+        tester,
+      ) async {
+        final host = _Host(tester);
+        await host.pump(size: const Size(360, 640), scale: scale);
+        await host.ask('Đà Lạt', _reply(text: answer(length)));
+        await keyboard(tester, open: true);
+        await tester.drag(messages, const Offset(0, 4000));
+        await host.settle();
+        await keyboard(tester, open: false);
+        expect(topOf(tester, 'Đà Lạt'), greaterThanOrEqualTo(tester.getRect(messages).top));
+      });
+    }
+
+    for (final (length, scale, ready) in [
+      for (final n in [2, 40])
+        for (final scale in [1.0, 1.3])
+          for (final ready in [false, true]) (n, scale, ready),
+    ]) {
+      testWidgets('mở bàn phím lúc chờ, trả lời về, đóng lại thì thấy câu trả lời, '
+          '$length câu, chữ $scale${ready ? ', đang có nút Xem lại' : ''}', (tester) async {
+        final host = _Host(tester);
+        await host.pump(size: const Size(360, 640), scale: scale);
+        const partial = PartialTrip(destinations: [_daLat]);
+        await host.ask('Lên lịch Đà Lạt', _reply(text: answer(30), plan: ready ? _plan : null, partial: partial));
+        await host.send('Đổi sang Vũng Tàu');
+        await keyboard(tester, open: true);
+        await host.answer(
+          _reply(text: 'Mới. ${answer(length)}', partial: const PartialTrip(destinations: [_vungTau])),
+        );
+        await keyboard(tester, open: false);
+
+        final reply = tester.getRect(find.textContaining('Mới.'));
+        final bar = tester.getRect(_bar);
+        if (length == 2) expect(reply.bottom, lessThanOrEqualTo(bar.top));
+        final question = topOf(tester, 'Đổi sang Vũng Tàu') - tester.getRect(messages).top;
+        expect(question, greaterThanOrEqualTo(0));
+        if (length == 40) expect(question, lessThan(40));
+      });
+    }
+
+    testWidgets('đã cuộn lên đọc lúc bàn phím mở thì đóng lại giữ yên dòng trên cùng', (tester) async {
+      final host = _Host(tester);
+      await host.pump(size: const Size(360, 640));
+      await host.ask('Đà Lạt', _reply(text: answer(60)));
+      position(tester).jumpTo(position(tester).maxScrollExtent);
+      await tester.pump();
+      await keyboard(tester, open: true);
+      await tester.drag(messages, const Offset(0, 500));
+      await host.settle();
+      final before = position(tester).pixels;
+      await keyboard(tester, open: false);
+      expect(position(tester).pixels, moreOrLessEquals(before, epsilon: 1));
     });
   });
 
