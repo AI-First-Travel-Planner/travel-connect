@@ -22,6 +22,14 @@
 - Kiểm: `flutter test` `test/features/trip_create`, `test/features/assistant`, `widget_test`, `trip_create_widget_test`, `itinerary_flow_test`: 541 xanh; sau khi dọn import và hàm test thừa chạy lại ba file đã sửa: 35 xanh. `flutter analyze` sạch. Dashboard `--check` mã 0. Chưa đo coverage, chưa thử với staging hay máy thật.
 - Ghi nhận: Sang chốt "merge 324 luon" → merge PR #324 khi chưa chạy test toàn bộ, chưa đo coverage, chưa review; treo đoạn tạm của rule 05 cho PR này.
 
+## Bổ sung: câu gửi có lời nhờ lên lịch
+
+- TASK-210 (PR #321) vào `main` cùng ngày: ở cuộc hỏi chung La Cà gom đủ thông tin thì app mở RD-31 điền sẵn. Contract `assistant-api.md` §3.8: chỉ gom khi người dùng nhờ lên lịch, mà câu từ Trang chủ chưa có lời nhờ đó.
+- Ghi nhận: Sang chốt "Sửa câu gửi và vẫn làm thanh" → câu gửi từ Trang chủ thành "Lên lịch Đà Lạt, thích cà phê, 3 ngày, 2 người"; thanh Tạo chuyến ở RD-28 có phiếu riêng. Treo #3 cho giá trị câu gửi trong `home_ask_la_ca_test.dart`, #4 cho hai việc một phiên.
+- AC 1, 2 đổi: WHEN gửi từ Trang chủ THE SYSTEM SHALL đặt "Lên lịch" trước câu kể; IF câu kể đã có "lên lịch" THEN THE SYSTEM SHALL không thêm lần nữa.
+- Test: đỏ 4 ca trước khi sửa mã.
+- Chưa thử với staging: chưa biết La Cà thật có vào việc gom thông tin với câu này không.
+
 ## Để lại
 
 - Page spec RD-01, RD-28 ở travel-spec còn ghi đích RD-31, cần PR riêng bên đó.
