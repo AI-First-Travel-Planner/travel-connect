@@ -41,6 +41,7 @@ class AssistantPlaceSuggestion {
     required this.type,
     required this.reason,
     this.destinationName,
+    this.photoUrl,
   });
 
   final String placeId;
@@ -52,6 +53,9 @@ class AssistantPlaceSuggestion {
 
   /// Chưa hiện ở TASK-121.
   final String? destinationName;
+
+  /// `Place.coverPhoto.url`, URL ký: không lưu xuống máy, không ghi nhật ký (ADR-E11 mục 5). `null` là chưa có ảnh.
+  final Uri? photoUrl;
 }
 
 /// Một tin của cuộc trò chuyện (assistant-api §3.1).
