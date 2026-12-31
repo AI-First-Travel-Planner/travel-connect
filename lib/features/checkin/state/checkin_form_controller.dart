@@ -163,8 +163,8 @@ class CheckinFormController extends Notifier<CheckinFormState> {
   late CheckinRepository _repository;
   late RequestKeys _keys;
 
-  /// Ảnh của những lần gửi không nhận được trả lời: có thể đã nằm trong bài.
-  late Set<String> _unanswered;
+  /// Ảnh của từng lần gửi không nhận được trả lời: có thể đã nằm trong bài.
+  late List<Set<String>> _unanswered;
 
   /// Có lần lưu bài đang sửa không nhận được trả lời: máy chủ có thể đã nhận.
   late bool _maybeSaved;
@@ -181,7 +181,7 @@ class CheckinFormController extends Notifier<CheckinFormState> {
     _repository = ref.watch(checkinRepositoryProvider);
     _run++;
     _keys = RequestKeys();
-    _unanswered = {};
+    _unanswered = [];
     _maybeSaved = false;
     ref
       ..listen(checkinPhotosControllerProvider(_session), (_, photos) {
@@ -284,10 +284,9 @@ class CheckinFormController extends Notifier<CheckinFormState> {
     if (_editing case final editing?) return _save(run, editing);
     final draft = _draft();
     // Đổi bộ lọc, nơi hoặc ngày làm mọi ảnh có mã mới thì máy chủ không nhận ra bài lần trước nữa: báo một lần rồi mới gửi.
-    if (_unanswered.isNotEmpty && !draft.mediaIds.any(_unanswered.contains)) {
-      _unanswered.clear();
-      return const CheckinNotPosted(CheckinPostIssue.maybePosted);
-    }
+    final before = _unanswered.length;
+    _unanswered.removeWhere((sent) => !draft.mediaIds.any(sent.contains));
+    if (_unanswered.length < before) return const CheckinNotPosted(CheckinPostIssue.maybePosted);
     final sent = await _send(run, () => _repository.createPost(draft, idempotencyKey: _keys.of(draft)));
     return switch (sent) {
       null => null,
@@ -359,7 +358,7 @@ class CheckinFormController extends Notifier<CheckinFormState> {
     final message = failure.displayMessage;
     switch (failure) {
       case OfflineFailure() || NetworkFailure() || ServerFailure():
-        _unanswered.addAll(draft?.mediaIds ?? const []);
+        if (draft != null) _unanswered.add({...draft.mediaIds});
         return CheckinNotPosted(
           failure is OfflineFailure ? CheckinPostIssue.offline : CheckinPostIssue.other,
           message,
@@ -367,11 +366,15 @@ class CheckinFormController extends Notifier<CheckinFormState> {
       case ApiFailure(code: 'COMMON_IDEMPOTENCY_KEY_MISMATCH'):
         if (draft != null) _keys.done(draft);
       case ApiFailure(code: 'MEDIA_NOT_FOUND'):
+        // Ảnh đã nằm trong bài thì còn trên máy chủ, nên lần gửi có đủ các ảnh này chưa thành bài.
+        if (draft != null) _unanswered.removeWhere((sent) => sent.containsAll(draft.mediaIds));
         _photosController.uploadAgain();
         return const CheckinNotPosted(CheckinPostIssue.photosReloading);
       case ApiFailure(code: 'MEDIA_IN_USE'):
         return CheckinNotPosted(
-          (draft?.mediaIds ?? const []).any(_unanswered.contains) ? CheckinPostIssue.maybePosted : CheckinPostIssue.photoInOtherPost,
+          _unanswered.any((sent) => (draft?.mediaIds ?? const []).any(sent.contains))
+              ? CheckinPostIssue.maybePosted
+              : CheckinPostIssue.photoInOtherPost,
         );
       case ApiFailure(code: 'MEDIA_KIND_MISMATCH' || 'MEDIA_REJECTED'):
         return CheckinNotPosted(CheckinPostIssue.photoRefused, message);
