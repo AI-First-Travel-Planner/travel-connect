@@ -56,7 +56,7 @@ class _Assistant implements AssistantRepository {
   Future<Result<AssistantHistory>> fetchHistory(String tripId, {String? before}) async => const Ok(AssistantHistory());
 }
 
-Future<_Assistant> _pump(WidgetTester tester) async {
+Future<_Assistant> _pump(WidgetTester tester, {DateTime Function() now = DateTime.now}) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -70,6 +70,7 @@ Future<_Assistant> _pump(WidgetTester tester) async {
         profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
         legacyTripOverride,
         assistantRepositoryProvider.overrideWithValue(assistant),
+        assistantClockProvider.overrideWithValue(AssistantClock(now: now)),
       ],
       child: AppScope(
         state: state,
@@ -307,6 +308,51 @@ void main() {
       await _tap(tester, _plan);
       expect(assistant.sent.map((s) => s.text), ['Lên lịch Đà Lạt', 'Lên lịch Đà Lạt, 3 ngày']);
       expect(assistant.sent[1].key, isNot(assistant.sent[0].key));
+      await tester.pump(assistantPollInterval);
+    });
+
+    testWidgets('AC 2: để quá một giờ, hoặc qua 0:00 giờ Việt Nam, thì bấm lại dùng key mới', (tester) async {
+      for (final (start, wait, same) in [
+        // 10:00 giờ Việt Nam.
+        (DateTime.utc(2026, 12, 31, 3), const Duration(minutes: 59), true),
+        (DateTime.utc(2026, 12, 31, 3), const Duration(minutes: 61), false),
+        // 23:50 giờ Việt Nam.
+        (DateTime.utc(2026, 12, 31, 16, 50), const Duration(minutes: 9), true),
+        (DateTime.utc(2026, 12, 31, 16, 50), const Duration(minutes: 11), false),
+      ]) {
+        var now = start;
+        await tester.pumpWidget(const SizedBox());
+        final assistant = await _pump(tester, now: () => now);
+        assistant.failures.add(const NetworkFailure());
+        await _tell(tester, 'Đà Lạt');
+        await _tap(tester, _plan);
+        await _back(tester);
+        now = start.add(wait);
+        await _tap(tester, _plan);
+        expect(assistant.sent, hasLength(2));
+        expect(assistant.sent[1].key == assistant.sent[0].key, same, reason: '$start + $wait');
+        await tester.pump(assistantPollInterval);
+      }
+    });
+
+    testWidgets('AC 1: bấm lại khi La Cà cũ còn đang đóng thì chưa mở màn thứ hai', (tester) async {
+      final assistant = await _pump(tester);
+      final gate = await planSlowly(tester, assistant, 'Đà Lạt');
+      await tester.tap(find.byTooltip(L10n.back));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byType(AssistantScreen), findsOneWidget, reason: 'còn đang đóng');
+      await tester.tap(_plan, warnIfMissed: false);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(AssistantScreen, skipOffstage: false), findsNothing);
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      await _tap(tester, _plan);
+      expect(assistant.sent, hasLength(2));
+      expect(assistant.sent[1], assistant.sent[0]);
+      expect(_input(tester), isEmpty);
       await tester.pump(assistantPollInterval);
     });
 
