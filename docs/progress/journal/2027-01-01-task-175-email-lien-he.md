@@ -1,0 +1,15 @@
+# 01/01/2027 · TASK-175 email liên hệ của tài khoản số điện thoại (RD-39, F-92)
+
+## Soát phiếu
+- Contract `account-api` v1.3.1 đã ký, khớp mã Backend `origin/main` (`0e4e8de`) và OpenAPI staging: `PUT`, `DELETE` trả đủ `customToken`, `verificationEmailSent`, `account`.
+- `/task-review` lượt hai: BLOCKED ở K (page spec còn vẽ thẻ bo, trong khi RD-39 đã thành danh sách phẳng 31/12) và M (danh sách phiếu trùng file đã cũ). Thêm một chỗ thiếu: màn mở link chia sẻ (TASK-195) chờ mãi nếu chặn đọc tài khoản.
+- Ghi nhận: Sang chốt 01/01/2027 cách 1 → dòng "Email liên hệ" là hàng hai dòng, email dưới tên hàng, nhãn "Chưa xác minh" hoặc "Đã xác minh" ở bên phải; chưa có email thì một dòng, bên phải "Chưa có". Không treo luật nào.
+- Chấm lại lượt hai: NEEDS-FIX ở F, G, hết BLOCKED. Đã sửa phiếu: phiên được lấy lại khi tấm còn mở (§6 mục 6), câu báo khi chỉ mở lại phiên (mục 4), màn mở link chia sẻ lúc đang gọi `PUT` (mục 3), che khoá `contactEmail` trong bộ lọc log (mục 13), thêm TC-T175-34 đến 38. **Chưa chấm lại lượt ba.**
+
+## Tạm dừng 01/01/2027 (chuyển máy)
+- Chưa viết mã app. Chưa chạy `flutter analyze`, build, dashboard `--check`, test nào.
+- Phiếu và page spec đã sửa nằm ở travel-spec, nhánh `app/spec/task-175-soat-lai`; submodule `specs/` ở nhánh này vẫn ghim `b6ea455`.
+- Bước kế tiếp: chấm lại phiếu (`/task-review TASK-175`), PASS thì `/implement-task TASK-175`, rồi `flutter analyze`, build debug dev, dashboard (J40, RD-39, F-92), review bằng `reviewer`. Sang dặn: không chạy `flutter test`, không tự merge.
+- Trùng file, kiểm 01/01: TASK-201 (`lib/app/app.dart`), TASK-034, 040, 042 (`strings.dart`), TASK-162 và PR #396 (`debug_log_redactor_test.dart`). Mã của TASK-230 đến 234 đã vào `main` ở PR #369, ghi theo số cũ TASK-037.
+- PR app nhớ bỏ hai chỗ "chờ B-39" ở AC-TK-92.5 trong `docs/rd-spec/PRD.md` (B-39 đã đóng 31/12).
+- Chờ Sang xác nhận (Q3 của phiếu, không chặn): `403 ACCOUNT_NOT_REGISTERED` hiện về trang chào RD-71a, còn TC-T175-20 ghi "ở Đăng nhập". Phiếu giữ nguyên chữ, làm theo cách app đang chạy.
