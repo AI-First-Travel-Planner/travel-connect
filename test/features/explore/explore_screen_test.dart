@@ -23,6 +23,7 @@ import 'package:travel_connect/core/shared/community/data/mock_community_reposit
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
 import 'package:travel_connect/core/shared/community/presentation/post_card.dart';
 import 'package:travel_connect/core/shared/community/state/community_interactions.dart';
+import 'package:travel_connect/core/shared/community/state/feed_controller.dart';
 import 'package:travel_connect/core/shared/community/state/shared_post_revision.dart';
 import 'package:travel_connect/core/shared/destinations/domain/destination_catalog_repository.dart';
 import 'package:travel_connect/core/shared/destinations/state/destination_photos_provider.dart';
@@ -32,7 +33,6 @@ import 'package:travel_connect/core/shared/trip_list/state/day_destination_provi
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/explore/presentation/explore_screen.dart';
-import 'package:travel_connect/features/explore/state/feed_controller.dart';
 
 import '../../support/fake_community_navigator.dart';
 import '../../support/fake_location_service.dart';

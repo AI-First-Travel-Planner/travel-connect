@@ -88,6 +88,7 @@ import '../shared/push_device/data/push_device_api.dart';
 import '../shared/push_device/data/remote_push_device_repository.dart';
 import '../shared/push_device/state/push_banner_controller.dart';
 import '../shared/push_device/state/push_registration_controller.dart';
+import '../result/result.dart';
 import '../shared/community/data/comment_api.dart';
 import '../shared/community/data/feed_api.dart';
 import '../shared/community/data/people_api.dart';
@@ -98,7 +99,9 @@ import '../shared/community/data/remote_safety_repository.dart';
 import '../shared/community/data/safety_api.dart';
 import '../shared/community/data/remote_shared_trip_repository.dart';
 import '../shared/community/data/shared_trip_api.dart';
+import '../shared/community/state/community_interactions.dart';
 import '../shared/community/state/community_providers.dart';
+import '../shared/community/state/my_following_count.dart';
 import '../shared/media/data/direct_uploader.dart';
 import '../shared/media/data/media_api.dart';
 import '../shared/media/data/remote_media_repository.dart';
@@ -394,6 +397,15 @@ final _communityOverrides = <Override>[
   checkinRepositoryProvider.overrideWith((ref) {
     ref.watch(communitySessionProvider);
     return RemoteCheckinRepository(CheckinApi(ref.watch(apiClientProvider)));
+  }),
+  // Theo dõi thêm hoặc bỏ theo dõi thì đọc lại (TASK-164).
+  myFollowingCountProvider.overrideWith((ref) async {
+    ref.watch(communitySessionProvider);
+    ref.watch(communityInteractionsProvider.select((s) => s.followRevision));
+    return switch (await ref.watch(profileRepositoryProvider).fetchMine()) {
+      Ok(:final value) => value.followingCount,
+      Err() => null,
+    };
   }),
   communityNavigatorProvider.overrideWithValue(const AppCommunityNavigator()),
   // Chia sẻ chuyến đi RD-14 (TASK-049, community-api §2.5).

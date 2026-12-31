@@ -2518,6 +2518,112 @@ class AppLocalizationsVi extends AppLocalizations {
   String get exploreMapPlaceUnsaved => 'Đã bỏ lưu.';
 
   @override
+  String get exploreMapLayerFriends => 'Bạn bè';
+
+  @override
+  String get exploreMapLayerEvents => 'Sự kiện';
+
+  @override
+  String get exploreMapLayerTours => 'Tour & vé';
+
+  @override
+  String get exploreMapLayerItineraries => 'Lịch trình';
+
+  @override
+  String exploreMapAt(String layer, String city) {
+    return '$layer tại $city';
+  }
+
+  @override
+  String exploreMapFriends(String city) {
+    return 'Bạn bè ở $city';
+  }
+
+  @override
+  String exploreMapFriendsCount(int count) {
+    return '$count lịch trình';
+  }
+
+  @override
+  String get exploreMapFriendsNoneTitle =>
+      'Theo dõi bạn bè để xem họ đã đi đâu';
+
+  @override
+  String get exploreMapFriendsNoneBody =>
+      'Check-in và lịch trình công khai của người bạn theo dõi sẽ hiện trên bản đồ.';
+
+  @override
+  String exploreMapFriendsEmptyTitle(String city) {
+    return 'Bạn bè chưa chia sẻ chuyến nào ở $city';
+  }
+
+  @override
+  String get exploreMapFriendsEmptyBody =>
+      'Theo dõi thêm người để thấy nhiều nơi hơn.';
+
+  @override
+  String get exploreMapFriendsFind => 'Tìm bạn bè';
+
+  @override
+  String exploreMapEmptyEvents(String city) {
+    return 'Chưa có dữ liệu sự kiện ở $city';
+  }
+
+  @override
+  String exploreMapEmptyTours(String city) {
+    return 'Chưa có dữ liệu tour ở $city';
+  }
+
+  @override
+  String exploreMapEmptyItineraries(String city) {
+    return 'Chưa có dữ liệu lịch trình ở $city';
+  }
+
+  @override
+  String exploreMapEventCount(int count) {
+    return '$count sự kiện';
+  }
+
+  @override
+  String get exploreMapEventAll => 'Tất cả';
+
+  @override
+  String get exploreMapToday => 'Hôm nay';
+
+  @override
+  String get exploreMapTomorrow => 'Ngày mai';
+
+  @override
+  String get exploreMapEventWeekend => 'Cuối tuần';
+
+  @override
+  String get exploreMapEventMonth => 'Tháng này';
+
+  @override
+  String get exploreMapEventOngoing => 'Đang diễn ra';
+
+  @override
+  String get exploreMapEventUpcoming => 'Sắp tới';
+
+  @override
+  String get exploreMapEventUndated => 'Chưa rõ ngày';
+
+  @override
+  String get exploreMapEventNone => 'Không có sự kiện nào trong thời gian này.';
+
+  @override
+  String get exploreMapEventFree => 'Miễn phí';
+
+  @override
+  String get exploreMapEventTicketUnknown => 'Vé chưa xác định';
+
+  @override
+  String get exploreMapEventTimeUnknown => 'Giờ chưa xác định';
+
+  @override
+  String get exploreMapPriceUnknown => 'Giá: chưa xác định';
+
+  @override
   String get itineraryAskRearrange => 'Nhờ La Cà xếp lại';
 
   @override
