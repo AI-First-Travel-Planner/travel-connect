@@ -568,16 +568,16 @@ abstract class AppLocalizations {
   /// **'Thêm mô tả'**
   String get itineraryAddDescription;
 
-  /// RD-63 · Tab Chi tiêu khi máy chủ chưa có API chi tiêu (B-35).
+  /// RD-22 · Tab Chi tiêu chưa có khoản chi nào.
   ///
   /// In vi, this message translates to:
   /// **'Chưa có chi tiêu nào'**
   String get tripSpendEmpty;
 
-  /// RD-63 · Dòng phụ của tab Chi tiêu chưa có dữ liệu.
+  /// RD-22 · Dòng phụ khi chưa có khoản chi nào.
   ///
   /// In vi, this message translates to:
-  /// **'Khoản chi của chuyến đi sẽ nằm ở đây.'**
+  /// **'Thêm khoản chi đầu tiên nhé.'**
   String get tripSpendEmptyHint;
 
   /// RD-63 · Tab Kỷ niệm khi máy chủ chưa có API kỷ niệm (B-35).
@@ -6591,6 +6591,78 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đang đi · Ngày {day}/{total}'**
   String homePinnedOngoing(int day, int total);
+
+  /// RD-22 · Nhãn trên tổng đã chi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã chi'**
+  String get expenseSpent;
+
+  /// RD-22 · Ngân sách đứng sau tổng đã chi.
+  ///
+  /// In vi, this message translates to:
+  /// **'/ {amount}'**
+  String expenseOfBudget(String amount);
+
+  /// RD-22 · Số còn lại của ngân sách.
+  ///
+  /// In vi, this message translates to:
+  /// **'Còn {amount}'**
+  String expenseRemaining(String amount);
+
+  /// RD-22c · Đã dùng từ 80%, chuyến chưa kết thúc.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sắp hết ngân sách, còn {amount}'**
+  String expenseNearBudget(String amount);
+
+  /// RD-22d · Đã chi quá ngân sách.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vượt ngân sách {amount}'**
+  String expenseOverBudget(String amount);
+
+  /// RD-22 · Câu khi dùng đúng 100% và nhãn đọc của thanh tiến độ.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã dùng {percent}% ngân sách'**
+  String expenseUsedPercent(int percent);
+
+  /// RD-22 · Nhãn nút ba chấm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tuỳ chọn chi tiêu'**
+  String get expenseMenu;
+
+  /// RD-22e · Mục trong menu ba chấm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem theo nhóm'**
+  String get expenseViewByCategory;
+
+  /// RD-22 · Mục trong menu ba chấm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem theo ngày'**
+  String get expenseViewByDay;
+
+  /// RD-22 · Khoản chi trước ngày đi, và lựa chọn ở tấm Ngày chi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trước chuyến đi'**
+  String get expenseBeforeTrip;
+
+  /// RD-22 · Dòng phụ của Trước chuyến đi ở tấm Ngày chi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt cọc, mua vé trước'**
+  String get expenseBeforeTripHint;
+
+  /// RD-22 · Ngày chi là hôm nay, vd 13 thg 12, hôm nay.
+  ///
+  /// In vi, this message translates to:
+  /// **'{day}, hôm nay'**
+  String expenseToday(String day);
 }
 
 class _AppLocalizationsDelegate

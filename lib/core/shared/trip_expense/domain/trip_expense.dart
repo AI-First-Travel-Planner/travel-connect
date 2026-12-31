@@ -1,4 +1,4 @@
-/// Khoản chi của chuyến (`expense.md` v0.1-draft §3.2), dùng chung cho RD-57h, RD-22, RD-54 (TASK-029 §11 Q5).
+/// Khoản chi của chuyến (`expense-api.md` v0.1 §3), dùng chung cho RD-57h, RD-22, RD-54 (TASK-029 §11 Q5).
 /// Feature không import chéo nên domain chi tiêu nằm ở `core/shared` (rule 03 luật 3).
 library;
 
@@ -19,6 +19,16 @@ extension ExpenseCategoryLabel on ExpenseCategory {
         ExpenseCategory.other => L10n.expenseOther,
       };
 }
+
+/// Tên nhóm máy chủ lưu làm mô tả khi người dùng để trống (§3.3). Khác chữ của design ở ba nhóm.
+const _serverNames = {
+  ExpenseCategory.food: 'Ăn uống',
+  ExpenseCategory.transport: 'Đi lại',
+  ExpenseCategory.lodging: 'Chỗ ở',
+  ExpenseCategory.tickets: 'Vé',
+  ExpenseCategory.shopping: 'Mua sắm',
+  ExpenseCategory.other: 'Khác',
+};
 
 /// Ngưỡng ngân sách chi tiêu khoản vừa ghi làm tổng chi vượt qua (`budgetAlert.crossed`, R-09.5).
 enum BudgetAlert { reached80, exceeded100 }
@@ -45,9 +55,44 @@ class TripExpense {
   /// `null` là không gắn hoạt động (hoặc hoạt động đã bị xoá khỏi lịch).
   final String? activityId;
   final int version;
+
+  /// Chữ hiện trên màn: mô tả máy chủ tự điền thì đổi sang tên nhóm của design, để một màn không có hai cách gọi
+  /// (TASK-226 §6 luật 2). [description] giữ nguyên chữ máy chủ.
+  String get title => description == _serverNames[category] ? category.label : description;
 }
 
-/// Thân §2.3 app gửi. Không có người trả, cách chia, ảnh: máy chủ dùng mặc định (TASK-029 §11 A3).
+enum BudgetThreshold { none, reached80, exceeded100 }
+
+/// Ngân sách chi tiêu của chuyến so với tổng đã chi (§3.1).
+class ExpenseBudget {
+  const ExpenseBudget({
+    required this.spendingBudgetVnd,
+    required this.usedPercent,
+    required this.remainingVnd,
+    required this.threshold,
+  });
+
+  final int spendingBudgetVnd;
+
+  /// Làm tròn xuống, có thể trên 100.
+  final int usedPercent;
+
+  /// Âm khi đã vượt.
+  final int remainingVnd;
+  final BudgetThreshold threshold;
+}
+
+class ExpenseSummary {
+  const ExpenseSummary({required this.totalSpentVnd, required this.expenseCount, required this.budget});
+
+  final int totalSpentVnd;
+  final int expenseCount;
+
+  /// `null` là chưa đặt ngân sách chi tiêu, không phải 0.
+  final ExpenseBudget? budget;
+}
+
+/// Thân §2.3 app gửi.
 class ExpenseDraft {
   const ExpenseDraft({
     required this.amountVnd,
@@ -66,23 +111,27 @@ class ExpenseDraft {
   final String? activityId;
 }
 
-/// Kết quả `201` của §2.3: khoản vừa ghi và ngưỡng vừa chạm (đọc thêm `summary.budget` để viết câu báo).
+/// Kết quả `201` của §2.3: khoản vừa ghi, tổng hợp mới và ngưỡng vừa chạm.
 class ExpenseAdded {
-  const ExpenseAdded({required this.expense, this.budgetAlert, this.usedPercent, this.remainingVnd});
+  const ExpenseAdded({required this.expense, required this.summary, this.budgetAlert});
 
   final TripExpense expense;
+  final ExpenseSummary summary;
   final BudgetAlert? budgetAlert;
 
-  /// `summary.budget.usedPercent`, làm tròn xuống, có thể trên 100. `null` khi chuyến chưa đặt ngân sách.
-  final int? usedPercent;
-
-  /// `summary.budget.remainingVnd`, âm khi đã vượt.
-  final int? remainingVnd;
+  int? get usedPercent => summary.budget?.usedPercent;
+  int? get remainingVnd => summary.budget?.remainingVnd;
 }
 
 /// Mọi hàm trả [Result], không throw qua lớp.
 abstract interface class TripExpenseRepository {
-  /// Khoản chi gắn [activityId] (§2.2 `activityId`, trang đầu `limit = 100`, TASK-029 §11 Q2).
+  /// Tổng đã chi và ngân sách (§2.1).
+  Future<Result<ExpenseSummary>> fetchSummary(String tripId);
+
+  /// Mọi khoản chi của chuyến, ngày mới trước, cùng ngày thì ghi sau trước (§2.2). Một trang lỗi thì cả danh sách lỗi.
+  Future<Result<List<TripExpense>>> fetchAll(String tripId);
+
+  /// Khoản chi gắn [activityId] (§2.2).
   Future<Result<List<TripExpense>>> listForActivity(String tripId, String activityId);
 
   /// Ghi một khoản (§2.3). Cùng [idempotencyKey] trả đúng khoản đã ghi, không ghi lần hai.

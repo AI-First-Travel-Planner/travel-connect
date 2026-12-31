@@ -22,12 +22,12 @@ import '../../support/fake_trip_expense_repository.dart';
 import 'package:travel_connect/core/shared/trip_expense/data/trip_expense_repository_provider.dart';
 import 'package:travel_connect/core/shared/trip_expense/domain/trip_expense.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
+import 'package:travel_connect/features/expense/presentation/expense_form_screen.dart';
 import 'package:travel_connect/features/itinerary/data/fake_itinerary_repository.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_repository.dart';
 import 'package:travel_connect/features/itinerary/presentation/activity_detail_screen.dart';
-import 'package:travel_connect/features/itinerary/presentation/activity_extras_sheets.dart';
 
 const _trip = fixtureItineraryTripId;
 const _cham = '01900000-0000-7000-8000-0000000a1002';
@@ -337,6 +337,23 @@ void main() {
       expect(find.text('Đã chi 570.000 đ'), findsOneWidget);
     });
 
+    widgetTest('TASK-226 TC-13 · khoản chi không mô tả hiện tên nhóm của design, không hiện chữ máy chủ tự điền',
+        (tester) async {
+      await open(tester, fixtureRepo(), _baDuong);
+      await tap(tester, button(L10n.activityExpense));
+      expect(find.text(L10n.expenseWhere), findsOneWidget);
+      expect(find.byKey(const Key('expense-date-row')), findsNothing, reason: 'ngày theo hoạt động, không đổi được');
+      await tester.enterText(find.byKey(const Key('expense-amount-field')), '80000');
+      await tester.pump();
+      await tap(tester, find.widgetWithText(AppChip, L10n.expenseTransport));
+      await tap(tester, button(L10n.expenseAdd));
+
+      final saved = expenses.debugExpenses(_trip).last;
+      expect((saved.description, saved.activityId, saved.date), ('Đi lại', _baDuong, DateTime(2027, 1, 10)));
+      expect(find.text(L10n.expenseTransport), findsOneWidget);
+      expect(find.text('Đi lại'), findsNothing);
+    });
+
     widgetTest('TC-12 · lưu chi tiêu khi mất mạng rồi Thử lại cùng key; đóng khi đã nhập', (tester) async {
       await open(tester, fixtureRepo(), _baDuong);
       await tap(tester, button(L10n.activityExpense));
@@ -591,7 +608,7 @@ void main() {
       await rejectWith('split', 'Cách chia chưa hợp lệ.');
       expect(find.text('Cách chia chưa hợp lệ.'), findsOneWidget);
       expect(find.widgetWithText(TextButton, L10n.retry), findsOneWidget);
-      expect(find.byType(AddExpenseScreen), findsOneWidget);
+      expect(find.byType(ExpenseFormScreen), findsOneWidget);
     });
 
     widgetTest('BUG-021 AC-2 · lỗi lẫn lộn: trường có ô hiện dưới ô, phần còn lại lên banner', (tester) async {
@@ -680,7 +697,7 @@ void main() {
       expect(find.widgetWithText(TextButton, L10n.retry), findsNothing);
 
       await tap(tester, find.widgetWithText(TextButton, L10n.close));
-      expect(find.byType(AddExpenseScreen), findsNothing);
+      expect(find.byType(ExpenseFormScreen), findsNothing);
       expect(find.byType(ActivityDetailScreen), findsOneWidget);
       expect(expenses.keys, hasLength(1));
     });

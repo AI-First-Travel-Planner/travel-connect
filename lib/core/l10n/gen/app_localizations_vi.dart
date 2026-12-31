@@ -279,7 +279,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get tripSpendEmpty => 'Chưa có chi tiêu nào';
 
   @override
-  String get tripSpendEmptyHint => 'Khoản chi của chuyến đi sẽ nằm ở đây.';
+  String get tripSpendEmptyHint => 'Thêm khoản chi đầu tiên nhé.';
 
   @override
   String get tripMemoryEmpty => 'Chưa có kỷ niệm nào';
@@ -3906,5 +3906,53 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String homePinnedOngoing(int day, int total) {
     return 'Đang đi · Ngày $day/$total';
+  }
+
+  @override
+  String get expenseSpent => 'Đã chi';
+
+  @override
+  String expenseOfBudget(String amount) {
+    return '/ $amount';
+  }
+
+  @override
+  String expenseRemaining(String amount) {
+    return 'Còn $amount';
+  }
+
+  @override
+  String expenseNearBudget(String amount) {
+    return 'Sắp hết ngân sách, còn $amount';
+  }
+
+  @override
+  String expenseOverBudget(String amount) {
+    return 'Vượt ngân sách $amount';
+  }
+
+  @override
+  String expenseUsedPercent(int percent) {
+    return 'Đã dùng $percent% ngân sách';
+  }
+
+  @override
+  String get expenseMenu => 'Tuỳ chọn chi tiêu';
+
+  @override
+  String get expenseViewByCategory => 'Xem theo nhóm';
+
+  @override
+  String get expenseViewByDay => 'Xem theo ngày';
+
+  @override
+  String get expenseBeforeTrip => 'Trước chuyến đi';
+
+  @override
+  String get expenseBeforeTripHint => 'Đặt cọc, mua vé trước';
+
+  @override
+  String expenseToday(String day) {
+    return '$day, hôm nay';
   }
 }

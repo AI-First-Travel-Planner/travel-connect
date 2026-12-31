@@ -81,6 +81,10 @@ SharedDay _toDay(int dayIndex, SharedDayDto day) => SharedDay(
             address: _textOf(a.place.address),
             rating: switch (a.place.rating) { final num value => value.toDouble(), _ => null },
             ratingCount: switch (a.place.ratingCount) { final int value => value, _ => null },
+            photo: switch (a.place.coverPhoto) {
+              final url? => CommunityPhoto.network(url.toString()),
+              null => null,
+            },
           ),
       ],
     );
