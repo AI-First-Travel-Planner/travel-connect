@@ -108,9 +108,9 @@
   "@tripsTellAiSubtitle": {
     "description": "RD-11 · Kể một câu, AI gợi ý lịch"
   },
-  "tripsJoinByCode": "Nhập mã tham gia",
+  "tripsJoinByCode": "Nhập mã hoặc dán link",
   "@tripsJoinByCode": {
-    "description": "RD-11 · Nhập mã tham gia"
+    "description": "RD-11 · Mở màn nhập mã, dán link (RD-13k): menu nút cộng và màn rỗng (TASK-235)"
   },
   "tripsPendingTitle": "Chuyến của {name}",
   "@tripsPendingTitle": {
@@ -2377,14 +2377,22 @@
   "@collabInvitationAccepted": {"description": "RD-05 · Báo sau khi nhận lời mời (TASK-037).", "placeholders": {"title": {"type": "String"}}},
   "collabInvitationDeclined": "Đã từ chối lời mời của {name}",
   "@collabInvitationDeclined": {"description": "RD-05 · Báo sau khi từ chối lời mời, kèm Hoàn tác (TASK-037).", "placeholders": {"name": {"type": "String"}}},
-  "joinTripTitle": "Tham gia chuyến đi",
-  "@joinTripTitle": {"description": "RD-13k · Tiêu đề màn nhập mã (TASK-037)."},
-  "joinTripBody": "Nhập mã do người tạo chuyến gửi cho bạn.",
-  "@joinTripBody": {"description": "RD-13k · Câu hướng dẫn (TASK-037)."},
-  "joinTripHint": "Mã 6 ký tự",
-  "@joinTripHint": {"description": "RD-13k · Chữ mờ trong ô mã (TASK-037)."},
-  "joinTripPaste": "Dán mã",
-  "@joinTripPaste": {"description": "RD-13k · Nút dán mã (TASK-037)."},
+  "joinTripTitle": "Mở bằng mã hoặc link",
+  "@joinTripTitle": {"description": "RD-13k · Tiêu đề màn nhập mã, dán link (TASK-235)."},
+  "joinTripBody": "Nhập mã tham gia, hoặc dán link chuyến đi bạn được gửi.",
+  "@joinTripBody": {"description": "RD-13k · Câu hướng dẫn (TASK-235)."},
+  "joinTripField": "Mã hoặc link",
+  "@joinTripField": {"description": "RD-13k · Tên ô nhập (TASK-235)."},
+  "joinTripHint": "Mã 6 ký tự hoặc link",
+  "@joinTripHint": {"description": "RD-13k · Chữ mờ trong ô nhập (TASK-235)."},
+  "joinTripPaste": "Dán",
+  "@joinTripPaste": {"description": "RD-13k · Nút dán mã hoặc link (TASK-235)."},
+  "joinTripPasteNothing": "Không thấy mã hoặc link chuyến đi trong phần vừa dán.",
+  "@joinTripPasteNothing": {"description": "RD-13k · Dòng báo dưới ô khi dán không ra gì (TASK-235)."},
+  "joinTripContinue": "Tiếp tục",
+  "@joinTripContinue": {"description": "RD-13k · Nút chính lúc ô trống (TASK-235)."},
+  "joinTripOpenLink": "Mở chuyến",
+  "@joinTripOpenLink": {"description": "RD-13k · Nút chính khi ô có link chia sẻ chuyến (TASK-235)."},
   "joinTripAlreadyIn": "Bạn đã ở trong chuyến này.",
   "@joinTripAlreadyIn": {"description": "RD-13k · Dòng lỗi dưới ô (TASK-037)."},
   "joinTripWaiting": "Bạn đã gửi yêu cầu, đang chờ {name}.",

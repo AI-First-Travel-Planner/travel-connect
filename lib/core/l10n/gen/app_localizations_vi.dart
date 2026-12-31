@@ -119,7 +119,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get tripsTellAiSubtitle => 'Kể một câu, AI gợi ý lịch';
 
   @override
-  String get tripsJoinByCode => 'Nhập mã tham gia';
+  String get tripsJoinByCode => 'Nhập mã hoặc dán link';
 
   @override
   String tripsPendingTitle(String name) {
@@ -4012,16 +4012,30 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get joinTripTitle => 'Tham gia chuyến đi';
+  String get joinTripTitle => 'Mở bằng mã hoặc link';
 
   @override
-  String get joinTripBody => 'Nhập mã do người tạo chuyến gửi cho bạn.';
+  String get joinTripBody =>
+      'Nhập mã tham gia, hoặc dán link chuyến đi bạn được gửi.';
 
   @override
-  String get joinTripHint => 'Mã 6 ký tự';
+  String get joinTripField => 'Mã hoặc link';
 
   @override
-  String get joinTripPaste => 'Dán mã';
+  String get joinTripHint => 'Mã 6 ký tự hoặc link';
+
+  @override
+  String get joinTripPaste => 'Dán';
+
+  @override
+  String get joinTripPasteNothing =>
+      'Không thấy mã hoặc link chuyến đi trong phần vừa dán.';
+
+  @override
+  String get joinTripContinue => 'Tiếp tục';
+
+  @override
+  String get joinTripOpenLink => 'Mở chuyến';
 
   @override
   String get joinTripAlreadyIn => 'Bạn đã ở trong chuyến này.';
