@@ -8,7 +8,7 @@ import 'package:travel_connect/core/shared/community/data/mock_community_reposit
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
 import 'package:travel_connect/core/shared/community/state/comments_controller.dart';
 import 'package:travel_connect/core/shared/community/state/community_interactions.dart';
-import 'package:travel_connect/features/explore/state/feed_controller.dart';
+import 'package:travel_connect/core/shared/community/state/feed_controller.dart';
 
 import '../../../support/fake_community_navigator.dart';
 

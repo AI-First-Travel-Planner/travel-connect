@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/result/result.dart';
+import '../../../core/shared/trip_list/domain/trip_manage.dart';
+import '../domain/explore_layers.dart';
 import '../domain/explore_map_repository.dart';
 import '../domain/explore_place.dart';
 
@@ -9,6 +11,12 @@ import '../domain/explore_place.dart';
 final exploreMapRepositoryProvider = Provider<ExploreMapRepository>(
   (ref) => throw UnimplementedError('exploreMapRepositoryProvider chưa được override'),
 );
+
+/// Sự kiện, Tour & vé. `null` là bản chạy không có hai lớp này (prod); dev, staging gắn ở `sample_overrides.dart`.
+final exploreSampleLayersProvider = Provider<ExploreSampleLayers?>((ref) => null);
+
+/// Giờ Việt Nam lúc này, để xếp và lọc sự kiện.
+final exploreClockProvider = Provider<DateTime Function()>((ref) => vietnamTime);
 
 typedef ExplorePlacesKey = ({String destinationId, ExplorePlaceKind kind});
 
@@ -38,8 +46,8 @@ const _featuredCount = 6;
 const _recommendedAttractions = 4;
 const _recommendedDining = 2;
 
-/// Ghép dữ liệu hai loại thành nội dung của [layer] (TASK-133 §4, §7).
-AsyncValue<ExploreLayerContent> exploreLayerContent(
+/// Ghép dữ liệu hai loại thành nội dung của [layer] (TASK-133 §4, §7). `null` là lớp không lấy từ nơi.
+AsyncValue<ExploreLayerContent>? exploreLayerContent(
   ExploreLayer layer,
   AsyncValue<List<ExplorePlace>> attractions,
   AsyncValue<List<ExplorePlace>> dining,
@@ -47,6 +55,7 @@ AsyncValue<ExploreLayerContent> exploreLayerContent(
   ExploreLayer.attractions => _single(attractions),
   ExploreLayer.dining => _single(dining),
   ExploreLayer.recommended => _recommended(attractions, dining),
+  ExploreLayer.friends || ExploreLayer.events || ExploreLayer.tours || ExploreLayer.itineraries => null,
 };
 
 AsyncValue<ExploreLayerContent> _single(AsyncValue<List<ExplorePlace>> places) {

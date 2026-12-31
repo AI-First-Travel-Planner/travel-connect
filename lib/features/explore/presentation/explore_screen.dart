@@ -19,6 +19,7 @@ import '../../../core/shared/community/presentation/community_widgets.dart';
 import '../../../core/shared/community/presentation/post_card.dart';
 import '../../../core/shared/community/state/community_interactions.dart';
 import '../../../core/shared/community/state/community_providers.dart';
+import '../../../core/shared/community/state/feed_controller.dart';
 import '../../../core/shared/destinations/state/destination_photos_provider.dart';
 import '../../../core/shared/trip_list/domain/trip_manage.dart';
 import '../../../core/shared/trip_list/state/trip_list_controller.dart';
@@ -27,7 +28,6 @@ import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/async_state_view.dart';
 import '../../../core/widgets/state_view.dart';
-import '../state/feed_controller.dart';
 import '../state/nearby_target.dart';
 
 /// Khám phá (RD-60): bảng tin ba tab nằm cạnh nhau, vuốt ngang để đổi.

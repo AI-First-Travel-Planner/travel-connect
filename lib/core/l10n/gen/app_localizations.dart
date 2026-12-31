@@ -4264,6 +4264,180 @@ abstract class AppLocalizations {
   /// **'Đã bỏ lưu.'**
   String get exploreMapPlaceUnsaved;
 
+  /// RD-02 · Lớp, và tiêu đề khi lớp chưa có gì (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn bè'**
+  String get exploreMapLayerFriends;
+
+  /// RD-02 · Lớp và chip (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Sự kiện'**
+  String get exploreMapLayerEvents;
+
+  /// RD-02 · Lớp (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tour & vé'**
+  String get exploreMapLayerTours;
+
+  /// RD-02 · Lớp (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch trình'**
+  String get exploreMapLayerItineraries;
+
+  /// RD-02 · Tiêu đề lớp Sự kiện, Tour & vé, Lịch trình (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'{layer} tại {city}'**
+  String exploreMapAt(String layer, String city);
+
+  /// RD-02 · Tiêu đề lớp Bạn bè (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn bè ở {city}'**
+  String exploreMapFriends(String city);
+
+  /// RD-02 · Dòng nhỏ cạnh tiêu đề lớp Bạn bè (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} lịch trình'**
+  String exploreMapFriendsCount(int count);
+
+  /// RD-02 · RD-02b, chưa theo dõi ai (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Theo dõi bạn bè để xem họ đã đi đâu'**
+  String get exploreMapFriendsNoneTitle;
+
+  /// RD-02 · RD-02b, chưa theo dõi ai (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Check-in và lịch trình công khai của người bạn theo dõi sẽ hiện trên bản đồ.'**
+  String get exploreMapFriendsNoneBody;
+
+  /// RD-02 · Lớp Bạn bè rỗng (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn bè chưa chia sẻ chuyến nào ở {city}'**
+  String exploreMapFriendsEmptyTitle(String city);
+
+  /// RD-02 · Lớp Bạn bè rỗng (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Theo dõi thêm người để thấy nhiều nơi hơn.'**
+  String get exploreMapFriendsEmptyBody;
+
+  /// RD-02 · Nút ở lớp Bạn bè rỗng, mở màn Tìm (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm bạn bè'**
+  String get exploreMapFriendsFind;
+
+  /// RD-02 · RD-02l (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có dữ liệu sự kiện ở {city}'**
+  String exploreMapEmptyEvents(String city);
+
+  /// RD-02 · RD-02l (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có dữ liệu tour ở {city}'**
+  String exploreMapEmptyTours(String city);
+
+  /// RD-02 · RD-02l (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có dữ liệu lịch trình ở {city}'**
+  String exploreMapEmptyItineraries(String city);
+
+  /// RD-02 · Dòng nhỏ cạnh tiêu đề lớp Sự kiện (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} sự kiện'**
+  String exploreMapEventCount(int count);
+
+  /// RD-02 · Chip lọc sự kiện (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả'**
+  String get exploreMapEventAll;
+
+  /// RD-02 · Chip lọc, và ngày của một sự kiện (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Hôm nay'**
+  String get exploreMapToday;
+
+  /// RD-02 · Ngày của một sự kiện (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày mai'**
+  String get exploreMapTomorrow;
+
+  /// RD-02 · Chip lọc sự kiện (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Cuối tuần'**
+  String get exploreMapEventWeekend;
+
+  /// RD-02 · Chip lọc sự kiện (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tháng này'**
+  String get exploreMapEventMonth;
+
+  /// RD-02 · Nhóm sự kiện (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang diễn ra'**
+  String get exploreMapEventOngoing;
+
+  /// RD-02 · Nhóm sự kiện (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Sắp tới'**
+  String get exploreMapEventUpcoming;
+
+  /// RD-02 · Nhóm sự kiện (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa rõ ngày'**
+  String get exploreMapEventUndated;
+
+  /// RD-02 · Lọc sự kiện ra rỗng (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có sự kiện nào trong thời gian này.'**
+  String get exploreMapEventNone;
+
+  /// RD-02 · Vé của một sự kiện (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Miễn phí'**
+  String get exploreMapEventFree;
+
+  /// RD-02 · Vé của một sự kiện (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Vé chưa xác định'**
+  String get exploreMapEventTicketUnknown;
+
+  /// RD-02 · Giờ của một sự kiện (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Giờ chưa xác định'**
+  String get exploreMapEventTimeUnknown;
+
+  /// RD-02 · Thẻ tour (TASK-164).
+  ///
+  /// In vi, this message translates to:
+  /// **'Giá: chưa xác định'**
+  String get exploreMapPriceUnknown;
+
   /// RD-63 · Nút dưới hàng ngày, mở RD-28 theo chuyến.
   ///
   /// In vi, this message translates to:

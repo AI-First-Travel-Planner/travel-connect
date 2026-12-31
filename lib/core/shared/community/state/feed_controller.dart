@@ -1,13 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/result/failure.dart';
-import '../../../core/result/result.dart';
-import '../../../core/shared/community/domain/community_models.dart';
-import '../../../core/shared/community/state/community_interactions.dart';
-import '../../../core/shared/community/state/community_providers.dart';
-import '../../../core/shared/community/state/shared_post_revision.dart';
+import '../../../result/failure.dart';
+import '../../../result/result.dart';
+import '../domain/community_models.dart';
+import 'community_interactions.dart';
+import 'community_providers.dart';
+import 'shared_post_revision.dart';
 
-/// Bảng tin của một tab: phần đã tải và tình trạng tải trang tiếp.
+/// Bảng tin của một tab: phần đã tải và tình trạng tải trang tiếp. Dùng chung cho Khám phá (RD-60) và hai lớp Bạn bè,
+/// Lịch trình của bản đồ khám phá (RD-02).
 class FeedState {
   const FeedState({required this.items, required this.total, this.loadingMore = false, this.moreFailure});
 
