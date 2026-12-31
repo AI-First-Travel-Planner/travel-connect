@@ -12,4 +12,14 @@
 - Bước kế tiếp: chấm lại phiếu (`/task-review TASK-175`), PASS thì `/implement-task TASK-175`, rồi `flutter analyze`, build debug dev, dashboard (J40, RD-39, F-92), review bằng `reviewer`. Sang dặn: không chạy `flutter test`, không tự merge.
 - Trùng file, kiểm 01/01: TASK-201 (`lib/app/app.dart`), TASK-034, 040, 042 (`strings.dart`), TASK-162 và PR #396 (`debug_log_redactor_test.dart`). Mã của TASK-230 đến 234 đã vào `main` ở PR #369, ghi theo số cũ TASK-037.
 - PR app nhớ bỏ hai chỗ "chờ B-39" ở AC-TK-92.5 trong `docs/rd-spec/PRD.md` (B-39 đã đóng 31/12).
-- Chờ Sang xác nhận (Q3 của phiếu, không chặn): `403 ACCOUNT_NOT_REGISTERED` hiện về trang chào RD-71a, còn TC-T175-20 ghi "ở Đăng nhập". Phiếu giữ nguyên chữ, làm theo cách app đang chạy.
+- (Đã chốt, xem mục dưới) Q3 của phiếu: `403 ACCOUNT_NOT_REGISTERED` hiện về trang chào RD-71a, còn TC-T175-20 ghi "ở Đăng nhập". Phiếu giữ nguyên chữ, làm theo cách app đang chạy.
+
+## Chấm lại lượt ba, 01/01/2027
+- NEEDS-FIX ở F, G, M; các mục khác đạt, không giá trị AC, TC gốc nào bị đổi.
+- F, G: §6 mục 6 đóng tấm khi ô trùng `contactEmail`, mà tấm Đổi vừa mở lại luôn điền sẵn email đang có, nên tấm tự đóng dù chưa bấm gì. Đã giới hạn ở tấm, hộp thoại người dùng đã bấm; thêm TC-T175-39.
+- M: `Parallel` thiếu TASK-235 và TASK-192 (PR #397). Đã thêm.
+- Ghi nhận: Sang chốt 01/01/2027 (Q3) "Mở thẳng ô đăng nhập" → `403 ACCOUNT_NOT_REGISTERED` giữa phiên mở thẳng trang Đăng nhập thay cho trang chào RD-71a, áp cho mọi loại tài khoản, không có dải hết phiên. Thay phần "về trang chào" của TASK-018 Q7. Không treo luật nào. Đã thêm AC-T175-15, TC-T175-40 và một dòng ở `rd-71-dang-ky-dang-nhap.md`.
+
+## Chấm lượt bốn đến sáu, 01/01/2027
+- Lượt bốn, năm NEEDS-FIX ở F, G: tấm xem khi email đã gỡ ở phía sau, lần mở phiên cũ về muộn, bấm nút lúc phía sau đang mở phiên. Đã sửa, thêm TC-T175-41 đến 45.
+- Lượt sáu: **PASS**, bản phiếu ở travel-spec `b6f6ef0`. PR travel-spec #315 hết nháp, chờ merge. Merge xong mới ghim `specs/` và viết mã.
