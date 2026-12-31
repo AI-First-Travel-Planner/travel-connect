@@ -1,3 +1,4 @@
+// TASK-235 · TC-T235-10: link dán trong app đi cùng luồng.
 // TASK-195 · TC-T195-3 đến 5: giữ link chia sẻ tới khi vào màn chính, mỗi link mở đúng một lần.
 
 import 'dart:async';
@@ -42,6 +43,24 @@ void main() {
     expect(opened, ['tok-1']);
 
     controller.enterHome();
+    expect(opened, ['tok-1', 'tok-2']);
+  });
+
+  test('TC-T235-10: `open` ở màn chính thì mở ngay; phiên đang đóng thì giữ, vào lại mở đúng một lần', () {
+    controller
+      ..enterHome()
+      ..open('tok-1');
+    expect(opened, ['tok-1']);
+
+    controller
+      ..leaveHome()
+      ..open('tok-2');
+    expect(opened, ['tok-1']);
+
+    controller
+      ..enterHome()
+      ..leaveHome()
+      ..enterHome();
     expect(opened, ['tok-1', 'tok-2']);
   });
 

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app_state.dart';
+import 'package:travel_connect/app/launch_store.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/result/failure.dart';
@@ -45,16 +46,20 @@ TripSummary _trip(TripRole? role, {ScheduleStatus status = ScheduleStatus.saved}
 class _Trips extends Fake implements TripManageRepository {
   _Trips(this.rows);
   List<TripSummary> rows;
+  int fetches = 0;
   final deleted = <String>[];
 
   @override
-  Future<Result<TripListResult>> fetchTrips({TripPhase? phase, int limit = 20, int offset = 0}) async => Ok(
-    TripListResult(
-      items: rows,
-      pagination: (limit: limit, offset: offset, total: rows.length),
-      counts: (ongoing: 0, upcoming: rows.length, past: 0),
-    ),
-  );
+  Future<Result<TripListResult>> fetchTrips({TripPhase? phase, int limit = 20, int offset = 0}) async {
+    fetches++;
+    return Ok(
+      TripListResult(
+        items: rows,
+        pagination: (limit: limit, offset: offset, total: rows.length),
+        counts: (ongoing: 0, upcoming: rows.length, past: 0),
+      ),
+    );
+  }
 
   @override
   Future<Result<TripSummary>> fetchTrip(String tripId) async => rows.isEmpty
@@ -81,6 +86,7 @@ Future<_Rig> _pump(
   FakeTripMembersRepository? members,
   Widget home = const TripsScreen(),
   bool chat = false,
+  LaunchStore? launch,
   Size size = const Size(420, 900),
   double textScale = 1,
 }) async {
@@ -111,7 +117,7 @@ Future<_Rig> _pump(
             data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
             child: child!,
           ),
-          home: home,
+          home: launch == null ? home : LaunchScope(store: launch, child: home),
         ),
       ),
     ),
@@ -268,12 +274,36 @@ void main() {
       expect(find.text('Chuyến của Minh Anh'), findsNothing);
     });
 
-    testWidgets('nút cộng, "Nhập mã tham gia": mở màn nhập mã', (tester) async {
+    testWidgets('TC-T235-12: nút cộng, "Nhập mã hoặc dán link": mở màn nhập mã', (tester) async {
       final rig = await _pump(tester, rows: [_trip(TripRole.owner)]);
       await _tap(tester, find.byType(FloatingActionButton));
-      await _tap(tester, find.text('Nhập mã tham gia'));
+      expect(find.text('Nhập mã tham gia'), findsNothing);
+      await _tap(tester, find.text('Nhập mã hoặc dán link'));
 
       expect(rig.navigator.calls, ['join-trip']);
+    });
+
+    testWidgets('TC-T235-12, 15: chưa có chuyến nào cũng có lối nhập mã, dán link; chữ 130% không tràn', (tester) async {
+      final rig = await _pump(tester, size: const Size(360, 640), textScale: 1.3);
+      expect(tester.takeException(), isNull);
+      await _tap(tester, find.text('Nhập mã hoặc dán link'));
+
+      expect(rig.navigator.calls, ['join-trip']);
+    });
+
+    testWidgets('TC-T235-13: quay lại từ màn nhập mã thì đọc lại; hết phiên thì không', (tester) async {
+      final launch = LaunchStore(onboarded: true, signedIn: true);
+      final rig = await _pump(tester, launch: launch);
+      int requests() => rig.members.calls.where((call) => call == 'requests').length;
+      final (trips, waiting) = (rig.trips.fetches, requests());
+
+      await _tap(tester, find.text('Nhập mã hoặc dán link'));
+      expect((rig.trips.fetches, requests()), (trips + 1, waiting + 1));
+
+      launch.signedIn = false;
+      await _tap(tester, find.text('Nhập mã hoặc dán link'));
+      expect(rig.navigator.calls, ['join-trip', 'join-trip']);
+      expect((rig.trips.fetches, requests()), (trips + 1, waiting + 1));
     });
 
     testWidgets('chữ 130%, màn 360 × 640: dòng chờ không tràn, cao đủ 48dp', (tester) async {
