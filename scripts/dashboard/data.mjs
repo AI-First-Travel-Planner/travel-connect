@@ -119,6 +119,7 @@ export const ROUTE_USE = {
   "GET community/profiles/{accountId}/followers": "RD-36 · TASK-183",
   "GET community/profiles/{accountId}/following": "RD-36 · TASK-183",
   "GET community/profiles/by-username/{username}": "RD-03 · TASK-187",
+  "GET community/profiles/search": "RD-03 · F-65, chưa có phiếu",
   "POST community/shared-trips/{sharedTripId}/copies": "RD-10 · TASK-113",
   "GET community/shared-trips/by-link/{linkToken}": "RD-10 · TASK-195",
   "GET community/trips/{tripId}/share": "RD-14 · TASK-049",

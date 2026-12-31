@@ -118,6 +118,10 @@ List<StoryRun> _parseRuns(String line) {
   return runs;
 }
 
+/// Đoạn cuối "Ảnh: tác giả (giấy phép), Wikimedia Commons." của bài mẫu trên staging. Trang địa điểm (RD-06) đã ghi công
+/// ảnh này nên lời kể không hiện lại.
+final _photoCredit = RegExp(r'\n\nẢnh: [^\n]+ \([^\n]+\), Wikimedia Commons\.$');
+
 /// Lời kể của bài check-in, hiện chữ đậm, nghiêng và danh sách (RD-60, RD-09).
 class StoryText extends StatelessWidget {
   const StoryText(this.story, {super.key, required this.style});
@@ -134,7 +138,7 @@ class StoryText extends StatelessWidget {
       plain = [];
     }
 
-    for (final line in parseStory(story)) {
+    for (final line in parseStory(story.replaceFirst(_photoCredit, ''))) {
       if (!line.isBullet) {
         plain.add(line);
         continue;
