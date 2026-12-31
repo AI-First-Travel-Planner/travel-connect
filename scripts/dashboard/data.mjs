@@ -5,13 +5,13 @@
 /** [nhóm, màn, tên, mã F, app (ok|part|mock|wip|na|no), staging, việc tiếp] theo `spikes/design/DANH-MUC.md`. */
 export const SCREENS = [
   ["Lên lịch bằng AI","RD-01","Trang chủ","F-16, 40","part","Một phần","Câu kể gửi vào La Cà RD-28 (31/12); tạo chuyến từ câu kể chờ from-narrative (B-14)"],
-  ["Lên lịch bằng AI","RD-31","Thông tin chuyến","F-17, 18, 23","ok","Có","Mở từ La Cà thì điền sẵn (TASK-210), SP-64 chưa chạy"],
+  ["Lên lịch bằng AI","RD-31","Thông tin chuyến","F-17, 18, 23","ok","Có","Mở từ La Cà thì điền sẵn (TASK-210, 211), SP-64, SP-65 chưa chạy"],
   ["Lên lịch bằng AI","RD-61","AI đang lên lịch","F-19","ok","Có","—"],
   ["Lên lịch bằng AI","RD-62","So sánh 3 phương án","F-20, 21, 22","ok","Có","F-22 chưa gửi được điều muốn đổi; tên theo nhịp đi xong (TASK-156, #191); nhãn vượt ngân sách chưa có phiếu"],
   ["Lên lịch bằng AI","RD-63","Lịch từng ngày","F-24, 25, 26, 27, 29","part","Một phần","Đưa nơi chưa xếp giờ vào ngày xong (TASK-088); cất, xoá gợi ý và quản lý ngày chưa có phiếu"],
   ["Lên lịch bằng AI","RD-64","Chi phí ước tính","F-33","ok","Một phần","Chi tiết từng khoản chờ B-18"],
   ["Lên lịch bằng AI","RD-65","Tối ưu lịch trình","F-34","ok","Một phần","Sắp lại điểm dừng xong (TASK-123); Gần hơn, Rẻ hơn chờ B-25"],
-  ["Lên lịch bằng AI","RD-28","Trợ lý AI","F-37, 38","part","Có","Hỏi đáp (TASK-121), đề xuất sửa lịch Đồng ý · Giữ nguyên (TASK-122), Hoàn tác (TASK-124), lên lịch qua chat (TASK-210), mở lại tin cũ theo chuyến (TASK-208) xong; ảnh chờ B-24"],
+  ["Lên lịch bằng AI","RD-28","Trợ lý AI","F-37, 38","part","Có","Hỏi đáp (TASK-121), đề xuất sửa lịch Đồng ý · Giữ nguyên (TASK-122), Hoàn tác (TASK-124), lên lịch qua chat (TASK-210), thanh Tạo chuyến (TASK-211), mở lại tin cũ theo chuyến (TASK-208) xong; ảnh chờ B-24"],
   ["Chuyến đi","RD-11","Chuyến đi của tôi","F-40, 41, 42, 43, 44","part","Có","Danh sách, xoá, màn Quản lý chuyến đi RD-11d (TASK-163) đã nối; F-42–44 chờ phiếu, ảnh"],
   ["Chuyến đi","RD-57","Chi tiết hoạt động","F-25, 28","part","Một phần","Ảnh bìa ở thẻ địa điểm xong (TASK-142), staging thiếu ảnh 1/85 nơi, chưa xem trên máy thật (B-36); ghi chú, ngân sách, dự phòng chờ B-13"],
   ["Chuyến đi","RD-58","Di chuyển giữa hai nơi","F-31, 32","part","Một phần","Xem chặng, báo trễ xong (TASK-030); đổi phương tiện, chặng tự nhập chờ B-31"],

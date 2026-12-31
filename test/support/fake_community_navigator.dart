@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:travel_connect/core/shared/assistant_proposal/domain/partial_trip.dart';
 import 'package:travel_connect/core/shared/assistant_proposal/domain/planned_trip.dart';
 import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
@@ -17,6 +18,9 @@ class FakeCommunityNavigator implements CommunityNavigator {
 
   /// Thông tin của mỗi lần [openPlannedTrip].
   final plans = <PlannedTrip>[];
+
+  /// Thông tin của mỗi lần [openPartialTrip].
+  final partials = <PartialTrip>[];
 
   /// Trả lời của [canEditSharedTrip], như cờ `SHARE_LEVELS_ENABLED`.
   bool canEdit = true;
@@ -59,6 +63,12 @@ class FakeCommunityNavigator implements CommunityNavigator {
   Future<void> openPlannedTrip(BuildContext context, PlannedTrip plan) {
     plans.add(plan);
     return _log('planned-trip');
+  }
+
+  @override
+  Future<void> openPartialTrip(BuildContext context, PartialTrip trip) {
+    partials.add(trip);
+    return _log('partial-trip');
   }
   @override
   Future<void> openPlace(BuildContext context, {required String placeId, required String name}) {

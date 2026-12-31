@@ -1,6 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../../../core/shared/assistant_proposal/domain/change_proposal.dart';
+import '../../../../core/shared/assistant_proposal/domain/partial_trip.dart';
 import '../../../../core/shared/assistant_proposal/domain/planned_trip.dart';
 import '../../domain/assistant.dart';
 
@@ -192,6 +193,7 @@ extension AssistantMessageDtoMapper on AssistantMessageDto {
     proposal: _readProposal(proposal),
     isPlanningTrip: tripDraft != null,
     plannedTrip: _readObject(tripDraft, (json) => TripDraftDto.fromJson(json).toDomain()),
+    partialTrip: _readObject(tripDraft, (json) => TripDraftDto.fromJson(json).toPartial()),
   );
 }
 
@@ -261,6 +263,29 @@ DateTime _realDate(String value) {
 }
 
 extension on TripDraftDto {
+  /// Phần đã có, chưa cần đủ. Sai dạng thì ném `FormatException`; giá trị không dùng được thì để trống riêng phần đó
+  /// (TASK-211 §6 luật 3, 4).
+  PartialTrip toPartial() {
+    final places = [for (final d in destinations ?? const <PlannedDestinationDto>[]) (id: _need(d.id), name: _need(d.name))];
+    if (places.any((p) => p.id.isEmpty || p.name.isEmpty)) throw const FormatException('nơi đến thiếu id hoặc tên');
+    final start = startDate == null ? null : _realDate(startDate!);
+    final end = endDate == null ? null : _realDate(endDate!);
+    final hasDates = start != null && end != null && !end.isBefore(start);
+    final (budget, people) = (budgetVnd ?? 0, travelerCount ?? 0);
+    return PartialTrip(
+      destinations: places,
+      startDate: hasDates ? start : null,
+      endDate: hasDates ? end : null,
+      budgetVnd: budget > 0 ? budget : null,
+      departureTime: departureTime == null ? null : _clock(departureTime!),
+      returnTime: returnTime == null ? null : _clock(returnTime!),
+      travelerCount: people >= 1 && people <= PartialTrip.maxTravelers ? people : null,
+      interests: interests ?? const [],
+      preferredTransport: preferredTransport,
+      intercityTransport: intercityTransport,
+    );
+  }
+
   /// `null` khi chưa đủ; thiếu hay sai giá trị thì ném `FormatException` (TASK-210 §6 luật 1).
   PlannedTrip? toDomain() {
     if (!(isReady ?? false)) return null;
