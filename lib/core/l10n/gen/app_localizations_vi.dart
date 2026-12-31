@@ -3019,6 +3019,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get checkinNoSuggestions => 'Chưa có gợi ý. Hãy tìm theo tên nơi.';
 
   @override
+  String get checkinNothingNearby =>
+      'Không có nơi nào trong 2 km quanh bạn. Hãy tìm theo tên nơi.';
+
+  @override
   String checkinNoResults(String query) {
     return 'Không tìm thấy nơi nào tên “$query”.';
   }
@@ -3368,4 +3372,39 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get homeSharedTrips => 'Lịch trình mọi người đã đi';
+
+  @override
+  String get ticketStartDate => 'Ngày đi';
+
+  @override
+  String get ticketPhase => 'Tình trạng';
+
+  @override
+  String checkinTileDate(String date) {
+    return 'Check-in · $date';
+  }
+
+  @override
+  String get profileViewGrid => 'Xem lưới';
+
+  @override
+  String get profileViewList => 'Xem khung';
+
+  @override
+  String homePinnedDaysLeft(int days) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    return 'Còn $daysString ngày';
+  }
+
+  @override
+  String get homePinnedTomorrow => 'Ngày mai đi';
+
+  @override
+  String homePinnedOngoing(int day, int total) {
+    return 'Đang đi · Ngày $day/$total';
+  }
 }

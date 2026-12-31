@@ -687,7 +687,7 @@ Quyền chung của nhóm C: Chủ chuyến và Người sửa sửa lịch; Ng�
   - AC-CD-40.2 — Given chuyến đang đi Then hiện ảnh lớn và việc kế tiếp trong hôm nay.
   - AC-CD-40.3 — Given dòng chuyến Then ghi đúng trạng thái: "AI đang lên lịch trình" · "Có 3 phương án, chọn một" · "Chưa lên được lịch trình" · "Chưa có lịch trình" · "Lịch trình chưa khớp" · chờ duyệt vào chuyến (R-03.4, R-04.4).
   - AC-CD-40.4 — Given chưa có chuyến nào Then ghi "Bạn chưa có chuyến đi nào" và "Kể nơi bạn muốn đến, AI sẽ lên lịch." (RD-11b).
-  - AC-CD-40.5 — Given Trang chủ Then chuyến vừa tạo nằm trên cùng, tối đa hai dòng, còn lại xem ở Chuyến đi của tôi.
+  - AC-CD-40.5 — Given Trang chủ Then chuyến đã có lịch trình và gần ngày đi nhất được ghim đầu mục tới hết ngày về, có nhãn đếm ngày (Sang chốt 31/12); bên dưới chuyến vừa tạo nằm trên cùng, tối đa hai dòng, còn lại xem ở Chuyến đi của tôi.
 - **Business rules áp dụng:** R-03.4, R-04.4.
 - **Priority:** Must · SOW.
 - **Nguồn:** F-40; UF-10; RD-11, 11b, 01; man-11, man-01.

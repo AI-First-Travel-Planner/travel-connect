@@ -5086,6 +5086,12 @@ abstract class AppLocalizations {
   /// **'Chưa có gợi ý. Hãy tìm theo tên nơi.'**
   String get checkinNoSuggestions;
 
+  /// RD-50 bước 2 · Đã có vị trí mà không có gợi ý nào · BUG-059.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có nơi nào trong 2 km quanh bạn. Hãy tìm theo tên nơi.'**
+  String get checkinNothingNearby;
+
   /// RD-50 bước 2 · Tìm không ra · TASK-191.
   ///
   /// In vi, this message translates to:
@@ -5679,6 +5685,54 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Lịch trình mọi người đã đi'**
   String get homeSharedTrips;
+
+  /// Vé chuyến đi ở RD-11, RD-36.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày đi'**
+  String get ticketStartDate;
+
+  /// Vé chuyến đi ở RD-11, RD-36: Đang đi, Sắp đi, Đã đi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tình trạng'**
+  String get ticketPhase;
+
+  /// Ô ảnh check-in khi xem lưới ở RD-08, RD-36.
+  ///
+  /// In vi, this message translates to:
+  /// **'Check-in · {date}'**
+  String checkinTileDate(String date);
+
+  /// RD-08, RD-36 · Nút đổi cách xem danh sách.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem lưới'**
+  String get profileViewGrid;
+
+  /// RD-08, RD-36 · Nút đổi cách xem danh sách.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem khung'**
+  String get profileViewList;
+
+  /// RD-01 · Nhãn thẻ ghim, còn từ hai ngày trở lên tới ngày đi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Còn {days} ngày'**
+  String homePinnedDaysLeft(int days);
+
+  /// RD-01 · Nhãn thẻ ghim, hôm trước ngày đi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày mai đi'**
+  String get homePinnedTomorrow;
+
+  /// RD-01 · Nhãn thẻ ghim, từ ngày đi tới hết ngày về.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang đi · Ngày {day}/{total}'**
+  String homePinnedOngoing(int day, int total);
 }
 
 class _AppLocalizationsDelegate

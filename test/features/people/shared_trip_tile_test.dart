@@ -8,9 +8,12 @@ import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
+import 'package:travel_connect/core/shared/community/presentation/shared_trip_ticket.dart';
+import 'package:travel_connect/core/shared/community/presentation/trip_photo.dart';
 import 'package:travel_connect/core/shared/destinations/state/destination_photos_provider.dart';
 import 'package:travel_connect/core/shared/photos/photo_info_sheet.dart';
 import 'package:travel_connect/core/widgets/place_image.dart';
+import 'package:travel_connect/core/widgets/ticket.dart';
 import 'package:travel_connect/features/people/presentation/person_screen.dart';
 import 'package:travel_connect/features/people/presentation/widgets/shared_trip_tile.dart';
 
@@ -33,7 +36,7 @@ SharedTripSummary _trip({String id = 'd-dn', String name = 'Đà Nẵng', List<C
       publishedAt: DateTime(2026, 12, 1, 8),
     );
 
-Future<List<String>> _pump(WidgetTester tester, SharedTripSummary trip, {double textScale = 1}) async {
+Future<List<String>> _pump(WidgetTester tester, SharedTripSummary trip, {double textScale = 1, bool grid = false}) async {
   tester.view.physicalSize = const Size(360, 640) * 3;
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -49,7 +52,17 @@ Future<List<String>> _pump(WidgetTester tester, SharedTripSummary trip, {double 
         data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
         child: child!,
       ),
-      home: Scaffold(body: SharedTripTile(trip: trip, onOpen: () => opened.add(trip.id))),
+      home: Scaffold(
+        body: grid
+            ? Builder(
+                builder: (context) => Column(
+                  children: ticketGridRows(context, [
+                    SharedTripTicketTile(trip: trip, serverPhoto: true, onTap: () => opened.add(trip.id)),
+                  ]),
+                ),
+              )
+            : SharedTripTile(trip: trip, onOpen: () => opened.add(trip.id)),
+      ),
     ),
   ));
   await settlePhotos(tester);
@@ -79,23 +92,27 @@ class _PostsRepo extends MockCommunityRepository {
 }
 
 void main() {
-  testWithPhotos('AC3: hiện ảnh thu nhỏ; nút ⓘ mở tấm ghi công, chạm chỗ khác trên ảnh thì mở chuyến', (tester) async {
-    final opened = await _pump(tester, _trip(), textScale: 1.3);
-    expect(tester.takeException(), isNull);
-    final cover = drawnPhoto('DN0', width: 320, height: 320);
-    expect(cover, findsOneWidget);
-    expect(tester.getSize(find.byType(PhotoInfoButton)).shortestSide, greaterThanOrEqualTo(48));
+  for (final grid in [false, true]) {
+    testWithPhotos('AC3 ${grid ? 'xem lưới' : 'xem khung'}: hiện ảnh thu nhỏ; nút ⓘ mở tấm ghi công, chạm chỗ khác trên ảnh thì '
+        'mở chuyến', (tester) async {
+      final opened = await _pump(tester, _trip(), textScale: 1.3, grid: grid);
+      expect(tester.takeException(), isNull);
+      final cover = find.descendant(of: find.byType(TripCover), matching: find.byType(RawImage));
+      expect(cover, findsOneWidget);
+      if (!grid) expect(drawnPhoto('DN0', width: 320, height: 320), findsOneWidget);
+      expect(tester.getSize(find.byType(PhotoInfoButton)).shortestSide, greaterThanOrEqualTo(48));
 
-    await tester.tapAt(tester.getRect(cover).bottomLeft + const Offset(12, -12));
-    await tester.pumpAndSettle();
-    expect(opened, ['a']);
+      await tester.tapAt(tester.getRect(cover).bottomLeft + const Offset(12, -12));
+      await tester.pumpAndSettle();
+      expect(opened, ['a']);
 
-    await tester.tap(find.byType(PhotoInfoButton));
-    await tester.pumpAndSettle();
-    expect(find.text('Thông tin ảnh'), findsOneWidget);
-    expect(find.text('DN0'), findsOneWidget);
-    expect(opened, ['a']);
-  });
+      await tester.tap(find.byType(PhotoInfoButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Thông tin ảnh'), findsOneWidget);
+      expect(find.text('DN0'), findsOneWidget);
+      expect(opened, ['a']);
+    });
+  }
 
   testWithPhotos('AC5: ảnh lỗi thì hiện ảnh đóng gói, không có nút ⓘ', (tester) async {
     await _pump(tester, _trip());
@@ -103,10 +120,11 @@ void main() {
     expect(find.byType(PhotoInfoButton), findsNothing);
   }, status: 400);
 
-  testWithPhotos('AC5, AC7: nơi chưa có ảnh nào thì thẻ không ảnh; chuyến có ảnh riêng thì dùng ảnh riêng', (tester) async {
+  testWithPhotos('AC5, AC7: nơi chưa có ảnh nào thì vé hiện icon; chuyến có ảnh riêng thì dùng ảnh riêng', (tester) async {
     await _pump(tester, _trip(id: 'd-x', name: 'Hà Giang'));
     expect(find.byType(Image), findsNothing);
     expect(find.byIcon(Icons.landscape_outlined), findsNothing);
+    expect(find.byType(TicketNoImage), findsOneWidget);
 
     await _pump(tester, _trip(photos: const [CommunityPhoto.asset('hue')]));
     expect(tester.widget<PlacePhoto>(find.byType(PlacePhoto)).name, 'hue');
