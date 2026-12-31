@@ -727,6 +727,56 @@ void main() {
       expect((h.state.entries.last as AssistantAnswerEntry).text, 'Đây.');
     });
 
+    group('BUG-057: trang đọc lại về sau khi đã gửi được câu mới', () {
+      final stale = _page([_q('u0'), _a('r0'), _q('ub', 'Câu máy kia'), _a('rb', status: AssistantReplyStatus.pending)]);
+      late Completer<Result<AssistantHistory>> slow;
+
+      /// Gửi bị `409`, đọc lại còn treo; máy kia có trả lời nên gửi lại được, rồi trang cũ mới về.
+      Future<void> reproduce(FutureOr<Result<AssistantHistory>> again) async {
+        slow = Completer();
+        await open([_page([_q('u0'), _a('r0')]), slow.future, again]);
+        h.repo.sendReplies.add(Err(_api('ASSISTANT_REPLY_PENDING')));
+        await h.controller.send('Câu mới');
+        await h.controller.send('Câu mới');
+        slow.complete(stale);
+        await pumpEventQueue();
+      }
+
+      test('đọc lại lần nữa: câu máy kia có trả lời, câu vừa gửi vẫn chờ rồi có trả lời', () async {
+        await reproduce(
+          _page([
+            _q('u0'),
+            _a('r0'),
+            _q('ub', 'Câu máy kia'),
+            _a('rb', text: 'Trả lời máy kia.'),
+            _q('u1', 'Câu mới'),
+            _a(_replyId, status: AssistantReplyStatus.pending),
+          ]),
+        );
+
+        expect(h.repo.historyCalls, hasLength(3));
+        expect(h.state.entries.map((e) => e.id), ['u0', 'r0', 'ub', 'rb', 'u1', _replyId]);
+        expect(h.state.entries.whereType<AssistantPendingEntry>().map((e) => e.id), [_replyId]);
+        h.repo.fetchReplies.add(Ok(_reply(AssistantReplyStatus.completed, text: 'Đây.')));
+        await h.clock.advance(const Duration(seconds: 2));
+        expect((h.state.entries.last as AssistantAnswerEntry).text, 'Đây.');
+      });
+
+      test('đọc lại lần nữa mà hỏng: giữ các tin đang có, không có ba chấm ở giữa, không gọi thêm', () async {
+        await reproduce(const Err(ServerFailure()));
+
+        expect(h.repo.historyCalls, hasLength(3));
+        expect(h.state.entries.map((e) => e.id), ['u0', 'r0', 'u1', _replyId]);
+        expect(h.state.isWaiting, isTrue);
+      });
+
+      test('lần đọc nữa vẫn ra trang cũ mà không gửi thêm câu nào thì không gọi lặp', () async {
+        await reproduce(stale);
+
+        expect(h.repo.historyCalls, hasLength(3));
+      });
+    });
+
     group('các lời gọi chen nhau', () {
       final gone = Err<AssistantHistory>(_api('ASSISTANT_MESSAGE_NOT_FOUND'));
       final pending = Err<AssistantSendReceipt>(_api('ASSISTANT_REPLY_PENDING'));
