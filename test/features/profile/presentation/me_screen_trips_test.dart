@@ -255,9 +255,10 @@ void main() {
     void expectThree() {
       expect(tester.widgetList<TripCard>(find.byType(TripCard)).map((c) => c.trip.id), ['now', 'next', 'past']);
       // Sang cho đổi 31/12/2026 (mẫu vé): khoảng ngày và tình trạng là hai chỗ trên vé, trước đó chung một dòng.
+      // Sang chốt 31/12/2026 (BUG-060): ngày trên vé ghi đủ hai chữ số.
       for (final (title, dates, phase) in [
-        ('Hội An', '29/12 – 2/1/2027', L10n.meTripOngoing),
-        ('Đà Lạt', '1/2 – 3/2/2027', L10n.meTripUpcoming),
+        ('Hội An', '29/12 – 02/01/2027', L10n.meTripOngoing),
+        ('Đà Lạt', '01/02 – 03/02/2027', L10n.meTripUpcoming),
         ('Huế', '20/12 – 22/12/2026', L10n.meTripFinished),
       ]) {
         expect(_onCard(title, dates), findsOneWidget);

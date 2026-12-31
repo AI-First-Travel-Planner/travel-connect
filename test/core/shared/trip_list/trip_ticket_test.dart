@@ -55,7 +55,9 @@ void main() {
     final near = DateTime(today.year, today.month, today.day + (today.month > 6 ? 200 : -200));
     expect(near.year, isNot(today.year));
     await _pump(tester, TripTicket(trip: _trip(start: iso(near), end: iso(near)), onTap: () {}));
-    expect(find.text('${near.day}/${near.month}'), findsOneWidget);
+    // Sang chốt 31/12/2026 (BUG-060): ngày trên vé ghi đủ hai chữ số.
+    String two(int n) => '$n'.padLeft(2, '0');
+    expect(find.text('${two(near.day)}/${two(near.month)}'), findsOneWidget);
   });
 
   testWidgets('tên là nơi đến: dòng dưới ghi khoảng ngày, không lặp tên', (tester) async {
@@ -63,6 +65,13 @@ void main() {
 
     expect(find.text('Vũng Tàu'), findsOneWidget);
     expect(find.text('26/12 – 27/12/2020'), findsOneWidget);
+  });
+
+  testWidgets('BUG-060 · ngày trên vé ghi đủ hai chữ số', (tester) async {
+    await _pump(tester, TripTicket(trip: _trip(title: 'Vũng Tàu', start: '2020-01-02', end: '2020-01-05'), onTap: () {}));
+
+    expect(find.text('02/01 – 05/01/2020'), findsOneWidget);
+    expect(find.text('02/01/2020'), findsOneWidget);
   });
 
   testWidgets('chưa có ngày: ghi "chưa xác định" một lần, ẩn số ngày và tình trạng chưa biết', (tester) async {
