@@ -479,6 +479,29 @@ void main() {
       expect(bold, ['ngon']);
     });
 
+    testWidgets('thẻ check-in ẩn dòng nguồn ảnh ở cuối, giữ nguyên lời kể', (tester) async {
+      await _pump(
+        tester,
+        _repo(),
+        _checkin(caption: 'Leo lên **hải đăng** hơi mệt.\nĐáng công.\n\nẢnh: Ray (Manila) (CC BY-SA 4.0), Wikimedia Commons.'),
+      );
+
+      expect(find.text('Leo lên hải đăng hơi mệt.\nĐáng công.', findRichText: true), findsOneWidget);
+      expect(find.textContaining('Wikimedia', findRichText: true), findsNothing);
+    });
+
+    for (final story in [
+      'Ảnh: Lan (bạn mình), Wikimedia Commons.\n\nChiều nay gió lớn.',
+      'Chiều nay gió lớn.\n\nẢnh: Lan chụp giúp.',
+      'Mình hay tìm ảnh ở Wikimedia Commons.',
+    ]) {
+      testWidgets('chữ giống nguồn ảnh nhưng khác dạng thì hiện nguyên: "$story"', (tester) async {
+        await _pump(tester, _repo(), _checkin(caption: story));
+
+        expect(find.text(story, findRichText: true), findsOneWidget);
+      });
+    }
+
     testWidgets('danh sách hiện chấm đầu dòng, trình đọc màn hình chỉ đọc chữ', (tester) async {
       final handle = tester.ensureSemantics();
       await _pump(tester, _repo(), _checkin(caption: 'Nên biết:\n- Đi **sớm**\n- Mang nước'));
