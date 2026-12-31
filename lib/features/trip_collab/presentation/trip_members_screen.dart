@@ -14,6 +14,7 @@ import '../../../core/shared/community/domain/community_models.dart';
 import '../../../core/shared/community/presentation/community_widgets.dart';
 import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/shared/trip_list/domain/trip_manage.dart';
+import '../../../core/shared/trip_list/state/trip_list_controller.dart';
 import '../../../core/shared/trip_members/domain/trip_access.dart';
 import '../../../core/shared/trip_members/domain/trip_members.dart';
 import '../../../core/shared/trip_members/presentation/trip_member_actions.dart';
@@ -104,7 +105,13 @@ class _TripMembersScreenState extends ConsumerState<TripMembersScreen> {
       ref.read(deferredRejectionsProvider.notifier),
       id: request.id,
       message: context.l10n.collabRejected(request.applicant.displayName),
-      send: () => repository.reject(_tripId, request.id),
+      send: () async {
+        final result = await repository.reject(_tripId, request.id);
+        if (mounted) {
+          if (result case Err(:final failure) when isStaleMembersFailure(failure)) _reload();
+        }
+        return result;
+      },
     );
   }
 
@@ -251,6 +258,8 @@ class _TripMembersScreenState extends ConsumerState<TripMembersScreen> {
     switch (result) {
       case Ok():
         // Lịch trình, RD-11d của chuyến này có thể đang nằm dưới: không còn quyền xem nên đóng hết.
+        // Trang chủ còn giữ danh sách chuyến đã đọc: bỏ để RD-11 đọc lại, không còn chuyến vừa rời.
+        _container.invalidate(tripListControllerProvider);
         final routes = Navigator.of(context);
         routes.popUntil((route) => route.isFirst);
         await navigator.openMyTrips(routes.context);

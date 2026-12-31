@@ -21,7 +21,12 @@ class DeferredRejections extends Notifier<Set<String>> {
   /// Đã bấm, chưa gửi.
   final _held = <String, HeldRejection>{};
 
-  static const _alreadyGone = {'TRIP_JOIN_REQUEST_NOT_FOUND', 'TRIP_INVITATION_NOT_FOUND'};
+  /// Máy chủ trả 410 cho cả từ chối một lời mời đã hết hạn (`collab-api.md` §2.11).
+  static const _alreadyGone = {
+    'TRIP_JOIN_REQUEST_NOT_FOUND',
+    'TRIP_INVITATION_NOT_FOUND',
+    'TRIP_INVITATION_EXPIRED',
+  };
 
   @override
   Set<String> build() {

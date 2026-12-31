@@ -50,6 +50,24 @@ void main() {
       expect(repo.calls.where((c) => c.startsWith('accept')), hasLength(1));
     });
 
+    test('BUG-063 · nhận lời thì đọc lại yêu cầu của tôi: yêu cầu chờ của cùng chuyến đã kết thúc', () async {
+      final repo = FakeTripMembersRepository(
+        invitations: const [_invite],
+        requests: const [MyJoinRequest(id: 'r1', ownerName: 'Minh Anh')],
+      );
+      final container = _container(repo);
+      container
+        ..listen(myInvitationsProvider, (_, _) {})
+        ..listen(myJoinRequestsProvider, (_, _) {});
+      await container.read(myInvitationsProvider.future);
+      expect(await container.read(myJoinRequestsProvider.future), hasLength(1));
+
+      repo.requests = const [];
+      await container.read(myInvitationsProvider.notifier).accept('i9');
+
+      expect(await container.read(myJoinRequestsProvider.future), isEmpty);
+    });
+
     test('lời mời không còn hoặc hết hạn thì đọc lại danh sách; mất mạng thì giữ nguyên', () async {
       final repo = FakeTripMembersRepository(invitations: const [_invite]);
       final container = _container(repo);
@@ -185,7 +203,8 @@ void main() {
       expect(await rejections.commit(offline, () async => const Err(OfflineFailure())), isA<OfflineFailure>());
       expect(container.read(deferredRejectionsProvider), isEmpty);
 
-      for (final code in ['TRIP_JOIN_REQUEST_NOT_FOUND', 'TRIP_INVITATION_NOT_FOUND']) {
+      // BUG-063: lời mời hết hạn trong lúc chờ hoàn tác cũng là xong, thẻ không hiện lại.
+      for (final code in ['TRIP_JOIN_REQUEST_NOT_FOUND', 'TRIP_INVITATION_NOT_FOUND', 'TRIP_INVITATION_EXPIRED']) {
         final held = rejections.hold(code);
         expect(await rejections.commit(held, () async => Err(ApiFailure(code: code))), isNull);
         expect(container.read(deferredRejectionsProvider), {code});

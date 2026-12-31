@@ -4,6 +4,7 @@ import '../../../result/failure.dart';
 import '../../../result/result.dart';
 import '../../community/state/community_providers.dart';
 import '../domain/trip_members.dart';
+import 'my_join_requests_controller.dart';
 import 'trip_members_providers.dart';
 
 /// Lời mời vào chuyến gửi tới tôi (RD-05g).
@@ -36,6 +37,8 @@ class MyInvitationsController extends AsyncNotifier<List<MyTripInvitation>> {
       switch (result) {
         case Ok():
           state = AsyncData([for (final row in state.value ?? const <MyTripInvitation>[]) if (row.id != id) row]);
+          // Yêu cầu đang chờ của cùng chuyến cũng kết thúc (`collab-api.md` §2.2).
+          ref.invalidate(myJoinRequestsProvider);
         case Err(failure: ApiFailure(:final code)) when _stale.contains(code):
           ref.invalidateSelf();
         case Err():

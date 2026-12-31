@@ -118,6 +118,31 @@ void main() {
     expect(_typed(tester), 'P4XW8H');
   });
 
+  testWidgets('BUG-063 · dán câu có mã viết thường thì lấy đúng mã; câu không có mã thì giữ ô như cũ', (tester) async {
+    final rig = await pumpCollab(tester, _screen, prepare: (rig) => rig.clipboard = 'mã tham gia: k7m29q');
+    await tapOn(tester, find.byTooltip('Dán mã'));
+    expect(_typed(tester), 'K7M29Q');
+
+    rig.clipboard = 'chào bạn nhé';
+    await tapOn(tester, find.byTooltip('Dán mã'));
+    expect(_typed(tester), 'K7M29Q');
+  });
+
+  testWidgets('BUG-063 · nhập quá nhiều lần: câu của máy chủ dưới ô, giữ mã và khoá', (tester) async {
+    const tooFast = 'Bạn thao tác quá nhanh, vui lòng thử lại sau.';
+    final rig = await pumpCollab(tester, _screen);
+    rig.repo.failures['join'] = apiFailure('COMMON_RATE_LIMITED', tooFast);
+    await tester.enterText(find.byType(TextField), 'K7M29Q');
+    await tester.pump();
+    await tapOn(tester, find.text(_send));
+    expect(find.text(tooFast), findsOneWidget);
+    expect(_typed(tester), 'K7M29Q');
+    await tapOn(tester, find.text(_send));
+
+    expect(rig.repo.keys, hasLength(2));
+    expect(rig.repo.keys.toSet(), hasLength(1));
+  });
+
   testWidgets('chữ 130%, màn 360 × 640: không tràn; ô có tên cho trình đọc màn hình', (tester) async {
     final semantics = tester.ensureSemantics();
     await pumpCollab(tester, _screen, size: const Size(360, 640), textScale: 1.3);

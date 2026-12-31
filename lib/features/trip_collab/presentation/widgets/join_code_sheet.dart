@@ -19,6 +19,7 @@ import '../../../../core/shared/trip_members/domain/trip_members.dart';
 import '../../../../core/shared/trip_members/state/trip_members_providers.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../../core/widgets/state_view.dart';
+import '../../state/trip_members_controller.dart';
 
 /// Tấm "Mời bằng mã" (RD-13d).
 Future<void> showJoinCodeSheet(BuildContext context, String tripId) =>
@@ -58,6 +59,13 @@ class _JoinCodeSheetState extends ConsumerState<_JoinCodeSheet> {
     });
     final result = await ref.read(tripMembersRepositoryProvider).joinCode(widget.tripId, renew: renew);
     if (!mounted) return;
+    // Không còn là Trưởng nhóm, không còn trong chuyến: thử lại cũng vậy, để màn dưới đọc lại.
+    if (result case Err(:final failure) when isStaleMembersFailure(failure)) {
+      final root = rootMessengerOf(context);
+      ref.invalidate(tripMembersControllerProvider(widget.tripId));
+      if (ModalRoute.of(context)?.isCurrent ?? false) Navigator.pop(context);
+      return showCommunityFailure(root, failure);
+    }
     final l = context.l10n;
     setState(() {
       _busy = false;

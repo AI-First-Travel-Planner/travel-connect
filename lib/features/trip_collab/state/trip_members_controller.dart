@@ -29,6 +29,8 @@ const _staleCodes = {
   'TRIP_MEMBER_LIMIT_REACHED',
 };
 
+bool isStaleMembersFailure(Failure failure) => failure is ApiFailure && _staleCodes.contains(failure.code);
+
 class TripMembersController extends AsyncNotifier<TripMembers> {
   TripMembersController(this.tripId);
 
@@ -124,7 +126,7 @@ class TripMembersController extends AsyncNotifier<TripMembers> {
           } else {
             state = AsyncData(apply(current, value));
           }
-        case Err(failure: ApiFailure(:final code)) when _staleCodes.contains(code):
+        case Err(:final failure) when isStaleMembersFailure(failure):
           ref.invalidateSelf();
         case Err():
           break;
