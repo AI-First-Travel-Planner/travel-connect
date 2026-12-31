@@ -1,3 +1,4 @@
+// Journal 2026-12-31-noi-issue-114-115.md, AC #115: số phút từng chặng (route-api v0.3 §3.2).
 // TASK-083 · TC-01 → TC-05: client và repository của `GET /routing/destination-order` (route-api v0.2 §2.2),
 // cùng các hàm thuần đổi nháp thành khoá yêu cầu. Repository thật trên `ApiClient` với adapter giả, không mạng.
 
@@ -108,6 +109,49 @@ void main() {
 
     expect(adapter.requests.single.queryParameters['intercityTransport'], 'train');
     expect((result as Ok<DestinationOrder>).value, isA<InsufficientDestinationOrder>());
+  });
+
+  group('số phút từng chặng (v0.3)', () {
+    Map<String, Object?> leg(String from, String to, int? minutes) =>
+        {'fromDestinationId': from, 'toDestinationId': to, 'travelMinutes': minutes};
+    final inputLegs = [leg(_hn, _hcm, 175), leg(_hcm, _dn, 125)];
+    final bestLegs = [leg(_hn, _dn, 90), leg(_dn, _hcm, 125)];
+
+    Future<DestinationOrder> read(Map<String, Object?> changes) async =>
+        ((await _fetch(_ok(_data(changes)))).$1 as Ok<DestinationOrder>).value;
+
+    test('đủ dữ liệu: đọc cả hai thứ tự, đúng chiều đi', () async {
+      final order = await read({'inputLegs': inputLegs, 'suggestedLegs': bestLegs}) as SuggestedDestinationOrder;
+      expect(order.inputLegMinutes, [175, 125]);
+      expect(order.suggestedLegMinutes, [90, 125]);
+    });
+
+    test('insufficient_data: chặng thiếu là null, chặng khác giữ số', () async {
+      final order = await read({
+        'status': 'insufficient_data',
+        'suggestedOrder': null,
+        'inputTotalTravelMinutes': null,
+        'suggestedTotalTravelMinutes': null,
+        'inputLegs': [leg(_hn, _hcm, 175), leg(_hcm, _dn, null)],
+        'suggestedLegs': null,
+      }) as InsufficientDestinationOrder;
+      expect(order.inputLegMinutes, [175, null]);
+    });
+
+    for (final (name, legs) in <(String, Object?)>[
+      ('vắng (backend bản cũ)', null),
+      ('thiếu một chặng', [leg(_hn, _hcm, 175)]),
+      ('thừa một chặng', [...inputLegs, leg(_dn, _hn, 80)]),
+      ('sai cặp nơi', [leg(_hn, _dn, 90), leg(_dn, _hcm, 125)]),
+      ('ngược chiều', [leg(_hcm, _hn, 175), leg(_dn, _hcm, 125)]),
+    ]) {
+      test('inputLegs $name: không có số từng chặng, tổng và đề xuất vẫn dùng được', () async {
+        final order = await read({'inputLegs': legs, 'suggestedLegs': bestLegs}) as SuggestedDestinationOrder;
+        expect(order.inputLegMinutes, isNull);
+        expect(order.suggestedLegMinutes, [90, 125]);
+        expect((order.inputMinutes, order.suggestedMinutes), (300, 215));
+      });
+    }
   });
 
   for (final (name, data) in <(String, Object?)>[
