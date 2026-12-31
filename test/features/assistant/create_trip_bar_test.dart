@@ -1005,6 +1005,131 @@ void main() {
     });
   });
 
+  group('BUG-056: xoay màn khi có thanh Tạo chuyến', () {
+    const portrait = Size(360, 640);
+    const landscape = Size(640, 360);
+    final answer = List.filled(60, 'Câu trả lời của La Cà.').join(' ');
+    final messages = find.byKey(const ValueKey('assistant-messages'));
+
+    Future<void> resize(WidgetTester tester, Size size, {double keyboard = 0}) async {
+      tester.view.physicalSize = size * 3;
+      tester.view.viewInsets = FakeViewPadding(bottom: keyboard * 3);
+      await tester.pump();
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    void expectEndAboveBar(WidgetTester tester, String reason) => expect(
+      tester.getRect(_bar).top - tester.getRect(find.text(answer)).bottom,
+      inInclusiveRange(0, 60),
+      reason: reason,
+    );
+
+    for (final (name, from, to) in [('dọc sang ngang', portrait, landscape), ('ngang sang dọc', landscape, portrait)]) {
+      testWidgets('đang ở cuối, xoay $name rồi xoay lại thì dòng cuối vẫn ngay trên thanh', (tester) async {
+        final host = _Host(tester);
+        await host.pump(size: from);
+        await host.ask('Đà Lạt', _reply(text: answer));
+        await tester.drag(messages, const Offset(0, -4000));
+        await host.settle();
+        expectEndAboveBar(tester, 'trước khi xoay');
+        await resize(tester, to);
+        expectEndAboveBar(tester, 'xoay đi');
+        await resize(tester, from);
+        expectEndAboveBar(tester, 'xoay lại');
+      });
+
+      testWidgets('kéo tới cuối lúc bàn phím mở, xoay $name rồi đóng bàn phím thì vẫn ở cuối', (tester) async {
+        final host = _Host(tester);
+        await host.pump(size: from);
+        await host.ask('Đà Lạt', _reply(text: answer));
+        await resize(tester, from, keyboard: 120);
+        await tester.drag(messages, const Offset(0, -4000));
+        await host.settle();
+        await resize(tester, to, keyboard: 120);
+        await resize(tester, to);
+        expectEndAboveBar(tester, name);
+      });
+    }
+
+    testWidgets('câu hỏi dài, câu trả lời về lúc có màn khác che và máy đã xoay thì thanh không che đầu câu trả lời',
+        (tester) async {
+      final host = _Host(tester);
+      await host.pump(size: const Size(360, 800));
+      await host.ask('Đà Lạt', _reply(text: answer));
+      await host.send(List.filled(5, 'Mình muốn hỏi thật kỹ.').join(' '));
+      final p = tester.state<ScrollableState>(find.descendant(of: messages, matching: find.byType(Scrollable))).position;
+      expect(p.extentAfter, lessThan(1), reason: 'đang ở cuối');
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator))
+        ..push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('màn khác'))));
+      await host.settle();
+      await resize(tester, const Size(800, 360));
+      await host.answer(_reply(text: 'Mới. $answer'));
+      navigator.pop();
+      await host.settle();
+      await host.settle();
+
+      final reply = tester.getRect(find.textContaining('Mới.')).top;
+      expect(reply, inInclusiveRange(tester.getRect(messages).top, tester.getRect(_bar).top - 24));
+    });
+
+    // Bàn phím đóng dần, bước cuối ngắn như Android: thanh hiện lại lúc vùng tin gần như đã đủ chiều cao.
+    Future<void> closeKeyboard(WidgetTester tester, Size size) async {
+      for (final keyboard in [100.0, 60.0, 25.0, 5.0, 0.0]) {
+        tester.view.viewInsets = FakeViewPadding(bottom: keyboard * 3);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await resize(tester, size);
+    }
+
+    for (final (name, from, to) in [('dọc sang ngang', portrait, landscape), ('ngang sang dọc', landscape, portrait)]) {
+      for (final scale in [1.0, 1.3]) {
+        testWidgets('không kéo tin: ở cuối, mở bàn phím, xoay $name, đóng bàn phím thì thanh không che dòng cuối, '
+            'chữ $scale', (tester) async {
+          final host = _Host(tester);
+          await host.pump(size: from, scale: scale);
+          await host.ask('Đà Lạt', _reply(text: answer));
+          final p = tester.state<ScrollableState>(find.descendant(of: messages, matching: find.byType(Scrollable))).position;
+          p.jumpTo(p.maxScrollExtent);
+          await tester.pump();
+          await resize(tester, from, keyboard: 120);
+          await resize(tester, to, keyboard: 120);
+          await closeKeyboard(tester, to);
+          expectEndAboveBar(tester, name);
+        });
+
+        testWidgets('không kéo tin: gần cuối, mở bàn phím, xoay $name, đóng bàn phím thì dòng trên cùng đứng yên, '
+            'chữ $scale', (tester) async {
+          final host = _Host(tester);
+          await host.pump(size: from, scale: scale);
+          await host.ask('Đà Lạt', _reply(text: answer));
+          final p = tester.state<ScrollableState>(find.descendant(of: messages, matching: find.byType(Scrollable))).position;
+          p.jumpTo(p.maxScrollExtent - 100);
+          await tester.pump();
+          await resize(tester, from, keyboard: 120);
+          await resize(tester, to, keyboard: 120);
+          final before = p.pixels;
+          await closeKeyboard(tester, to);
+          expect(p.pixels, moreOrLessEquals(before.clamp(0, p.maxScrollExtent), epsilon: 1));
+        });
+      }
+    }
+
+    testWidgets('chỉ còn khoảng chừa của thanh trong vùng tin thì xoay về dọc không nhảy lên đầu cuộc', (tester) async {
+      final host = _Host(tester);
+      await host.pump(size: landscape);
+      await host.ask('Đà Lạt', _reply(text: answer));
+      await resize(tester, landscape, keyboard: 120);
+      final p = tester.state<ScrollableState>(find.descendant(of: messages, matching: find.byType(Scrollable))).position;
+      p.jumpTo(p.maxScrollExtent - 2);
+      await tester.pump();
+      expect(tester.getRect(find.text(answer)).bottom, lessThan(tester.getRect(messages).top));
+      await resize(tester, portrait, keyboard: 120);
+      expect(p.extentAfter, lessThan(portrait.height));
+    });
+  });
+
   testWidgets('bỏ con trỏ khỏi ô nhập trước khi mở màn tạo chuyến', (tester) async {
     final host = _Host(tester);
     await host.pump();
