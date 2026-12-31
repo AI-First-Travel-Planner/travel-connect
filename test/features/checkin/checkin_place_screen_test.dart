@@ -34,6 +34,7 @@ const _serviceOff = 'Định vị của máy đang tắt. Bật trong Cài đặ
 const _today = 'Lịch trình hôm nay';
 const _nearby = 'Gần bạn';
 const _noSuggestions = 'Chưa có gợi ý. Hãy tìm theo tên nơi.';
+const _nothingNearby = 'Không có nơi nào trong 2 km quanh bạn. Hãy tìm theo tên nơi.';
 const _offline = 'Không có kết nối mạng. Kiểm tra kết nối rồi thử lại.';
 const _serverError = 'Đã có lỗi xảy ra. Vui lòng thử lại.';
 const _retry = 'Thử lại';
@@ -486,6 +487,77 @@ void main() {
       await rig.open(tester);
       expect(find.text(_noSuggestions), findsOneWidget);
       expect(find.text(_use), findsOneWidget);
+    });
+
+    for (final isPrecise in [true, false]) {
+      testWidgets('BUG-059: có vị trí (chính xác: $isPrecise) mà quanh đó không có nơi nào thì nói rõ', (tester) async {
+        final rig = _Rig()..repo.suggestions = (_) => const CheckinSuggestions(today: [], nearby: []);
+        await rig.open(tester, allowed: true, arrange: (l) => l.precise = isPrecise);
+        expect(rig.repo.suggested, [_here]);
+        expect(find.text(_nothingNearby), findsOneWidget);
+        expect(find.text(_noSuggestions), findsNothing);
+        expect(find.text(_unreadable), findsNothing);
+      });
+    }
+
+    testWidgets('BUG-059: có lịch hôm nay ở xa, không có nơi gần thì mục Gần bạn nói rõ', (tester) async {
+      final rig = _Rig();
+      rig.repo.suggestions = (_) => CheckinSuggestions(
+        today: [checkinPlace('xa', distanceMeters: 65900), checkinPlace('thiếu toạ độ')],
+        nearby: const [],
+      );
+      await rig.open(tester, allowed: true);
+      expect(find.text('65,9 km'), findsOneWidget);
+      expect(find.text(_nearby), findsOneWidget);
+      expect(find.text(_nothingNearby), findsOneWidget);
+      expect(tester.getTopLeft(find.text(_nothingNearby)).dy, greaterThan(tester.getTopLeft(find.text(_nearby)).dy));
+    });
+
+    testWidgets('BUG-059: nơi gần duy nhất đã có ở lịch hôm nay thì không báo thiếu', (tester) async {
+      final rig = _Rig();
+      rig.repo.suggestions = (_) => CheckinSuggestions(
+        today: [checkinPlace('a', distanceMeters: 180)],
+        nearby: [checkinPlace('a', distanceMeters: 180)],
+      );
+      await rig.open(tester, allowed: true);
+      expect(find.text('180 m'), findsOneWidget);
+      expect(find.text(_nearby), findsNothing);
+      expect(find.text(_nothingNearby), findsNothing);
+    });
+
+    testWidgets('BUG-059: không đọc được vị trí mà có lịch hôm nay thì không nói về nơi gần', (tester) async {
+      final rig = _Rig();
+      await rig.open(tester, allowed: true, arrange: (l) => l.point = null);
+      expect(find.text(_unreadable), findsOneWidget);
+      expect(find.text(_nearby), findsNothing);
+      expect(find.text(_nothingNearby), findsNothing);
+    });
+
+    testWidgets('BUG-059: toạ độ đổi mà chưa hỏi lại được thì không nói về nơi gần', (tester) async {
+      final rig = _Rig();
+      rig.repo.suggestions = (_) => CheckinSuggestions(
+        today: [checkinPlace('xa', distanceMeters: 65900)],
+        nearby: const [],
+      );
+      await rig.open(tester, allowed: true);
+      expect(find.text(_nothingNearby), findsOneWidget);
+      rig.now = rig.now.add(const Duration(minutes: 3));
+      rig.location.point = const GeoPoint(16.08, 108.23);
+      rig.repo.suggestGate = Completer();
+      await _resume(tester);
+      expect(find.text('Nơi xa'), findsOneWidget);
+      expect(find.text(_nothingNearby), findsNothing);
+      rig.repo.suggestGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(_nothingNearby), findsOneWidget);
+    });
+
+    testWidgets('BUG-059: không đọc được vị trí và không có gợi ý thì giữ câu mời tìm', (tester) async {
+      final rig = _Rig()..repo.suggestions = (_) => const CheckinSuggestions(today: [], nearby: []);
+      await rig.open(tester, allowed: true, arrange: (l) => l.point = null);
+      expect(find.text(_unreadable), findsOneWidget);
+      expect(find.text(_noSuggestions), findsOneWidget);
+      expect(find.text(_nothingNearby), findsNothing);
     });
 
     for (final (name, failure, text) in <(String, Failure, String)>[
