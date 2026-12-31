@@ -253,6 +253,32 @@ void main() {
       expect(_turn(heading(8, 0.9999), 20), lessThan(0.1));
     });
 
+    test('chỗ nối hai đoạn không quay quá nửa vòng, kể cả khi đường đi tiếp gần như quay đầu', () {
+      // Tới nơi theo hướng bắc; đi tiếp theo 179 độ rồi ngoặt ngay sang 240 độ, làm mượt đẩy hướng đầu quá 180.
+      const a = MapLatLng(10.00, 107.0);
+      const b = MapLatLng(10.02, 107.0);
+      const turnAt = MapLatLng(10.017287, 107.000048);
+      const c = MapLatLng(10.010505, 106.988161);
+      final timeline = buildFilmTimeline(
+        RecapFilm(
+          days: [
+            RecapDay(
+              dayNumber: 1,
+              stops: [_at('a', a, '08:00'), _at('b', b, '09:00'), _at('c', c, '10:00')],
+              moves: const [
+                RecapMove(fromActivityId: 'a', toActivityId: 'b', path: [a, b], meters: 2200),
+                RecapMove(fromActivityId: 'b', toActivityId: 'c', path: [b, turnAt, c], meters: 1800),
+              ],
+            ),
+          ],
+        ),
+      );
+      final stay = timeline.segments[2];
+      final turned =
+          timeline.frameAt(stay.start + stay.duration - 1e-6).heading - timeline.frameAt(stay.start).heading;
+      expect(turned.abs(), lessThanOrEqualTo(180));
+    });
+
     test('không có tuyến: hướng từ nơi này tới nơi kia', () {
       final timeline = buildFilmTimeline(_film());
       expect(_turn(timeline.frameAt(midMove(timeline)).heading, 0), lessThan(1));
