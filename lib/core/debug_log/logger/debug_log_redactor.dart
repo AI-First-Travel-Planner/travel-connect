@@ -76,6 +76,8 @@ class DebugLogRedactor {
     'displayname',
     // Ghi chú của hoạt động có thể chứa thông tin cá nhân (itinerary-api §3.15, TASK-029).
     'note',
+    // Tên người dùng là PII (community-api §3.1, BUG-058).
+    'username',
   };
 
   /// Địa chỉ, tên, lời viết, tin nhắn (và mật khẩu) không có nháy thì có thể chứa dấu cách, dấu phẩy: che tới hết dòng.
@@ -95,8 +97,9 @@ class DebugLogRedactor {
   /// Khoá có giá trị là URL: che tới khoảng trắng vì query có `&`, `;`.
   static const Set<String> _urlKeys = {'url', 'thumburl', 'linkurl'};
 
-  /// Token của link chia sẻ chuyến nằm ngay trong đường dẫn, mang quyền xem chuyến (TASK-195).
-  static final RegExp _tripLink = RegExp(r'''(/by-link/|travelconnect://s/)[^\s/?#&"'<>,;)\]}]+''');
+  /// Token của link chia sẻ chuyến (mang quyền xem chuyến, TASK-195) và tên người dùng (BUG-058) nằm ngay trong đường
+  /// dẫn.
+  static final RegExp _secretSegment = RegExp(r'''(/by-link/|/by-username/|/usernames/|travelconnect://s/)[^\s/?#&"'<>,;)\]}]+''');
   static final RegExp _bearer = RegExp(r'''\bBearer\s+[^\s,"']+''', caseSensitive: false);
   static final RegExp _jwt = RegExp(r'\beyJ[\w-]+\.[\w-]+(?:\.[\w-]*)?');
   static final RegExp _email = RegExp(r'[\w.+-]+(?:@|%40)[\w-]+(?:\.[\w-]+)+');
@@ -288,7 +291,7 @@ class DebugLogRedactor {
       headerKeys.contains(key.toLowerCase()) || isSensitiveKey(key);
 
   String _maskValue(String value) => value
-      .replaceAllMapped(_tripLink, (m) => '${m[1]}$mask')
+      .replaceAllMapped(_secretSegment, (m) => '${m[1]}$mask')
       .replaceAll(_jwt, mask)
       .replaceAll(_email, mask)
       .replaceAll(_latLng, mask)
