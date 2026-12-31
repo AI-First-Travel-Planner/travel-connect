@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RD-36, RD-08 · Thẻ vé, xem khung và xem lưới</title>
+<link rel="stylesheet" href="brand/fonts/fonts.css">
+<style>
+/* Màu lấy từ lib/core/design_system/tokens/app_colors.dart, sáng và tối */
+.ph{--primary:#0862D2;--onp:#FFFFFF;--pc:#E6F0FD;--opc:#064EA8;--bg:#F1F6FC;--surface:#FFFFFF;--variant:#E9F0F8;--line:#6F819766;--ink:#0F2137;--ink2:#4A5C73;--muted:#52647B;--sh:#0f213724}
+.ph.dark{--primary:#4C95EE;--onp:#0F2137;--pc:#163963;--opc:#C9DFFB;--bg:#0B1828;--surface:#15263B;--variant:#21354D;--line:#8799AE80;--ink:#EEF4FB;--ink2:#B4C3D4;--muted:#9DAEC1;--sh:#0006}
+*{box-sizing:border-box}
+body{margin:0;padding:32px;background:#DDE5EE;color:#0F2137;font:400 15px/1.5 'Be Vietnam Pro',Roboto,'Noto Sans',system-ui,sans-serif}
+h1{font-size:24px;line-height:1.3;margin:0 0 6px}
+.lead{margin:0 0 28px;max-width:80ch}
+.board{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start}
+figure{margin:0;width:360px}
+figcaption{min-height:70px;margin-bottom:12px;font-size:14px}
+figcaption b{display:block;font-size:17px}
+.ph{width:360px;height:780px;overflow:hidden auto;scrollbar-width:none;border-radius:32px;background:var(--bg);color:var(--ink);box-shadow:0 14px 40px #0f213733}
+.ph::-webkit-scrollbar{display:none}
+.ph svg{width:1em;height:1em;display:block;fill:currentColor;flex:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:left}
+button:focus-visible{outline:3px solid #0B57D0;outline-offset:2px}
+.dark button:focus-visible{outline-color:#7FB2F2}
+.ib{width:48px;height:48px;flex:none;display:grid;place-items:center;font-size:24px}
+.av{position:relative;flex:none;border-radius:50%;background:var(--variant) center/cover}
+.av u{position:absolute;right:-4px;bottom:-2px;width:34px;height:34px;font-size:18px;display:grid;place-items:center;border-radius:50%;background:var(--surface);color:var(--primary);box-shadow:0 2px 8px var(--sh)}
+
+/* Đầu trang, đã duyệt */
+header{display:flex;align-items:center;margin-top:36px;padding:0 8px 0 20px}
+header.o{padding-left:4px}
+header>.t{display:flex;align-items:center;gap:8px;flex:1;min-width:0;min-height:48px}
+header h2{margin:0;font-size:22px;line-height:1.25;letter-spacing:-.3px;overflow-wrap:anywhere}
+header .t svg{font-size:20px;color:var(--ink2)}
+.id{display:flex;align-items:center;gap:20px;padding:8px 20px 0}
+.id .av{width:92px;height:92px}.id>div{flex:1;min-width:0}
+h3{margin:0;font-size:20px;line-height:1.3}
+.fo{display:flex;gap:20px;margin-top:2px}.fo>*{min-height:48px;padding:3px 0}
+.fo b{display:block;font-size:18px;line-height:1.25}.fo span span{display:block;font-size:13px;line-height:18px;color:var(--ink2)}
+.bio{margin:0;padding:12px 20px 0;line-height:22px}
+.tag{display:inline-block;margin:10px 20px 0;padding:3px 10px;border-radius:8px;background:var(--pc);color:var(--opc);font-size:13px;font-weight:600}
+.act{display:flex;gap:8px;padding:14px 20px 0}
+.act button{flex:1;min-height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;background:var(--pc);color:var(--opc)}
+.act button:first-child{background:var(--primary);color:var(--onp)}.act svg{font-size:20px}
+
+/* Hàng thẻ và nút đổi cách xem */
+.bar{display:flex;align-items:center;margin-top:14px;padding:0 4px 0 20px}
+.tb{display:flex;gap:14px;flex:1;min-width:0;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+.tb button{min-height:48px;font-size:14px;font-weight:700;color:var(--muted)}
+.tb .on{color:var(--ink);box-shadow:inset 0 -3px var(--ink)}
+.bar .ib{color:var(--muted)}.bar .ib span{width:36px;height:36px;border-radius:10px;display:grid;place-items:center}
+.bar .ib[aria-pressed=true]{color:var(--opc)}.bar .ib[aria-pressed=true] span{background:var(--pc)}
+
+/* Dòng người đăng */
+.who{display:flex;align-items:center;gap:12px;padding:12px 4px 8px 16px;min-height:64px}
+.who .av{width:44px;height:44px}.who>div{flex:1;min-width:0}
+.who b{display:block;font-size:16px;line-height:24px}.who small{display:block;font-size:13px;line-height:18px;color:var(--ink2)}
+
+/* Vé nằm ngang: luôn cao 128, có ảnh hay không cũng cùng hình */
+.sha{filter:drop-shadow(0 1px 3px var(--sh))}
+.v{position:relative;display:flex;width:328px;height:128px;margin:0 16px;background:var(--surface);border-radius:16px;overflow:hidden;
+ -webkit-mask:radial-gradient(circle 9px at calc(100% - 120px) 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 9px at calc(100% - 120px) 100%,#0000 98%,#000) bottom/100% 51% no-repeat}
+.v:after{content:"";position:absolute;right:119px;top:16px;bottom:16px;border-left:2px dashed var(--line)}
+.v>div{flex:1;min-width:0;padding:14px 12px 12px 16px;display:flex;flex-direction:column}
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v h4,.g h4{margin:0;font-size:16px;line-height:22px}
+.at{display:flex;align-items:center;gap:4px;font-size:13px;line-height:18px;color:var(--ink2)}.at svg{color:var(--primary)}
+.nu{display:flex;gap:16px;margin-top:auto}
+.nu small{display:block;font-size:12px;line-height:16px;color:var(--ink2)}.nu b{display:block;font-size:16px;line-height:20px;font-variant-numeric:tabular-nums}
+.v>i{flex:none;width:96px;height:96px;margin:16px 12px;border-radius:12px;background:var(--variant) center/cover;display:grid;place-items:center;color:var(--primary);font-size:32px}
+
+/* Vé đứng trong lưới hai cột: ảnh trên, đường xé, phần chữ */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:16px 16px 24px}
+.g{position:relative;width:100%;height:228px;background:var(--surface);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start;
+ -webkit-mask:radial-gradient(circle 8px at 0 136px,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 8px at 100% 136px,#0000 98%,#000) right/51% 100% no-repeat}
+.g>i{display:grid;flex:none;width:100%;height:136px;background:var(--variant) center/cover;place-items:center;color:var(--primary);font-size:36px}
+.g:after{content:"";position:absolute;top:135px;left:14px;right:14px;border-top:2px dashed var(--line)}
+.g>div{width:100%;padding:12px 12px 0}
+.g h4{font-size:15px;line-height:21px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.g p{margin:4px 0 0;font-size:13px;line-height:18px;color:var(--ink2)}
+.g u{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;background:var(--surface);color:var(--ink);display:grid;place-items:center;font-size:16px}
+.end{height:24px}
+
+/* Bài check-in giữ ảnh lớn: số đo theo post_card.dart */
+h2.sec{font-size:20px;line-height:1.35;margin:48px 0 4px}
+.bar.top{margin-top:36px}
+.pic{position:relative;height:340px;margin:0 16px;border-radius:16px;overflow:hidden;background:center/cover;color:#fff}
+.pic div{position:absolute;inset:auto 0 0;padding:44px 16px 14px;background:linear-gradient(#081A3600,#081A369E 45%,#081A36D1)}
+.pic b{display:block;font-size:20px;line-height:27px}.pic small{font-size:14px;line-height:20px}
+.do{display:flex;align-items:center;padding:4px 6px 0}.do span{display:flex;align-items:center;gap:6px;height:48px;padding:0 10px;font-size:15px}.do svg{font-size:24px}.do em{flex:1}
+.say{margin:0;padding:0 16px 8px;line-height:22px}
+.sq{position:relative;width:100%;height:228px;border-radius:16px;overflow:hidden;background:center/cover;color:#fff;display:block}
+.sq span{position:absolute;inset:auto 0 0;padding:36px 12px 12px;background:linear-gradient(#081A3600,#081A36D1);font-size:13px;line-height:18px}
+.sq b{display:block;font-size:15px;line-height:21px}
+</style>
+</head>
+<body>
+<h1>Thẻ vé ở trang cá nhân và trang người khác (RD-36, RD-08)</h1>
+<p class="lead">Mọi thẻ cùng một hình vé, cùng chiều cao. Bấm hai nút cạnh hàng thẻ để đổi giữa xem khung và xem lưới. Tên, ảnh, số trong hình là dữ liệu vẽ.</p>
+<div class="board" id="board"></div>
+<h2 class="sec">Bài check-in: thành vé hay giữ ảnh lớn</h2>
+<p class="lead">Chuyến đi luôn là vé. Chỉ bài check-in khác nhau giữa hai kiểu.</p>
+<div class="board" id="so"></div>
+<script src="icons.js"></script>
+<script>
+const SQ = '<path d="M104,40H56A16,16,0,0,0,40,56v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,104,40Zm0,64H56V56h48v48Zm96-64H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,64H152V56h48v48Zm-96,32H56a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,104,136Zm0,64H56V152h48v48Zm96-64H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,200,136Zm0,64H152V152h48v48Z"/>';
+const RW = '<path d="M208,136H48a16,16,0,0,0-16,16v40a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V152A16,16,0,0,0,208,136Zm0,56H48V152H208v40Zm0-144H48A16,16,0,0,0,32,64v40a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V64A16,16,0,0,0,208,48Zm0,56H48V64H208v40Z"/>';
+const I = n => `<svg viewBox="0 0 256 256" aria-hidden="true">${n === 'grid' ? SQ : n === 'rows' ? RW : (PH[n] || PH['map-pin'])[0]}</svg>`;
+const ib = (n, t) => `<button type="button" class="ib" aria-label="${t}">${I(n)}</button>`;
+const bg = p => p ? `style="background-image:url(photos/${p}.jpg)"` : '';
+const SEE = { all: ['globe-hemisphere-west', 'Công khai'], me: ['lock-simple', 'Riêng tư'] };
+
+/* ph trống: nơi chưa có ảnh */
+const ME = [
+  { t: 'Vũng Tàu cuối tuần', at: 'Vũng Tàu', kind: 'Chuyến đi', see: 'all', ph: 'vungtau', nu: [['Ngày', 2], ['Ngày đi', '26/12'], ['Tình trạng', 'Đã đi']], s: '2 ngày · Đã đi' },
+  { t: 'Bánh khọt Gốc Vú Sữa', at: 'Vũng Tàu', kind: 'Check-in', see: 'all', ph: 'banhkhot', nu: [['Ngày đi', '27/12'], ['Ảnh', 3], ['Thích', 12]], s: 'Check-in · 27/12' },
+  { t: 'Hà Nội mùa đông của cả nhà', at: 'Hà Nội', kind: 'Chuyến đi', see: 'me', ph: 'hanoi', nu: [['Ngày', 3], ['Ngày đi', '02/01'], ['Tình trạng', 'Sắp đi']], s: '3 ngày · Sắp đi' },
+  { t: 'Côn Đảo', at: 'Côn Đảo', kind: 'Chuyến đi', see: 'me', ph: '', nu: [['Ngày', 4], ['Ngày đi', '10/02'], ['Tình trạng', 'Sắp đi']], s: '4 ngày · Sắp đi' }];
+const YOU = [
+  { t: 'Đà Nẵng, Hội An', at: 'Đà Nẵng, Hội An', kind: 'Chia sẻ chuyến đi · 12/12/2026', ph: 'danang', nu: [['Ngày', 3], ['Điểm dừng', 12], ['Người', 2]], s: '3 ngày · 12 điểm dừng' },
+  { t: 'Mì Quảng Bà Mua', at: 'Đà Nẵng', kind: 'Check-in · 10/12/2026', ph: 'miquang', nu: [['Ngày đi', '10/12'], ['Ảnh', 2], ['Thích', 48]], s: 'Check-in · 10/12' },
+  { t: 'Côn Đảo', at: 'Côn Đảo', kind: 'Chia sẻ chuyến đi · 02/11/2026', ph: '', nu: [['Ngày', 4], ['Điểm dừng', 9], ['Người', 4]], s: '4 ngày · 9 điểm dừng' },
+  { t: 'Huế', at: 'Huế', kind: 'Chia sẻ chuyến đi · 20/10/2026', ph: 'hue', nu: [['Ngày', 2], ['Điểm dừng', 7], ['Người', 2]], s: '2 ngày · 7 điểm dừng' }];
+
+const ticket = x => `<div class="sha"><button type="button" class="v"><div><h4 class="one">${x.t}</h4>${x.at === x.t ? '' : `<span class="at one">${I('map-pin')}${x.at}</span>`}<span class="nu">${x.nu.map(([l, v]) => `<span><small>${l}</small><b>${v}</b></span>`).join('')}</span></div><i ${bg(x.ph)}>${x.ph ? '' : I('map-pin')}</i></button></div>`;
+const cell = x => `<div class="sha"><button type="button" class="g"><i ${bg(x.ph)}>${x.ph ? '' : I('map-pin')}</i>${x.see ? `<u>${I(SEE[x.see][0])}</u>` : ''}<div><h4>${x.t}</h4><p class="one">${x.s}</p></div></button></div>`;
+const row = (x, n, a) => `<div class="who"><span class="av" ${bg(a)}></span><div><b>${n}</b><small>${x.kind}${x.see ? ` · ${SEE[x.see][1]}` : ''}</small></div>${x.see && x.kind !== 'Check-in' ? ib(SEE[x.see][0], 'Ai xem được') : ''}</div>${ticket(x)}`;
+
+const mine = `<header><button type="button" class="t" aria-label="Sửa hồ sơ"><h2>@hoaian</h2>${I('pencil-simple')}</button>${ib('bookmark-simple', 'Đã lưu')}${ib('wallet', 'Ví')}${ib('gear', 'Cài đặt')}</header>
+<div class="id"><span class="av" ${bg('palms')}><u>${I('camera')}</u></span><div><h3>Hoài An</h3><div class="fo"><span><b>12</b><span>người theo dõi</span></span><span><b>28</b><span>đang theo dõi</span></span></div></div></div>
+<p class="bio">Thích biển, cà phê sáng và những chuyến đi ngắn.</p>`;
+const other = `<header class="o">${ib('arrow-left', 'Quay lại')}<div class="t"><h2>@minhanh</h2></div>${ib('dots-three', 'Tuỳ chọn')}</header>
+<div class="id"><span class="av" ${bg('mykhe')}></span><div><h3>Minh Anh</h3><div class="fo"><span><b>36</b><span>người theo dõi</span></span><span><b>148</b><span>lượt thích</span></span></div></div></div>
+<p class="bio">Đi miền Trung là chính, thích quán ăn lâu năm.</p><span class="tag">Đang theo dõi bạn</span>
+<div class="act"><button type="button">${I('user-plus')}Theo dõi</button><button type="button">${I('chat-circle')}Nhắn tin</button></div>`;
+
+const screens = [
+  { t: 'Trang của mình, xem khung', s: 'Mỗi vé một hàng, kèm ảnh và tên người đăng.', me: 1, grid: 0 },
+  { t: 'Trang của mình, xem lưới', s: 'Hai cột. Icon góc ảnh là ai xem được chuyến đó.', me: 1, grid: 1 },
+  { t: 'Trang người khác, xem khung', s: 'Chuyến chưa có ảnh vẫn giữ nguyên hình vé.', me: 0, grid: 0 },
+  { t: 'Trang người khác, xem lưới', s: 'Cùng cách xếp với trang của mình.', me: 0, grid: 1 },
+  { t: 'Nền tối, xem khung', s: 'Khi máy bật chế độ tối.', me: 1, grid: 0, dark: 1 }];
+const body = x => { const l = x.me ? ME : YOU, n = x.me ? 'Hoài An' : 'Minh Anh', a = x.me ? 'palms' : 'mykhe';
+  return `${x.me ? mine : other}<div class="bar"><div class="tb"><button type="button" class="on">Tất cả</button><button type="button">Check-in 1</button><button type="button">Chuyến đi 3</button></div>
+<button type="button" class="ib" data-g="1" aria-pressed="${!!x.grid}" aria-label="Xem lưới"><span>${I('grid')}</span></button><button type="button" class="ib" data-g="0" aria-pressed="${!x.grid}" aria-label="Xem khung"><span>${I('rows')}</span></button></div>
+${x.grid ? `<div class="grid">${l.map(cell).join('')}</div>` : l.map(y => row(y, n, a)).join('')}<div class="end"></div>`; };
+const board = document.getElementById('board');
+screens.forEach(x => {
+  const f = document.createElement('figure');
+  f.innerHTML = `<figcaption><b>${x.t}</b>${x.s}</figcaption><div class="ph ${x.dark ? 'dark' : ''}">${body(x)}</div>`;
+  f.addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; x.grid = +b.dataset.g; const p = f.querySelector('.ph'), y = p.scrollTop; p.innerHTML = body(x); p.scrollTop = y; });
+  board.append(f);
+});
+
+/* So hai kiểu của bài check-in, chỉ vẽ phần danh sách */
+const post = (x, n, a) => `<div class="who"><span class="av" ${bg(a)}></span><div><b>${n}</b><small>14:20 · 27/12</small></div></div><div class="pic" ${bg(x.ph)}><div><b>${x.t}</b><small>${x.at}</small></div></div>
+<div class="do"><span>${I('heart')}12</span><span>${I('chat-circle')}3</span><span>${I('paper-plane-tilt')}</span><em></em><span>${I('bookmark-simple')}</span></div><p class="say">Bánh giòn, tôm tươi. Đi trước 9 giờ để khỏi xếp hàng.</p>`;
+const photo = x => `<div class="sha"><button type="button" class="sq" ${bg(x.ph)}><span><b>${x.t}</b>${x.s}</span></button></div>`;
+const LIST = [ME[1], ME[0], ME[2], ME[3]];
+[['Check-in thành vé, xem khung', 'Mọi thẻ cao như nhau, một màn thấy được ba bài. Thích và bình luận: chạm vé để mở bài.', 0, 1],
+ ['Check-in giữ ảnh lớn, xem khung', 'Thích, bình luận, lưu ngay trên thẻ, đọc được lời kể. Thẻ cao gấp ba vé nên danh sách không đều.', 0, 0],
+ ['Check-in thành vé, xem lưới', 'Hai cột cùng một kiểu.', 1, 1],
+ ['Check-in giữ ảnh, xem lưới', 'Check-in là ô ảnh kín, chuyến đi là vé. Cùng chiều cao, nhìn là phân biệt được.', 1, 0]].forEach(([title, s, grid, ve]) => {
+  const f = document.createElement('figure');
+  const list = LIST.map(x => grid ? (x.kind === 'Check-in' && !ve ? photo(x) : cell(x)) : (x.kind === 'Check-in' && !ve ? post(x, 'Hoài An', 'palms') : row(x, 'Hoài An', 'palms'))).join('');
+  f.innerHTML = `<figcaption><b>${title}</b>${s}</figcaption><div class="ph"><div class="bar top"><div class="tb"><button type="button" class="on">Tất cả</button><button type="button">Check-in 1</button><button type="button">Chuyến đi 3</button></div><span class="ib" aria-hidden="true">${I('grid')}</span><span class="ib" aria-hidden="true">${I('rows')}</span></div>${grid ? `<div class="grid">${list}</div>` : list}</div>`;
+  document.getElementById('so').append(f);
+});
+</script>
+</body>
+</html>
