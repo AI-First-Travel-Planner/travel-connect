@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/design_system/tokens/app_colors.dart';
 import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
 import 'package:travel_connect/core/map/app_map.dart';
 import 'package:travel_connect/core/map/map_viewport.dart';
@@ -19,9 +20,11 @@ import 'package:travel_connect/core/video/video_exporter.dart';
 import 'package:travel_connect/features/trip_recap/domain/film_timeline.dart';
 import 'package:travel_connect/features/trip_recap/domain/recap_film.dart';
 import 'package:travel_connect/features/trip_recap/domain/video_export.dart';
+import 'package:travel_connect/features/trip_recap/presentation/film_vehicle.dart';
 import 'package:travel_connect/features/trip_recap/presentation/frame_renderer.dart';
 import 'package:travel_connect/features/trip_recap/state/video_export_controller.dart';
 
+import '../../core/design_system/contrast_test.dart' show contrastRatio;
 import '../../support/recording_app_map.dart';
 import 'film_timeline_test.dart' show sampleFilm;
 
@@ -589,6 +592,56 @@ void main() {
         expect(b, greaterThan(0x30), reason: 'vẫn còn thấy nền, không đen kịt');
       }
     });
+  });
+
+  /// Khung video dựng thẳng trong cây test, cỡ [shape].
+  Future<void> pumpFrame(WidgetTester tester, VideoShape shape, RecapFilm film) {
+    final timeline = buildFilmTimeline(film);
+    return tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Center(
+          child: SizedBox.fromSize(
+            size: shape.size,
+            child: videoFrameScope(
+              theme: AppTheme.light(),
+              size: shape.size,
+              child: VideoFrameView(timeline: timeline, frame: timeline.frameAt(0), city: 'Đà Nẵng'),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  testWidgets('TASK-222 · khung vuông: thẻ nơi còn chỗ cho tên, không che La Cà', (tester) async {
+    const film = RecapFilm(
+      days: [
+        RecapDay(
+          dayNumber: 1,
+          stops: [
+            RecapStop(activityId: 'a', order: 1, name: 'Cầu Rồng', position: _a, startTime: '08:00'),
+            RecapStop(activityId: 'b', order: 2, name: 'Mỹ Khê', position: _b, startTime: '10:00'),
+          ],
+          moves: [RecapMove(fromActivityId: 'a', toActivityId: 'b', mode: StopTravel.motorbike, meters: 2000)],
+        ),
+      ],
+    );
+    await pumpFrame(tester, VideoShape.square, film);
+    // Cột chữ cạnh ảnh nhỏ: trước đây chỉ còn 16dp.
+    final column = find.ancestor(of: find.text('Cầu Rồng'), matching: find.byType(Column)).first;
+    expect(tester.getSize(column).width, greaterThan(150));
+    expect(tester.getTopLeft(find.text('Đã đến')).dy, greaterThan(tester.getBottomLeft(find.byType(FilmVehicle)).dy));
+  });
+
+  testWidgets('TASK-222 · giữa lúc chạng vạng, chữ màu nhấn vẫn đọc được trên thẻ', (tester) async {
+    await pumpFrame(tester, VideoShape.portrait, _oneStop('17:40'));
+    final surface = Color.lerp(AppColorPalette.light.surface, AppColorPalette.dark.surface, 0.5)!;
+    for (final text in ['Đã đến', 'Ngày 1']) {
+      for (final label in tester.widgetList<Text>(find.text(text))) {
+        expect(contrastRatio(label.style!.color!, surface), greaterThan(2.5), reason: text);
+      }
+    }
   });
 
   testWidgets('TC-12 · khung video có ghi công, không có địa chỉ, điều khiển, tiền', (tester) async {
