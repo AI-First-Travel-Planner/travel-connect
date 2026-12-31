@@ -1,5 +1,6 @@
 // TASK-226 · TC-01 đến TC-04: đọc tổng hợp, danh sách và ghi khoản chi qua expense-api v0.1.
 // TASK-227 · TC-01, TC-02: sửa, xoá.
+// TASK-228 · TC-01, TC-02: ngân sách chi tiêu trên chuyến.
 
 import 'dart:convert';
 import 'dart:io';
@@ -306,6 +307,35 @@ void main() {
             error: const SocketException('mất mạng'),
           ));
       expect(_err(await offline.delete(_trip, 'e-1')), isA<OfflineFailure>());
+    });
+  });
+
+  group('TASK-228 · ngân sách chi tiêu', () {
+    Map<String, Object?> trip({Object? budget}) => {
+          'id': _trip,
+          'version': 3,
+          'myRole': 'owner',
+          'budgetVnd': 9000000,
+          'spendingBudgetVnd': budget,
+        };
+
+    test('TC-01 · đọc version và ngân sách chi tiêu, không lẫn ngân sách lên lịch', () async {
+      final (repo, adapter) = _repo((_) => _json({'success': true, 'data': trip(budget: 5000000)}));
+      final budget = _ok(await repo.fetchBudget(_trip));
+      expect((budget.version, budget.budgetVnd), (3, 5000000));
+      expect((adapter.requests.single.method, adapter.requests.single.path), ('GET', '/api/app/v1/trip/trips/$_trip'));
+
+      final (unset, _) = _repo((_) => _json({'success': true, 'data': trip()}));
+      expect(_ok(await unset.fetchBudget(_trip)).budgetVnd, isNull);
+    });
+
+    test('TC-02 · chỉ gửi version và spendingBudgetVnd', () async {
+      final (repo, adapter) = _repo((_) => _json({'success': true, 'data': trip(budget: 5000000)}));
+      _ok(await repo.setBudget(_trip, version: 3, budgetVnd: 5000000));
+      final request = adapter.requests.single;
+      expect((request.method, request.path), ('PATCH', '/api/app/v1/trip/trips/$_trip'));
+      expect(request.contentType, 'application/merge-patch+json');
+      expect(request.data, {'version': 3, 'spendingBudgetVnd': 5000000});
     });
   });
 

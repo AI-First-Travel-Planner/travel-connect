@@ -3909,6 +3909,21 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get expenseBudgetSet => 'Đặt ngân sách';
+
+  @override
+  String get expenseBudgetEdit => 'Sửa ngân sách';
+
+  @override
+  String get expenseBudgetTitle => 'Ngân sách cả chuyến';
+
+  @override
+  String get expenseBudgetSave => 'Lưu ngân sách';
+
+  @override
+  String get expenseBudgetSaved => 'Đã lưu ngân sách';
+
+  @override
   String get expenseEditTitle => 'Sửa chi tiêu';
 
   @override

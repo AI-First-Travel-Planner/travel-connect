@@ -6592,6 +6592,36 @@ abstract class AppLocalizations {
   /// **'Đang đi · Ngày {day}/{total}'**
   String homePinnedOngoing(int day, int total);
 
+  /// RD-22b · Lối đặt ngân sách chi tiêu khi chưa có.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt ngân sách'**
+  String get expenseBudgetSet;
+
+  /// RD-22 · Mục trong menu ba chấm khi đã có ngân sách.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa ngân sách'**
+  String get expenseBudgetEdit;
+
+  /// RD-22 · Tiêu đề tấm đặt ngân sách chi tiêu.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngân sách cả chuyến'**
+  String get expenseBudgetTitle;
+
+  /// RD-22 · Nút của tấm đặt ngân sách chi tiêu.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu ngân sách'**
+  String get expenseBudgetSave;
+
+  /// RD-22 · Báo sau khi lưu ngân sách chi tiêu.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu ngân sách'**
+  String get expenseBudgetSaved;
+
   /// RD-22 · Tiêu đề màn sửa khoản chi.
   ///
   /// In vi, this message translates to:

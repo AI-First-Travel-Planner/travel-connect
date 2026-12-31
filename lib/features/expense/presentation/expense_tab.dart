@@ -9,6 +9,7 @@ import '../../../core/l10n/gen/app_localizations.dart';
 import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/result/failure.dart';
+import '../../../core/result/result.dart';
 import '../../../core/shared/trip_expense/domain/trip_expense.dart';
 import '../../../core/shared/trip_expense/presentation/expense_inputs.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -17,6 +18,7 @@ import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/async_state_view.dart';
 import '../state/expense_tab_controller.dart';
+import 'budget_sheet.dart';
 import 'expense_form_screen.dart';
 
 export '../state/expense_tab_controller.dart' show ExpensePlace;
@@ -34,9 +36,21 @@ class ExpenseTab extends ConsumerStatefulWidget {
     required this.firstDay,
     required this.lastDay,
     this.places = const [],
+    this.canEdit = true,
+    this.canSetBudget = false,
+    this.onDenied,
   });
 
   final String tripId;
+
+  /// Trưởng nhóm và Người sửa: ghi, sửa, xoá khoản chi. Người xem thì chỉ xem.
+  final bool canEdit;
+
+  /// Chỉ Trưởng nhóm: ngân sách nằm trên chuyến (`collab-api.md` §1.2).
+  final bool canSetBudget;
+
+  /// Máy chủ từ chối vì vai trò: nơi mở đọc lại vai trò.
+  final VoidCallback? onDenied;
 
   /// Ngày đầu, ngày cuối của lịch đang mở.
   final DateTime firstDay;
@@ -76,6 +90,7 @@ class _ExpenseTabState extends ConsumerState<ExpenseTab> {
     final l10n = context.l10n;
     final days = ExpenseDays(first: widget.firstDay, last: widget.lastDay, today: ref.watch(expenseClockProvider)());
     final placeNames = {for (final p in widget.places) p.activityId: p.name};
+    final budget = book.summary.budget?.spendingBudgetVnd;
     final groups = _byCategory ? groupExpensesByCategory(book.items) : groupExpensesByDay(book.items, days.first);
     return Padding(
       // Chừa đáy để nút "+" không che khoản cuối.
@@ -88,16 +103,22 @@ class _ExpenseTabState extends ConsumerState<ExpenseTab> {
               Expanded(
                 child: Text(l10n.expenseSpent, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
               ),
-              if (book.items.isNotEmpty)
-                PopupMenuButton<bool>(
+              if (book.items.isNotEmpty || widget.canSetBudget)
+                PopupMenuButton<VoidCallback>(
                   icon: Icon(AppIcons.dotsThree, color: AppColors.textPrimary),
                   tooltip: l10n.expenseMenu,
-                  onSelected: (byCategory) => setState(() => _byCategory = byCategory),
+                  onSelected: (action) => action(),
                   itemBuilder: (_) => [
-                    PopupMenuItem(
-                      value: !_byCategory,
-                      child: Text(_byCategory ? l10n.expenseViewByDay : l10n.expenseViewByCategory),
-                    ),
+                    if (book.items.isNotEmpty)
+                      PopupMenuItem(
+                        value: () => setState(() => _byCategory = !_byCategory),
+                        child: Text(_byCategory ? l10n.expenseViewByDay : l10n.expenseViewByCategory),
+                      ),
+                    if (widget.canSetBudget)
+                      PopupMenuItem(
+                        value: () => _editBudget(budget),
+                        child: Text(budget == null ? l10n.expenseBudgetSet : l10n.expenseBudgetEdit),
+                      ),
                   ],
                 )
               else
@@ -105,14 +126,54 @@ class _ExpenseTabState extends ConsumerState<ExpenseTab> {
             ],
           ),
           _Total(summary: book.summary, tripEnded: days.ended),
+          if (budget == null && widget.canSetBudget)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpace.s3),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: AppButton(
+                  label: l10n.expenseBudgetSet,
+                  variant: AppButtonVariant.tonal,
+                  onPressed: () => _editBudget(null),
+                ),
+              ),
+            ),
           if (book.items.isEmpty)
-            const _Empty()
+            _Empty(canAdd: widget.canEdit)
           else
             for (final group in groups)
-              _Group(group: group, today: days.today, placeNames: placeNames, onOpen: (e) => _edit(e, days)),
+              _Group(
+                group: group,
+                today: days.today,
+                placeNames: placeNames,
+                onOpen: widget.canEdit ? (e) => _edit(e, days) : null,
+              ),
         ],
       ),
     );
+  }
+
+  Future<void> _editBudget(int? current) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final provider = expenseTabProvider(widget.tripId);
+    final controller = ref.read(provider.notifier);
+    final message = await showTripBudgetSheet(
+      context,
+      current: current,
+      load: controller.fetchBudget,
+      save: controller.setBudget,
+      onDenied: () => widget.onDenied?.call(),
+    );
+    if (message == null) return;
+    // Khối tổng cần số đã dùng và ngưỡng theo ngân sách mới. Đọc lại lỗi thì tab báo lỗi, ngân sách vẫn đã lưu.
+    if (mounted) ref.invalidate(provider);
+    if (messenger.mounted) messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// Vai trò vừa bị đổi ở máy khác: báo nơi mở đọc lại để ẩn nút.
+  Result<T> _checkRole<T>(Result<T> result) {
+    if (result case Err(failure: ApiFailure(code: 'TRIP_NOT_EDITOR')) when mounted) widget.onDenied?.call();
+    return result;
   }
 
   /// Mở "Sửa chi tiêu"; màn trả về câu cần báo, `null` khi chỉ đóng.
@@ -126,8 +187,8 @@ class _ExpenseTabState extends ConsumerState<ExpenseTab> {
           days: days,
           places: widget.places,
           actions: ExpenseEditActions(
-            save: (patch) => controller.edit(expense.id, patch),
-            delete: () => controller.remove(expense.id),
+            save: (patch) async => _checkRole(await controller.edit(expense.id, patch)),
+            delete: () async => _checkRole(await controller.remove(expense.id)),
             reload: () => controller.reread(expense.id),
           ),
         ),
@@ -146,12 +207,16 @@ class ExpenseAddButton extends ConsumerWidget {
     required this.firstDay,
     required this.lastDay,
     this.places = const [],
+    this.onDenied,
   });
 
   final String tripId;
   final DateTime firstDay;
   final DateTime lastDay;
   final List<ExpensePlace> places;
+
+  /// Như [ExpenseTab.onDenied].
+  final VoidCallback? onDenied;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -171,12 +236,17 @@ class ExpenseAddButton extends ConsumerWidget {
   Future<void> _add(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
     final days = ExpenseDays(first: firstDay, last: lastDay, today: ref.read(expenseClockProvider)());
+    final controller = ref.read(expenseTabProvider(tripId).notifier);
     final added = await Navigator.of(context).push<ExpenseAdded>(
       MaterialPageRoute(
         builder: (_) => ExpenseFormScreen(
           days: days,
           places: places,
-          onSubmit: ref.read(expenseTabProvider(tripId).notifier).add,
+          onSubmit: (draft, idempotencyKey) async {
+            final result = await controller.add(draft, idempotencyKey);
+            if (result case Err(failure: ApiFailure(code: 'TRIP_NOT_EDITOR'))) onDenied?.call();
+            return result;
+          },
         ),
       ),
     );
@@ -254,7 +324,10 @@ class _Total extends StatelessWidget {
 }
 
 class _Empty extends StatelessWidget {
-  const _Empty();
+  const _Empty({required this.canAdd});
+
+  /// Người xem không ghi được nên không mời thêm khoản chi.
+  final bool canAdd;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -264,12 +337,14 @@ class _Empty extends StatelessWidget {
             const ExcludeSemantics(child: AppMascot(size: 132)),
             const SizedBox(height: AppSpace.s4),
             Text(context.l10n.tripSpendEmpty, style: AppTypography.titleMd, textAlign: TextAlign.center),
-            const SizedBox(height: AppSpace.s1),
-            Text(
-              context.l10n.tripSpendEmptyHint,
-              style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
-              textAlign: TextAlign.center,
-            ),
+            if (canAdd) ...[
+              const SizedBox(height: AppSpace.s1),
+              Text(
+                context.l10n.tripSpendEmptyHint,
+                style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+                textAlign: TextAlign.center,
+              ),
+            ],
           ],
         ),
       );
@@ -284,7 +359,9 @@ class _Group extends StatelessWidget {
 
   /// Tên nơi theo mã hoạt động.
   final Map<String, String> placeNames;
-  final ValueChanged<TripExpense> onOpen;
+
+  /// `null` khi chỉ được xem.
+  final ValueChanged<TripExpense>? onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -321,7 +398,14 @@ class _Group extends StatelessWidget {
                 children: [
                   for (final (i, e) in group.items.indexed) ...[
                     if (i > 0) Divider(height: 1, color: AppColors.surfaceVariant),
-                    _Row(expense: e, placeName: placeNames[e.activityId], onTap: () => onOpen(e)),
+                    _Row(
+                      expense: e,
+                      placeName: placeNames[e.activityId],
+                      onTap: switch (onOpen) {
+                        final open? => () => open(e),
+                        null => null,
+                      },
+                    ),
                   ],
                 ],
               ),
@@ -341,14 +425,16 @@ class _Row extends StatelessWidget {
 
   /// `null` khi không gắn nơi nào.
   final String? placeName;
-  final VoidCallback onTap;
+
+  /// `null` khi chỉ được xem.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final sub = placeName ?? expense.category.label;
     return Semantics(
       container: true,
-      button: true,
+      button: onTap != null,
       label: '${expense.title}, $sub, ${money(expense.amountVnd)}',
       onTap: onTap,
       excludeSemantics: true,
