@@ -55,6 +55,7 @@ final _vi = lookupAppLocalizations(const Locale('vi'));
 
 const _tripId = '01900000-0000-7000-8000-0000000b0001';
 const _destId = '01900000-0000-7000-8000-000000000002';
+const _hueId = '01900000-0000-7000-8000-000000000003';
 
 /// Repository giả của test: `load` trả lần lượt [replies]; hàm sửa trả "chưa hỗ trợ" như bản nối backend.
 class _Repo implements ItineraryRepository, ItinerarySaveRepository {
@@ -156,7 +157,8 @@ class _TripAdapter implements HttpClientAdapter {
   /// Có thì giữ phản hồi tới khi hoàn thành.
   Completer<void>? gate;
   var status = 200;
-  var name = 'Đà Nẵng';
+  /// Nơi đến của chuyến, theo thứ tự.
+  var stops = [(id: _destId, name: 'Đà Nẵng')];
 
   @override
   Future<ResponseBody> fetch(RequestOptions options, Stream<List<int>>? requestStream, Future<void>? cancel) async {
@@ -169,7 +171,7 @@ class _TripAdapter implements HttpClientAdapter {
           'id': _tripId,
           'version': options.method == 'PATCH' ? 5 : 4,
           'destinations': [
-            {'destinationId': _destId, 'name': name, 'order': 1},
+            for (final (i, s) in stops.indexed) {'destinationId': s.id, 'name': s.name, 'order': i + 1},
           ],
           'startDate': '2026-12-01',
           'endDate': '2026-12-02',
@@ -502,20 +504,50 @@ void main() {
       expect(tester.widget<DayPlanView>(find.byType(DayPlanView)).title, 'Đà Nẵng');
     });
 
-    _test('AC-7: đổi điểm đến ở Quản lý chuyến đi rồi quay lại thì hiện tên mới, dù nơi mở đã đưa tên', (tester) async {
-      final repo = _Repo()..replies.add(() => Ok(_itinerary()));
+    // Đổi điểm đến không đổi lịch: các ngày vẫn mang mã nơi đến cũ (`trip.md` §2.5).
+    for (final (how, screen) in [
+      (
+        'nơi mở đã đưa tên',
+        const ItineraryScreen.server(
+          tripId: _tripId,
+          title: 'Đà Nẵng 3 ngày',
+          city: 'Đà Nẵng',
+          cityNames: {_destId: 'Đà Nẵng'},
+        ),
+      ),
+      ('nơi mở không đưa tên', unnamed),
+    ]) {
+      _test('AC-7: đổi điểm đến ở Quản lý chuyến đi rồi quay lại ($how): hiện tên mới, ngày cũ giữ đúng nơi', (
+        tester,
+      ) async {
+        final repo = _Repo()..replies.add(() => Ok(_itinerary()));
+        final trips = _TripAdapter();
+        await tester.pumpWidget(_host(screen, repo: repo, trips: trips, manage: true));
+        await tester.pumpAndSettle();
+        await _tap(tester, find.byTooltip(_vi.itineraryTripOptions));
+        await _tap(tester, find.text(_vi.itineraryMenuManage));
+
+        trips.stops = [(id: _hueId, name: 'Huế')];
+        Navigator.of(tester.element(find.byType(TripManageScreen))).pop();
+        await tester.pumpAndSettle();
+
+        final plan = tester.widget<DayPlanView>(find.byType(DayPlanView));
+        expect((plan.title, plan.city), ('Huế', 'Huế'));
+        expect(plan.cityNames, {_destId: 'Đà Nẵng', _hueId: 'Huế'});
+      });
+    }
+
+    _test('AC-7: đổi điểm đến ở Thông tin chuyến rồi quay lại thì thanh trên hiện tên mới', (tester) async {
+      final repo = _Repo()..replies.add(() => const Err(ApiFailure(code: 'ITINERARY_NOT_FOUND')));
       final trips = _TripAdapter();
       await tester.pumpWidget(_host(_server, repo: repo, trips: trips, manage: true));
       await tester.pumpAndSettle();
-      await _tap(tester, find.byTooltip(_vi.itineraryTripOptions));
-      await _tap(tester, find.text(_vi.itineraryMenuManage));
+      await _tap(tester, find.text(L10n.infoTripInfo));
 
-      trips.name = 'Huế';
-      Navigator.of(tester.element(find.byType(TripManageScreen))).pop();
-      await tester.pumpAndSettle();
+      trips.stops = [(id: _hueId, name: 'Huế')];
+      await _tap(tester, find.byType(BackButton));
 
-      final plan = tester.widget<DayPlanView>(find.byType(DayPlanView));
-      expect((plan.title, plan.city, plan.cityNames[_destId]), ('Huế', 'Huế', 'Huế'));
+      expect(find.descendant(of: find.byType(AppBar), matching: find.text('Huế')), findsOneWidget);
     });
 
     _test('AC-7: đọc lại tên lỗi thì giữ tên nơi mở đã đưa', (tester) async {
@@ -536,7 +568,9 @@ void main() {
 
     _test('AC-8: readTrip thì hiện ngay tên đã đưa, rồi có đủ tên các nơi đến', (tester) async {
       final repo = _Repo()..replies.add(() => Ok(_itinerary()));
-      final trips = _TripAdapter()..gate = Completer<void>();
+      final trips = _TripAdapter()
+        ..gate = Completer<void>()
+        ..stops = [(id: _destId, name: 'Đà Nẵng'), (id: _hueId, name: 'Huế')];
       const screen = ItineraryScreen.server(tripId: _tripId, title: 'Đà Nẵng', city: 'Đà Nẵng', readTrip: true);
       await tester.pumpWidget(_host(screen, repo: repo, trips: trips, manage: true));
       await _settle(tester);
@@ -544,7 +578,7 @@ void main() {
 
       trips.gate!.complete();
       await tester.pumpAndSettle();
-      expect(tester.widget<DayPlanView>(find.byType(DayPlanView)).cityNames, {_destId: 'Đà Nẵng'});
+      expect(tester.widget<DayPlanView>(find.byType(DayPlanView)).cityNames, {_destId: 'Đà Nẵng', _hueId: 'Huế'});
     });
 
     _test('AC-4: nơi gọi đã đưa tên thì không đọc chuyến', (tester) async {

@@ -202,6 +202,9 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
   /// Đọc chuyến khi nơi mở không đưa tên, hoặc sau khi thông tin chuyến có thể đã đổi: tên đọc được thay tên đã đưa.
   late bool _readTrip = widget.readTrip || widget.title == null;
 
+  /// Cộng dồn, không thay: đổi điểm đến thì chuyến có mã mới, còn các ngày của lịch cũ vẫn mang mã cũ.
+  late Map<String, String> _cityNames = widget.cityNames;
+
   @override
   Widget build(BuildContext context) {
     final tripId = widget.tripId;
@@ -214,7 +217,7 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
     final trip = named?.value;
     final title = trip?.title ?? widget.title;
     final city = (trip == null ? null : ItineraryScreen._firstDestination(trip)) ?? widget.city;
-    final cityNames = trip == null ? widget.cityNames : ItineraryScreen._namesOf(trip);
+    final cityNames = _cityNames = {..._cityNames, ...widget.cityNames, if (trip != null) ...ItineraryScreen._namesOf(trip)};
     final error = value.hasError && !value.isLoading ? value.error : null;
     // Đọc lại lỗi mạng hay máy chủ mà còn lịch đang xem: giữ lịch, chỉ báo là có thể đã cũ.
     ref.listen(provider, (_, next) {
