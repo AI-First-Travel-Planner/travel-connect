@@ -48,6 +48,16 @@ void main() {
     expect(find.text('Đã đi'), findsOneWidget);
   });
 
+  testWidgets('ngày đi trong vòng 11 tháng thì không ghi năm, kể cả khi đã sang năm khác', (tester) async {
+    String iso(DateTime d) => d.toIso8601String().substring(0, 10);
+    final today = DateTime.now();
+    // Luôn rơi vào năm khác: nửa đầu năm thì lùi, nửa sau thì tiến.
+    final near = DateTime(today.year, today.month, today.day + (today.month > 6 ? 200 : -200));
+    expect(near.year, isNot(today.year));
+    await _pump(tester, TripTicket(trip: _trip(start: iso(near), end: iso(near)), onTap: () {}));
+    expect(find.text('${near.day}/${near.month}'), findsOneWidget);
+  });
+
   testWidgets('tên là nơi đến: dòng dưới ghi khoảng ngày, không lặp tên', (tester) async {
     await _pump(tester, TripTicket(trip: _trip(title: 'Vũng Tàu'), onTap: () {}));
 

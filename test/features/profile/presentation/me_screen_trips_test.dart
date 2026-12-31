@@ -30,6 +30,8 @@ import 'package:travel_connect/features/profile/domain/my_profile.dart';
 import 'package:travel_connect/features/profile/presentation/me_screen.dart';
 import 'package:travel_connect/features/profile/presentation/widgets/trip_card.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
+import 'package:travel_connect/core/shared/community/presentation/shared_trip_ticket.dart';
+import 'package:travel_connect/core/shared/community/state/person_checkins.dart';
 import 'package:travel_connect/core/shared/trip_list/presentation/trip_ticket.dart';
 import 'package:travel_connect/features/share/domain/my_trip_shares.dart';
 import 'package:travel_connect/features/share/domain/trip_share.dart';
@@ -984,12 +986,14 @@ void main() {
     await _tap(tester, find.bySemanticsLabel(_vi.profileViewGrid));
     expect(find.byType(TripCard), findsNothing);
     expect(find.byType(TripTicketTile), findsNWidgets(3));
-    Finder badge(String title, String level) => find.descendant(
-          of: find.ancestor(of: find.text(title), matching: find.byType(TripTicketTile)),
-          matching: find.bySemanticsLabel(level),
-        );
-    expect(badge('Huế', L10n.mePublic), findsOneWidget);
-    expect(badge('Hội An', L10n.mePrivate), findsOneWidget);
+    // Ai xem được đọc cùng vé, để biết là của chuyến nào.
+    expect(find.bySemanticsLabel(RegExp('${L10n.mePublic}[^]*Huế')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('${L10n.mePrivate}[^]*Hội An')), findsOneWidget);
+
+    // Chạm đúng icon góc ảnh vẫn là chạm vé.
+    await _tap(tester, find.byIcon(TripCard.privacyOf(ShareLevel.public).$2));
+    await _tap(tester, find.text('Hội An'));
+    expect(page.navigator.calls, ['trip-summary:1', 'trip-summary:2']);
 
     // Đổi thẻ vẫn giữ cách xem.
     await _tap(tester, _tab('${L10n.meTabTrips} 3'));
@@ -997,6 +1001,30 @@ void main() {
 
     await _tap(tester, find.bySemanticsLabel(_vi.profileViewList));
     expect(find.byType(TripCard), findsNWidgets(3));
+  });
+
+  testWidgets('xem lưới: check-in là ô ảnh xếp trước vé, chạm mở bài; phần lỗi vẫn báo, phần kia vẫn hiện', (tester) async {
+    final people = _People([_checkin('c1')]);
+    final page = _Page(_Trips([_trip('1', ['Hội An'])]), _Shares(), people);
+    await page.open(tester);
+    await tester.pumpAndSettle();
+    await _tap(tester, find.bySemanticsLabel(_vi.profileViewGrid));
+
+    expect(find.byType(PostCard), findsNothing);
+    final photo = tester.getRect(find.byType(CheckinPhotoTile));
+    final ticket = tester.getRect(find.byType(TripTicketTile));
+    expect(photo.top, ticket.top);
+    expect(photo.right, lessThan(ticket.left));
+    await _tap(tester, find.byType(CheckinPhotoTile));
+    expect(page.navigator.calls, ['post:c1']);
+
+    people.failure = const OfflineFailure();
+    ProviderScope.containerOf(tester.element(find.byType(MeScreen)))
+        .invalidate(personCheckinsProvider(FakeProfileRepository.demoAccountId));
+    await tester.pumpAndSettle();
+    expect(find.byType(CheckinPhotoTile), findsNothing);
+    expect(find.text(_vi.stateOfflineMessage), findsOneWidget);
+    expect(find.byType(TripTicketTile), findsOneWidget);
   });
 
   testWidgets('xem lưới 360×640, chữ 130%: không tràn, hai nút đổi cách xem đủ 48dp', (tester) async {

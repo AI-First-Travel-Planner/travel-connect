@@ -21,6 +21,7 @@ import '../../../../core/shared/community/presentation/shared_trip_ticket.dart';
 import '../../../../core/shared/community/state/community_interactions.dart';
 import '../../../../core/shared/community/state/community_providers.dart';
 import '../../../../core/shared/community/state/person_checkins.dart';
+import '../../../../core/shared/community/state/profile_grid.dart';
 import '../../../../core/shared/trip_list/domain/trip_manage.dart';
 import '../../../../core/shared/trip_list/presentation/trip_ticket.dart';
 import '../../../../core/shared/trip_list/state/trip_list_controller.dart';
@@ -261,7 +262,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
             final level when grid => TripTicketTile(
                 key: ValueKey(t.id),
                 trip: t,
-                corner: level == null ? null : TripLevelBadge(level: level),
+                badge: level == null ? null : TripLevelBadge(level: level),
                 onTap: () => _openTrip(t),
               ),
             final level => TripCard(

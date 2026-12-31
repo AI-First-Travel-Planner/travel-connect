@@ -244,7 +244,7 @@ void main() {
   });
 
   testWidgets('xem lưới: check-in là ô ảnh, chuyến là vé, cao bằng nhau; chạm thì mở', (tester) async {
-    await _open(tester, 'u-minh-anh');
+    final navigator = await _open(tester, 'u-minh-anh');
 
     await _tap(tester, find.bySemanticsLabel('Xem lưới'));
     expect(find.byType(PostCard), findsNothing);
@@ -254,10 +254,31 @@ void main() {
       {for (final type in [CheckinPhotoTile, SharedTripTicketTile]) tester.getSize(find.byType(type).first)},
       hasLength(1),
     );
+    await _tap(tester, find.byType(CheckinPhotoTile).first);
+    await _tap(tester, find.text('Đà Nẵng, Hội An'));
+    expect(navigator.calls, [startsWith('post:'), 'trip:t1']);
 
     await _tap(tester, find.bySemanticsLabel('Xem khung'));
     expect(find.byType(PostCard), findsNWidgets(2));
     expect(find.byType(SharedTripTile), findsOneWidget);
+  });
+
+  testWidgets('đang cuộn sâu mà đổi cách xem thì về đầu danh sách', (tester) async {
+    await _open(
+      tester,
+      'u-minh-anh',
+      repo: _PostsRepo(checkins: [for (var i = 1; i <= 12; i++) _checkin('$i', day: i)]),
+      size: const Size(390, 844),
+    );
+    final position = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('12')), findsNothing);
+
+    await tester.tap(find.bySemanticsLabel('Xem lưới'));
+    await tester.pumpAndSettle();
+    // Mới nhất đứng đầu, nằm ngay dưới hàng thẻ đang ghim.
+    expect(tester.getTopLeft(find.byKey(const ValueKey('12'))).dy, lessThan(200));
   });
 
   testWidgets('thẻ rỗng ghi rõ người này chưa chia sẻ loại đó', (tester) async {

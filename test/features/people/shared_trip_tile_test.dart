@@ -120,10 +120,11 @@ void main() {
     expect(find.byType(PhotoInfoButton), findsNothing);
   }, status: 400);
 
-  testWithPhotos('AC5, AC7: nơi chưa có ảnh nào thì thẻ không ảnh; chuyến có ảnh riêng thì dùng ảnh riêng', (tester) async {
+  testWithPhotos('AC5, AC7: nơi chưa có ảnh nào thì vé hiện icon; chuyến có ảnh riêng thì dùng ảnh riêng', (tester) async {
     await _pump(tester, _trip(id: 'd-x', name: 'Hà Giang'));
     expect(find.byType(Image), findsNothing);
     expect(find.byIcon(Icons.landscape_outlined), findsNothing);
+    expect(find.byType(TicketNoImage), findsOneWidget);
 
     await _pump(tester, _trip(photos: const [CommunityPhoto.asset('hue')]));
     expect(tester.widget<PlacePhoto>(find.byType(PlacePhoto)).name, 'hue');

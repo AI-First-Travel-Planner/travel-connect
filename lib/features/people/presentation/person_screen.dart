@@ -17,6 +17,7 @@ import '../../../core/shared/community/presentation/shared_trip_ticket.dart';
 import '../../../core/shared/community/state/community_interactions.dart';
 import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/shared/community/state/person_checkins.dart';
+import '../../../core/shared/community/state/profile_grid.dart';
 import '../../../core/shared/destinations/state/destination_photos_provider.dart';
 import '../../../core/shared/visited_map/domain/visited_city.dart';
 import '../../../core/shared/visited_map/presentation/big_map_screen.dart';
@@ -30,7 +31,6 @@ import '../state/person_controller.dart';
 import 'person_sheets.dart';
 import 'widgets/person_city_sheet.dart';
 import 'widgets/shared_trip_tile.dart';
-
 
 /// Ma trận chuyển xám, giữ nguyên độ trong suốt nên không đổ nền vuông quanh ảnh tròn.
 const _grayscale = ColorFilter.matrix(<double>[
@@ -128,6 +128,8 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
     final posts = ref.watch(personPostsProvider(_id));
     final checkins = ref.watch(personCheckinsProvider(_id));
     final visible = _visible(posts, checkins, interactions);
+    // Hàng thẻ được ghim nên đổi cách xem được khi đang ở giữa danh sách.
+    ref.listen(profileGridProvider, (_, _) => _toListTop());
     // Giữ kết quả lỗi của danh mục ảnh theo trang, như bảng tin Khám phá: cuộn thẻ chuyến ra vào khung không gọi lại.
     if (visible.any((p) => p is SharedTripPost && p.photos.isEmpty)) {
       ref.listen(destinationPhotosProvider, (_, _) {});
@@ -377,9 +379,13 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
 
   /// Đang cuộn sâu mà đổi thẻ thì về đầu danh sách mới.
   void _selectTab(int tab) {
-    final listTop = _aboveTabs.currentContext?.size?.height;
     setState(() => _tab = tab);
-    if (listTop != null && _scroll.offset > listTop) _scroll.jumpTo(listTop);
+    _toListTop();
+  }
+
+  void _toListTop() {
+    final listTop = _aboveTabs.currentContext?.size?.height;
+    if (listTop != null && _scroll.hasClients && _scroll.offset > listTop) _scroll.jumpTo(listTop);
   }
 
   /// Một chuyến chung thì mở thẳng chuyến đó, nhiều chuyến thì mở danh sách để chọn.

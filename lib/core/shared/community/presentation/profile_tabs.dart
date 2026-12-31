@@ -5,16 +5,7 @@ import '../../../design_system/tokens/app_colors.dart';
 import '../../../design_system/tokens/app_dimens.dart';
 import '../../../design_system/tokens/app_typography.dart';
 import '../../../l10n/l10n_context.dart';
-
-/// Đang xem lưới (`true`) hay xem khung ở RD-36, RD-08. Dùng chung hai màn, nhớ tới khi tắt app.
-final profileGridProvider = NotifierProvider<ProfileGrid, bool>(ProfileGrid.new);
-
-class ProfileGrid extends Notifier<bool> {
-  @override
-  bool build() => false;
-
-  void show(bool grid) => state = grid;
-}
+import '../state/profile_grid.dart';
 
 /// Hàng thẻ Tất cả, Check-in, Chuyến đi; bên phải là hai nút xem lưới, xem khung.
 class ProfileTabs extends ConsumerWidget {

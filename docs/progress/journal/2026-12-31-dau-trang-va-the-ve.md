@@ -1,6 +1,6 @@
 # 2026-12-31 · tweak · Đầu trang cá nhân, trang người khác và thẻ vé
 
-- Ghi nhận: Sang chốt 31/12/2026 "duyệt, làm luôn cả RD-08 cho giống" (mockup `spikes/design/rd-36-dau-trang.html`) → sửa đầu trang RD-36 và RD-08, treo hard rule #1 theo `00-authority` §A. Cỡ M vì chạm hai màn, hơn 3 file.
+- Ghi nhận: Sang chốt 31/12/2026 "duyệt, làm luôn cả RD-08 cho giống" (mockup `spikes/design/rd-36-dau-trang.html`) → sửa đầu trang RD-36 và RD-08, treo hard rule #1 theo `00-authority` §A. Cỡ M: không chạm contract, không có dấu hiệu L. Sáu màn và hơn 12 file `lib` nên quá ngưỡng cỡ M, nhưng là cùng một mẫu giao diện và Sang chốt đổi mọi vé trong app một lượt.
 - Ghi nhận: Sang chốt 31/12/2026 "duyệt mẫu vé, làm luôn đi đổi cho tất cả các vé trong app", rồi "giữ ảnh cho check-in" (mockup `spikes/design/rd-36-08-the-ve.html`) → một mẫu vé cho mọi thẻ chuyến đi, treo hard rule #1 như trên. Làm chung một PR với phần đầu trang vì cùng sửa hai màn.
 - Page spec RD-36, RD-08 ở travel-spec cần sửa mục Bố cục theo bản này.
 
@@ -24,4 +24,10 @@
 - Khám phá (RD-60), thẻ chuyến đang đi ở RD-11, và các dòng chuyến nhỏ trong tấm trượt, ở mục chuyến của mình (RD-01), ở Tải để dùng offline.
 
 ## Ghi chú
-- Phần đầu trang viết test trước, thấy đỏ rồi mới viết mã. Phần vé viết mã trước test.
+- Lệch quy trình: phần đầu trang và phần sửa sau review viết test trước, thấy đỏ rồi mới viết mã; riêng phần vé viết mã trước, thêm test sau. Không ai chốt cho nới, ghi lại để biết.
+- RD-36 trước chỉ dùng ảnh đóng gói; vé nay ưu tiên ảnh bìa của chuyến như RD-11, không có mới dùng ảnh đóng gói.
+- "Ngày đi" chỉ ghi năm khi cách hôm nay hơn 11 tháng.
+
+## Review
+- Lần 1: REQUEST CHANGES. Đã sửa: chạm icon ai xem được ở vé lưới không mở chuyến; hai test ghi "chạm thì mở" mà không chạm.
+- Góp ý đã làm: câu trạng thái dài được xuống hai dòng; bỏ năm ở ngày đi gần; RD-08 đổi cách xem khi cuộn sâu thì về đầu danh sách; ai xem được đọc cùng vé; test nhớ cách xem; chuyển `profileGridProvider` sang `state/`; đổi tên ca test BUG-053.

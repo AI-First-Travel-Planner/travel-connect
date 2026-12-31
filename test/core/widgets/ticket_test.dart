@@ -111,7 +111,11 @@ void main() {
         Builder(
           builder: (context) => Column(
             children: ticketGridRows(context, const [
-              TicketTile(title: 'Hà Nội mùa đông của cả nhà và bạn bè', subtitle: '3 ngày · 12 điểm dừng', image: _photo),
+              TicketTile(
+                title: 'Hà Nội mùa đông của cả nhà và bạn bè',
+                subtitle: 'Có 3 phương án, chọn một trong ba',
+                image: _photo,
+              ),
               TicketTile(title: 'Huế', subtitle: '2 ngày', image: null),
               TicketTile(title: 'Côn Đảo', subtitle: '4 ngày', image: null),
             ]),

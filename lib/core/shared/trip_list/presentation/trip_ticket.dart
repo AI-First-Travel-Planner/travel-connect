@@ -27,6 +27,8 @@ class TripTicket extends StatelessWidget {
     final showPlaces = places.isNotEmpty && places != title;
     final start = DateTime.tryParse(trip.startDate ?? '');
     final phase = saved ? _phase(trip.phase) : null;
+    // Gần hôm nay thì ngày và tháng đã đủ rõ; ghi thêm năm chỉ làm chật vé.
+    final showYear = start != null && start.difference(DateTime.now()).inDays.abs() > 330;
     return TicketCard(
       title: title,
       onTap: onTap,
@@ -44,7 +46,7 @@ class TripTicket extends StatelessWidget {
       facts: [
         if (trip.calendarDays case final days?) (label: l10n.tripsDayLabel, value: '$days'),
         if (start != null)
-          (label: l10n.ticketStartDate, value: start.year == DateTime.now().year ? dm(start) : dayMonthYear(start))
+          (label: l10n.ticketStartDate, value: showYear ? dayMonthYear(start) : dm(start))
         else if (saved && showPlaces)
           (label: l10n.ticketStartDate, value: l10n.notDetermined),
         if (phase != null) (label: l10n.ticketPhase, value: phase),
@@ -55,11 +57,11 @@ class TripTicket extends StatelessWidget {
 
 /// Vé đứng của một chuyến của mình (RD-36 xem lưới).
 class TripTicketTile extends StatelessWidget {
-  const TripTicketTile({super.key, required this.trip, required this.onTap, this.corner});
+  const TripTicketTile({super.key, required this.trip, required this.onTap, this.badge});
 
   final TripSummary trip;
   final VoidCallback onTap;
-  final Widget? corner;
+  final Widget? badge;
 
   @override
   Widget build(BuildContext context) {
@@ -76,7 +78,7 @@ class TripTicketTile extends StatelessWidget {
       title: trip.title ?? l10n.notDetermined,
       subtitle: parts.isEmpty ? l10n.notDetermined : parts.join(' · '),
       image: tripCover(trip),
-      corner: corner,
+      badge: badge,
       onTap: onTap,
     );
   }

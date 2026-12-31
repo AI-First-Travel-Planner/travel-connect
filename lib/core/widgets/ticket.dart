@@ -46,7 +46,7 @@ class TicketCard extends StatelessWidget {
   /// Cạnh ô ảnh.
   static const double imageSize = 96;
 
-  static double heightOf(BuildContext context) => 36 + 92 * _textFactor(context);
+  static double heightOf(BuildContext context) => 28 + 100 * _textFactor(context);
 
   @override
   Widget build(BuildContext context) {
@@ -112,6 +112,7 @@ class TicketTile extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.image,
+    this.badge,
     this.corner,
     this.footer,
     this.onTap,
@@ -121,7 +122,10 @@ class TicketTile extends StatelessWidget {
   final String subtitle;
   final Widget? image;
 
-  /// Icon hoặc nút đè lên góc phải của ảnh.
+  /// Dấu nhỏ ở góc phải của ảnh, không phải nút: chạm vào là chạm vé, đọc cùng vé.
+  final Widget? badge;
+
+  /// Nút ở góc phải của ảnh.
   final Widget? corner;
   final Widget? footer;
   final VoidCallback? onTap;
@@ -130,7 +134,7 @@ class TicketTile extends StatelessWidget {
 
   /// Chiều cao cho mọi vé trong một lưới hoặc dải; [footer] là chiều cao chân vé khi chữ cỡ 100%.
   static double heightOf(BuildContext context, {double footer = 0}) =>
-      imageHeight + AppSpace.s5 + (68 + footer) * _textFactor(context);
+      imageHeight + AppSpace.s5 + (80 + footer) * _textFactor(context);
 
   @override
   Widget build(BuildContext context) {
@@ -141,7 +145,16 @@ class TicketTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(height: imageHeight, child: image ?? const TicketNoImage()),
+          SizedBox(
+            height: imageHeight,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                image ?? const TicketNoImage(),
+                if (badge case final badge?) Align(alignment: Alignment.topRight, child: badge),
+              ],
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(AppSpace.s3, AppSpace.s3, AppSpace.s3, AppSpace.s2),
             child: Column(
@@ -156,7 +169,7 @@ class TicketTile extends StatelessWidget {
                 const SizedBox(height: AppSpace.s1),
                 Text(
                   subtitle,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
                 ),
@@ -253,10 +266,14 @@ class _Line extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = AppTypography.caption.copyWith(color: line.color ?? AppColors.textSecondary);
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(line.icon, size: 14, color: line.color ?? AppColors.primary),
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(line.icon, size: 14, color: line.color ?? AppColors.primary),
+        ),
         const SizedBox(width: AppSpace.s1),
-        Expanded(child: Text(line.text, maxLines: 1, overflow: TextOverflow.ellipsis, style: style)),
+        Expanded(child: Text(line.text, maxLines: 2, overflow: TextOverflow.ellipsis, style: style)),
       ],
     );
   }
