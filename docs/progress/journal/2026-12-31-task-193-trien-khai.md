@@ -9,4 +9,4 @@
 - Kiểm: ghi ở PR. Chưa chạy: ca staging cần token (TC-T193-18), SP-57 trên máy thật, coverage.
 - Sau review: thông báo lưu, lỗi của đổi người xem hiện ở màn đang xem dù RD-09 đã đóng (đổi `_visibleMessenger` thành hàm dùng chung ở `community_widgets.dart`, ngoài §12); bớt ảnh thì chấm chỉ trang vẫn sáng; RD-09 đọc lại khi bài đổi lúc còn tải lần đầu; tải lại xong thì bỏ hộp hỏi còn treo.
 - Chọn lại đúng mức đang ghi trên thẻ thì app đọc bài từ máy chủ trước: mức thật khác thì lưu, đọc không được thì báo lỗi. Trước đó app bỏ qua im lặng, bài có thể vẫn Công khai khi thẻ chưa đọc lại. Bỏ sửa lúc đang tải lại không còn đóng luôn các màn dưới.
-- Còn lại: thẻ chưa đọc lại xong thì dấu chọn vẫn ở mức cũ; chọn mức khác hoặc "Sửa bài" lúc đó thì máy chủ báo bài đã đổi, không ghi đè.
+- Còn lại: thẻ chưa đọc lại xong thì dấu chọn vẫn ở mức cũ; chọn mức khác hoặc "Sửa bài" lúc đó thì máy chủ báo bài đã đổi, không ghi đè. Lượt đọc lại bị lỗi thì thẻ giữ mức cũ tới lần đọc sau. Gửi mức mới mà hết giờ chờ thì app báo lỗi và không đọc lại, dù máy chủ có thể đã nhận; chọn lại mức nào cũng được lưu đúng hoặc được báo.
