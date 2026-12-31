@@ -666,6 +666,102 @@ void main() {
     expect(find.text(_vi.suggestStale), findsOneWidget);
   });
 
+  // Xoá quán của một bữa: journal 2026-12-31-rd-63-xoa-quan.
+  Future<void> askRemove(WidgetTester tester, String name) async {
+    await tester.tap(find.text(name));
+    await tester.pumpAndSettle();
+    await tester.tap(inSheet(find.byTooltip(_vi.mealRemoveThis(name))));
+    await tester.pumpAndSettle();
+  }
+
+  Finder inDialog(Finder finder) => find.descendant(of: find.byType(AlertDialog), matching: finder);
+
+  _test('Xoá quán trưa: hỏi trước, gửi bữa trưa rỗng, giữ nơi khác; quán mất khỏi dòng thời gian; Hoàn tác gửi lại', (
+    tester,
+  ) async {
+    final repo = _Repo(_itinerary(dining: lunch))..daysAfter = _itinerary().days;
+    await tester.pumpWidget(_host(_screen, places: _Places(), repo: repo));
+    await tester.pumpAndSettle();
+
+    await askRemove(tester, 'Quán trưa');
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(inDialog(find.text(_vi.mealRemoveTitle('Quán trưa'))), findsOneWidget);
+    expect(inDialog(find.text(_vi.mealRemoveLunch)), findsOneWidget);
+    expect(repo.saved, isEmpty);
+
+    await tester.tap(inDialog(find.text(L10n.delete)));
+    await tester.pumpAndSettle();
+    expect(mealsOf(repo.saved.single), [['lunch', isEmpty, isEmpty]]);
+    expect([for (final a in repo.saved.single.days.first.activities) (a.id, a.startTime, a.endTime)], [
+      ('a-Chùa Linh Ứng', 480, 540),
+      ('a-Cầu Rồng', 600, 660),
+      ('a-Nhà cô Ba', 900, 960),
+    ]);
+    expect(repo.saved.single.days.last.meals, isNull);
+    expect(find.text('Quán trưa'), findsNothing);
+    expect(find.text('Quán dự phòng'), findsNothing);
+    expect(find.text(L10n.activityDeleted), findsOneWidget);
+
+    await tester.tap(find.text(L10n.undo));
+    await tester.pumpAndSettle();
+    expect(repo.saved.last.version, 2);
+    expect(mealsOf(repo.saved.last), [['lunch', ['p-Quán trưa'], ['p-Quán dự phòng']]]);
+  });
+
+  _test('Xoá cà phê: bỏ cả hai quán đang chọn, không gửi bữa khác; Hoàn tác trả đủ', (tester) async {
+    final repo = _Repo(
+      _itinerary(
+        dining: [
+          ...lunch,
+          meal('Cà phê một', DiningMeal.cafe, on: true),
+          meal('Cà phê hai', DiningMeal.cafe, on: true),
+          meal('Cà phê ba', DiningMeal.cafe),
+        ],
+      ),
+    );
+    await tester.pumpWidget(_host(_screen, places: _Places(), repo: repo));
+    await tester.pumpAndSettle();
+
+    await askRemove(tester, 'Cà phê một');
+    expect(inDialog(find.text(_vi.mealRemoveCafe)), findsOneWidget);
+    await tester.tap(inDialog(find.text(L10n.delete)));
+    await tester.pumpAndSettle();
+    expect(mealsOf(repo.saved.single), [['cafe', isEmpty, isEmpty]]);
+
+    await tester.tap(find.text(L10n.undo));
+    await tester.pumpAndSettle();
+    expect(mealsOf(repo.saved.last), [['cafe', ['p-Cà phê một', 'p-Cà phê hai'], ['p-Cà phê ba']]]);
+  });
+
+  _test('Xoá quán: chọn Huỷ thì không ghi, quán còn nguyên', (tester) async {
+    final repo = _Repo(_itinerary(dining: lunch));
+    await tester.pumpWidget(_host(_screen, places: _Places(), repo: repo));
+    await tester.pumpAndSettle();
+    await askRemove(tester, 'Quán trưa');
+    await tester.tap(inDialog(find.text(L10n.cancel)));
+    await tester.pumpAndSettle();
+    expect(repo.saved, isEmpty);
+    expect(find.text('Quán trưa'), findsOneWidget);
+  });
+
+  _test('Xoá quán: bữa đã đổi trong lúc hộp hỏi còn mở → báo chọn lại, không ghi', (tester) async {
+    final repo = _Repo(_itinerary(dining: lunch));
+    await tester.pumpWidget(_host(_screen, places: _Places(), repo: repo));
+    await tester.pumpAndSettle();
+    await askRemove(tester, 'Quán trưa');
+
+    final container = ProviderScope.containerOf(tester.element(find.byType(ItineraryScreen)), listen: false);
+    repo.daysAfter = _itinerary(dining: [meal('Quán khác', DiningMeal.lunch, on: true, shown: true)]).days;
+    await container
+        .read(savedItineraryProvider(_tripId).notifier)
+        .save(ItinerarySaveDraft.from(container.read(savedItineraryProvider(_tripId)).requireValue));
+    repo.saved.clear();
+    await tester.tap(inDialog(find.text(L10n.delete)));
+    await tester.pumpAndSettle();
+    expect(repo.saved, isEmpty);
+    expect(find.text(_vi.suggestStale), findsOneWidget);
+  });
+
   _test('AC-13: lưu lỗi → báo, không có Hoàn tác; sửa ở máy khác thì mời tải lại', (tester) async {
     for (final (failure, action) in [
       (const OfflineFailure() as Failure, null),

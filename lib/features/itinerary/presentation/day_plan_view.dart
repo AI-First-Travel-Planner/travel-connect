@@ -18,6 +18,7 @@ import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/map/map_types.dart';
+import '../../../core/shared/assistant_proposal/domain/change_proposal.dart';
 import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/shared/destinations/presentation/destination_photo_loader.dart';
 import '../../../core/shared/destinations/state/destination_photos_provider.dart';
@@ -323,20 +324,58 @@ class DayPlanViewState extends State<DayPlanView> {
     }
   }
 
-  /// Chạm thẻ quán: đổi sang quán khác của bữa hoặc quán gần đó.
+  /// Quán của [meal] đang ghi trên dòng thời gian.
+  StayChoice? _mealOf(ItineraryDay? day, DiningMeal? meal) =>
+      [for (final c in day?.diningOptions ?? const <StayChoice>[]) if (c.meal == meal) c].shown.firstOrNull;
+
+  /// Chạm thẻ quán: đổi sang quán khác của bữa hoặc quán gần đó, hoặc xoá quán của bữa.
   Future<void> _changeMeal(DiningMeal meal) async {
     final (itinerary, day) = _savedDay() ?? (null, null);
-    final current = [for (final c in day?.diningOptions ?? const <StayChoice>[]) if (c.meal == meal) c].shown.firstOrNull;
+    final current = _mealOf(day, meal);
     if (itinerary == null || day == null || current == null) return;
-    final to = await showChangeMealSheet(
+    final pick = await showChangeMealSheet(
       context,
       day: day,
       meal: meal,
       taken: plannedPlaceIds(itinerary),
       addressOf: _addressOf(_current),
     );
-    if (to == null || !mounted) return;
-    await _replace((activityId: null, meal: meal, placeId: current.id, name: current.name, when: ''), to: to);
+    if (pick == null || !mounted) return;
+    if (pick.to case final to?) {
+      await _replace((activityId: null, meal: meal, placeId: current.id, name: current.name, when: ''), to: to);
+    } else {
+      await _removeMeal(meal, current);
+    }
+  }
+
+  /// Hỏi rồi xoá mọi quán của [meal] trong ngày: gửi hai danh sách rỗng (`itinerary-api.md` §2.8). Chừa quán dự phòng
+  /// lại thì quán đó hiện thay chỗ [current].
+  Future<void> _removeMeal(DiningMeal meal, StayChoice current) async {
+    final l10n = context.l10n;
+    final ok = await showAppDialog(
+      context: context,
+      title: l10n.mealRemoveTitle(current.name),
+      message: switch (meal) {
+        DiningMeal.lunch => l10n.mealRemoveLunch,
+        DiningMeal.dinner => l10n.mealRemoveDinner,
+        DiningMeal.cafe => l10n.mealRemoveCafe,
+      },
+      cancel: L10n.cancel,
+      confirm: L10n.delete,
+      destructive: true,
+    );
+    if (ok != true || !mounted) return;
+    // Lịch có thể đã đọc lại trong lúc tấm, hộp hỏi còn mở.
+    final (itinerary, day) = _savedDay() ?? (null, null);
+    if (itinerary == null || day == null || _mealOf(day, meal)?.id != current.id) return _say(l10n.suggestStale);
+
+    final kind = ProposalMealKind.values.byName(meal.name);
+    final draft = ItinerarySaveDraft.from(itinerary);
+    await _saveSwap(
+      draft.withMeals(day.date, [ProposalMeal(meal: kind)]),
+      before: draft.withMeals(day.date, [mealLists(day, kind)]),
+      message: L10n.activityDeleted,
+    );
   }
 
   /// Lưu lần thay rồi báo kèm Hoàn tác. Dựng thân trên lịch đang giữ lúc lưu, không phải lúc mở tấm.
@@ -347,7 +386,7 @@ class DayPlanViewState extends State<DayPlanView> {
     // Lịch có thể đã đọc lại trong lúc tấm còn mở.
     final now = target.activityId != null
         ? activity?.place.id
-        : [for (final c in day?.diningOptions ?? const <StayChoice>[]) if (c.meal == target.meal) c].shown.firstOrNull?.id;
+        : _mealOf(day, target.meal)?.id;
     if (itinerary == null || day == null || now != target.placeId) return _say(l10n.suggestStale);
 
     var draft = ItinerarySaveDraft.from(itinerary);

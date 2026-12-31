@@ -7,6 +7,7 @@ import '../../../core/design_system/tokens/app_icons.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/gen/app_localizations.dart';
 import '../../../core/l10n/l10n_context.dart';
+import '../../../core/l10n/strings.dart';
 import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/shared/stay_choices/domain/stay_choices.dart';
 import '../../../core/utils/format.dart';
@@ -15,13 +16,17 @@ import '../domain/itinerary.dart';
 import '../domain/place_suggestions.dart';
 import '../state/day_suggestions_controller.dart';
 
-// Hai tấm thay nơi của RD-63 (journal 2026-12-29-rd-63-dai-goi-y AC-11, AC-12). Chỉ trả lựa chọn; RD-63 lưu.
+// Hai tấm thay nơi của RD-63 (journal 2026-12-29-rd-63-dai-goi-y AC-11, AC-12; xoá quán: journal
+// 2026-12-31-rd-63-xoa-quan). Chỉ trả lựa chọn; RD-63 lưu.
 
 /// Một dòng trong ngày thay được. Đúng một trong [activityId] (hoạt động có giờ), [meal] (quán của bữa).
 typedef SwapTarget = ({String? activityId, DiningMeal? meal, String placeId, String name, String when});
 
 /// Kết quả tấm của một nơi gợi ý: [replace] `null` là thêm vào lịch.
 typedef SuggestionPick = ({SwapTarget? replace});
+
+/// Kết quả tấm đổi quán: [to] `null` là xoá quán của bữa.
+typedef MealPick = ({({String id, String name})? to});
 
 String mealLabel(AppLocalizations l10n, DiningMeal meal) => switch (meal) {
   DiningMeal.lunch => l10n.stayLunch,
@@ -81,15 +86,15 @@ Future<SuggestionPick?> showSuggestionSheet(
   );
 }
 
-/// Tấm đổi quán của [meal]: quán đang chọn, quán gợi ý khác của bữa, rồi quán gần quán đang chọn. [taken] là các nơi
-/// đã có trong lịch, không đưa ra nữa.
-Future<({String id, String name})?> showChangeMealSheet(
+/// Tấm đổi quán của [meal]: quán đang chọn kèm nút xoá, quán gợi ý khác của bữa, rồi quán gần quán đang chọn. [taken]
+/// là các nơi đã có trong lịch, không đưa ra nữa.
+Future<MealPick?> showChangeMealSheet(
   BuildContext context, {
   required ItineraryDay day,
   required DiningMeal meal,
   required Set<String> taken,
   required String Function(String? address) addressOf,
-}) => showAppSheet<({String id, String name})>(
+}) => showAppSheet<MealPick>(
   context: context,
   child: _ChangeMeal(day: day, meal: meal, taken: taken, addressOf: addressOf),
 );
@@ -131,7 +136,7 @@ class _ChangeMeal extends ConsumerWidget {
       detail: address ?? '',
       action: l10n.placeChoose,
       actionLabel: l10n.placeChooseThis(name),
-      onAction: () => Navigator.of(context).pop((id: id, name: name)),
+      onAction: () => Navigator.of(context).pop((to: (id: id, name: name))),
       onTap: () => _openPlace(context, id, name),
     );
 
@@ -147,6 +152,9 @@ class _ChangeMeal extends ConsumerWidget {
           name: current.name,
           detail: addressOf(current.address),
           badge: l10n.mealCurrent,
+          action: L10n.delete,
+          actionLabel: l10n.mealRemoveThis(current.name),
+          onAction: () => Navigator.of(context).pop((to: null)),
           onTap: () => _openPlace(context, current.id, current.name),
         ),
         if (others.isNotEmpty) _heading(l10n.mealOthers),
@@ -269,7 +277,7 @@ class _SheetFrame extends StatelessWidget {
   );
 }
 
-/// Một nơi trong tấm: chạm dòng ([onTap]) mở chi tiết, nút bên phải để chọn.
+/// Một nơi trong tấm: chạm dòng ([onTap]) mở chi tiết, nút bên phải để chọn hoặc xoá.
 class _Row extends StatelessWidget {
   const _Row({
     required this.icon,
