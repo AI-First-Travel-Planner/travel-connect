@@ -206,7 +206,8 @@ class _CheckinEditFlowState extends ConsumerState<CheckinEditFlow> {
     if (isLeaving != true || !mounted) return;
     setState(() => _isReloading = true);
     final latest = await ref.read(feedRepositoryProvider).fetchPost(widget.post.id);
-    if (!mounted) return;
+    // Đã bỏ sửa thì màn còn `mounted` trong lúc trượt ra; `popUntil` khi đó đóng hết mọi màn.
+    if (!mounted || !_route.isActive) return;
     // Bấm quay lại lúc đang chờ thì còn hộp thoại hỏi bỏ nội dung cũ, nay đã thay.
     if (latest is Ok<FeedPost>) _navigator.popUntil((route) => route == _route);
     final before = _story;

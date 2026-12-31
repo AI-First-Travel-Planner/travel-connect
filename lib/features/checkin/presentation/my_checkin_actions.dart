@@ -32,7 +32,7 @@ Future<void> editMyCheckin(BuildContext context, CheckinPost post, {required boo
   }
 }
 
-/// Chọn mức khác thì lưu ngay.
+/// Chọn mức khác với mức máy chủ đang giữ thì lưu ngay.
 Future<void> changeMyCheckinAudience(BuildContext context, CheckinPost post, {required bool canPostPublicly}) async {
   final root = rootMessengerOf(context);
   final container = ProviderScope.containerOf(context, listen: false);
@@ -42,18 +42,34 @@ Future<void> changeMyCheckinAudience(BuildContext context, CheckinPost post, {re
     selected: current,
     canPostPublicly: canPostPublicly || current == PostVisibility.public,
   );
-  if (chosen == null || chosen == current) return;
+  if (chosen == null) return;
 
   final session = container.read(communitySessionProvider);
   final posts = container.read(sharedPostRevisionProvider.notifier);
   final feed = container.read(feedRepositoryProvider);
-  var result = await container
-      .read(checkinRepositoryProvider)
-      .updatePost(post.id, CheckinEdit(version: post.version, visibility: chosen));
+  var version = post.version;
+  Result<void> result = const Ok(null);
+  if (chosen == current) {
+    // [post] có thể là bản cũ (vừa đổi mức mà danh sách chưa đọc lại): hỏi máy chủ, đừng để bài ở mức khác mà không báo.
+    switch (await feed.fetchPost(post.id)) {
+      case Ok(value: CheckinPost(:final visibility)) when visibility == chosen:
+        return;
+      case Ok(:final value):
+        if (value is CheckinPost) version = value.version;
+      case Err(:final failure):
+        result = Err(failure);
+    }
+    if (!identical(session, container.read(communitySessionProvider))) return;
+  }
+  if (result is Ok<void>) {
+    result = await container
+        .read(checkinRepositoryProvider)
+        .updatePost(post.id, CheckinEdit(version: version, visibility: chosen));
+  }
   if (result case Err(failure: ApiFailure(code: 'COMMUNITY_POST_VERSION_CONFLICT'))) {
     // Lần chọn trước có thể đã tới máy chủ mà app không nhận được trả lời: bài đang ở đúng mức vừa chọn thì là đã lưu.
-    if (await feed.fetchPost(post.id) case Ok(value: CheckinPost(:final version, :final visibility))
-        when version == post.version + 1 && visibility == chosen) {
+    if (await feed.fetchPost(post.id) case Ok(value: CheckinPost(version: final latest, :final visibility))
+        when latest == version + 1 && visibility == chosen) {
       result = const Ok(null);
     }
   }

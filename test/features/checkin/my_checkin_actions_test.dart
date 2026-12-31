@@ -343,6 +343,28 @@ void main() {
       expect(_form, findsNothing);
     });
 
+    testWidgets('bỏ sửa lúc đang tải lại, bản mới về khi màn sửa còn đang đóng: màn trước vẫn còn', (tester) async {
+      final rig = _Rig()..repo.editReplies.add(const Err(_conflict));
+      rig.feed.latest = Ok(_posted(version: 5, story: 'Bản mới'));
+      final gate = rig.feed.gate = Completer<void>();
+      await rig.openEditor(tester);
+      await _type(tester, 'Rất ngon');
+      await _tap(tester, _button(_save));
+      await _tap(tester, find.text(_reload));
+      await _tapWhileSending(tester, find.text('Bỏ'));
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text('Bỏ'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(_form, findsOneWidget);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(_form, findsNothing);
+      expect(find.text('người xem'), findsOneWidget);
+    });
+
     testWidgets('chưa đổi gì thì đóng ngay; đã đổi thì hỏi "Bỏ các thay đổi?"', (tester) async {
       final rig = _Rig();
       await rig.openEditor(tester);
@@ -493,6 +515,34 @@ void main() {
       await choose(tester, rig, 'Chỉ mình tôi');
       expect(find.text(_saved), findsOneWidget);
       expect(rig.reloads, 1);
+    });
+
+    testWidgets('thẻ còn ghi mức cũ mà bài đã Công khai: chọn lại mức cũ thì vẫn lưu', (tester) async {
+      final rig = _Rig();
+      rig.feed.latest = Ok(_posted(version: 4, visibility: PostVisibility.public));
+      await rig.open(tester, post: _posted(visibility: PostVisibility.private));
+      await choose(tester, rig, 'Chỉ mình tôi');
+      final edit = rig.repo.edits.single.edit;
+      expect((edit.version, edit.visibility), (4, PostVisibility.private));
+      expect(find.text(_saved), findsOneWidget);
+      expect(rig.reloads, 1);
+    });
+
+    testWidgets('chọn lại đúng mức máy chủ đang giữ: không gửi, không báo', (tester) async {
+      final rig = _Rig();
+      rig.feed.latest = Ok(_posted());
+      await rig.open(tester);
+      await choose(tester, rig, 'Bạn bè');
+      expect((rig.feed.reads, rig.repo.edits.length, rig.reloads), (1, 0, 0));
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('chọn lại mức cũ mà không hỏi được máy chủ: báo lỗi, không im lặng', (tester) async {
+      final rig = _Rig()..feed.latest = const Err(OfflineFailure());
+      await rig.open(tester);
+      await choose(tester, rig, 'Bạn bè');
+      expect(rig.repo.edits, isEmpty);
+      expect(find.byType(SnackBar), findsOneWidget);
     });
 
     testWidgets('bài không còn: báo câu của máy chủ, danh sách đọc lại', (tester) async {
