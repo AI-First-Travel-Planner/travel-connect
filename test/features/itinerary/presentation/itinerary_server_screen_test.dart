@@ -153,9 +153,14 @@ class _TripAdapter implements HttpClientAdapter {
   final requests = <RequestOptions>[];
   Iterable<String> get calls => requests.map((r) => '${r.method} ${r.path}');
 
+  /// Có thì giữ phản hồi tới khi hoàn thành.
+  Completer<void>? gate;
+  var status = 200;
+
   @override
   Future<ResponseBody> fetch(RequestOptions options, Stream<List<int>>? requestStream, Future<void>? cancel) async {
     requests.add(options);
+    await gate?.future;
     return ResponseBody.fromString(
       jsonEncode({
         'success': true,
@@ -173,7 +178,7 @@ class _TripAdapter implements HttpClientAdapter {
           'planning': null,
         },
       }),
-      200,
+      status,
       headers: {
         Headers.contentTypeHeader: ['application/json'],
       },
@@ -397,6 +402,86 @@ void main() {
 
       expect(find.text(_vi.tripNotFound), findsOneWidget);
       expect(find.text(_vi.stateRetry), findsNothing);
+    });
+  });
+
+  group('BUG-050 · nơi mở RD-63 không đưa tên chuyến', () {
+    const unnamed = ItineraryScreen.server(tripId: _tripId);
+
+    _test('AC-1: đọc chuyến theo mã, ảnh bìa hiện nơi đến, không ghi "chưa xác định"', (tester) async {
+      final repo = _Repo()..replies.add(() => Ok(_itinerary()));
+      final trips = _TripAdapter();
+      await tester.pumpWidget(_host(unnamed, repo: repo, trips: trips, manage: true));
+      await tester.pumpAndSettle();
+
+      final plan = tester.widget<DayPlanView>(find.byType(DayPlanView));
+      expect(plan.title, 'Đà Nẵng');
+      expect(plan.city, 'Đà Nẵng');
+      expect(plan.cityNames, {_destId: 'Đà Nẵng'});
+      expect(
+        find.descendant(of: find.byKey(const ValueKey('rd63-cover-info')), matching: find.textContaining('Đà Nẵng')),
+        findsOneWidget,
+      );
+      expect(trips.calls, [_detailCall]);
+    });
+
+    _test('AC-1: chuyến chưa có lịch thì thanh trên hiện tên', (tester) async {
+      final repo = _Repo()..replies.add(() => const Err(ApiFailure(code: 'ITINERARY_NOT_FOUND')));
+      await tester.pumpWidget(_host(unnamed, repo: repo, manage: true));
+      await tester.pumpAndSettle();
+
+      expect(find.descendant(of: find.byType(AppBar), matching: find.text('Đà Nẵng')), findsOneWidget);
+      expect(find.text(L10n.tripIdle), findsOneWidget);
+    });
+
+    _test('AC-2: tên chưa về thì đang tải, không ghi "chưa xác định" hay "chưa có lịch"', (tester) async {
+      final repo = _Repo()..replies.add(() => Ok(_itinerary()));
+      final trips = _TripAdapter()..gate = Completer<void>();
+      await tester.pumpWidget(_host(unnamed, repo: repo, trips: trips, manage: true));
+      await _settle(tester);
+
+      expect(find.textContaining(L10n.notDetermined), findsNothing);
+      expect(find.text(L10n.tripIdle), findsNothing);
+      expect(find.byType(DayPlanView), findsNothing);
+
+      trips.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(tester.widget<DayPlanView>(find.byType(DayPlanView)).title, 'Đà Nẵng');
+    });
+
+    _test('AC-3: đọc tên lỗi thì lịch vẫn hiện, tên ghi "chưa xác định"', (tester) async {
+      final repo = _Repo()..replies.add(() => Ok(_itinerary()));
+      // Bản giả theo phiên không có chuyến này: `TRIP_NOT_FOUND`.
+      await tester.pumpWidget(_host(unnamed, repo: repo));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Chùa Linh Ứng'), findsOneWidget);
+      expect(tester.widget<DayPlanView>(find.byType(DayPlanView)).city, L10n.notDetermined);
+    });
+
+    _test('AC-6: lỗi cả lịch lẫn tên, bấm Thử lại thì đọc lại cả hai', (tester) async {
+      final repo = _Repo()
+        ..replies.add(() => const Err(OfflineFailure()))
+        ..replies.add(() => Ok(_itinerary()));
+      final trips = _TripAdapter()..status = 500;
+      await tester.pumpWidget(_host(unnamed, repo: repo, trips: trips, manage: true));
+      await tester.pumpAndSettle();
+      expect(find.text(_vi.stateOfflineMessage), findsOneWidget);
+
+      trips.status = 200;
+      await _tap(tester, find.text(_vi.stateRetry));
+
+      expect(tester.widget<DayPlanView>(find.byType(DayPlanView)).title, 'Đà Nẵng');
+    });
+
+    _test('AC-4: nơi gọi đã đưa tên thì không đọc chuyến', (tester) async {
+      final repo = _Repo()..replies.add(() => Ok(_itinerary()));
+      final trips = _TripAdapter();
+      await tester.pumpWidget(_host(_server, repo: repo, trips: trips, manage: true));
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<DayPlanView>(find.byType(DayPlanView)).title, 'Đà Nẵng 3 ngày');
+      expect(trips.calls, isEmpty);
     });
   });
 

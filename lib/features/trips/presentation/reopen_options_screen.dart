@@ -55,7 +55,13 @@ class _ReopenOptionsScreenState extends ConsumerState<ReopenOptionsScreen> {
     final planning = value.value?.planning;
     // Chuyến đã được chọn ở nơi khác hoặc hết phương án chờ: đọc lịch từ máy chủ như thường.
     if (value.hasValue && !(planning != null && planning.jobStatus == 'succeeded' && planning.optionsPending)) {
-      return ItineraryScreen.server(tripId: widget.tripId, title: widget.title);
+      final trip = AppScope.read(context).previewTrip(draftFromTrip(value.requireValue));
+      return ItineraryScreen.server(
+        tripId: widget.tripId,
+        title: trip.title,
+        city: trip.destinations.firstOrNull?.name,
+        cityNames: trip.cityNames,
+      );
     }
     if (value.hasValue) {
       // Khoá theo `jobId`: lượt khác thì State cũ không được giữ, vì RD-62 chỉ nghe phương án một lần ở `initState`.
