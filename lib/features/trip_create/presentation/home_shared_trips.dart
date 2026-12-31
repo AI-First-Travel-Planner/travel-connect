@@ -25,10 +25,7 @@ class HomeSharedTrips extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Chỉ cần trạng thái ẩn, chặn khi đã có bài để lọc.
     final interactions = (value.value?.isNotEmpty ?? false) ? ref.watch(communityInteractionsProvider) : null;
-    // "Mọi người": bỏ chuyến của mình, bài hoặc người vừa ẩn, chặn trong phiên.
-    final shown = value.whenData(
-      (posts) => [for (final post in posts) if (!post.isMine && interactions!.isVisible(post)) post],
-    );
+    final shown = value.whenData((posts) => [for (final post in posts) if (interactions!.isVisible(post)) post]);
     if (shown.hasValue && !shown.hasError && shown.requireValue.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

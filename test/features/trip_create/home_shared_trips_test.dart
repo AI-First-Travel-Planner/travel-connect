@@ -13,6 +13,8 @@ import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
+import 'package:travel_connect/core/shared/community/state/community_interactions.dart';
+import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
@@ -40,7 +42,10 @@ class _Feed extends MockCommunityRepository {
   List<FeedPost> posts;
   Failure? failure;
   Completer<void>? gate;
-  final calls = <(FeedTab, int)>[];
+  final calls = <(FeedTab, int, int)>[];
+
+  /// Khác `null` thì thay cho [posts], mỗi phần tử một trang.
+  List<List<FeedPost>>? pages;
 
   @override
   Future<Result<CommunityPage<FeedPost>>> fetchFeed(
@@ -49,9 +54,12 @@ class _Feed extends MockCommunityRepository {
     int limit = 20,
     int offset = 0,
   }) async {
-    calls.add((tab, limit));
+    calls.add((tab, limit, offset));
     await gate?.future;
     final error = failure;
+    if (error == null && pages != null) {
+      return Ok(CommunityPage(items: pages![offset ~/ limit], total: pages!.length * limit));
+    }
     return error != null ? Err(error) : Ok(CommunityPage(items: posts, total: posts.length));
   }
 }
@@ -70,7 +78,12 @@ Future<FakeCommunityNavigator> _pumpHome(WidgetTester tester, _Feed feed, {doubl
         displayNameOverride,
         avatarOverride,
         legacyTripOverride,
-        ...communityOverrides(feed, navigator),
+        ...communityOverrides(feed, navigator).skip(1),
+        // Như `data_overrides.dart`: cổng bảng tin dựng lại khi đổi phiên.
+        feedRepositoryProvider.overrideWith((ref) {
+          ref.watch(communitySessionProvider);
+          return feed;
+        }),
       ],
       retry: (_, _) => null,
       child: AppScope(
@@ -115,7 +128,76 @@ void main() {
     expect(find.text('Người 1'), findsOneWidget);
     expect(find.text('Người 2'), findsNothing);
     expect(find.text(_vi.sharedTripUse), findsOneWidget);
-    expect(feed.calls, [(FeedTab.forYou, 10)]);
+    expect(feed.calls, [(FeedTab.forYou, 50, 0)]);
+  });
+
+  testWidgets('trang đầu toàn chuyến của mình thì đọc tiếp trang sau, không ẩn mục', (tester) async {
+    final feed = _Feed([])
+      ..pages = [
+        [_post('1', isMine: true)],
+        [_post('2')],
+      ];
+    await _pumpHome(tester, feed);
+    await _scrollToEnd(tester);
+
+    expect(find.text('Người 2'), findsOneWidget);
+    expect(feed.calls.map((c) => c.$3), [0, 50]);
+  });
+
+  testWidgets('ẩn bài, ẩn người, chặn thì mất thẻ; hoàn tác thì đọc lại và thẻ trở về', (tester) async {
+    for (final set in <Future<Failure?> Function(CommunityInteractionsController, bool)>[
+      (c, on) => c.setPostHidden('1', on),
+      (c, on) => c.setAuthorHidden('a-1', on),
+      (c, on) => c.setBlocked('a-1', on),
+    ]) {
+      final feed = _Feed([_post('1')]);
+      await tester.pumpWidget(const SizedBox());
+      await _pumpHome(tester, feed);
+      await _scrollToEnd(tester);
+      final container = ProviderScope.containerOf(tester.element(find.byType(HomeScreen)));
+      final controller = container.read(communityInteractionsProvider.notifier);
+
+      feed.posts = [];
+      unawaited(set(controller, true));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump();
+      expect(find.text(title), findsNothing);
+
+      feed.posts = [_post('1')];
+      unawaited(set(controller, false));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump();
+      await _scrollToEnd(tester);
+      expect(find.text('Người 1'), findsOneWidget);
+    }
+  });
+
+  testWidgets('đóng màn đè lên Trang chủ thì đọc lại mục', (tester) async {
+    final feed = _Feed([_post('1')]);
+    await _pumpHome(tester, feed);
+    final navigator = Navigator.of(tester.element(find.byType(HomeScreen)));
+    unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold())));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    feed.posts = [_post('2')];
+    navigator.pop();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await _scrollToEnd(tester);
+
+    expect(feed.calls, hasLength(2));
+    expect(find.text('Người 2'), findsOneWidget);
+  });
+
+  testWidgets('hết phiên lúc đang ở Trang chủ thì không gọi thêm bảng tin (BUG-041)', (tester) async {
+    final feed = _Feed([_post('1')]);
+    await _pumpHome(tester, feed);
+    ProviderScope.containerOf(tester.element(find.byType(HomeScreen))).invalidate(communitySessionProvider);
+    await tester.pump();
+    await tester.pump();
+
+    expect(feed.calls, hasLength(1));
   });
 
   testWidgets('chạm thẻ mở RD-10; "Dùng lịch này" mở RD-10 kèm bước dùng lịch', (tester) async {

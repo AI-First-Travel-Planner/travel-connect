@@ -171,6 +171,18 @@ void main() {
       expect(find.text('Ai xem được chuyến đi này?'), findsOneWidget);
     });
 
+    testWidgets('"Dùng lịch này" ở Trang chủ ra RD-10 kèm tấm dùng lịch, mở thường thì không', (tester) async {
+      await open(tester);
+      for (final use in [true, false]) {
+        unawaited(navigator.openSharedTrip(host, 't1', use: use));
+        await tester.pumpAndSettle();
+        final screen = tester.widget<SharedTripScreen>(find.byType(SharedTripScreen));
+        expect(screen.openUse, use);
+        Navigator.of(host).popUntil((route) => route.isFirst);
+        await tester.pumpAndSettle();
+      }
+    });
+
     testWidgets('"Ai xem được" theo mã bài ra tấm Chia sẻ của đúng chuyến', (tester) async {
       await open(tester);
       unawaited(navigator.openSharedTripAudience(host, 't1'));

@@ -162,9 +162,11 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
     final detail = value.value;
     if (_useWaiting && detail != null) {
       _useWaiting = false;
-      if (!detail.summary.isMine) {
+      // Cùng điều kiện với nút "Dùng lịch này" bên dưới: chuyến không còn lịch thì không có gì để dùng.
+      if (!detail.summary.isMine && (detail.days?.isNotEmpty ?? false)) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _useTrip(detail.summary);
+          // Đã bấm quay lại trong lúc chờ thì không mở tấm đè lên Trang chủ.
+          if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) _useTrip(detail.summary);
         });
       }
     }

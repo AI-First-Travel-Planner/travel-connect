@@ -19,7 +19,6 @@ import 'package:travel_connect/core/models/travel_profile.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/location/location_service.dart';
 import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
-import 'package:travel_connect/core/shared/community/domain/community_models.dart';
 import 'package:travel_connect/core/shared/community/presentation/post_card.dart';
 import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/core/shared/trip_list/data/fake_trip_manage_repository.dart';
@@ -110,10 +109,7 @@ Widget _host(Widget child, {AppState? state, TripCreateRepository? create, FakeD
       planJobControllerProvider.overrideWith(PlanJobController.new),
       feedRepositoryProvider.overrideWithValue(MockCommunityRepository(latency: Duration.zero)),
       feedControllerProvider.overrideWith2(FeedController.new),
-      homeSharedTripsProvider.overrideWith((ref) async {
-        final page = await ref.watch(feedRepositoryProvider).fetchFeed(FeedTab.forYou);
-        return (page as Ok<CommunityPage<FeedPost>>).value.items.whereType<SharedTripPost>().toList();
-      }),
+      homeSharedTripsProvider.overrideWith((ref) => loadHomeSharedTrips(ref.read(feedRepositoryProvider))),
       notificationRepositoryProvider.overrideWithValue(FakeNotificationRepository()),
       unreadCountControllerProvider.overrideWith(UnreadCountController.new),
       nearbyTargetProvider.overrideWith((ref, _) async => NearbyTarget.none),

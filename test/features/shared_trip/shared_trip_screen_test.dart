@@ -39,6 +39,7 @@ Future<void> pumpTrip(
   Size size = const Size(390, 844),
   double textScale = 1,
   bool openUse = false,
+  bool settle = true,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
@@ -70,7 +71,12 @@ Future<void> pumpTrip(
     ),
   ));
   await tester.tap(find.text('mở'));
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+  }
 }
 
 Future<void> tapVisible(WidgetTester tester, Finder finder) async {
@@ -98,6 +104,19 @@ class _ReportSpy extends MockCommunityRepository {
   }) {
     reports.add((target, targetId, reason));
     return super.report(target: target, targetId: targetId, reason: reason, idempotencyKey: idempotencyKey);
+  }
+}
+
+/// Giữ lượt đọc chuyến tới khi [gate] mở.
+class _SlowTripRepo extends MockCommunityRepository {
+  _SlowTripRepo() : super(latency: Duration.zero);
+
+  final gate = Completer<void>();
+
+  @override
+  Future<Result<SharedTripDetail>> fetchSharedTrip(String sharedTripId) async {
+    await gate.future;
+    return super.fetchSharedTrip(sharedTripId);
   }
 }
 
@@ -224,6 +243,30 @@ void main() {
     expect(find.text('Chuyến này không còn lịch trình.'), findsOneWidget);
     expect(find.text('Dùng lịch này'), findsNothing);
     expect(find.text('Lịch trình gọn'), findsNothing);
+  });
+
+  testWidgets('mở từ "Dùng lịch này" mà chuyến không còn lịch hoặc là của mình thì không bật tấm dùng lịch', (tester) async {
+    final copy = lookupAppLocalizations(const Locale('vi')).sharedTripCopy;
+    await pumpTrip(tester, _NoDaysRepo(), navigator, 't1', openUse: true);
+    expect(find.text('Chuyến này không còn lịch trình.'), findsOneWidget);
+    expect(find.text(copy), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await pumpTrip(tester, newRepo(), navigator, 'mine', openUse: true);
+    expect(find.byType(SharedTripScreen), findsOneWidget);
+    expect(find.text(copy), findsNothing);
+  });
+
+  testWidgets('mở từ "Dùng lịch này", bấm quay lại lúc đang tải thì không bật tấm đè lên màn trước', (tester) async {
+    final repo = _SlowTripRepo();
+    await pumpTrip(tester, repo, navigator, 't1', openUse: true, settle: false);
+    Navigator.of(tester.element(find.byType(SharedTripScreen))).pop();
+    await tester.pump(const Duration(milliseconds: 20));
+    repo.gate.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.text(lookupAppLocalizations(const Locale('vi')).sharedTripCopy), findsNothing);
+    expect(find.text('mở'), findsOneWidget);
   });
 
   testWidgets('người đăng, video, bản đồ, gửi đi qua lớp điều hướng', (tester) async {

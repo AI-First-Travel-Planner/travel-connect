@@ -18,3 +18,16 @@ Staging chưa trả tên lịch và ảnh bìa (`SharedTripSummary`), nên tên 
 ## Test đổi kỳ vọng (theo câu chốt trên)
 
 Hai ca đang đòi mục này phải ẩn: `test/trip_create_widget_test.dart` và `test/features/trip_create/home_compose_to_trip_test.dart`.
+
+## Sửa theo review (31/12)
+
+- Bảng tin trộn bài check-in (TASK-188) và chuyến của mình: đọc 50 bài mỗi trang, tối đa 3 trang, tới khi đủ 10 thẻ.
+- Chuyến không còn lịch trình, hoặc đã bấm quay lại lúc đang tải: không bật tấm dùng lịch.
+- Hoàn tác ẩn bài, ẩn người, chặn: đọc lại để thẻ trở về.
+- Hết phiên lúc đang ở Trang chủ: không gọi thêm bảng tin (BUG-041).
+
+## Còn lại
+
+- PRD AC-KP-64.5 ghi "Dùng lịch này" đi thẳng nhờ AI chỉnh; staging chưa có route đó nên nút mở RD-10 kèm tấm chọn. PRD và `shared-trip.md` đã ghi lại.
+- Page spec `rd-01-trang-chu.md` (dòng 9, 84, 102) vẫn ghi ẩn mục; `specs/` chỉ đọc, cần PR riêng ở travel-spec.
+- Mất mạng thì "Chuyến của bạn" và mục này cùng báo lỗi, mỗi mục một nút "Thử lại" (page spec: lỗi báo ở từng mục).
