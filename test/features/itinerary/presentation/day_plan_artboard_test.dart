@@ -424,7 +424,7 @@ void main() {
     expect(find.text(_vi.itineraryEditUnsupported), findsNothing);
   });
 
-  _test('TC-09: phương án đang xem: không tab, không La Cà, không ba chấm chuyến; giữ chân màn, nút cộng không che', (
+  _test('TC-09: phương án đang xem: không tab, không La Cà, không ba chấm chuyến; giữ chân màn, không nút cộng', (
     tester,
   ) async {
     final state = AppState();
@@ -446,11 +446,9 @@ void main() {
     expect(find.byTooltip(_vi.itineraryAskLaCa), findsNothing);
     expect(find.byTooltip(_vi.itineraryTripOptions), findsNothing);
     expect(find.text(L10n.chooseThisPlan), findsOneWidget);
-    expect(find.text(L10n.redo), findsWidgets);
+    expect(find.text(L10n.redo), findsNothing, reason: 'BUG-051');
 
-    final fab = tester.getRect(find.byTooltip(_vi.itineraryAddToDay(1)));
-    final choose = tester.getRect(find.text(L10n.chooseThisPlan));
-    expect(fab.bottom, lessThanOrEqualTo(choose.top), reason: 'nút cộng nằm trên chân màn');
+    expect(find.byTooltip(_vi.itineraryAddToDay(1)), findsNothing, reason: 'phương án đang xem chỉ để xem (BUG-051)');
   });
 
   _test('TC-11: cỡ chữ 1.3 trên màn 360×640 không tràn ở dòng "chưa xác định"', size: const Size(1080, 1920), (tester) async {

@@ -971,7 +971,7 @@ Quy tắc chung của nhóm E: người đã chặn nhau không thấy bài, tra
   - AC-KP-64.2 — Given chép Then hỏi ngày đi (không trước hôm nay; điền sẵn ngày gốc nếu người đăng cho xem và chưa qua) và ngân sách (bắt buộc cả hai), số người (tuỳ chọn) theo RD-31 (`community-api.md` §2.9 đã ký), rồi báo "Đã chép vào Chuyến đi của tôi"; đã chép rồi thì mở lại bản đã chép, không hỏi lại, không tạo bản trùng (R-08.5; Sang chốt 23/12, theo staging; bản trước: chép ngay, ngày mai).
   - AC-KP-64.3 — Given nhờ AI chỉnh Then mở ra đã chọn sẵn theo chuyến gốc; chạy một lượt lên lịch; ba bản chỉnh dựng từ lịch gốc, không giữ được hết thì ghi rõ đã bỏ gì (R-08.6).
   - AC-KP-64.4 — Given chuyến khác đang có lượt AI chạy When nhờ AI chỉnh Then vẫn chạy: bản chỉnh là chuyến mới, có lượt riêng (R-03.1; Sang chốt 23/12, theo staging).
-  - AC-KP-64.5 — Given Trang chủ "Lịch trình mọi người đã đi" When bấm "Dùng lịch này" Then như AC-KP-64.3, RD-62 ghi "3 phương án từ lịch của <tên>". Tạm ẩn mục này ở Trang chủ (Sang chốt 24/12, theo staging chưa có danh sách).
+  - AC-KP-64.5 — Given Trang chủ "Lịch trình mọi người đã đi" When bấm "Dùng lịch này" Then như AC-KP-64.3, RD-62 ghi "3 phương án từ lịch của <tên>". Mở lại mục này 31/12 (Sang chốt, thay chốt ẩn 24/12), đọc `GET /community/feed?tab=for_you`; staging chưa có nhờ AI chỉnh nên nút mở RD-10 kèm tấm chọn chép nguyên hoặc nhờ AI chỉnh (journal `2026-12-31-trang-chu-lich-trinh-moi-nguoi.md`).
 - **Business rules áp dụng:** R-08.5 → R-08.7.
 - **Phụ thuộc:** FR-AI-19, FR-AI-20.
 - **Priority:** Should · SOW.

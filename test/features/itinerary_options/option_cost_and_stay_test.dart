@@ -208,7 +208,7 @@ class _Rig {
     await settle();
   }
 
-  /// Mở thẻ của phương án [rank] rồi "Xem và chỉnh" ⇒ RD-63e.
+  /// Mở thẻ của phương án [rank] rồi "Xem chi tiết" ⇒ RD-63e.
   Future<void> openDetail(int rank) async {
     if (rank > 1) await tap(find.text('Phương án $rank'));
     await tap(find.text(L10n.optionsViewDay).first);

@@ -54,7 +54,7 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
   @override
   void initState() {
     super.initState();
-    // "Xem và chỉnh" và savePlan đọc phương án từ job, nên chép kết quả máy chủ vào đó.
+    // "Xem chi tiết" và savePlan đọc phương án từ job, nên chép kết quả máy chủ vào đó.
     ref.listenManual(planOptionsControllerProvider(_job.jobId!), (_, next) {
       final options = next.value;
       if (options == null) return;
@@ -147,22 +147,15 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
     }
   }
 
-  Future<void> _openDetail(int index) async {
-    final action = await Navigator.of(context).push<Object?>(
-      MaterialPageRoute(
-        builder: (_) =>
-            DetailScreen(job: _job, optionIndex: index, onChoose: () => _confirm(index), choosing: _choosing),
-      ),
-    );
-    // "Lên lịch lại" ở RD-63e đóng màn và trả `redo`: hộp hỏi lại mở ở đây.
-    if (action == 'redo' && mounted) await _redo();
-  }
+  void _openDetail(int index) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => DetailScreen(job: _job, optionIndex: index, onChoose: () => _confirm(index), choosing: _choosing),
+    ),
+  );
 
   /// Hỏi lại rồi gửi lượt mới (TASK-085 FR-T085-3, 4). Không đặt lại job cũ: bộ điều khiển có thể đang giữ lượt của
   /// chuyến khác và chỉ hỏi lại lượt cũ. Phương án cũ chỉ bỏ khi máy chủ nhận lượt mới.
   Future<void> _redo() async {
-    // RD-63e vẫn bấm được trong lúc đang gửi Chọn: không gửi lượt mới đè lên lựa chọn đang chạy.
-    if (_choosing.value != null) return;
     if (AppScope.read(context).isPlanning) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.planningOtherTrip)));
       return;

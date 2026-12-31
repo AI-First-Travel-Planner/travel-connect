@@ -38,7 +38,10 @@ const double _pastOffset = 196;
 
 /// Chuyến được chia sẻ (RD-10).
 class SharedTripScreen extends ConsumerStatefulWidget {
-  const SharedTripScreen({super.key, required this.sharedTripId});
+  const SharedTripScreen({super.key, required this.sharedTripId, this.openUse = false});
+
+  /// Mở từ "Dùng lịch này" ở RD-01: tải xong thì hiện sẵn tấm dùng lịch, một lần.
+  final bool openUse;
 
   final String sharedTripId;
 
@@ -57,6 +60,8 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
   String? _copiedTripId;
 
   String get _id => widget.sharedTripId;
+
+  late bool _useWaiting = widget.openUse;
 
   @override
   void initState() {
@@ -155,6 +160,16 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
     final value = ref.watch(sharedTripProvider(_id));
     // Đang tải lại, kể cả tải lại lỗi, thì vẫn giữ nội dung đang xem.
     final detail = value.value;
+    if (_useWaiting && detail != null) {
+      _useWaiting = false;
+      // Cùng điều kiện với nút "Dùng lịch này" bên dưới: chuyến không còn lịch thì không có gì để dùng.
+      if (!detail.summary.isMine && (detail.days?.isNotEmpty ?? false)) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          // Đã bấm quay lại trong lúc chờ thì không mở tấm đè lên Trang chủ.
+          if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) _useTrip(detail.summary);
+        });
+      }
+    }
     return detail == null ? _pending(context, value) : _content(context, detail);
   }
 
