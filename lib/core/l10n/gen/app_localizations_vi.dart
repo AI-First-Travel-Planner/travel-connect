@@ -2702,6 +2702,28 @@ class AppLocalizationsVi extends AppLocalizations {
   String get mealNearby => 'Quán khác gần đây';
 
   @override
+  String mealRemoveThis(String place) {
+    return 'Xoá $place';
+  }
+
+  @override
+  String mealRemoveTitle(String place) {
+    return 'Xoá $place khỏi lịch?';
+  }
+
+  @override
+  String get mealRemoveLunch =>
+      'Ngày này sẽ không còn quán gợi ý cho bữa trưa. Các nơi khác giữ nguyên giờ.';
+
+  @override
+  String get mealRemoveDinner =>
+      'Ngày này sẽ không còn quán gợi ý cho bữa tối. Các nơi khác giữ nguyên giờ.';
+
+  @override
+  String get mealRemoveCafe =>
+      'Ngày này sẽ không còn quán cà phê gợi ý. Các nơi khác giữ nguyên giờ.';
+
+  @override
   String get mealNoOther => 'Chưa có quán khác để đổi.';
 
   @override
