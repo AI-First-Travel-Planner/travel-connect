@@ -41,3 +41,19 @@ Hai ca đang đòi mục này phải ẩn: `test/trip_create_widget_test.dart` v
 - `home_shared_trips_controller.dart`: ẩn hoặc bỏ chặn khi Trang chủ đang bị màn khác che thì lượt đọc lại bị treo; quay về đọc hai lần, đăng xuất ngay sau đó có thể gọi bảng tin thêm một lần không kèm token. Hướng sửa: bỏ qua khi `ref.isPaused`.
 - Cùng file: đọc nhiều trang chưa dừng khi lượt đọc đã bị thay, chưa bỏ thẻ trùng giữa hai trang.
 - `home_shared_trips_test.dart`: ca hết phiên và ca hoàn tác vẫn xanh nếu gỡ phần sửa tương ứng; chưa có ca cho giới hạn 10 thẻ, 3 trang, trang sau lỗi.
+
+## Sửa các điểm review lần 2 (sau PR #338)
+
+Ghi nhận: Sang chốt (31/12) "sửa luôn rồi mở PR" → cỡ S (một file mã, một file test), không phiếu theo rule 11.
+
+1. WHILE Trang chủ bị màn khác che, WHEN ẩn hoặc bỏ chặn, THE SYSTEM SHALL không đánh dấu đọc lại; quay về Trang chủ thì đọc đúng một lần.
+2. WHEN hết phiên, kể cả ngay sau khi vừa bỏ chặn ở màn khác, THE SYSTEM SHALL không gọi bảng tin thêm lần nào.
+3. WHEN lượt đọc đã bị thay hoặc bỏ, THE SYSTEM SHALL không đọc trang tiếp theo.
+4. IF một chuyến nằm ở hai trang liền nhau, THE SYSTEM SHALL chỉ hiện một thẻ.
+
+Kết quả:
+
+- Test viết trước: 4 ca đỏ đúng 4 lỗi (đọc lại hai lần, gọi thêm sau khi hết phiên, đọc tiếp trang sau khi đã bỏ, thẻ trùng), sửa xong thì xanh.
+- `flutter test` cho `home_shared_trips_test.dart`: 23 ca đạt; `home_trips_remote`, `home_compose_to_trip`, `trip_create_widget`, `bug_041_session_end_trip_reads`: 94 ca đạt.
+- Gỡ tạm từng phần sửa (cổng đọc theo phiên, điều kiện tăng, đọc lại khi hoàn tác, lọc trên máy): ca tương ứng đều đỏ, nên hai ca review lần 2 chê chưa đủ chặt nay đã chặt.
+- `dart analyze` trên 16 file Dart đã đổi ở PR #338 và lần này: không có cảnh báo.
