@@ -13,12 +13,16 @@ Sang giao: "viet phieu lam chuc nang di cung nhau", rồi "viet phieu khop voi m
 
 ## Kết quả
 
-- Năm phiếu TASK-230 đến 234, chuỗi CH-230-di-cung-nhau, thay TASK-037: travel-spec PR #313, chờ Sang duyệt. `/task-review` chưa chạy.
+- Năm phiếu TASK-230 đến 234, chuỗi CH-230-di-cung-nhau, thay TASK-037: travel-spec PR #313. `/task-review` chưa chạy.
 - Đối chiếu phiếu với mã thấy bảy chỗ chưa đạt, sửa ở `bugs/BUG-063.md` (PR #376, xếp chồng lên #369).
 - Theo contract, khác PRD: vào chuyến mặc định là Người xem, chỉ Trưởng nhóm mời (AC-CD-45.2); tên "Trưởng nhóm" thay "Chủ chuyến".
 
+## Merge
+
+- Ghi nhận: Sang chốt 31/12/2026 "ok, merge 376 rồi 369 và 313 luôn đi" → merge theo thứ tự đó, không chờ test, review và `/task-review`; "ok" cũng là duyệt chỗ đặt mã `lib/core/shared/trip_members/`, `lib/features/trip_collab/` (B-11 đóng).
+- Sau đó: ghim `specs/` b6ea455, dashboard và checklist đổi từ TASK-037 sang TASK-230 đến 234, rule 03 thêm `trip_collab`.
+
 ## Còn lại
 
-- Merge travel-spec PR #313 rồi: ghim `specs/`, đổi J58 và 18 route trên dashboard từ TASK-037 sang TASK-230 đến 234, thêm `trip_collab` vào bảng rule 03, đóng B-11.
 - Chưa có phiếu: mời từ RD-08, mở app bằng link mời, cuộc nhóm trong danh sách RD-03 (TASK-137).
 - Thử staging: SP-73, 74, 75 trong `TEST_PLAN.md` của PR #313.

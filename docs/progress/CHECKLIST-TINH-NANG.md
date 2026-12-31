@@ -20,7 +20,7 @@
 - [x] **F-05** Khoá 15 phút sau 5 lần sai, phiên hết hạn thì về đăng nhập · Must · TASK-011
 - [x] **F-06** Hướng dẫn lần đầu 3 trang, xem lại từ Cài đặt · Should · RD-70
 - [x] **F-07** Hồ sơ du lịch, chuyến mới lấy mặc định từ hồ sơ · Must · TASK-014
-- [x] **F-08** Xoá tài khoản 2 bước, đăng xuất sau khi xoá · Must · RD-74 (`account_delete_screen.dart`) · số chuyến sẽ xoá đọc từ máy chủ (TASK-176), SP-40 đạt trên máy thật 30/12 · chỉ đếm chuyến mình làm trưởng nhóm theo `myRole` (TASK-037), chưa thử lại trên máy thật · "Chuyển cho người đi cùng" chờ Backend (B-41)
+- [x] **F-08** Xoá tài khoản 2 bước, đăng xuất sau khi xoá · Must · RD-74 (`account_delete_screen.dart`) · số chuyến sẽ xoá đọc từ máy chủ (TASK-176), SP-40 đạt trên máy thật 30/12 · chỉ đếm chuyến mình làm trưởng nhóm theo `myRole` (TASK-230), chưa thử lại trên máy thật · "Chuyển cho người đi cùng" chờ Backend (B-41)
 - [x] **F-09** Đăng xuất · Must · TASK-015 · còn thử tay với tài khoản thật (BLOCKERS B-07)
 - [ ] **F-10** Quyền riêng tư · Must · Đã có: mở chính sách và điều khoản thật (TASK-103), danh sách người đã chặn (TASK-101), quyền vị trí lúc dùng app (TASK-160). Chưa có: công tắc gửi báo cáo lỗi (`firebase_crashlytics` chưa ghim trong `pubspec.yaml`)
 - [ ] **F-11** Tiền tệ hiển thị, giao diện tối · Could · Giao diện tối đã có (`ThemeMode`); tiền tệ chọn và lưu được ở Cài đặt nhưng chưa màn nào quy đổi số tiền, nguồn tỷ giá chờ OQ-09
@@ -66,7 +66,7 @@
 - [ ] **F-42** Đổi ảnh bìa chuyến · Could · Chưa có phiếu
 - [ ] **F-43** Ghi chú và việc cần làm của chuyến · Could · Chưa có phiếu, chờ backend (B-35)
 - [ ] **F-44** Kỷ niệm: ảnh, tiêu đề, lời kể · Could · Chưa có phiếu; staging mới có đọc ảnh từ bài check-in gắn chuyến (31/12), phần còn lại chờ backend (B-35)
-- [ ] **F-45** Đi cùng nhau: thành viên, mời, xin vào bằng mã, rời chuyến · Should · TASK-037 nối staging (`collab-api` v0.1): thành viên, vai trò, lời mời, mã tham gia, chuyển quyền, rời chuyến; chưa thử với staging và trên máy thật; mời từ RD-08, mở app bằng link mời chưa có phiếu; chỗ đặt mã dùng chung chờ Sang duyệt (B-11)
+- [ ] **F-45** Đi cùng nhau: thành viên, mời, xin vào bằng mã, rời chuyến · Should · nối staging (`collab-api` v0.1) ở TASK-230 (vai trò, rời chuyến), 231 (thành viên, chuyển quyền), 232 (mời, mã, duyệt), 233 (nhập mã, lời mời của tôi), thay TASK-037; sửa sót ở BUG-063; chưa thử với staging và trên máy thật; mời từ RD-08, mở app bằng link mời chưa có phiếu
 - [ ] **F-46** Bình chọn · Could · TASK-038 (chưa code), chờ backend (B-27)
 - [ ] **F-47** Nhật ký thay đổi, hai người cùng sửa · Should · TASK-039 (chưa code); nhật ký thay đổi chờ backend
 - [ ] **F-48** Chia sẻ chuyến 3 mức, đăng lên Khám phá · Should · TASK-049: RD-14 Riêng tư, Chỉ link (chép, gửi, đổi link), Người xem thấy gì qua staging; cờ `SHARE_LEVELS_ENABLED` tắt ở prod. TASK-050: Công khai, đăng lên Khám phá, sửa, gỡ bài. Mở được từ RD-11, menu RD-63 và thẻ chuyến ở RD-36 (TASK-172). TASK-179: Xem bài đăng, menu trên bài của mình ở Khám phá, xong mã, chưa thử máy thật (SP-43). Mở chuyến từ link: TASK-195 xong, TC-T195-18, 24 đạt trên máy thật 31/12, trang chờ đã có, SP-53 chưa chạy (B-42)
@@ -96,11 +96,11 @@
 - [ ] **F-69** Theo dõi, bỏ theo dõi · Should · Giao diện TASK-092; theo dõi ở RD-08 đã nối staging (TASK-111); danh sách người theo dõi, đang theo dõi ở RD-36 đã nối (TASK-183), SP-46 đạt trên máy thật 30/12, ca tự động TC-T183-20 cần token chưa chạy; tìm bạn bè theo tên người dùng ở RD-03 đã nối (TASK-187), SP-50 đạt trên máy thật 30/12, ca tự động TC-T187-22 cần token chưa chạy, tìm gần đúng: staging đã có route (31/12), chưa có phiếu
 - [ ] **F-70** Trang người khác · Should · Giao diện TASK-092; hồ sơ, chuyến đã nối staging (TASK-111), thẻ Check-in đã nối (TASK-189), chờ SP-55; bản đồ thành phố đã tới xong (TASK-168), chưa thử trên máy thật; chuyến đi cùng, mời chờ backend
 - [x] **F-71** Ẩn, chặn, báo cáo · Should · Đã đọc danh sách người đã chặn (TASK-101); ẩn bài, ẩn người, chặn, báo cáo đã nối staging (TASK-112), chưa thử trên máy thật
-- [ ] **F-72** Trò chuyện nhóm của chuyến · Could · RD-03: thẻ Nhóm còn trống (TASK-135, 196); mở nhóm từ Quản lý chuyến đi xong mã ở dev, staging (TASK-037); cuộc nhóm trong danh sách ở 137 chưa viết phiếu; staging chưa có bình chọn (B-27); tin tức thì chờ duyệt ADR-AP-06
+- [ ] **F-72** Trò chuyện nhóm của chuyến · Could · RD-03: thẻ Nhóm còn trống (TASK-135, 196); mở nhóm từ Quản lý chuyến đi xong mã ở dev, staging (TASK-234); cuộc nhóm trong danh sách ở 137 chưa viết phiếu; staging chưa có bình chọn (B-27); tin tức thì chờ duyệt ADR-AP-06
 - [ ] **F-73** Nhắn riêng giữa hai người · Could · RD-03: danh sách, tìm, nhắn tin mới nối staging ở dev, staging (TASK-196), SP-59 và TC-T196-23 chưa chạy; cuộc trò chuyện riêng mở từ RD-08 (đọc, gửi chữ) nối staging ở dev, staging (TASK-136), SP-54 và TC-T136-33 chưa chạy; nhảy tới đúng tin tìm được, thao tác trên tin, gửi kèm, tin tức thì chưa viết phiếu (B-27)
 - [ ] **F-74** Đóng góp địa điểm · Could · RD-42 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12); staging chưa có (B-19)
 - [ ] **F-75** Đề xuất sửa thông tin nơi, báo đóng cửa · Could · Chưa có phiếu
-- [ ] **F-76** Hộp thông báo trong app · Should · Hộp RD-05 nối staging (TASK-149), số chưa đọc ở chuông Trang chủ (TASK-150) xong, SP-34 đạt trên máy thật 30/12; thẻ Lời mời, Yêu cầu xong mã (TASK-037), chưa thử trên máy thật
+- [ ] **F-76** Hộp thông báo trong app · Should · Hộp RD-05 nối staging (TASK-149), số chưa đọc ở chuông Trang chủ (TASK-150) xong, SP-34 đạt trên máy thật 30/12; thẻ Lời mời, Yêu cầu xong mã (TASK-233), chưa thử trên máy thật
 - [x] **F-77** Thông báo đẩy (FCM) · Should · TASK-153 (đăng ký thiết bị), TASK-154 (chạm mở RD-05), TASK-152 (hiện thông báo lúc app đang mở), SP-27 đạt trên máy thật 30/12; chưa thử các bước ngoài SP-27 ở TC-T152-9, TC-T153-12, TC-T154-8 (gửi lặp, hai thông báo cùng lúc, gỡ app, trạng thái đã đọc ở máy chủ); quyền ở RD-39 (AC-TK-12.2, 12.3) xong mã ở TASK-155, chưa thử tay TC-T155-14
 - [ ] **F-78** Tự dịch bài · Could · Chưa có phiếu
 
@@ -150,14 +150,14 @@
 
 | Màn | Tên | Code | API | Ghi chú |
 |---|---|---|---|---|
-| RD-11 | Chuyến đi của tôi | [x] | Một phần | Danh sách, xoá (TASK-004, 019), màn Quản lý chuyến đi RD-11d (TASK-163); đổi ảnh bìa, F-43, F-44 chưa có; vai trò trong chuyến, nhập mã tham gia, rời chuyến xong mã (TASK-037) |
+| RD-11 | Chuyến đi của tôi | [x] | Một phần | Danh sách, xoá (TASK-004, 019), màn Quản lý chuyến đi RD-11d (TASK-163); đổi ảnh bìa, F-43, F-44 chưa có; vai trò trong chuyến, nhập mã tham gia, rời chuyến xong mã (TASK-230, 233) |
 | RD-57 | Chi tiết hoạt động | [x] | Một phần | Đọc, đổi giờ, ngày, xoá, cố định trên lịch thật (TASK-051, 120); ảnh bìa ở thẻ địa điểm (TASK-142), staging thiếu ảnh 1/85 nơi, chưa xem trên máy thật (B-36); mục Chi tiêu nối staging (TASK-226); dự phòng, ghi chú, ngân sách đã nối (TASK-029), ca staging chưa chạy |
 | RD-58 | Di chuyển giữa hai nơi | [x] | Một phần | Tấm xem chặng đọc `Day.legs[]` thật, báo trễ (TASK-030); đổi phương tiện, chặng tự nhập chờ backend (B-31) |
 | RD-18 | Thêm vào lịch | [x] | Một phần | Tìm nơi nối (TASK-032); đổi chỗ ở nối (TASK-166); nhập thủ công chờ thử route (B-20); ghim vị trí, tour chưa làm |
 | RD-19 | Tour | [ ] | — | TASK-034 chưa code; staging có danh sách, chi tiết (31/12) |
 | RD-56 | Bản đồ chuyến đi | [x] | Một phần | Bản đồ Vietmap, ghim, tuyến theo ngày (TASK-031, 086); giao diện mới, địa chỉ thật, dải ảnh, chuyển động (TASK-143, 145, 147; #184); danh sách chặng, nơi không định vị được (TASK-087); kiểm trên máy thật chờ B-26; mở từ RD-10 xong mã, chưa có tuyến (TASK-221) |
 | RD-66 | Hôm nay trên đường đi | [ ] | — | TASK-035, 036 chưa code |
-| RD-13 | Đi cùng nhau | [x] | Một phần | Thành viên, lời mời, mã tham gia, vai trò, chuyển quyền, rời chuyến xong mã (TASK-037), chưa thử với staging và trên máy thật; bình chọn, nhật ký chờ backend (B-27) |
+| RD-13 | Đi cùng nhau | [x] | Một phần | Thành viên, lời mời, mã tham gia, vai trò, chuyển quyền, rời chuyến xong mã (TASK-230 đến 232), chưa thử với staging và trên máy thật; bình chọn, nhật ký chờ backend (B-27) |
 | RD-22 | Chi tiêu | [x] | Một phần | Xem theo ngày, theo nhóm, cảnh báo ngân sách, ghi khoản chi nối staging (TASK-226), SP-71 chưa chạy; chuyến chỉ có trong máy giữ bản rút gọn; sửa, xoá, đặt ngân sách, ghi nhanh ở TASK-227 đến 229; chia tiền, Ví chờ backend; mục "Thêm chi tiêu" ở menu nút giữa ghi "Sắp có" (B-32) |
 | RD-54 | Quét hoá đơn | [ ] | — | TASK-040 chưa code |
 | RD-14 | Chia sẻ chuyến đi | [x] | Một phần | Ba mức, link, đăng, sửa, gỡ bài (TASK-049, 050); Xem bài đăng, menu trên bài của mình (TASK-179), chưa thử máy thật (SP-43); prod ẩn Chỉ link, Công khai |
@@ -189,10 +189,10 @@
 | RD-72 | Xác minh email, đặt lại mật khẩu | [x] | Một phần | TASK-012, 018; quên mật khẩu bằng số xong mã (TASK-174), chưa thử SMS trên máy thật (B-38) |
 | RD-36 | Trang cá nhân | [x] | Một phần | Người theo dõi, đang theo dõi TASK-183, SP-46 đạt trên máy thật 30/12, ca tự động TC-T183-20 cần token chưa chạy. Thẻ Check-in: nút tạo TASK-192, bài thật TASK-189 xong, chờ SP-55. Chuyến đi, bản đồ đã tới, mức ai xem được TASK-172 (#249), SP-37 đạt trên máy thật 30/12, ca tự động TC-T172-14 phần cần token chưa chạy. TASK-016; công tắc Hồ sơ công khai TASK-167, SP-33 đạt trên máy thật 30/12; ảnh đại diện: TASK-169 đổi, bỏ, TASK-170 Trang chủ và cộng đồng, TASK-171 Thông báo (SP-34, SP-35, SP-36 đạt trên máy thật 30/12); xin quyền máy ảnh TASK-177, SP-41 đạt trên máy thật 30/12; lưới ảnh trong app TASK-178, SP-42 đạt trên máy thật 30/12, còn khai quyền ảnh trước khi lên Play (B-40) |
 | RD-73 | Hồ sơ du lịch | [x] | Đủ | TASK-014 |
-| RD-05 | Thông báo | [x] | Một phần | Danh sách, đọc một, đọc hết nối staging (TASK-149), số chưa đọc ở chuông (TASK-150), SP-34 đạt trên máy thật 30/12; thông báo đẩy (TASK-152, 153, 154), SP-27 đạt trên máy thật 30/12; Lời mời, Yêu cầu xong mã (TASK-037), chưa thử trên máy thật |
+| RD-05 | Thông báo | [x] | Một phần | Danh sách, đọc một, đọc hết nối staging (TASK-149), số chưa đọc ở chuông (TASK-150), SP-34 đạt trên máy thật 30/12; thông báo đẩy (TASK-152, 153, 154), SP-27 đạt trên máy thật 30/12; Lời mời, Yêu cầu xong mã (TASK-233), chưa thử trên máy thật |
 | RD-39 | Cài đặt | [x] | Một phần | Đăng xuất, loại thông báo, chính sách nối; quyền thông báo của máy (TASK-155); góp ý, ghi nhớ La Cà, tải chuyến offline chưa (B-19); số điện thoại dạng che đã nối (TASK-174), email liên hệ chờ code TASK-175 |
 | RD-47 | Quyền riêng tư | [x] | Một phần | Người đã chặn, loại thông báo, chính sách nối; quyền vị trí thật, gỡ công tắc báo trễ nền (TASK-160); công tắc báo cáo lỗi chưa |
-| RD-74 | Xoá tài khoản | [x] | Một phần | `DELETE /account/me` qua `AuthRepository`. Số chuyến sẽ xoá đọc `GET trip/trips` (TASK-176), SP-40 đạt trên máy thật 30/12; chỉ đếm chuyến mình làm trưởng nhóm (TASK-037). "Chuyển cho người đi cùng" chờ B-41 |
+| RD-74 | Xoá tài khoản | [x] | Một phần | `DELETE /account/me` qua `AuthRepository`. Số chuyến sẽ xoá đọc `GET trip/trips` (TASK-176), SP-40 đạt trên máy thật 30/12; chỉ đếm chuyến mình làm trưởng nhóm (TASK-230). "Chuyển cho người đi cùng" chờ B-41 |
 
 ### Tổng 41 màn
 
