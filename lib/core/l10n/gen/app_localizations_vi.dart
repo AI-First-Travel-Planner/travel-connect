@@ -31,9 +31,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get quickCreateTrip => 'Tạo lịch trình';
 
   @override
-  String get quickSoon => 'Sắp có';
-
-  @override
   String get quickClose => 'Đóng';
 
   @override
