@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RD-57 Chi tiết địa điểm, ảnh lớn và thao tác rõ</title>
+<link rel="stylesheet" href="design-system/tokens.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:40px;background:#DDE5EE;font-family:var(--type-family);color:var(--color-text-primary)}
+h1{font-size:28px;line-height:1.25;margin:0 0 6px}h2.g{font-size:20px;line-height:1.4;margin:48px 0 4px}
+.lead{margin:0;max-width:72ch;color:var(--color-text-secondary);line-height:1.5}
+.board{display:flex;flex-wrap:wrap;gap:32px;margin-top:24px}
+figure{margin:0;width:360px;max-width:100%}
+figcaption{margin-bottom:12px;font-size:14px;line-height:20px;color:var(--color-text-secondary);min-height:64px}
+figcaption b{display:block;font-size:16px;line-height:24px;color:var(--color-text-primary)}
+.ph{position:relative;width:360px;height:780px;border-radius:36px;overflow:hidden;background:var(--color-surface);isolation:isolate;box-shadow:0 18px 50px rgba(13,48,100,.18)}
+.ph svg.i{width:1em;height:1em;display:block;flex:none;fill:currentColor}
+button{font-family:inherit;color:inherit;cursor:pointer;text-align:inherit}
+button:focus-visible{outline:3px solid var(--color-focus);outline-offset:-3px}
+.sys{height:36px;padding:0 24px;display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600}
+.sys i{width:20px;height:10px;border:1.5px solid;border-radius:3px}
+.sys.on{position:absolute;inset:0 0 auto;z-index:2;color:#fff}
+.scroll{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}.scroll::-webkit-scrollbar{display:none}
+/* Ảnh đầu trang */
+.hero{position:relative;height:264px;background:var(--color-primary-container)}
+.track{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.track::-webkit-scrollbar{display:none}
+.track button{flex:0 0 100%;height:100%;padding:0;border:0;background:none;scroll-snap-align:start}
+.track img{width:100%;height:100%;object-fit:cover;display:block}
+.hero::before{content:"";position:absolute;inset:0 0 auto;height:96px;background:linear-gradient(rgba(15,33,55,.55),transparent);z-index:1;pointer-events:none}
+.hero.no{height:176px}.hero.no::before{display:none}.none{height:100%;padding-top:24px;display:grid;place-items:center;align-content:center;gap:8px;color:var(--color-primary);font-size:56px}.none small{font-size:14px;line-height:20px;color:var(--color-text-secondary)}
+.cir{width:48px;height:48px;border:0;border-radius:50%;display:grid;place-items:center;font-size:24px;background:none}
+.over{position:absolute;top:36px;left:8px;right:8px;z-index:2;display:flex;justify-content:space-between;color:#fff}
+.sys.dk,.over.dk{color:var(--color-text-primary)}
+.pill{position:absolute;right:12px;bottom:36px;z-index:2;display:flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:999px;background:rgba(15,33,55,.72);color:#fff;font-size:13px;font-weight:600;pointer-events:none}
+.body{position:relative;z-index:2;margin-top:-24px;border-radius:24px 24px 0 0;background:var(--color-surface);padding-bottom:32px}
+.cred{padding:12px 16px 0;font-size:12px;line-height:16px;color:var(--color-text-secondary)}
+.nm{padding:16px 16px 0}.nm h3{margin:0;font-size:22px;line-height:28px}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;margin-top:4px;font-size:14px;line-height:20px;color:var(--color-text-secondary)}
+.meta .s{color:var(--sun-400);font-size:16px}.meta b{color:var(--color-text-primary)}
+.open{color:var(--color-success);font-weight:600}.mut{color:var(--color-text-muted)}
+/* Hàng thao tác */
+.act{display:grid;grid-template-columns:repeat(4,1fr);padding:12px 8px 12px}
+.act button{display:grid;justify-items:center;gap:6px;min-height:80px;padding:6px 0;border:0;background:none;font-size:13px;line-height:18px;font-weight:600;text-align:center}
+.act span{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:var(--color-primary-container);color:var(--color-on-primary-container)}
+.act .main span{background:var(--color-primary);color:#fff}
+.act .del{color:var(--color-error)}.act .del span{background:var(--color-error-container);color:var(--color-error)}
+.act.two{grid-template-columns:repeat(2,1fr);padding:12px 72px}
+.band{height:8px;background:var(--color-background)}
+h4{margin:0;padding:16px 16px 4px;font-size:16px;line-height:24px}
+/* Ngày, giờ, ở lại */
+.tri{display:grid;grid-template-columns:repeat(3,1fr);margin:8px 16px 4px;border:1px solid var(--color-divider);border-radius:16px;overflow:hidden}
+.tri>*{min-height:64px;padding:8px 12px;border:0;border-left:1px solid var(--color-divider);background:none}.tri>:first-child{border-left:0}
+.tri small,.r small{display:block;font-size:13px;line-height:18px;color:var(--color-text-secondary);font-weight:400}
+.tri b{display:block;margin-top:2px;font-size:16px;line-height:24px;font-variant-numeric:tabular-nums}
+.tri button b{color:var(--color-primary)}
+/* Dòng phẳng */
+.r{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:8px 16px;border:0;background:none;font-size:16px;line-height:22px}
+.r>.i{font-size:22px;color:var(--color-text-secondary)}.r>span{flex:1;min-width:0}.r .v{flex:none;max-width:55%;text-align:right;color:var(--color-text-secondary);font-size:14px;line-height:20px}.r .go{font-size:18px;color:var(--color-text-muted)}
+.r+.r{box-shadow:inset 52px 0 0 var(--color-surface),inset 0 1px 0 var(--color-divider)}
+.ab{margin:0;padding:4px 16px 8px;font-size:16px;line-height:24px}
+.lk{color:var(--color-primary);font-weight:600}
+.est{display:inline-block;padding:1px 6px;border-radius:8px;background:var(--color-warning-container);color:var(--color-on-warning-container);font-size:12px;line-height:18px;font-weight:600}
+.sw{width:48px;height:28px;border-radius:14px;background:var(--color-border);position:relative;flex:none}.sw::after{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;border-radius:50%;background:#fff;transition:left var(--motion-fast)}.sw.on{background:var(--color-primary)}.sw.on::after{left:23px}
+.warn{display:flex;align-items:center;gap:10px;margin:0 16px 12px;padding:8px 8px 8px 12px;border-radius:16px;background:var(--color-warning-container);color:var(--color-on-warning-container);font-size:14px;line-height:20px;font-weight:600}.warn>.i{font-size:20px}.warn span{flex:1}.warn button{min-height:48px;padding:0 12px;border:0;border-radius:12px;background:#fff;color:var(--color-on-warning-container);font-size:14px;font-weight:600}
+/* Phương án B */
+.top{display:flex;align-items:center;min-height:56px;padding:0 8px}.top b{flex:1;font-size:18px;line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mos{display:grid;grid-template-columns:2fr 1fr;gap:4px;height:176px;margin:0 16px;border-radius:16px;overflow:hidden}.mos button{position:relative;padding:0;border:0;background:none;min-height:0}.mos img{width:100%;height:100%;object-fit:cover;display:block}
+.tabs{display:flex;border-bottom:1px solid var(--color-divider);margin-top:12px}.tabs button{flex:1;min-height:48px;border:0;border-bottom:3px solid transparent;background:none;font-size:14px;font-weight:600;color:var(--color-text-secondary);text-align:center}.tabs .on{color:var(--color-primary);border-color:var(--color-primary)}
+.foot{position:absolute;inset:auto 0 0;z-index:2;display:grid;grid-template-columns:2fr 1fr;gap:8px;padding:12px 16px 20px;background:#fff;box-shadow:var(--elevation-sheet)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;border:0;border-radius:16px;font-size:14px;font-weight:600}.btn .i{font-size:20px}
+.pri{background:var(--color-primary);color:#fff}.out{background:var(--color-error-container);color:var(--color-error)}.red{background:var(--color-error);color:#fff}.txt{background:none;color:var(--color-primary)}
+/* Tấm, hộp thoại, xem ảnh */
+.dim{position:absolute;inset:0;z-index:5;background:rgba(15,33,55,.5)}
+.sheet{position:absolute;inset:auto 0 0;z-index:6;max-height:86%;display:flex;flex-direction:column;background:#fff;border-radius:24px 24px 0 0;padding:8px 0 12px}
+.sheet::before{content:"";width:36px;height:4px;margin:0 auto 8px;border-radius:2px;background:var(--color-border)}
+.sheet h5{margin:0;padding:0 16px;font-size:18px;line-height:26px}.sheet p{margin:0;padding:0 16px 8px;font-size:14px;line-height:20px;color:var(--color-text-secondary)}
+.list{overflow-y:auto}
+.pk{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px}.pk+.pk{box-shadow:inset 0 1px 0 var(--color-divider)}
+.pk img,.pk .t{width:72px;height:72px;flex:none;border-radius:16px;object-fit:cover}.pk .t{display:grid;place-items:center;font-size:28px;background:var(--color-primary-container);color:var(--color-primary)}
+.pk>span{flex:1;min-width:0;font-size:14px;line-height:20px;color:var(--color-text-secondary)}.pk b{display:block;font-size:16px;line-height:22px;color:var(--color-text-primary)}
+.pk .btn{padding:0 14px;background:var(--color-primary-container);color:var(--color-on-primary-container)}
+.dlg{position:absolute;z-index:6;left:24px;right:24px;top:50%;transform:translateY(-50%);padding:24px;border-radius:24px;background:#fff;box-shadow:var(--elevation-dialog)}.dlg b{font-size:18px;line-height:26px}.dlg p{margin:8px 0 20px;font-size:14px;line-height:20px;color:var(--color-text-secondary)}.dlg div{display:flex;justify-content:flex-end;gap:8px}
+.view{position:absolute;inset:0;z-index:7;background:#0b1420;color:#fff;display:flex;flex-direction:column}.view .bar{display:flex;align-items:center;padding:36px 8px 0}.view .bar b{flex:1;text-align:center;margin-right:48px;font-size:16px}
+.view .track{flex:1;height:auto}.view .track div{flex:0 0 100%;scroll-snap-align:start;display:grid;place-items:center}.view .track img{height:auto;max-height:100%;object-fit:contain}.view p{margin:0;padding:12px 16px 28px;font-size:13px;line-height:18px;color:#D3DEEA}
+.snack{position:absolute;z-index:8;left:16px;right:16px;bottom:20px;min-height:56px;padding:4px 8px 4px 16px;border-radius:16px;background:var(--color-text-primary);color:#fff;font-size:14px;line-height:20px;display:flex;align-items:center;justify-content:space-between}.snack button{min-height:48px;padding:0 12px;border:0;background:none;font-size:14px;font-weight:700;color:var(--sun-400)}
+.mid{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:12px;padding:32px;text-align:center;color:var(--color-text-secondary)}
+@media(max-width:480px){body{padding:24px 12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<h1>RD-57 Chi tiết địa điểm trong lịch trình</h1>
+<p class="lead">Máy đầu tiên của mỗi phương án bấm thử được: vuốt ảnh, Thay thế, Hình ảnh, Thông tin, Xoá. Tên nơi, điểm và giờ là số liệu minh hoạ.</p>
+<h2 class="g">Phương án A: ảnh lớn, bốn nút có chữ ngay dưới tên</h2>
+<div class="board" id="a"></div>
+<h2 class="g">Phương án B: hai tab, Thay thế và Xoá luôn nằm ở đáy</h2>
+<div class="board" id="b"></div>
+<script src="icons.js"></script>
+<script>
+const ic = (n, w = 0) => `<svg class="i" viewBox="0 0 256 256" aria-hidden="true">${PH[n][w]}</svg>`;
+const sys = (on = '') => `<div class="sys ${on}"><span>9:41</span><i></i></div>`;
+const MK = { name: 'Bãi biển Mỹ Khê', icon: 'waves', star: '4,7', n: '2.310', kind: 'Điểm tham quan', open: 'T6: mở cả ngày', hours: 'Cả ngày', addr: 'Võ Nguyên Giáp, Sơn Trà, Đà Nẵng', cost: '0', day: 'T6, 25/12', at: '08:00', stay: '2 giờ',
+  ph: [['mykhe', 'Jpatokal · CC BY-SA 4.0'], ['palms', 'Ray in Manila · CC BY 2.0']],
+  about: 'Bãi cát dài ven biển phía đông Đà Nẵng, sóng vừa, hợp tắm biển và ngắm bình minh.',
+  near: [['Bảo tàng Điêu khắc Chăm', 'cham', '4,5', 'cách 3,2 km'], ['Cầu Rồng', 'danang', '4,6', 'cách 2,9 km'], ['Bà Nà Hills', 'sontra', '4,4', 'cách 27 km'], ['Phố cổ Hội An', 'hoian', '4,8', 'cách 24 km']] };
+const MQ = { name: 'Mì Quảng Bếp Trang', icon: 'fork-knife', star: '4,3', n: '860', kind: 'Quán trưa', open: 'T6: mở 06:30–22:00', hours: '06:30–22:00', addr: 'Hải Châu, Đà Nẵng', meal: 1, day: 'T6, 25/12',
+  ph: [['miquang', 'Christopher Crouzet · CC BY-SA 4.0']], about: '', near: [] };
+const OWN = { name: 'Nhà bà ngoại', icon: 'map-pin', kind: 'Nơi bạn tự thêm', own: 1, day: 'T7, 26/12', at: '10:30', stay: '1 giờ', ph: [], near: [] };
+const img = p => `<img src="photos/${p}.jpg" alt="">`;
+const row = (i, t, v = '', o = {}) => `<${o.v ? 'div' : 'button type="button"'} class="r ${o.c || ''}">${ic(i)}<span>${t}</span>${v ? `<span class="v">${v}</span>` : ''}${o.end ?? (o.v ? '' : ic('caret-right').replace('"i"', '"i go"'))}</${o.v ? 'div' : 'button'}>`;
+const meta = p => `<div class="meta">${p.star ? `${ic('star', 1).replace('"i"', '"i s"')}<b>${p.star}</b>(${p.n}) · ` : p.own ? '' : 'Đánh giá: chưa xác định · '}${p.kind}</div>${p.open ? `<div class="meta"><span class="open">${p.open}</span></div>` : ''}`;
+const act = (p, ro) => ro
+  ? `<div class="act two"><button type="button" class="pics"><span>${ic('images')}</span>Hình ảnh</button><button type="button" class="inf"><span>${ic('info')}</span>Thông tin</button></div>`
+  : `<div class="act"><button type="button" class="main swap"><span>${ic('arrows-left-right')}</span>${p.meal ? 'Đổi quán' : 'Thay thế'}</button><button type="button" class="pics" ${p.ph.length ? '' : 'disabled style="opacity:.45"'}><span>${ic('images')}</span>Hình ảnh</button><button type="button" class="inf"><span>${ic('info')}</span>Thông tin</button><button type="button" class="del"><span>${ic('trash')}</span>Xoá</button></div>`;
+const tri = (p, ro) => { const T = ro ? 'div' : 'button type="button"', E = ro ? 'div' : 'button'; return `<div class="tri"><${T}><small>Ngày</small><b>${p.day.split(', ')[1]}</b></${E}><${T}><small>Bắt đầu</small><b>${p.at}</b></${E}><${T}><small>Ở lại</small><b>${p.stay}</b></${E}></div>`; };
+const plan = (p, ro) => p.meal ? '' : `<div class="band"></div><h4>Trong lịch của bạn</h4>${tri(p, ro)}${row('moped', 'Đi tới đây', 'Xe máy', { v: 1 })}${ro ? '' : row('push-pin', 'Cố định<small>AI không đổi, không xoá nơi này</small>', '', { c: 'pin', end: '<i class="sw"></i>' })}`;
+const info = p => p.own ? `<div class="band"></div><h4>Thông tin</h4>${row('clock', 'Chưa có giờ mở cửa — hãy kiểm tra trước khi đi', '', { v: 1 })}` : `<div class="band"></div><h4>Thông tin</h4>${p.about ? `<p class="ab">${p.about}</p>` : ''}${row('map-pin', p.addr, '', { v: 1 })}${row('info', '<span class="lk">Xem đủ thông tin và đánh giá</span>', '', { c: 'inf' })}`;
+const more = (p, ro) => ro || p.meal ? '' : `<div class="band"></div>${row('note-pencil', 'Ghi chú', 'Chưa có')}${row('receipt', 'Chi tiêu', 'Chưa có chi tiêu nào')}${row('arrows-left-right', 'Nơi dự phòng', 'Thêm')}`;
+const hero = p => `<div class="hero ${p.ph.length ? '' : 'no'}">${p.ph.length ? `<div class="track">${p.ph.map(x => `<button type="button" class="pics" aria-label="Xem ảnh lớn">${img(x[0])}</button>`).join('')}</div>${p.ph.length > 1 ? `<span class="pill">${ic('images')}<em style="font-style:normal">1/${p.ph.length}</em></span>` : ''}` : `<div class="none">${ic(p.icon)}<small>Chưa có ảnh</small></div>`}</div>`;
+const A = (p, { ro = 0, warn = 0, over = '' } = {}) => `<div class="ph"><div class="scroll">${hero(p)}<div class="body"><div class="nm"><h3>${p.name}</h3>${meta(p)}</div>${act(p, ro)}${warn ? `<div class="warn">${ic('warning')}<span>Trùng giờ với Cầu Rồng</span><button type="button">Đổi sang 09:30</button></div>` : ''}${plan(p, ro)}${info(p)}${more(p, ro)}${p.ph.length ? `<div class="cred">Ảnh: ${p.ph[0][1]}</div>` : ''}</div></div>${sys(p.ph.length ? 'on' : 'on dk')}<div class="over ${p.ph.length ? '' : 'dk'}"><button type="button" class="cir back" aria-label="Quay lại">${ic('arrow-left')}</button></div>${over}</div>`;
+const B = (p, { tab = 0, over = '' } = {}) => `<div class="ph">${sys()}<div class="top"><button type="button" class="cir back" aria-label="Quay lại">${ic('arrow-left')}</button><b>${p.name}</b></div><div class="scroll" style="top:92px;padding-bottom:96px"><div class="mos"><button type="button" class="pics">${img(p.ph[0][0])}</button><button type="button" class="pics">${img(p.ph[1][0])}<span class="pill" style="bottom:8px;right:8px">${ic('images')}${p.ph.length}</span></button></div><div style="padding:8px 16px 0">${meta(p)}</div><div class="tabs"><button type="button" class="${tab ? '' : 'on'}" data-t="0">Trong lịch</button><button type="button" class="${tab ? 'on' : ''}" data-t="1">Thông tin</button></div>${tab ? `<p style="margin:0;padding:16px;font-size:16px;line-height:24px">${p.about}</p>${row('clock', `Giờ mở cửa · ${p.day.split(',')[0]}`, p.hours, { v: 1 })}${row('map-pin', p.addr, '', { v: 1 })}${row('star', 'Đánh giá', `${p.star} (${p.n})`)}${row('navigation-arrow', 'Chỉ đường')}` : `${row('calendar-blank', 'Ngày', p.day)}${row('clock', 'Bắt đầu', p.at)}${row('hourglass', 'Ở lại', p.stay)}${row('moped', 'Đi tới đây', 'Xe máy', { v: 1 })}${row('push-pin', 'Cố định<small>AI không đổi, không xoá nơi này</small>', '', { c: 'pin', end: '<i class="sw"></i>' })}<div class="band"></div>${row('note-pencil', 'Ghi chú', 'Chưa có')}${row('receipt', 'Chi tiêu', 'Chưa có chi tiêu nào')}${row('arrows-left-right', 'Nơi dự phòng', 'Thêm')}`}</div><div class="foot"><button type="button" class="btn pri swap">${ic('arrows-left-right')}Thay thế</button><button type="button" class="btn out del">${ic('trash')}Xoá</button></div>${over}</div>`;
+const swap = p => `<div class="dim shut"></div><div class="sheet" role="dialog"><h5>Thay ${p.name}</h5><p>Giữ nguyên ngày và giờ.</p><div class="list">${p.near.map(x => `<div class="pk">${img(x[1])}<span><b>${x[0]}</b>★ ${x[2]} · ${x[3]}</span><button type="button" class="btn pick" data-n="${x[0]}">Chọn</button></div>`).join('')}</div></div>`;
+const ask = p => `<div class="dim shut"></div><div class="dlg" role="dialog"><b>Xoá ${p.name}?</b><p>Nơi này sẽ bị bỏ khỏi lịch trình của bạn. Bạn có thể Hoàn tác ngay sau đó.</p><div><button type="button" class="btn txt shut">Huỷ</button><button type="button" class="btn red yes">Xoá</button></div></div>`;
+const viewer = p => `<div class="view"><div class="bar"><button type="button" class="cir shut" aria-label="Đóng">${ic('x')}</button><b>1/${p.ph.length}</b></div><div class="track">${p.ph.map(x => `<div>${img(x[0])}</div>`).join('')}</div><p>Ảnh: ${p.ph[0][1]}</p></div>`;
+const full = p => `<div class="dim shut"></div><div class="sheet" role="dialog"><h5>${p.name}</h5><p>${p.about}</p>${row('clock', `Giờ mở cửa · ${p.day.split(',')[0]}`, p.hours, { v: 1 })}${row('map-pin', p.addr, '', { v: 1 })}${row('star', 'Đánh giá', `${p.star} (${p.n})`)}${row('navigation-arrow', 'Chỉ đường')}</div>`;
+const fig = (t, d, h) => `<figure><figcaption><b>${t}</b>${d}</figcaption>${h}</figure>`;
+document.getElementById('a').innerHTML = [
+  `<figure id="la"><figcaption><b>Bấm thử</b>Ảnh vuốt ngang. Bốn nút: Thay thế, Hình ảnh, Thông tin, Xoá.</figcaption><div></div></figure>`,
+  fig('Bấm Thay thế', 'Nơi gần đó có ảnh, điểm, khoảng cách. Giữ ngày và giờ.', A(MK, { over: swap(MK) })),
+  fig('Bấm Hình ảnh', 'Xem ảnh lớn, vuốt sang ảnh kế.', A(MK, { over: viewer(MK) })),
+  fig('Quán trưa, quán tối, cà phê', 'Cùng một kiểu trang. Bữa ăn không có giờ nên bỏ khối giờ.', A(MQ)),
+  fig('Bị trùng giờ', 'Cảnh báo nằm ngay dưới hàng nút.', A(MK, { warn: 1 })),
+  fig('Nơi tự thêm, chưa có ảnh', 'Nút Hình ảnh mờ đi.', A(OWN)),
+  fig('Người chỉ được xem', 'Không có Thay thế và Xoá.', A(MK, { ro: 1 }))].join('');
+document.getElementById('b').innerHTML = [
+  `<figure id="lb"><figcaption><b>Bấm thử</b>Ảnh nhỏ hơn, mọi thứ là dòng phẳng kiểu Zalo.</figcaption><div></div></figure>`,
+  fig('Tab Thông tin', 'Giới thiệu, giờ mở cửa, địa chỉ, đánh giá, chỉ đường.', B(MK, { tab: 1 }))].join('');
+document.querySelectorAll('figure:not([id]) button').forEach(b => { b.tabIndex = -1; b.style.pointerEvents = 'none'; });
+/* Máy bấm thử */
+for (const [id, draw] of [['la', A], ['lb', B]]) {
+  let p = MK, tab = 0, timer; const host = document.querySelector(`#${id}>div`);
+  const show = (over = '') => { const y = host.querySelector('.scroll')?.scrollTop || 0; host.innerHTML = draw(p, { tab, over }); host.querySelector('.scroll').scrollTop = y; };
+  const snack = (t, back) => { clearTimeout(timer); show(`<div class="snack" role="status">${t}<button type="button" class="undo">Hoàn tác</button></div>`); host.back = back; timer = setTimeout(() => host.querySelector('.snack')?.remove(), 5000); };
+  show();
+  host.addEventListener('scroll', e => { const t = e.target; if (!t.classList?.contains('track')) return; const i = Math.round(t.scrollLeft / t.clientWidth); const c = t.closest('.view') ? t.closest('.view').querySelector('b') : t.parentNode.querySelector('em'); if (c) c.textContent = `${i + 1}/${p.ph.length}`; const w = t.closest('.view')?.querySelector('p'); if (w) w.textContent = `Ảnh: ${p.ph[i][1]}`; }, true);
+  host.addEventListener('click', e => {
+    const b = e.target.closest('button,.dim'); if (!b) return; const c = b.classList;
+    if (b.dataset.t) { tab = +b.dataset.t; return show(); }
+    if (c.contains('swap')) return show(swap(p));
+    if (c.contains('del')) return show(ask(p));
+    if (c.contains('pics')) return show(viewer(p));
+    if (c.contains('inf')) return show(full(p));
+    if (c.contains('shut')) return show();
+    if (c.contains('pin')) return b.querySelector('.sw').classList.toggle('on');
+    if (c.contains('undo')) { p = host.back; return show(); }
+    if (c.contains('pick')) { const old = p, x = p.near.find(n => n[0] === b.dataset.n); p = { ...MK, name: x[0], star: x[2], ph: [[x[1], 'xem CREDITS.md'], MK.ph[0]], n: '1.050', addr: 'Đà Nẵng', about: '' }; return snack(`Đã thay bằng ${x[0]}`, old); }
+    if (c.contains('yes')) { const old = p; host.innerHTML = `<div class="ph"><div class="mid"><b>Quay về lịch trình trong ngày</b><span>Nơi này đã được bỏ khỏi lịch.</span></div><div class="snack" role="status">Đã xoá<button type="button" class="undo">Hoàn tác</button></div></div>`; host.back = old; }
+  });
+}
+</script>
+</body>
+</html>
