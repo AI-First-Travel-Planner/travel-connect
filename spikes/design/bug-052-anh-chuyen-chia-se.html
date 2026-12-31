@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BUG-052 · Ảnh của chuyến chia sẻ ở Khám phá</title>
+<style>
+:root{--primary:#0862D2;--bg:#F1F6FC;--surface:#fff;--variant:#E9F0F8;--border:#6F8197;--divider:#D3DEEA;--ink:#0F2137;--ink2:#4A5C73;--pc:#E6F0FD;--opc:#064EA8}
+.dark{--primary:#4C95EE;--bg:#0B1828;--surface:#15263B;--variant:#21354D;--border:#8799AE;--divider:#21354D;--ink:#EEF4FB;--ink2:#B4C3D4;--pc:#21354D;--opc:#EEF4FB}
+*{box-sizing:border-box}
+body{margin:0;padding:32px;background:#DDE5EE;color:#0F2137;font:400 14px/1.5 'Be Vietnam Pro',Roboto,'Noto Sans',system-ui,sans-serif}
+h1{font-size:22px;line-height:1.3;margin:0 0 4px}
+.lead{margin:0 0 24px;max-width:76ch}
+.row{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+figure{margin:0;width:360px}
+figcaption{margin-bottom:10px;min-height:66px}
+figcaption b{display:block;font-size:16px}
+.phone{position:relative;width:360px;height:720px;overflow:hidden;border-radius:28px;background:var(--bg);color:var(--ink);box-shadow:0 10px 30px #0f213733}
+.top{display:flex;align-items:center;height:56px;padding:0 4px;background:var(--bg)}
+.tabs{flex:1;display:flex;justify-content:center;gap:16px;font-size:14px;color:var(--ink2)}
+.tabs span{position:relative;padding:14px 0}
+.tabs .on{color:var(--ink);font-weight:700}
+.tabs .on:after{content:"";position:absolute;left:50%;bottom:8px;width:28px;height:3px;margin-left:-14px;border-radius:2px;background:var(--primary)}
+.ib{width:48px;height:48px;border:0;background:none;color:inherit;display:grid;place-items:center;padding:0;cursor:pointer}
+svg{width:24px;height:24px;fill:currentColor;display:block}
+.post{padding:8px 0 16px}
+.hd{display:flex;align-items:center;padding:0 4px 8px 16px;gap:12px}
+.av{width:44px;height:44px;border-radius:50%;background:var(--pc);color:var(--opc);display:grid;place-items:center;font-weight:600}
+.hd div:nth-child(2){flex:1;min-width:0}
+.hd b{display:block;font-size:16px;line-height:1.35}
+.hd small{font-size:12px;color:var(--ink2)}
+.pic{position:relative;height:340px;margin:0 16px;border-radius:16px;overflow:hidden;background:var(--variant)}
+.pics{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.pics::-webkit-scrollbar{display:none}
+.pics i{flex:0 0 100%;scroll-snap-align:start;background-size:cover;background-position:center}
+.none{height:100%;display:grid;place-items:center;color:var(--primary)}
+.cap{position:absolute;inset:auto 0 0;padding:44px 16px 16px;color:#fff;background:linear-gradient(#081A3600,#081A369E 45%,#081A36D1);display:flex;align-items:flex-end;pointer-events:none}
+.cap div{flex:1}
+.cap b{display:block;font-size:18px;line-height:1.35}
+.dots{display:flex;gap:6px;padding-bottom:7px}
+.dots u{width:7px;height:7px;border-radius:50%;background:#ffffff80}
+.dots u.on{background:#fff}
+.inf{position:absolute;top:4px;right:4px;width:48px;height:48px;border:0;background:none;display:grid;place-items:center;padding:0;cursor:pointer}
+.inf span{width:32px;height:32px;border-radius:50%;background:#fff;color:#0F2137;display:grid;place-items:center}
+.inf svg{width:18px;height:18px}
+.act{display:flex;padding:4px 6px 0}
+.act span{display:flex;align-items:center;gap:6px;height:48px;padding:0 10px}
+.act em{flex:1}
+.tx{margin:0;padding:0 16px 8px;font-size:16px}
+.shade{position:absolute;inset:0;background:#0F213780}
+.sheet{position:absolute;inset:auto 0 0;background:var(--surface);border-radius:24px 24px 0 0;padding:16px 16px 28px}
+.sheet h2{font-size:18px;margin:0;display:flex;align-items:center;justify-content:space-between}
+.sheet p{margin:0;color:var(--ink2)}
+.sheet .r{display:flex;align-items:center;justify-content:space-between;min-height:52px}
+.sheet small{display:block;font-size:12px;color:var(--ink2)}
+.r svg{width:20px;height:20px;color:var(--ink2)}
+</style>
+</head>
+<body>
+<h1>Ảnh của chuyến chia sẻ ở Khám phá (RD-60)</h1>
+<p class="lead">Máy chủ không trả ảnh cho chuyến chia sẻ. Đề xuất lấy ảnh điểm đến đã có sẵn trên máy chủ. Vuốt ngang được trên ảnh, bấm được nút thông tin ảnh.</p>
+<div class="row" id="row"></div>
+<script src="icons.js"></script>
+<script>
+const I = n => `<svg viewBox="0 0 256 256" aria-hidden="true">${PH[n] ? PH[n][0] : ''}</svg>`;
+const MOUNTAIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-3.75 5 2.85 3.8L11.5 16C9.81 13.75 7 10 7 10l-6 8h22L14 6zM5 16l2-2.7L9 16H5z"/></svg>';
+const CR = {
+  danang: ['Đà Nẵng', 'Person-with-No Name', 'CC BY 2.0'], mykhe: ['Đà Nẵng', 'Jpatokal', 'CC BY-SA 4.0'],
+  sontra: ['Đà Nẵng', 'lumoplank', 'CC0'], hoianst: ['Hội An', 'lumoplank', 'CC0'], dalat: ['Đà Lạt', 'Le Anh Tuan', 'Public domain'],
+};
+const post = p => `<article class="post"><div class="hd"><div class="av">${p.av}</div><div><b>${p.who}</b><small>Chia sẻ chuyến đi · ${p.when}</small></div><button class="ib" aria-label="Tuỳ chọn">${I('dots-three')}</button></div>
+<div class="pic">${p.ph ? `<div class="pics">${p.ph.map(x => `<i data-k="${x}" style="background-image:url(../../assets/photos/${x}.jpg)"></i>`).join('')}</div>` : `<div class="none">${MOUNTAIN}</div>`}
+<div class="cap"><div><b>${p.title}</b>${p.line}</div>${p.ph && p.ph.length > 1 ? `<div class="dots" style="flex:none">${p.ph.map((_, i) => `<u class="${i ? '' : 'on'}"></u>`).join('')}</div>` : ''}</div>
+${p.ph && !p.bundled ? `<button class="inf" aria-label="Thông tin ảnh">` + `<span>${I('info')}</span></button>` : ''}</div>
+<div class="act"><span>${I('heart')}${p.l}</span><span>${I('chat-circle')}${p.c}</span><span>${I('paper-plane-tilt')}</span><em></em><span>${I('bookmark-simple')}</span></div>${p.tx ? `<p class="tx">${p.tx}</p>` : ''}</article>`;
+const top_ = `<div class="top"><button class="ib" aria-label="Bản đồ">${I('map-trifold')}</button><div class="tabs"><span>Đà Nẵng</span><span class="on">Dành cho bạn</span><span>Bạn bè</span></div><button class="ib" aria-label="Tìm">${I('magnifying-glass')}</button></div>`;
+const sheet = k => `<div class="shade"></div><div class="sheet"><h2>Thông tin ảnh<button class="ib x" aria-label="Đóng">${I('x')}</button></h2><p>${CR[k][0]}</p><div class="r"><span><small>Tác giả</small>${CR[k][1]}</span></div><div class="r"><span><small>Giấy phép</small>${CR[k][2]}</span>${I('arrow-square-out')}</div><div class="r"><span>Xem ảnh gốc</span>${I('arrow-square-out')}</div></div>`;
+const A = { av: 'MA', who: 'Minh Anh', when: '30 thg 12', title: 'Đà Nẵng', line: '3 ngày · 12 điểm dừng · 2 người', l: 11, c: 3, tx: 'Đi chậm, sáng tắm biển, chiều vào phố.' };
+const B = { av: 'QH', who: 'Quốc Huy', when: '29 thg 12', title: 'Đà Nẵng', line: '2 ngày · 8 điểm dừng', l: 4, c: 0 };
+const C = { av: 'TH', who: 'Thu Hà', when: '28 thg 12', title: 'Đà Nẵng, Hội An', line: '4 ngày · 15 điểm dừng · 4 người', l: 8, c: 1, tx: 'Hai ngày biển, hai ngày phố cổ.' };
+const D = { av: 'NP', who: 'Nam Phong', when: '27 thg 12', title: 'Đà Lạt', line: '3 ngày · 10 điểm dừng', l: 6, c: 2 };
+const cols = [
+  ['Hiện tại', 'Khung xám với hình núi, mọi chuyến giống nhau.', '', post(A) + post(B)],
+  ['Đề xuất: chuyến một nơi', 'Tối đa 4 ảnh của nơi đó. Hai chuyến cùng nơi mở đầu bằng ảnh khác nhau.', '', post({ ...A, ph: ['danang', 'mykhe', 'sontra'] }) + post({ ...B, ph: ['mykhe', 'sontra', 'danang'] })],
+  ['Đề xuất: chuyến nhiều nơi, nền tối', 'Mỗi nơi một ảnh, theo thứ tự đi.', 'dark', post({ ...C, ph: ['danang', 'hoianst'] }) + post({ ...D, ph: ['dalat'] })],
+  ['Đang tải, lỗi hoặc mất mạng', 'Ảnh có sẵn trong app, không có nút thông tin ảnh.', '', post({ ...D, ph: ['dalat'], bundled: 1 }) + post({ ...A, ph: ['danang'], bundled: 1 })],
+  ['Bấm nút thông tin ảnh', 'Tấm có sẵn ở màn Thông tin chuyến, không thêm chữ mới.', '', post({ ...A, ph: ['danang', 'mykhe', 'sontra'] }) + sheet('danang')],
+];
+row.innerHTML = cols.map(([t, d, k, h]) => `<figure><figcaption><b>${t}</b>${d}</figcaption><div class="phone ${k}">${top_}${h}</div></figure>`).join('');
+document.querySelectorAll('.pics').forEach(e => e.addEventListener('scroll', () => {
+  const n = Math.round(e.scrollLeft / e.clientWidth);
+  e.parentNode.querySelectorAll('.dots u').forEach((d, i) => d.classList.toggle('on', i === n));
+}));
+document.addEventListener('click', e => {
+  const b = e.target.closest('.inf');
+  if (b) {
+    const s = b.parentNode.querySelector('.pics'), k = s.children[Math.round(s.scrollLeft / s.clientWidth)].dataset.k, ph = b.closest('.phone');
+    ph.querySelectorAll('.shade,.sheet').forEach(x => x.remove());
+    ph.insertAdjacentHTML('beforeend', sheet(k));
+  } else if (e.target.closest('.x,.shade')) e.target.closest('.phone').querySelectorAll('.shade,.sheet').forEach(x => x.remove());
+});
+</script>
+</body>
+</html>

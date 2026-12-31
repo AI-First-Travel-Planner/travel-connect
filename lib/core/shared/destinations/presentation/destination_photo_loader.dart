@@ -7,7 +7,7 @@ import '../../../design_system/tokens/app_colors.dart';
 import '../../../models/models.dart';
 import '../state/destination_photos_provider.dart';
 
-/// Ảnh lớn là `photos[0]`, ảnh nhỏ là `coverPhoto`.
+/// Ảnh lớn là một ảnh trong `photos`, ảnh nhỏ là `coverPhoto`.
 enum DestinationPhotoKind { large, cover }
 
 /// Ảnh máy chủ đã tải và giải mã xong: [image] để vẽ, [photo] để ghi công.
@@ -26,6 +26,7 @@ class DestinationPhotoLoader extends ConsumerWidget {
     required this.destinationId,
     required this.name,
     required this.kind,
+    this.index = 0,
     required this.frame,
     required this.builder,
   });
@@ -33,6 +34,9 @@ class DestinationPhotoLoader extends ConsumerWidget {
   final String? destinationId;
   final String name;
   final DestinationPhotoKind kind;
+
+  /// Vị trí trong `photos`, chỉ dùng với [DestinationPhotoKind.large].
+  final int index;
 
   /// Cỡ khung vẽ ảnh, để giải mã vừa đủ.
   final Size frame;
@@ -43,7 +47,7 @@ class DestinationPhotoLoader extends ConsumerWidget {
     final all = ref.watch(destinationPhotosProvider).value ?? const <Destination>[];
     final place = destinationWithPhotos(all, id: destinationId, name: name);
     final photo = switch (kind) {
-      DestinationPhotoKind.large => place?.photos.firstOrNull,
+      DestinationPhotoKind.large => place?.photos.elementAtOrNull(index),
       DestinationPhotoKind.cover => place?.coverPhoto,
     };
     final provider = photo == null
