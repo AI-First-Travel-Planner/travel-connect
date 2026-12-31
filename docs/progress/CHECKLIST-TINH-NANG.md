@@ -137,7 +137,7 @@
 
 | Màn | Tên | Code | API | Ghi chú |
 |---|---|---|---|---|
-| RD-01 | Trang chủ | [x] | Một phần | Danh sách chuyến, số chưa đọc ở chuông (TASK-150) nối; "kể một câu" gửi vào La Cà RD-28, tạo chuyến chờ `from-narrative` (B-14); mục "Lịch trình mọi người đã đi" nối `community/feed` (31/12), chưa có tên lịch, ảnh bìa |
+| RD-01 | Trang chủ | [x] | Một phần | Danh sách chuyến, ghim chuyến gần ngày đi (31/12, chưa có việc kế tiếp trong ngày), số chưa đọc ở chuông (TASK-150) nối; "kể một câu" gửi vào La Cà RD-28, tạo chuyến chờ `from-narrative` (B-14); mục "Lịch trình mọi người đã đi" nối `community/feed` (31/12), chưa có tên lịch, ảnh bìa |
 | RD-31 | Thông tin chuyến | [x] | Đủ | Tạo, sửa, điểm đến, thứ tự điểm đến (TASK-020, 025, 026, 083), ảnh điểm đến từ máy chủ (TASK-180), điền sẵn từ La Cà (TASK-210, 211) |
 | RD-61 | AI đang lên lịch trình | [x] | Đủ | `plan-jobs` (TASK-021); không có nút Huỷ (Sang chốt 24/12) |
 | RD-62 | So sánh 3 phương án | [x] | Đủ | Xem, báo, chọn (TASK-022); "Lên lịch lại" mới gửi lượt mới; tên theo nhịp đi TASK-156 (#191) |

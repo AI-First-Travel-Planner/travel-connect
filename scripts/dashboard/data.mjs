@@ -4,7 +4,7 @@
 
 /** [nhóm, màn, tên, mã F, app (ok|part|mock|wip|na|no), staging, việc tiếp] theo `spikes/design/DANH-MUC.md`. */
 export const SCREENS = [
-  ["Lên lịch bằng AI","RD-01","Trang chủ","F-16, 40","part","Một phần","Câu kể gửi vào La Cà RD-28, mục Lịch trình mọi người đã đi nối community/feed (31/12); tạo chuyến từ câu kể chờ from-narrative (B-14)"],
+  ["Lên lịch bằng AI","RD-01","Trang chủ","F-16, 40","part","Một phần","Câu kể gửi vào La Cà RD-28, mục Lịch trình mọi người đã đi nối community/feed (31/12); chuyến gần ngày đi được ghim (31/12); tạo chuyến từ câu kể chờ from-narrative (B-14)"],
   ["Lên lịch bằng AI","RD-31","Thông tin chuyến","F-17, 18, 23","ok","Có","Mở từ La Cà thì điền sẵn (TASK-210, 211), SP-64, SP-65 chưa chạy"],
   ["Lên lịch bằng AI","RD-61","AI đang lên lịch","F-19","ok","Có","—"],
   ["Lên lịch bằng AI","RD-62","So sánh 3 phương án","F-20, 21, 22","ok","Có","F-22 chưa gửi được điều muốn đổi; tên theo nhịp đi xong (TASK-156, #191); nhãn vượt ngân sách chưa có phiếu"],
