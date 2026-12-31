@@ -1,14 +1,17 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_icons.dart';
+import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
+import '../../../core/result/result.dart';
 import '../../../core/shared/community/presentation/community_widgets.dart';
 import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/utils/format.dart' show clock;
@@ -19,6 +22,8 @@ import '../state/chat_list_controller.dart' show chatClockProvider;
 import '../state/chat_thread_controller.dart';
 import 'widgets/message_bubble.dart';
 import 'widgets/message_composer.dart';
+import 'widgets/message_menu.dart';
+import 'widgets/reply_bar.dart';
 
 /// Còn cách đầu danh sách chừng này thì tải tin cũ.
 const double _olderDistance = 400;
@@ -55,6 +60,10 @@ class ChatThreadScreen extends ConsumerStatefulWidget {
 
 class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
   final _draft = TextEditingController();
+  final _input = FocusNode();
+
+  /// Snackbar của các thao tác trên tin hiện trong khung danh sách, ngay trên ô nhập.
+  final _notices = GlobalKey<ScaffoldMessengerState>();
   final _list = GlobalKey<_MessageListState>();
   late final AppLifecycleListener _lifecycle;
 
@@ -80,12 +89,72 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
   void dispose() {
     _lifecycle.dispose();
     _draft.dispose();
+    _input.dispose();
     super.dispose();
   }
 
   void _send(String text) {
     _list.currentState?.toEnd();
     unawaited(_controller.send(text));
+  }
+
+  void _notify(String text) => _notices.currentState
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
+
+  /// Menu của một tin (TASK-197). Tin có thể đổi trong lúc menu, hộp thoại đang mở nên đọc lại trước khi làm.
+  Future<void> _openMenu(ThreadMessage message, BubbleAnchor anchor) async {
+    final id = message.id;
+    final state = ref.read(chatThreadControllerProvider(_target));
+    final action = await showMessageMenu(
+      context,
+      anchor: anchor,
+      mine: message.isMine,
+      hearted: state.heartOf(message).mine,
+      canReply: state.canSend,
+      canCopy: _hasText(message),
+    );
+    if (action == null || !mounted) return;
+    final now = _controller.usable(id);
+    if (now == null) return;
+    switch (action) {
+      case MessageAction.heart || MessageAction.unheart:
+        final failure = await _controller.setHeart(id, action == MessageAction.heart);
+        if (failure != null && mounted) _notify(communityFailureText(context, failure));
+      case MessageAction.reply:
+        if (!ref.read(chatThreadControllerProvider(_target)).canSend) return;
+        _controller.startReply(id);
+        _input.requestFocus();
+      case MessageAction.copy:
+        if (!_hasText(now)) return;
+        await Clipboard.setData(ClipboardData(text: now.text!));
+        if (mounted) _notify(context.l10n.chatCopied);
+      case MessageAction.recall:
+        await _recall(id);
+    }
+  }
+
+  /// Thu hồi là xoá hẳn ở mọi bên và chưa có Hoàn tác nên hỏi lại trước.
+  Future<void> _recall(String id) async {
+    final l10n = context.l10n;
+    final confirmed = await showAppDialog(
+      context: context,
+      title: l10n.chatRecallTitle,
+      message: l10n.chatRecallBody,
+      confirm: l10n.chatRecall,
+      destructive: true,
+    );
+    if (confirmed != true || !mounted) return;
+    final result = await _controller.recall(id);
+    if (!mounted) return;
+    switch (result) {
+      case Ok():
+        _notify(l10n.chatRecallDone);
+      case Err(:final failure):
+        _notify(communityFailureText(context, failure));
+      case null:
+        break;
+    }
   }
 
   Future<void> _unblock() async {
@@ -104,7 +173,12 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
         child: Column(
           children: [
             _TopBar(thread: state.thread),
-            Expanded(child: _body(context, state)),
+            Expanded(
+              child: ScaffoldMessenger(
+                key: _notices,
+                child: Scaffold(backgroundColor: AppOverlay.transparent, body: _body(context, state)),
+              ),
+            ),
             if (state.phase != ThreadPhase.blocked) ?_footer(context, state),
           ],
         ),
@@ -130,6 +204,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
             onRetryOlder: () => _controller.loadOlder(retry: true),
             onResend: _controller.resend,
             onNewestVisible: _controller.newestVisible,
+            onOpenMenu: _openMenu,
           ),
       };
 
@@ -141,10 +216,44 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
           action: AppButton(label: l10n.personUnblock, variant: AppButtonVariant.tonal, onPressed: _unblock),
         ),
       ThreadPhase.ready when !state.canSend => _FooterNote(text: l10n.chatRecipientGone),
-      ThreadPhase.ready => MessageComposer(controller: _draft, onSend: _send),
+      ThreadPhase.ready => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (state.replyingTo case final original?)
+              ReplyBar(
+                name: original.isMine ? l10n.chatMe : _senderName(context, state.thread!, original),
+                text: _lines(context, original).last,
+                onStop: _controller.stopReply,
+              ),
+            MessageComposer(controller: _draft, focusNode: _input, onSend: _send),
+          ],
+        ),
       _ => null,
     };
   }
+}
+
+bool _hasText(ThreadMessage message) => message.text?.isNotEmpty ?? false;
+
+/// Tên người gửi một tin không phải của mình.
+String _senderName(BuildContext context, ChatThread thread, ThreadMessage message) =>
+    thread.isGroup ? message.sender?.displayName ?? context.l10n.chatDeletedUser : thread.title;
+
+/// Thẻ ảnh, nơi, bài làm ở TASK-198; trước đó hiện câu thay thế rồi tới chữ kèm theo.
+List<String> _lines(BuildContext context, ThreadMessage message) {
+  final l10n = context.l10n;
+  if (message.hiddenByBlock) return [l10n.chatHiddenByBlock];
+  if (message.recalled) return [l10n.chatRecalled];
+  final hasText = _hasText(message);
+  final instead = switch (message.kind) {
+    ThreadMessageKind.text => hasText ? null : l10n.chatUnknownKind,
+    ThreadMessageKind.image => l10n.chatSentImage,
+    ThreadMessageKind.place =>
+      message.placeName == null ? l10n.chatSentUnknownPlace : l10n.chatSentPlace(message.placeName!),
+    ThreadMessageKind.post => l10n.chatSentPost,
+    ThreadMessageKind.unknown => l10n.chatUnknownKind,
+  };
+  return [?instead, if (hasText) message.text!];
 }
 
 class _TopBar extends StatelessWidget {
@@ -309,6 +418,7 @@ class _MessageList extends StatefulWidget {
     required this.onRetryOlder,
     required this.onResend,
     required this.onNewestVisible,
+    required this.onOpenMenu,
   });
 
   final ChatThreadState state;
@@ -317,6 +427,7 @@ class _MessageList extends StatefulWidget {
   final VoidCallback onRetryOlder;
   final void Function(String clientMessageId) onResend;
   final void Function(int? seq) onNewestVisible;
+  final void Function(ThreadMessage message, BubbleAnchor anchor) onOpenMenu;
 
   @override
   State<_MessageList> createState() => _MessageListState();
@@ -326,6 +437,9 @@ class _MessageListState extends State<_MessageList> {
   final _scroll = ScrollController();
   final _center = GlobalKey();
   final _newest = GlobalKey();
+
+  /// Chỗ của từng bong bóng theo id tin, để menu bám theo.
+  final _anchors = <String, BubbleAnchor>{};
 
   bool _atEnd = true;
 
@@ -520,7 +634,7 @@ class _MessageListState extends State<_MessageList> {
             // Nhãn của bong bóng đã đọc tên.
             child: ExcludeSemantics(
               child: Text(
-                _senderName(context, entry),
+                _senderName(context, widget.state.thread!, message!),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
@@ -550,47 +664,59 @@ class _MessageListState extends State<_MessageList> {
 
   Widget _bubble(BuildContext context, _Entry entry, {required bool lastOfRun, required bool announce}) {
     final l10n = context.l10n;
-    final lines = switch (entry.message) {
-      final message? => _lines(context, message),
-      null => [entry.pending!.text],
+    final state = widget.state;
+    final message = entry.message;
+    final lines = message == null ? [entry.pending!.text] : _lines(context, message);
+    final quote = switch (entry) {
+      _Entry(message: ThreadMessage(:final replyTo?)) => _quote(context, replyTo),
+      _Entry(pending: PendingMessage(:final replyTo?)) => l10n.chatSaid(
+          replyTo.isMine ? l10n.chatMe : _senderName(context, state.thread!, replyTo),
+          _lines(context, replyTo).last,
+        ),
+      _ => null,
     };
+    final hearts = message == null ? 0 : state.heartOf(message).count;
+    final label = l10n.chatMessageLabel(
+      entry.mine ? l10n.chatMe : _senderName(context, state.thread!, message!),
+      [if (quote != null) l10n.chatReplySpoken(quote), ...lines].join('. '),
+      clock(entry.at.hour * 60 + entry.at.minute),
+    );
+    final recalling = state.recalling.contains(message?.id);
+    final anchor = message == null || message.isGone || recalling
+        ? null
+        : _anchors.putIfAbsent(message.id, BubbleAnchor.new);
     return MessageBubble(
       lines: lines,
-      semanticsLabel: l10n.chatMessageLabel(
-        entry.mine ? l10n.chatMe : _senderName(context, entry),
-        lines.join('. '),
-        clock(entry.at.hour * 60 + entry.at.minute),
-      ),
+      quote: quote,
+      hearts: hearts,
+      semanticsLabel: hearts == 0 ? label : l10n.chatHeartsSpoken(label, hearts),
       mine: entry.mine,
       lastOfRun: lastOfRun,
-      recalled: (entry.message?.recalled ?? false) || (entry.message?.hiddenByBlock ?? false),
-      sending: entry.pending?.isSending ?? false,
+      recalled: message?.isGone ?? false,
+      sending: recalling || (entry.pending?.isSending ?? false),
       announce: announce,
+      anchor: anchor,
+      onOpenMenu: anchor == null ? null : () => widget.onOpenMenu(message!, anchor),
     );
   }
 
-  String _senderName(BuildContext context, _Entry entry) {
-    final thread = widget.state.thread!;
-    if (!thread.isGroup) return thread.title;
-    return entry.message?.sender?.displayName ?? context.l10n.chatDeletedUser;
+  /// "{người}: {trích}". Không tra được tên thì chỉ có nội dung.
+  String _quote(BuildContext context, ReplyQuote quote) {
+    final l10n = context.l10n;
+    final text = quote.recalled ? l10n.chatRecalled : quote.preview;
+    final name = quote.isMine ? l10n.chatMe : _quotedName(context, quote.senderId);
+    return name == null ? text : l10n.chatSaid(name, text);
   }
 
-  /// Thẻ ảnh, nơi, bài làm ở TASK-198; trước đó hiện câu thay thế rồi tới chữ kèm theo.
-  static List<String> _lines(BuildContext context, ThreadMessage message) {
-    final l10n = context.l10n;
-    if (message.hiddenByBlock) return [l10n.chatHiddenByBlock];
-    if (message.recalled) return [l10n.chatRecalled];
-    final text = message.text;
-    final hasText = text != null && text.isNotEmpty;
-    final instead = switch (message.kind) {
-      ThreadMessageKind.text => hasText ? null : l10n.chatUnknownKind,
-      ThreadMessageKind.image => l10n.chatSentImage,
-      ThreadMessageKind.place =>
-        message.placeName == null ? l10n.chatSentUnknownPlace : l10n.chatSentPlace(message.placeName!),
-      ThreadMessageKind.post => l10n.chatSentPost,
-      ThreadMessageKind.unknown => l10n.chatUnknownKind,
-    };
-    return [?instead, if (hasText) text];
+  String? _quotedName(BuildContext context, String? senderId) {
+    if (senderId == null) return context.l10n.chatDeletedUser;
+    final thread = widget.state.thread!;
+    if (!thread.isGroup) return thread.title;
+    return thread.members
+        .followedBy([for (final m in widget.state.messages) ?m.sender])
+        .where((person) => person.accountId == senderId)
+        .firstOrNull
+        ?.displayName;
   }
 
   String _day(BuildContext context, DateTime at) {

@@ -2192,6 +2192,44 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get chatHeart => 'Thả tim';
+
+  @override
+  String get chatUnheart => 'Bỏ tim';
+
+  @override
+  String get chatCopy => 'Sao chép';
+
+  @override
+  String get chatCopied => 'Đã sao chép';
+
+  @override
+  String get chatRecall => 'Thu hồi';
+
+  @override
+  String get chatRecallTitle => 'Thu hồi tin nhắn này?';
+
+  @override
+  String get chatRecallBody =>
+      'Mọi người trong cuộc trò chuyện sẽ không còn thấy tin này. Thu hồi rồi không lấy lại được.';
+
+  @override
+  String get chatRecallDone => 'Đã thu hồi tin nhắn';
+
+  @override
+  String get chatMessageHint => 'mở thao tác với tin nhắn';
+
+  @override
+  String chatReplySpoken(String quote) {
+    return 'trả lời $quote';
+  }
+
+  @override
+  String chatHeartsSpoken(String message, int count) {
+    return '$message, $count lượt thả tim';
+  }
+
+  @override
   String get assistantName => 'La Cà';
 
   @override

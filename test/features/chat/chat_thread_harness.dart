@@ -40,6 +40,8 @@ const rateLimited = ApiFailure(code: 'COMMON_RATE_LIMITED', messageVi: 'Bạn g�
 const messageInvalid = ApiFailure(code: 'CHAT_MESSAGE_INVALID', messageVi: 'Tin nhắn chưa hợp lệ. Bạn xem lại nhé.');
 const recipientGone =
     ApiFailure(code: 'CHAT_RECIPIENT_UNAVAILABLE', messageVi: 'Người này không còn dùng ứng dụng.');
+const messageRecalled = ApiFailure(code: 'CHAT_MESSAGE_RECALLED', messageVi: 'Tin nhắn này đã được thu hồi.');
+const replyGone = ApiFailure(code: 'CHAT_REPLY_NOT_FOUND', messageVi: 'Tin bạn trả lời không còn.');
 
 ThreadMessage message(
   int seq, {
@@ -53,6 +55,9 @@ ThreadMessage message(
   DateTime? at,
   AuthorRef? sender,
   bool hidden = false,
+  int hearts = 0,
+  bool hearted = false,
+  ReplyQuote? reply,
 }) =>
     ThreadMessage(
       id: 'm$seq',
@@ -66,7 +71,19 @@ ThreadMessage message(
       recalled: recalled,
       sender: sender,
       hiddenByBlock: hidden,
+      heartCount: hearts,
+      isHeartedByMe: hearted,
+      replyTo: reply,
       createdAt: (at ?? threadNow.subtract(const Duration(minutes: 5))).toUtc(),
+    );
+
+/// Dòng trích máy chủ trả cho tin trả lời [to].
+ReplyQuote quoteOf(ThreadMessage to, {String? senderId = peerId}) => ReplyQuote(
+      messageId: to.id,
+      preview: to.text ?? '',
+      senderId: to.isMine ? 'me' : senderId,
+      isMine: to.isMine,
+      recalled: to.recalled,
     );
 
 /// Các tin từ [from] đến [to] của người kia.
@@ -82,16 +99,22 @@ class FakeThreadRepository implements ChatThreadRepository {
   final List<ThreadMessage> stored;
   late int latestSyncSeq;
 
-  /// Lời gọi theo thứ tự: `open a1`, `load`, `before 101`, `since 45`, `send A`, `read 42`.
+  /// Lời gọi theo thứ tự: `open a1`, `load`, `before 101`, `since 45`, `send A`, `read 42`, `heart m5`, `unheart m5`,
+  /// `recall m5`.
   final log = <String>[];
 
   /// `(clientMessageId, Idempotency-Key)` của từng lần gửi.
   final sendKeys = <(String, String)>[];
 
+  /// `replyToMessageId` của từng lần gửi.
+  final replies = <String?>[];
+
   Future<Result<ChatThread>> Function()? onOpen;
   Future<Result<ThreadPage>> Function(int? before, int? since)? onMessages;
   Future<Result<ThreadMessage>> Function(String clientId, String text)? onSend;
   Future<Result<void>> Function(int upToSeq)? onRead;
+  Future<Result<void>> Function(String messageId, bool on)? onHeart;
+  Future<Result<ThreadMessage>> Function(String messageId)? onRecall;
 
   List<String> logOf(String prefix) => [...log.where((l) => l.startsWith(prefix))];
 
@@ -105,7 +128,7 @@ class FakeThreadRepository implements ChatThreadRepository {
   }
 
   /// Nhận tin của mình như máy chủ: gửi lại cùng `clientMessageId` thì ra cùng tin.
-  ThreadMessage accept(String clientId, String text) {
+  ThreadMessage accept(String clientId, String text, {String? replyTo}) {
     final old = stored.where((m) => m.clientMessageId == clientId).firstOrNull;
     if (old != null) return old;
     final next = message(
@@ -115,9 +138,44 @@ class FakeThreadRepository implements ChatThreadRepository {
       text: text,
       clientId: clientId,
       at: threadNow,
+      reply: switch (stored.where((m) => m.id == replyTo).firstOrNull) { final to? => quoteOf(to), null => null },
     );
     put(next);
     return next;
+  }
+
+  /// Thả, bỏ tim như máy chủ: tăng `syncSeq` của tin.
+  void acceptHeart(String messageId, bool on) {
+    final m = stored.firstWhere((m) => m.id == messageId);
+    if (m.isHeartedByMe == on) return;
+    put(message(
+      m.seq,
+      sync: latestSyncSeq + 1,
+      mine: m.isMine,
+      text: m.text,
+      clientId: m.clientMessageId,
+      at: m.createdAt,
+      sender: m.sender,
+      hearts: m.heartCount + (on ? 1 : -1),
+      hearted: on,
+      reply: m.replyTo,
+    ));
+  }
+
+  /// Thu hồi như máy chủ, kể cả khi người kia làm từ máy của họ.
+  ThreadMessage acceptRecall(String messageId) {
+    final m = stored.firstWhere((m) => m.id == messageId);
+    final gone = message(
+      m.seq,
+      sync: latestSyncSeq + 1,
+      mine: m.isMine,
+      clientId: m.clientMessageId,
+      at: m.createdAt,
+      sender: m.sender,
+      recalled: true,
+    );
+    put(gone);
+    return gone;
   }
 
   ThreadPage page({int? before, int? since}) {
@@ -157,10 +215,27 @@ class FakeThreadRepository implements ChatThreadRepository {
     required String clientMessageId,
     required String text,
     required String idempotencyKey,
+    String? replyToMessageId,
   }) {
     log.add('send $text');
     sendKeys.add((clientMessageId, idempotencyKey));
-    return onSend?.call(clientMessageId, text) ?? Future.value(Ok(accept(clientMessageId, text)));
+    replies.add(replyToMessageId);
+    return onSend?.call(clientMessageId, text) ??
+        Future.value(Ok(accept(clientMessageId, text, replyTo: replyToMessageId)));
+  }
+
+  @override
+  Future<Result<void>> setHeart(String conversationId, String messageId, bool on) {
+    log.add('${on ? 'heart' : 'unheart'} $messageId');
+    if (onHeart case final answer?) return answer(messageId, on);
+    acceptHeart(messageId, on);
+    return Future.value(const Ok(null));
+  }
+
+  @override
+  Future<Result<ThreadMessage>> recall(String conversationId, String messageId) {
+    log.add('recall $messageId');
+    return onRecall?.call(messageId) ?? Future.value(Ok(acceptRecall(messageId)));
   }
 
   @override

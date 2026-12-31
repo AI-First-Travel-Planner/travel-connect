@@ -66,6 +66,19 @@ abstract class ChatPlaceDto with _$ChatPlaceDto {
   factory ChatPlaceDto.fromJson(Map<String, dynamic> json) => _$ChatPlaceDtoFromJson(json);
 }
 
+/// `replyTo` của `ChatMessage`.
+@Freezed(toStringOverride: false)
+abstract class ReplyToDto with _$ReplyToDto {
+  const factory ReplyToDto({
+    required String messageId,
+    required String preview,
+    String? senderId,
+    required bool isMine,
+    required bool recalled,
+  }) = _ReplyToDto;
+  factory ReplyToDto.fromJson(Map<String, dynamic> json) => _$ReplyToDtoFromJson(json);
+}
+
 /// `ChatMessage` §3.2. `kind` giữ chuỗi để loại lạ không làm hỏng cả danh sách.
 @Freezed(toStringOverride: false)
 abstract class ChatMessageDto with _$ChatMessageDto {
@@ -83,6 +96,9 @@ abstract class ChatMessageDto with _$ChatMessageDto {
     // Vắng ở máy chủ v0.1.
     ProfileSummaryDto? sender,
     @Default(false) bool hiddenByBlock,
+    @Default(0) int heartCount,
+    @Default(false) bool isHeartedByMe,
+    ReplyToDto? replyTo,
   }) = _ChatMessageDto;
   factory ChatMessageDto.fromJson(Map<String, dynamic> json) => _$ChatMessageDtoFromJson(json);
 }

@@ -3706,6 +3706,72 @@ abstract class AppLocalizations {
   /// **'{name}: {text}, {time}'**
   String chatMessageLabel(String name, String text, String time);
 
+  /// RD-03h · Mục trong menu của tin · TASK-197.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thả tim'**
+  String get chatHeart;
+
+  /// RD-03h · Mục trong menu của tin mình đã thả tim · TASK-197.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ tim'**
+  String get chatUnheart;
+
+  /// RD-03h · Mục trong menu của tin · TASK-197.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sao chép'**
+  String get chatCopy;
+
+  /// RD-03 · Snackbar sau khi sao chép tin · TASK-197.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã sao chép'**
+  String get chatCopied;
+
+  /// RD-03h · Mục trong menu của tin mình gửi, và nút xác nhận trong hộp thoại · TASK-197.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thu hồi'**
+  String get chatRecall;
+
+  /// RD-03 · Tiêu đề hộp thoại hỏi lại trước khi thu hồi · TASK-197.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thu hồi tin nhắn này?'**
+  String get chatRecallTitle;
+
+  /// RD-03 · Nội dung hộp thoại hỏi lại trước khi thu hồi · TASK-197.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mọi người trong cuộc trò chuyện sẽ không còn thấy tin này. Thu hồi rồi không lấy lại được.'**
+  String get chatRecallBody;
+
+  /// RD-03 · Snackbar sau khi thu hồi · TASK-197.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã thu hồi tin nhắn'**
+  String get chatRecallDone;
+
+  /// RD-03 · Gợi ý của trình đọc màn hình cho tin mở được menu · TASK-197.
+  ///
+  /// In vi, this message translates to:
+  /// **'mở thao tác với tin nhắn'**
+  String get chatMessageHint;
+
+  /// RD-03 · Phần dòng trích trong câu trình đọc màn hình của một tin · TASK-197.
+  ///
+  /// In vi, this message translates to:
+  /// **'trả lời {quote}'**
+  String chatReplySpoken(String quote);
+
+  /// RD-03 · Câu trình đọc màn hình của tin có tim · TASK-197.
+  ///
+  /// In vi, this message translates to:
+  /// **'{message}, {count} lượt thả tim'**
+  String chatHeartsSpoken(String message, int count);
+
   /// RD-28 · Tên trợ lý trên thanh trên (TASK-121 §4).
   ///
   /// In vi, this message translates to:

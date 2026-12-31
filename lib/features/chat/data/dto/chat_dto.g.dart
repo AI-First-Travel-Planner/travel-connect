@@ -92,6 +92,23 @@ _ChatPlaceDto _$ChatPlaceDtoFromJson(Map<String, dynamic> json) =>
 Map<String, dynamic> _$ChatPlaceDtoToJson(_ChatPlaceDto instance) =>
     <String, dynamic>{'name': instance.name};
 
+_ReplyToDto _$ReplyToDtoFromJson(Map<String, dynamic> json) => _ReplyToDto(
+  messageId: json['messageId'] as String,
+  preview: json['preview'] as String,
+  senderId: json['senderId'] as String?,
+  isMine: json['isMine'] as bool,
+  recalled: json['recalled'] as bool,
+);
+
+Map<String, dynamic> _$ReplyToDtoToJson(_ReplyToDto instance) =>
+    <String, dynamic>{
+      'messageId': instance.messageId,
+      'preview': instance.preview,
+      'senderId': instance.senderId,
+      'isMine': instance.isMine,
+      'recalled': instance.recalled,
+    };
+
 _ChatMessageDto _$ChatMessageDtoFromJson(Map<String, dynamic> json) =>
     _ChatMessageDto(
       id: json['id'] as String,
@@ -110,6 +127,11 @@ _ChatMessageDto _$ChatMessageDtoFromJson(Map<String, dynamic> json) =>
           ? null
           : ProfileSummaryDto.fromJson(json['sender'] as Map<String, dynamic>),
       hiddenByBlock: json['hiddenByBlock'] as bool? ?? false,
+      heartCount: (json['heartCount'] as num?)?.toInt() ?? 0,
+      isHeartedByMe: json['isHeartedByMe'] as bool? ?? false,
+      replyTo: json['replyTo'] == null
+          ? null
+          : ReplyToDto.fromJson(json['replyTo'] as Map<String, dynamic>),
     );
 
 Map<String, dynamic> _$ChatMessageDtoToJson(_ChatMessageDto instance) =>
@@ -126,6 +148,9 @@ Map<String, dynamic> _$ChatMessageDtoToJson(_ChatMessageDto instance) =>
       'createdAt': instance.createdAt.toIso8601String(),
       'sender': instance.sender,
       'hiddenByBlock': instance.hiddenByBlock,
+      'heartCount': instance.heartCount,
+      'isHeartedByMe': instance.isHeartedByMe,
+      'replyTo': instance.replyTo,
     };
 
 _ChatMessagePageDto _$ChatMessagePageDtoFromJson(Map<String, dynamic> json) =>
