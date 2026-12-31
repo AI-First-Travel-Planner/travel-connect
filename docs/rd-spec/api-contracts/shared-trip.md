@@ -146,7 +146,7 @@ calls_ai: yes
 
 - **Mục đích:** tạo một chuyến mới của mình và bắt đầu một lượt AI dựng ba phương án từ lịch của bài, theo số ngày, số người, ngân sách mới.
 - **Phủ:** AC-KP-64.3, 64.4, 64.5 · R-08.6, R-03.1, R-00.3.
-- **Màn gọi và luồng:** RD-10 nút "Nhờ AI chỉnh" → bảng đã chọn sẵn theo chuyến gốc → bấm gửi. Từ Trang chủ "Dùng lịch này" cùng đường này.
+- **Màn gọi và luồng:** RD-10 nút "Nhờ AI chỉnh" → bảng đã chọn sẵn theo chuyến gốc → bấm gửi. Từ Trang chủ "Dùng lịch này" mở RD-10 kèm tấm chọn, chọn nhờ AI chỉnh thì cùng đường này.
 - **Auth:** Bearer.
 - **Header:** `Authorization`; `Idempotency-Key` bắt buộc.
 - **Request:**
