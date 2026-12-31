@@ -1,6 +1,7 @@
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
 import '../../../core/shared/community/data/community_mapper.dart';
+import '../../../core/shared/community/domain/community_models.dart';
 import '../domain/place_review.dart';
 import 'dto/place_review_dto.dart';
 import 'place_review_api.dart';
@@ -23,6 +24,23 @@ class RemotePlaceReviewRepository implements PlaceReviewRepository {
           final dto? => _toReview(dto),
           null => null,
         },
+      ),
+    ),
+    Err(:final failure) => Err(failure),
+  };
+
+  @override
+  Future<Result<CommunityPage<PlaceReviewEntry>>> fetchReviews(
+    String placeId, {
+    required int limit,
+    required int offset,
+  }) async => switch (await _api.list(placeId, limit: limit, offset: offset)) {
+    Ok(:final value) => Ok(
+      CommunityPage(
+        items: [
+          for (final dto in value.items) PlaceReviewEntry(id: dto.id, isMine: dto.isMine, review: _toReview(dto)),
+        ],
+        total: value.total,
       ),
     ),
     Err(:final failure) => Err(failure),
