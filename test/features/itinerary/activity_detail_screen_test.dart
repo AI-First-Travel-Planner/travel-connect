@@ -975,6 +975,42 @@ void main() {
         expect(find.text(L10n.activityReload), findsOneWidget);
       });
 
+      _test('máy khác sửa ghi chú, mở lại chuyến rồi mới Thử lại: báo xung đột, không ghi đè', (tester) async {
+        final server = await openFromTrips(tester);
+        server.failures.add(const OfflineFailure());
+        await saveNote(tester, 'Mang áo khoác');
+        await leaveBoth(tester);
+        server.current = server.current.copyWith(
+          version: 6,
+          days: [
+            for (final d in server.current.days)
+              d.copyWith(
+                activities: [for (final a in d.activities) a.id == 'b' ? a.copyWith(note: (value: 'Mang ô')) : a],
+              ),
+          ],
+        );
+        await _tap(tester, find.text('Danh sách chuyến'));
+        expect(_stopRow('Chợ Hàn'), findsOneWidget);
+
+        await _tap(tester, find.text(L10n.retry));
+        expect(server.current.days.first.activities.last.note, 'Mang ô');
+        expect(find.text(versionConflictMessage), findsOneWidget);
+      });
+
+      _test('Cố định lỗi về đúng lúc RD-57 đang đóng: không để lại nút Thử lại không chạy', (tester) async {
+        final server = await openFromTrips(tester);
+        final gate = server.gate = Completer<void>();
+        server.failures.add(const OfflineFailure());
+        await _tap(tester, _pinSwitch());
+        await tester.tap(find.byTooltip(L10n.back));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        gate.complete();
+        await tester.pumpAndSettle();
+        expect(find.byType(ActivityDetailScreen), findsNothing);
+        expect(find.text(L10n.retry), findsNothing);
+      });
+
       _test('rời màn, mất mạng sau khi máy chủ đã lưu: Thử lại gặp 409 thì báo đã lưu', (tester) async {
         final server = await openFromTrips(tester);
         final gate = server.gate = Completer<void>();
