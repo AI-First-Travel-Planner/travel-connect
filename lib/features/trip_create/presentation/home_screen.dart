@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -22,7 +24,8 @@ import '../../../core/shared/trip_list/domain/trip_manage.dart';
 import '../../../core/shared/notifications/state/unread_count_controller.dart';
 import '../../../core/shared/trip_list/state/trip_list_controller.dart';
 import '../../assistant/presentation/assistant_screen.dart';
-import '../../assistant/state/assistant_chat_controller.dart' show assistantMaxLength;
+import '../../assistant/state/assistant_chat_controller.dart'
+    show assistantClockProvider, assistantMaxLength, nextVietnamMidnight;
 import '../../explore/presentation/explore_screen.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
@@ -85,8 +88,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   bool _asking = false;
 
   /// Câu gửi La Cà lần gần nhất và `Idempotency-Key` của nó, giữ tới khi máy chủ nhận hoặc từ chối. Quay lại sớm rồi
-  /// bấm lại cùng câu thì cùng key: không gửi trùng, không mất thêm lượt (BUG-049).
-  ({String text, String key})? _asked;
+  /// bấm lại cùng câu thì cùng key: không gửi trùng, không mất thêm lượt (BUG-049). [_askedLife] sau lần gửi, hoặc
+  /// sang ngày mới, thì bỏ: máy chủ sẽ trả lại cuộc đã hết phiên (2 giờ), hoặc lỗi hết lượt của hôm trước.
+  ({String text, String key, DateTime until})? _asked;
+  static const _askedLife = Duration(hours: 1);
 
   /// App trở lại màn hình thì hỏi lại số chưa đọc (TASK-150 FR-T150-5, contract §2.4). Trang chủ nằm dưới mọi màn
   /// trong phiên nên chỉ nghe ở đây, không thêm vào `app.dart` để khỏi gọi trùng.
@@ -170,18 +175,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (prompt.isEmpty || _asking) return;
     _asking = true;
     final question = _question(prompt);
-    final asked = _asked?.text == question ? _asked! : (text: question, key: generateUuidV7());
+    final now = ref.read(assistantClockProvider).now();
+    var asked = _asked;
+    if (asked == null || asked.text != question || !now.isBefore(asked.until)) {
+      final midnight = nextVietnamMidnight(now);
+      final expiry = now.add(_askedLife);
+      asked = (text: question, key: generateUuidV7(), until: expiry.isBefore(midnight) ? expiry : midnight);
+    }
     _asked = asked;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => AssistantScreen(
-          firstMessage: asked.text,
-          firstMessageKey: asked.key,
-          onFirstMessageSent: _clearComposer,
-          onFirstMessageRejected: () => _asked = null,
-        ),
+    final (:text, :key, until: _) = asked;
+    final route = MaterialPageRoute<void>(
+      builder: (_) => AssistantScreen(
+        firstMessage: text,
+        firstMessageKey: key,
+        onFirstMessageSent: _clearComposer,
+        onFirstMessageRejected: () => _asked = null,
       ),
     );
+    unawaited(Navigator.of(context).push(route));
+    // Chờ màn đóng hẳn, không chỉ lúc bấm quay lại: màn thứ hai mở khi màn cũ còn đó thì dùng chung cuộc với nó.
+    await route.completed;
     _asking = false;
   }
 
