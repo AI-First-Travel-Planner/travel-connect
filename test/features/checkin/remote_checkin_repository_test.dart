@@ -1,6 +1,6 @@
 // TASK-191 · TC-T191-1 → 4, 22: gợi ý nơi check-in qua community-api v0.3 §2.12.
-// TASK-192 · TC-T192-1, 2: đăng bài.
 // TASK-193 · TC-T193-1 → 4: sửa, xoá bài.
+// TASK-192 · TC-T192-1, 2: đăng bài; 23, 24: ảnh của nơi (v0.5 §3.16).
 
 import 'dart:convert';
 
@@ -121,6 +121,57 @@ void main() {
     final (repo, _) = _repo(nearby: [_place('a', type: 'spa', address: null, distance: null)]);
     final place = ((await repo.suggestPlaces()) as Ok<CheckinSuggestions>).value.nearby.single;
     expect((place.address, place.distanceMeters, place.type), (null, null, CheckinPlaceType.other));
+  });
+
+  test('TC-T192-23: đọc ảnh của nơi đủ phần ghi công', () async {
+    final (repo, _) = _repo(
+      today: [
+        {
+          ..._place('a'),
+          'coverPhoto': {
+            'url': 'https://img.example/a?sig=1',
+            'width': 320,
+            'height': 320,
+            'author': 'Nguyễn An',
+            'license': 'CC BY-SA 4.0',
+            'licenseUrl': 'https://creativecommons.org/licenses/by-sa/4.0',
+            'sourceUrl': 'https://commons.wikimedia.org/a',
+          },
+        },
+      ],
+    );
+    final photo = ((await repo.suggestPlaces()) as Ok<CheckinSuggestions>).value.today.single.photo!;
+    expect((photo.url.toString(), photo.width, photo.height), ('https://img.example/a?sig=1', 320, 320));
+    expect((photo.author, photo.license), ('Nguyễn An', 'CC BY-SA 4.0'));
+    expect(photo.licenseUrl.toString(), 'https://creativecommons.org/licenses/by-sa/4.0');
+    expect(photo.sourceUrl.toString(), 'https://commons.wikimedia.org/a');
+  });
+
+  test('TC-T192-24: không có ảnh, ảnh sai hình dạng hoặc không ghi công được thì chỉ mất ảnh, nơi vẫn còn', () async {
+    const good = {'url': 'https://img.example/a', 'width': 320, 'height': 320, 'author': 'Nguyễn An'};
+    final (repo, _) = _repo(
+      nearby: [
+        _place('thieu'),
+        for (final (i, photo) in <Object?>[
+          null,
+          'https://img.example/a',
+          {...good, 'width': '320'},
+          {...good, 'url': 'http://img.example/a'},
+          {...good, 'author': ' '},
+          {...good, 'height': 0},
+          good,
+        ].indexed)
+          {..._place('p$i'), 'coverPhoto': photo},
+      ],
+    );
+    final places = ((await repo.suggestPlaces()) as Ok<CheckinSuggestions>).value.nearby;
+    expect([for (final p in places) (p.id, p.photo?.author)], [
+      ('thieu', null),
+      for (var i = 0; i < 6; i++) ('p$i', null),
+      ('p6', 'Nguyễn An'),
+    ]);
+    // Đổi vị trí chỉ bỏ khoảng cách.
+    expect(places.last.withoutDistance().photo, same(places.last.photo));
   });
 
   test('TC-T191-4: thiếu nearbyPlaces thì là lỗi máy chủ', () async {
