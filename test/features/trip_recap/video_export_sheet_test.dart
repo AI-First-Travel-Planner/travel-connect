@@ -3,7 +3,6 @@
 // TASK-223 · TC-T223-11, 12: tải ảnh trước khi dựng, câu nói đúng video gồm gì.
 
 import 'dart:async';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
