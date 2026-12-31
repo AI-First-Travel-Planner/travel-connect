@@ -311,7 +311,7 @@ void main() {
     expect(env.opened, [('p4', 'Quán không rõ chỗ')]);
     expect(find.text('RD-06'), findsOneWidget);
 
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(_selectedTabs(tester, ['Tất cả', '10 thg 1', '11 thg 1']), ['11 thg 1']);
     expect(find.text('2/2 · Lịch trình'), findsOneWidget);
