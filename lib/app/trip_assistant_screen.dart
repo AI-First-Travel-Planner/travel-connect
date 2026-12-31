@@ -64,8 +64,12 @@ class _TripAssistantScreenState extends ConsumerState<TripAssistantScreen> {
     final route = ModalRoute.of(context);
     await navigator.push(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            ItineraryScreen.server(tripId: widget.tripId, title: widget.tripName, city: widget.destinationName),
+        builder: (_) => ItineraryScreen.server(
+          tripId: widget.tripId,
+          title: widget.tripName,
+          city: widget.destinationName,
+          readTrip: true,
+        ),
       ),
     );
     if (!mounted) return;
