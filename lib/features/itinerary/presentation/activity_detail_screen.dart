@@ -132,8 +132,7 @@ class ActivityDetailScreen extends ConsumerStatefulWidget {
   final String activityId;
   final String? city;
 
-  /// Lịch đọc từ máy chủ (TASK-051 FR-T051-4): ẩn hàng Ghi chú, Ngân sách, Nơi dự phòng khi chưa có giá trị,
-  /// vì máy chủ chưa có route sửa để thêm mới. Đổi giờ, thời lượng, ngày, xoá, cố định thì ghi được (TASK-120).
+  /// Lịch đọc từ máy chủ (TASK-051): sửa qua [savedItineraryProvider], dùng chung với RD-63 (TASK-120, TASK-029).
   final bool serverBacked;
 
   @override
@@ -361,7 +360,7 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
 
   Future<void> _swapBackup(ItineraryActivity activity) => _guard(() async {
     final name = activity.backup?.name;
-    final result = await _controller.swapBackup(activity.id);
+    final result = await _controller.swapBackup(activity);
     if (!mounted || result == null) return;
     switch (result) {
       case Ok(:final value):
@@ -486,7 +485,7 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
               onPin: (pinned) => _patch(ActivityPatch(version: hit.activity.version, isPinned: pinned)),
               extras: _Extras(
                 activity: hit.activity,
-                hideEmpty: widget.serverBacked,
+                travelers: itinerary.costEstimate?.travelerCountUsed,
                 expenses: expenses,
                 onNote: () => _editNote(hit.activity),
                 onRemoveNote: () => _removeNote(hit.activity),
@@ -916,7 +915,7 @@ String _transportLabel(TransportMode? mode) => switch (mode) {
 class _Extras {
   const _Extras({
     required this.activity,
-    this.hideEmpty = false,
+    required this.travelers,
     required this.expenses,
     required this.onNote,
     required this.onRemoveNote,
@@ -930,8 +929,9 @@ class _Extras {
 
   final ItineraryActivity activity;
 
-  /// Ẩn hàng Nơi dự phòng, Ngân sách, Ghi chú khi giá trị là `null` (lịch trên máy chủ, TASK-051).
-  final bool hideEmpty;
+  /// Số người máy chủ dùng để tính chi phí; `null` là chưa biết.
+  final int? travelers;
+
   /// `null`: chưa có kho chi tiêu, ẩn nút ghi chi và ghi "Đã chi chưa xác định".
   final AsyncValue<List<TripExpense>>? expenses;
   final VoidCallback onNote;
@@ -966,7 +966,6 @@ class _Extras {
   /// Một dự phòng mỗi hoạt động (contract §3.3): có thì một dòng, chưa có thì chip "Thêm dự phòng".
   Widget backupRow() {
     final backup = activity.backup;
-    if (backup == null && hideEmpty) return const SizedBox.shrink();
     if (backup == null) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -1002,11 +1001,9 @@ class _Extras {
     );
   }
 
-  /// "Dự kiến" = ngân sách hoạt động, không có thì giá nơi khi biết; không ghi 0 cho thứ chưa biết.
+  /// "Dự kiến" là tiền cả nhóm, cùng đơn vị với "Đã chi"; không ghi 0 cho thứ chưa biết.
   Widget budget() {
-    if (hideEmpty && activity.budgetVnd == null) return const SizedBox.shrink();
-    final price = activity.place.price;
-    final planned = activity.budgetVnd ?? (price.status == DataStatus.known ? price.amountVnd : null);
+    final planned = activity.plannedVnd(travelers);
     final expenses = this.expenses;
     final spent = expenses != null && expenses.hasValue && !expenses.hasError
         ? expenses.requireValue.fold<int>(0, (sum, e) => sum + e.amountVnd)
@@ -1047,7 +1044,6 @@ class _Extras {
 
   List<Widget> noteSection() {
     final note = activity.note;
-    if (hideEmpty && note == null) return const [];
     return [
       AppSection(title: L10n.activityNote),
       if (note == null || note.isEmpty)

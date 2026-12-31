@@ -64,6 +64,9 @@ class ActivityPatch {
 
   /// Nơi có trong §2.2, cùng loại, cùng điểm đến.
   final PatchValue<String>? backupPlaceId;
+
+  /// Đổi ngày, giờ, thời lượng: lịch máy chủ gửi bằng `PUT` cả danh sách, không bằng `PATCH`.
+  bool get changesTime => date != null || startTime != null || durationMinutes != null;
 }
 
 /// Lịch của chuyến chưa lên máy chủ, ở dạng JSON giống `Itinerary` (§3.2).

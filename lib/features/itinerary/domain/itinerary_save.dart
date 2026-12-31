@@ -15,6 +15,9 @@ class DraftActivity {
     required this.endTime,
     this.isPinned,
     this.isManuallyEdited,
+    this.note,
+    this.budgetVnd,
+    this.backupPlaceId,
   });
 
   final String? id;
@@ -27,6 +30,12 @@ class DraftActivity {
 
   /// Chỉ có ở thân Hoàn tác đề xuất, dòng có `id` (TASK-124 FR-T124-3), và thân Hoàn tác sau tối ưu (TASK-123 FR-T123-6); `null` thì không gửi.
   final bool? isManuallyEdited;
+
+  /// Ba giá trị đang lưu của hoạt động, chỉ gửi khi [id] `null`, để Hoàn tác một lần xoá không làm mất (v0.21 §2.8).
+  /// [note] là PII, không log.
+  final String? note;
+  final int? budgetVnd;
+  final String? backupPlaceId;
 }
 
 class DraftDay {
@@ -81,6 +90,9 @@ class ItinerarySaveDraft {
                 placeId: activity.place.id,
                 startTime: activity.startTime,
                 endTime: activity.endTime,
+                note: activity.note,
+                budgetVnd: activity.budgetVnd,
+                backupPlaceId: activity.backup?.id,
               ),
           ],
         ),
@@ -103,6 +115,9 @@ class ItinerarySaveDraft {
                 startTime: activity.startTime,
                 endTime: activity.endTime,
                 isManuallyEdited: activity.isManuallyEdited,
+                note: activity.note,
+                budgetVnd: activity.budgetVnd,
+                backupPlaceId: activity.backup?.id,
               ),
           ],
         ),
@@ -230,6 +245,9 @@ class ItinerarySaveDraft {
                   endTime: a.endTime,
                   isPinned: a.isPinned,
                   isManuallyEdited: a.isManuallyEdited,
+                  note: a.note,
+                  budgetVnd: a.budgetVnd,
+                  backupPlaceId: a.backup?.id,
                 ),
             ],
           ),
@@ -252,7 +270,7 @@ class ItinerarySaveDraft {
 
   /// Bản chụp này (lịch trước lần sửa) thành thân hoàn tác của lần lưu trả về [after] (`PRD.md` FR-LT-25): `version`
   /// của lần lưu đó, nơi đã bị xoá gửi lại như nơi mới (giữ `isPinned`, bỏ `isManuallyEdited`: §2.8 bỏ qua field này
-  /// với hoạt động mới). Có [lodgingOptions] thì gửi lại nguyên văn để chỗ ở về như cũ (TASK-166 FR-T166-2).
+  /// với hoạt động mới; mang theo ghi chú, ngân sách, dự phòng cũ). Có [lodgingOptions] thì gửi lại nguyên văn để chỗ ở về như cũ (TASK-166 FR-T166-2).
   ItinerarySaveDraft undoOnto(Itinerary after) => ItinerarySaveDraft(
     version: after.version,
     lodgingOptions: lodgingOptions,
@@ -260,7 +278,16 @@ class ItinerarySaveDraft {
       for (final a in day.activities)
         a.id == null || after.find(a.id!) != null
             ? a
-            : DraftActivity(id: null, placeId: a.placeId, startTime: a.startTime, endTime: a.endTime, isPinned: a.isPinned),
+            : DraftActivity(
+                id: null,
+                placeId: a.placeId,
+                startTime: a.startTime,
+                endTime: a.endTime,
+                isPinned: a.isPinned,
+                note: a.note,
+                budgetVnd: a.budgetVnd,
+                backupPlaceId: a.backupPlaceId,
+              ),
     ]).days,
   );
 
@@ -312,6 +339,9 @@ class ItinerarySaveDraft {
     endTime: endTime,
     isPinned: a.isPinned,
     isManuallyEdited: a.isManuallyEdited,
+    note: a.note,
+    budgetVnd: a.budgetVnd,
+    backupPlaceId: a.backupPlaceId,
   );
 }
 

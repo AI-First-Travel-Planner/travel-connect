@@ -19,6 +19,8 @@ import 'package:travel_connect/core/shared/trip_list/data/remote_trip_manage_rep
 import 'package:travel_connect/core/shared/trip_list/data/trip_manage_api.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/core/widgets/skeleton.dart';
+import 'package:travel_connect/core/shared/activity_extras/state/activity_extras_provider.dart';
+import 'package:travel_connect/features/itinerary/data/itinerary_extras_lookup.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_repository.dart';
@@ -216,6 +218,7 @@ class _Rig {
           ),
           planOptionsRepositoryProvider.overrideWithValue(options),
           itineraryRepositoryProvider.overrideWithValue(itineraries),
+          activityExtrasLookupProvider.overrideWithValue(ItineraryExtrasLookup(itineraries)),
           tripEditRepositoryProvider.overrideWithValue(_TripEdits()),
           // Mục "Lịch trình mọi người đã đi" có dữ liệu, để lỗi ở đây chỉ là của danh sách chuyến.
           ...communityOverrides(MockCommunityRepository(latency: Duration.zero), FakeCommunityNavigator()),
@@ -309,7 +312,7 @@ void main() {
       await settle(tester);
       expect(rig.options.selections, 1);
       expect(find.byType(ItineraryScreen), findsOneWidget);
-      expect(rig.itineraries.loads, [_tripId]);
+      expect(rig.itineraries.loads, [_tripId, _tripId], reason: 'một lần trước hộp hỏi lại, một lần khi mở RD-63');
       final readsBeforeReturn = rig.backend.reads;
       rig.navigator.currentState!.pop();
       await settle(tester);

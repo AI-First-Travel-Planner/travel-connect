@@ -310,7 +310,8 @@ void main() {
   });
 
   group('TASK-029 · ghi chú, ngân sách, dự phòng (v0.21 §2.9, §2.13)', () {
-    final reply = _json(
+    // Mỗi lần gọi một thân mới: thân phản hồi chỉ đọc được một lần.
+    ResponseBody reply(RequestOptions _) => _json(
       _itinerary([
         _day('2026-12-01', 1, [
           _activity('a-1', '08:30', '10:30', extra: {
@@ -331,7 +332,7 @@ void main() {
         (const ActivityPatch(version: 4, backupPlaceId: (value: 'p-9')), {'version': 4, 'backupPlaceId': 'p-9'}),
         (const ActivityPatch(version: 4, backupPlaceId: (value: null)), {'version': 4, 'backupPlaceId': null}),
       ]) {
-        final (repo, adapter) = _repo((_) => reply);
+        final (repo, adapter) = _repo(reply);
 
         final result = await repo.updateActivity(_tripId, 'a-1', patch);
 
@@ -344,7 +345,7 @@ void main() {
     });
 
     test('đổi sang dự phòng: POST backup-swap, thân chỉ có version, không Idempotency-Key', () async {
-      final (repo, adapter) = _repo((_) => reply);
+      final (repo, adapter) = _repo(reply);
 
       final result = await repo.swapBackup(_tripId, 'a-1', 4);
 

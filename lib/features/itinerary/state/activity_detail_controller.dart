@@ -78,7 +78,8 @@ class ActivityExpensesController extends AsyncNotifier<List<TripExpense>> {
   }
 }
 
-enum UndoKind { put, pin }
+/// Cách hoàn tác: gửi lại bản chụp bằng `PUT`, `PATCH` giá trị cũ, hoặc đổi dự phòng lần nữa.
+enum UndoKind { put, patch, swap }
 
 /// Một lần sửa trên lịch máy chủ còn hoàn tác được (TASK-120 FR-T120-5).
 class PendingUndo {
@@ -89,6 +90,7 @@ class PendingUndo {
     required this.after,
     required this.activityId,
     required this.expiresAt,
+    this.revert,
   });
 
   final String token;
@@ -103,6 +105,9 @@ class PendingUndo {
   /// `null` khi lần sửa không gắn một hoạt động (áp dụng tối ưu, TASK-123 FR-T123-6).
   final String? activityId;
   final DateTime expiresAt;
+
+  /// Giá trị cũ của đúng field vừa đổi, mang `version` của [after]. Có khi [kind] là [UndoKind.patch].
+  final ActivityPatch? revert;
 }
 
 /// Hoàn tác của một chuyến, dùng chung cho RD-57 và RD-63. Không `autoDispose`: xoá xong thì RD-57 đã đóng.
@@ -130,6 +135,7 @@ class ItineraryEditor extends Notifier<PendingUndo?> {
     required ItinerarySaveDraft before,
     required Itinerary after,
     required String? activityId,
+    ActivityPatch? revert,
   }) {
     final token = 'sua-${++_seq}';
     state = PendingUndo(
@@ -139,6 +145,7 @@ class ItineraryEditor extends Notifier<PendingUndo?> {
       after: after,
       activityId: activityId,
       expiresAt: now().add(activityUndoDuration),
+      revert: revert,
     );
     return token;
   }
@@ -209,11 +216,8 @@ class ItineraryEditor extends Notifier<PendingUndo?> {
     final after = pending.after;
     final result = await switch (pending.kind) {
       UndoKind.put => saved.save(pending.before.undoOnto(after)),
-      UndoKind.pin => saved.setPinned(
-        pending.activityId!,
-        !after.find(pending.activityId!)!.activity.isPinned,
-        after.version,
-      ),
+      UndoKind.patch => saved.patchActivity(pending.activityId!, pending.revert!),
+      UndoKind.swap => saved.swapBackup(pending.activityId!, after.version),
     };
     if (result != null) discard(token);
     switch (result) {
@@ -244,20 +248,62 @@ bool isVersionConflict(Failure failure) =>
 /// Một lần sửa gửi lên máy chủ. Giữ nguyên khi kết quả chưa rõ, để "Thử lại" gửi đúng thân cũ, cùng `version`.
 class _ServerEdit {
   const _ServerEdit.put(this.request, this.activityId, this.before, ItinerarySaveDraft this.draft, {required this.undoable})
-    : isPinned = null;
+    : kind = UndoKind.put,
+      patch = null;
 
-  const _ServerEdit.pin(this.request, this.activityId, this.before, bool this.isPinned) : draft = null, undoable = true;
+  /// [patch] mang `version` của [before].
+  const _ServerEdit.patch(this.request, this.activityId, this.before, ActivityPatch this.patch)
+    : kind = UndoKind.patch,
+      draft = null,
+      undoable = true;
 
-  /// Yêu cầu của màn; "Thử lại" đưa lại đúng đối tượng này.
+  const _ServerEdit.swap(this.request, this.activityId, this.before)
+    : kind = UndoKind.swap,
+      draft = null,
+      patch = null,
+      undoable = true;
+
+  /// Yêu cầu của màn; "Thử lại" đưa lại đúng đối tượng này. Xoá và đổi dự phòng cùng đưa hoạt động, phân biệt bằng [kind].
   final Object request;
+  final UndoKind kind;
   final String activityId;
   final Itinerary before;
   final ItinerarySaveDraft? draft;
-  final bool? isPinned;
+  final ActivityPatch? patch;
   final bool undoable;
 
-  bool isReflectedIn(Itinerary current) =>
-      draft?.isReflectedIn(current) ?? current.find(activityId)?.activity.isPinned == isPinned;
+  ItineraryActivity get _old => before.find(activityId)!.activity;
+
+  Future<Result<Itinerary>?> send(SavedItineraryController saved) => switch (kind) {
+    UndoKind.put => saved.save(draft!),
+    UndoKind.patch => saved.patchActivity(activityId, patch!),
+    UndoKind.swap => saved.swapBackup(activityId, before.version),
+  };
+
+  /// Giá trị cũ của đúng field [patch] đã đổi, để Hoàn tác không đụng field khác.
+  ActivityPatch? revertOnto(Itinerary after) {
+    final sent = patch;
+    if (sent == null) return null;
+    return ActivityPatch(
+      version: after.version,
+      isPinned: sent.isPinned == null ? null : _old.isPinned,
+      note: sent.note == null ? null : (value: _old.note),
+      budgetVnd: sent.budgetVnd == null ? null : (value: _old.budgetVnd),
+      backupPlaceId: sent.backupPlaceId == null ? null : (value: _old.backup?.id),
+    );
+  }
+
+  bool isReflectedIn(Itinerary current) {
+    if (draft case final draft?) return draft.isReflectedIn(current);
+    final now = current.find(activityId)?.activity;
+    if (now == null) return false;
+    final sent = patch;
+    if (sent == null) return now.place.id == _old.backup?.id && now.backup?.id == _old.place.id;
+    return (sent.isPinned == null || now.isPinned == sent.isPinned) &&
+        (sent.note == null || now.note == sent.note!.value) &&
+        (sent.budgetVnd == null || now.budgetVnd == sent.budgetVnd!.value) &&
+        (sent.backupPlaceId == null || now.backup?.id == sent.backupPlaceId!.value);
+  }
 }
 
 /// Đọc lịch và gửi từng thao tác sửa. Chip, công tắc đổi ngay; lưu lỗi thì trả về giá trị cũ (MASTER §5).
@@ -314,8 +360,7 @@ class ActivityDetailController extends AsyncNotifier<Itinerary> {
     if (key.serverBacked) {
       // Nơi vừa mất khỏi lịch: màn đang tự báo và đóng, không gửi gì.
       if (ref.read(savedItineraryProvider(tripId)).value?.find(activityId) == null) return null;
-      final edit = _editFor(activityId, patch);
-      if (edit != null) return _send(edit, shown: patch);
+      return _send(_editFor(activityId, patch), shown: patch);
     }
     final before = state.value;
     if (before != null) state = AsyncData(_patched(before, activityId, patch));
@@ -324,13 +369,25 @@ class ActivityDetailController extends AsyncNotifier<Itinerary> {
     return result;
   }
 
-  /// `null` khi thao tác chưa có route (ghi chú, ngân sách, dự phòng: B-13); kho trả "chưa hỗ trợ".
-  _ServerEdit? _editFor(String activityId, ActivityPatch patch) {
-    if (identical(_unclear?.request, patch)) return _unclear;
+  /// Đổi ngày, giờ, thời lượng gửi cả lịch bằng `PUT`; phần còn lại gửi `PATCH`.
+  _ServerEdit _editFor(String activityId, ActivityPatch patch) {
+    if (_unclear case final unclear? when identical(unclear.request, patch)) return unclear;
     final before = ref.read(savedItineraryProvider(tripId)).requireValue;
+    if (!patch.changesTime) {
+      return _ServerEdit.patch(
+        patch,
+        activityId,
+        before,
+        ActivityPatch(
+          version: before.version,
+          isPinned: patch.isPinned,
+          note: patch.note,
+          budgetVnd: patch.budgetVnd,
+          backupPlaceId: patch.backupPlaceId,
+        ),
+      );
+    }
     final activity = before.find(activityId)!.activity;
-    if (patch.isPinned case final isPinned?) return _ServerEdit.pin(patch, activityId, before, isPinned);
-    if (patch.date == null && patch.startTime == null && patch.durationMinutes == null) return null;
     final start = patch.startTime ?? activity.startTime;
     final end = start + (patch.durationMinutes ?? activity.length);
     final draft = ItinerarySaveDraft.from(before);
@@ -344,18 +401,15 @@ class ActivityDetailController extends AsyncNotifier<Itinerary> {
     );
   }
 
-  /// Gửi [edit] qua đường ghi chung của lịch máy chủ. [shown] là bản hiện tạm; vắng là xoá, màn đóng khi xong.
-  Future<Result<ItineraryEdit>?> _send(_ServerEdit edit, {ActivityPatch? shown}) async {
+  /// Gửi [edit] qua đường ghi chung của lịch máy chủ. [shown] là bản hiện tạm; [closes] là xoá, màn đóng khi xong.
+  Future<Result<ItineraryEdit>?> _send(_ServerEdit edit, {ActivityPatch? shown, bool closes = false}) async {
     final saved = _saved;
     final resent = identical(_unclear, edit);
     final held = state.value;
     _holding = true;
     if (shown != null && held != null) state = AsyncData(_patched(held, edit.activityId, shown));
 
-    final draft = edit.draft;
-    var result = draft != null
-        ? await saved.save(draft)
-        : await saved.setPinned(edit.activityId, edit.isPinned!, edit.before.version);
+    var result = await edit.send(saved);
     if (result case Err(:final failure)) {
       _unclear = isOutcomeUnknown(failure) ? edit : null;
       // Gửi lại mà `409`: có thể lần gửi trước đã vào (§6 luật 5).
@@ -372,17 +426,18 @@ class ActivityDetailController extends AsyncNotifier<Itinerary> {
       final editor = ref.read(itineraryEditorProvider(tripId).notifier);
       if (edit.undoable) {
         token = editor.record(
-          kind: draft != null ? UndoKind.put : UndoKind.pin,
+          kind: edit.kind,
           before: ItinerarySaveDraft.from(edit.before),
           after: value,
           activityId: edit.activityId,
+          revert: edit.revertOnto(value),
         );
       } else {
         editor.clear();
       }
     }
     // Xoá xong thì giữ nguyên lịch ở đây để màn không báo "không còn trong lịch" trước khi đóng.
-    if (shown != null || result is! Ok) {
+    if (!closes || result is! Ok) {
       _holding = false;
       state = ref.read(savedItineraryProvider(tripId));
     }
@@ -418,21 +473,31 @@ class ActivityDetailController extends AsyncNotifier<Itinerary> {
       final current = state.value?.find(activity.id)?.activity;
       return current == null ? null : _repository.deleteActivity(tripId, current.id, current.version);
     }
-    if (_unclear case final unclear? when identical(unclear.request, activity)) return _send(unclear);
+    if (_unclear case final unclear? when unclear.kind == UndoKind.put && identical(unclear.request, activity)) {
+      return _send(unclear, closes: true);
+    }
     final before = ref.read(savedItineraryProvider(tripId)).value;
     if (before?.find(activity.id) == null) return null;
     // Nơi tự nhập có thể không được máy chủ nhận lại qua `placeId` (§6 luật 7).
     final custom = activity.place.origin == PlaceOrigin.userManual || activity.place.origin == PlaceOrigin.userPinned;
     final draft = ItinerarySaveDraft.from(before!).remove(activity.id);
-    return _send(_ServerEdit.put(activity, activity.id, before, draft, undoable: !custom));
+    return _send(_ServerEdit.put(activity, activity.id, before, draft, undoable: !custom), closes: true);
   }
 
-  /// Đổi sang nơi dự phòng (§2.8); nơi cũ lui về dự phòng, giờ giữ.
-  Future<Result<ItineraryEdit>?> swapBackup(String activityId) async {
+  /// Đổi [activity] sang nơi dự phòng (§2.13); nơi cũ lui về dự phòng, giờ giữ.
+  Future<Result<ItineraryEdit>?> swapBackup(ItineraryActivity activity) async {
+    if (key.serverBacked) {
+      if (_unclear case final unclear? when unclear.kind == UndoKind.swap && identical(unclear.request, activity)) {
+        return _send(unclear);
+      }
+      final before = ref.read(savedItineraryProvider(tripId)).value;
+      if (before?.find(activity.id) == null) return null;
+      return _send(_ServerEdit.swap(activity, activity.id, before!));
+    }
     final before = state.value;
-    final activity = before?.find(activityId)?.activity;
-    if (activity == null) return null;
-    final result = await _repository.swapBackup(tripId, activityId, activity.version);
+    final current = before?.find(activity.id)?.activity;
+    if (current == null) return null;
+    final result = await _repository.swapBackup(tripId, current.id, current.version);
     _settle(result, before);
     return result;
   }

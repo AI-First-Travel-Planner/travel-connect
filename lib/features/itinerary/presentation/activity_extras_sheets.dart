@@ -19,7 +19,7 @@ final String moneySuffix = money(0).split(' ').last;
 
 /// Chấm nghìn khi gõ (AC-LT-28.2): chỉ giữ chữ số; gõ quá [maxValue] thì giữ số cũ.
 class ThousandsFormatter extends TextInputFormatter {
-  const ThousandsFormatter({this.maxValue = 999999999999});
+  const ThousandsFormatter({required this.maxValue});
 
   final int maxValue;
 
@@ -36,6 +36,9 @@ class ThousandsFormatter extends TextInputFormatter {
 
 /// Số tiền tối đa của một khoản chi (`expense.md` §2.3).
 const expenseAmountMax = 10000000000;
+
+/// Ngân sách tối đa của một hoạt động (`itinerary-api.md` v0.21 §2.9).
+const activityBudgetMax = 10000000000;
 
 /// Số trong ô tiền; trống là `null`.
 int? parseMoney(String text) {
@@ -267,7 +270,7 @@ class _BudgetSheetState extends State<_BudgetSheet> {
             controller: _controller,
             autofocus: true,
             keyboardType: TextInputType.number,
-            inputFormatters: const [ThousandsFormatter()],
+            inputFormatters: const [ThousandsFormatter(maxValue: activityBudgetMax)],
             onChanged: (_) => setState(() {}),
             style: AppTypography.titleMd,
             decoration: InputDecoration(border: InputBorder.none, suffixText: moneySuffix),

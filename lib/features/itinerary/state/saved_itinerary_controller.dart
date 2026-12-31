@@ -175,16 +175,19 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
   Future<Result<Itinerary>?> addCustom(CustomActivityRequest request, String idempotencyKey, {UnclearSave? unclear}) =>
       _write(() => ref.read(customActivityRepositoryProvider).add(tripId, request, idempotencyKey), unclear);
 
-  /// Đặt hoặc bỏ cố định bằng `PATCH` (TASK-120 FR-T120-3), dùng chung chốt "đang lưu" để không tự gây `409`.
-  Future<Result<Itinerary>?> setPinned(String activityId, bool isPinned, int version) => _write(() async {
-    final result = await ref
-        .read(itineraryRepositoryProvider)
-        .updateActivity(tripId, activityId, ActivityPatch(version: version, isPinned: isPinned));
-    return switch (result) {
-      Ok(:final value) => Ok(value.itinerary),
-      Err(:final failure) => Err(failure),
-    };
-  }, null);
+  /// Cố định, ghi chú, ngân sách, dự phòng bằng `PATCH` (TASK-120 FR-T120-3, TASK-029), dùng chung chốt "đang lưu" để
+  /// không tự gây `409`.
+  Future<Result<Itinerary>?> patchActivity(String activityId, ActivityPatch patch) =>
+      _write(() async => _saved(await ref.read(itineraryRepositoryProvider).updateActivity(tripId, activityId, patch)), null);
+
+  /// Đổi sang nơi dự phòng (§2.13), cùng chốt "đang lưu".
+  Future<Result<Itinerary>?> swapBackup(String activityId, int version) =>
+      _write(() async => _saved(await ref.read(itineraryRepositoryProvider).swapBackup(tripId, activityId, version)), null);
+
+  static Result<Itinerary> _saved(Result<ItineraryEdit> result) => switch (result) {
+    Ok(:final value) => Ok(value.itinerary),
+    Err(:final failure) => Err(failure),
+  };
 
   Future<Result<Itinerary>?> _write(Future<Result<Itinerary>> Function() send, UnclearSave? unclear) async {
     if (_saving) return null;

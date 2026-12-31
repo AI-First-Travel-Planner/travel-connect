@@ -4,6 +4,8 @@ import '../../../core/models/models.dart';
 import '../../../core/network/uuid_v7.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
+import '../../../core/shared/activity_extras/state/activity_extras_provider.dart';
+import '../domain/lost_extras.dart';
 import '../domain/plan_options_repository.dart';
 
 /// Repository phương án; `data_overrides.dart` gắn bản nối backend. Mặc định ném lỗi để quên override là biết ngay.
@@ -54,6 +56,13 @@ class PlanOptionsController extends AsyncNotifier<List<PlanOption>> {
     reason: reason,
     idempotencyKey: generateUuidV7(),
   );
+
+  /// Nơi sẽ mất ghi chú, ngân sách, dự phòng nếu chọn [option]; `null` là chưa đọc được lịch đang có.
+  Future<List<String>?> lostExtrasOf(String tripId, PlanOption option) async =>
+      switch (await ref.read(activityExtrasLookupProvider).of(tripId)) {
+        Ok(:final value) => lostExtras(option, value),
+        Err() => null,
+      };
 
   /// Quá [_selectTimeout] thì trả lỗi mạng; máy chủ có thể vẫn chọn xong, chọn lại cùng key là nhận đúng kết quả đó.
   Future<Result<void>> select(String tripId, PlanOption option) {
