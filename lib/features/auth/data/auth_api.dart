@@ -8,6 +8,8 @@ abstract final class AuthApiPaths {
   static const legal = '$_base/legal';
   static const me = '$_base/me';
   static const emailVerification = '$me/email-verification';
+  static const contactEmail = '$me/contact-email';
+  static const contactEmailVerification = '$contactEmail/verification';
   static const passwordResetRequests = '$_base/password-reset-requests';
   static const signOut = '$_base/sign-out';
   static const phoneRegistrations = '$_base/phone-registrations';
@@ -91,6 +93,26 @@ class AuthApi {
   Future<Result<EmailVerificationSentDto>> resendEmailVerification({required String idempotencyKey}) =>
       _client.post(
         AuthApiPaths.emailVerification,
+        idempotencyKey: idempotencyKey,
+        body: const <String, Object?>{},
+        parse: (data) => EmailVerificationSentDto.fromJson(data! as Map<String, dynamic>),
+      );
+
+  /// §2.14, contract không nhận `Idempotency-Key`: gửi lại cho cùng kết quả.
+  Future<Result<ContactEmailChangeDto>> putContactEmail(String email) => _client.put(
+        AuthApiPaths.contactEmail,
+        body: {'email': email},
+        parse: (data) => ContactEmailChangeDto.fromJson(data! as Map<String, dynamic>),
+      );
+
+  Future<Result<ContactEmailChangeDto>> deleteContactEmail() => _client.delete(
+        AuthApiPaths.contactEmail,
+        parse: (data) => ContactEmailChangeDto.fromJson(data! as Map<String, dynamic>),
+      );
+
+  Future<Result<EmailVerificationSentDto>> resendContactEmailVerification({required String idempotencyKey}) =>
+      _client.post(
+        AuthApiPaths.contactEmailVerification,
         idempotencyKey: idempotencyKey,
         body: const <String, Object?>{},
         parse: (data) => EmailVerificationSentDto.fromJson(data! as Map<String, dynamic>),

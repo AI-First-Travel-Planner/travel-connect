@@ -38,6 +38,8 @@ class DebugLogRedactor {
   /// của người dùng.
   static const Set<String> defaultExactKeys = {
     'email',
+    // Email liên hệ (account-api §3.1, TASK-175): che theo khoá, vì email có dấu nháy hoặc chữ có dấu còn lộ phần đầu.
+    'contactemail',
     'phone',
     'phonenumber',
     'address',
