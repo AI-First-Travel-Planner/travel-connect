@@ -75,7 +75,7 @@
 - [x] **F-51** Nhìn lại chuyến: phim trên bản đồ, xuất video · Could · TASK-043, 044 xong mã; chưa thử bằng chuyến thật và trên máy thật (SP-51, SP-52); đã viết phiếu TASK-222, 223, 224 (phim theo video mẫu)
 - [ ] **F-52** Hôm nay trên đường: nơi kế tiếp, thời tiết, cảnh báo trễ · Should · TASK-035, 036 (chưa code; package vị trí đã ghim, chờ backend)
 - [ ] **F-53** Nhắc 30 phút trước hoạt động · Should · Nền thông báo đẩy đã có (ADR-AP-02, TASK-153, 154); chờ backend gửi nhắc (F-90), chưa có phiếu
-- [ ] **F-54** Chi tiêu: ghi, sửa, xoá, ngân sách, cảnh báo 80% và 100% · Should · Mới có bản rút gọn trong tab chuyến; TASK-045, 046 chưa code, viết cho dữ liệu giả (B-08, B-09, B-10); staging đã có route (31/12)
+- [ ] **F-54** Chi tiêu: ghi, sửa, xoá, ngân sách, cảnh báo 80% và 100% · Should · Mới có bản rút gọn trong tab chuyến; đã viết phiếu TASK-226 (xem tab, ghi khoản chi), 227 (sửa, xoá, gắn nơi), 228 (ngân sách, vai trò; B-09), 229 (ghi nhanh; B-10, B-32), thay TASK-045, 046; staging đã có route (31/12)
 - [ ] **F-55** Chia tiền nhóm · Could · TASK-047 (chưa code), chờ backend
 - [ ] **F-56** Ví: chi tiêu mọi chuyến · Could · TASK-048 (chưa code), chờ backend (B-08)
 - [ ] **F-57** Quét hoá đơn · Could · TASK-040 (chưa code; package chọn ảnh đã ghim, chờ backend)
@@ -158,7 +158,7 @@
 | RD-56 | Bản đồ chuyến đi | [x] | Một phần | Bản đồ Vietmap, ghim, tuyến theo ngày (TASK-031, 086); giao diện mới, địa chỉ thật, dải ảnh, chuyển động (TASK-143, 145, 147; #184); danh sách chặng, nơi không định vị được (TASK-087); kiểm trên máy thật chờ B-26 |
 | RD-66 | Hôm nay trên đường đi | [ ] | — | TASK-035, 036 chưa code |
 | RD-13 | Đi cùng nhau | [ ] | — | TASK-037 chưa code; staging đã có route thành viên, mời, mã tham gia (31/12); mục ở menu nút giữa ghi "Sắp có" (B-32) |
-| RD-22 | Chi tiêu | [x] | Mẫu | Chỉ có bản rút gọn trong tab chuyến cục bộ; chuyến trên máy chủ hiện "Sắp có" (B-35), chưa nối API chi tiêu (staging đã có route 31/12); ghi, sửa, chia tiền, Ví chưa làm; mục "Thêm chi tiêu" ở menu nút giữa ghi "Sắp có" (B-32) |
+| RD-22 | Chi tiêu | [x] | Mẫu | Chỉ có bản rút gọn trong tab chuyến cục bộ; chuyến trên máy chủ hiện "Sắp có" (B-35), chưa nối API chi tiêu (staging đã có route 31/12, phiếu TASK-226 đến 229); chia tiền, Ví chờ backend; mục "Thêm chi tiêu" ở menu nút giữa ghi "Sắp có" (B-32) |
 | RD-54 | Quét hoá đơn | [ ] | — | TASK-040 chưa code |
 | RD-14 | Chia sẻ chuyến đi | [x] | Một phần | Ba mức, link, đăng, sửa, gỡ bài (TASK-049, 050); Xem bài đăng, menu trên bài của mình (TASK-179), chưa thử máy thật (SP-43); prod ẩn Chỉ link, Công khai |
 | RD-16 | Xuất lịch trình | [x] | Không cần | PDF dựng trên máy từ lịch đã đọc (TASK-041); xin visa (TASK-042) chưa |
