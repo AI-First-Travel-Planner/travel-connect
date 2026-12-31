@@ -10,6 +10,7 @@ import '../../../widgets/place_image.dart';
 import '../../../widgets/ticket.dart';
 import '../domain/community_models.dart';
 import 'community_widgets.dart';
+import 'trip_photo.dart';
 
 /// Vé một chuyến được chia sẻ, xem khung (RD-08).
 class SharedTripTicket extends StatelessWidget {
@@ -21,15 +22,20 @@ class SharedTripTicket extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return TicketCard(
-      title: trip.title.isEmpty ? l10n.notDetermined : trip.title,
-      image: sharedTripCover(trip),
-      onTap: onTap,
-      facts: [
-        (label: l10n.personTripDays, value: '${trip.dayCount}'),
-        (label: l10n.personTripStops, value: '${trip.activityCount}'),
-        if (trip.travelerCount case final people?) (label: l10n.personTripPeople, value: '$people'),
-      ],
+    return TripCover(
+      trip: trip,
+      size: const Size.square(TicketCard.imageSize),
+      radius: AppRadius.md,
+      builder: (_, cover) => TicketCard(
+        title: trip.title.isEmpty ? l10n.notDetermined : trip.title,
+        image: cover,
+        onTap: onTap,
+        facts: [
+          (label: l10n.personTripDays, value: '${trip.dayCount}'),
+          (label: l10n.personTripStops, value: '${trip.activityCount}'),
+          if (trip.travelerCount case final people?) (label: l10n.personTripPeople, value: '$people'),
+        ],
+      ),
     );
   }
 }
@@ -44,7 +50,7 @@ class SharedTripTicketTile extends StatelessWidget {
     this.city,
     this.corner,
     this.footer,
-    this.footerHasButton = false,
+    this.serverPhoto = false,
   });
 
   final SharedTripSummary trip;
@@ -57,7 +63,10 @@ class SharedTripTicketTile extends StatelessWidget {
   final String? city;
   final Widget? corner;
   final Widget? footer;
-  final bool footerHasButton;
+
+  /// Ảnh điểm đến từ máy chủ kèm nút thông tin ảnh, như [SharedTripTicket]. Màn gọi phải nghe
+  /// `destinationPhotosProvider`. `false` thì dùng ảnh đóng gói.
+  final bool serverPhoto;
 
   @override
   Widget build(BuildContext context) {
@@ -65,20 +74,28 @@ class SharedTripTicketTile extends StatelessWidget {
     return TicketTile(
       title: trip.title.isEmpty ? l10n.notDetermined : trip.title,
       subtitle: subtitle ?? '${l10n.postCardDays(trip.dayCount)} · ${l10n.postCardStops(trip.activityCount)}',
-      image: sharedTripCover(trip, city: city),
+      image: serverPhoto
+          ? LayoutBuilder(
+              builder: (_, box) => TripCover(
+                trip: trip,
+                size: box.biggest,
+                radius: 0,
+                builder: (_, cover) => cover ?? const TicketNoImage(),
+              ),
+            )
+          : _bundledCover(trip, city),
       corner: corner,
       footer: footer,
-      footerHasButton: footerHasButton,
       onTap: onTap,
     );
   }
 }
 
 /// Ảnh của chuyến, không có thì ảnh đóng gói của nơi đến; `null` khi nơi đó chưa có ảnh, không mượn ảnh nơi khác.
-Widget? sharedTripCover(SharedTripSummary trip, {String? city}) {
-  if (trip.photos.firstOrNull case final photo?) return CommunityImage(photo: photo);
+Widget? _bundledCover(SharedTripSummary trip, String? city) {
+  if (trip.photos.firstOrNull case final photo?) return ExcludeSemantics(child: CommunityImage(photo: photo));
   final key = PlaceImage.photoKeyOf(city ?? trip.destinationNames.firstOrNull ?? '');
-  return key == null ? null : PlacePhoto(name: key);
+  return key == null ? null : ExcludeSemantics(child: PlacePhoto(name: key));
 }
 
 /// Ảnh và tên người đăng ở chân vé.

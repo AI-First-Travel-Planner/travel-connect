@@ -12,7 +12,6 @@ typedef TicketFact = ({String label, String value});
 typedef TicketLine = ({IconData icon, String text, Color? color});
 
 const double _stubWidth = 120;
-const double _stubImage = 96;
 
 /// Chữ trên vé phóng theo cỡ chữ hệ thống. Cỡ nhỏ có thể phóng nhiều hơn cỡ lớn nên lấy theo cỡ nhỏ nhất.
 double _textFactor(BuildContext context) {
@@ -35,7 +34,7 @@ class TicketCard extends StatelessWidget {
 
   final String title;
 
-  /// Phủ kín ô ảnh. `null` thì hiện icon nơi đến.
+  /// Phủ kín ô ảnh, có thể có nút riêng. `null` thì hiện icon nơi đến.
   final Widget? image;
   final TicketLine? line;
   final List<TicketFact> facts;
@@ -43,6 +42,9 @@ class TicketCard extends StatelessWidget {
   /// Nút 48dp ở góc trên phần chữ, vd ba chấm.
   final Widget? action;
   final VoidCallback? onTap;
+
+  /// Cạnh ô ảnh.
+  static const double imageSize = 96;
 
   static double heightOf(BuildContext context) => 36 + 92 * _textFactor(context);
 
@@ -91,7 +93,7 @@ class TicketCard extends StatelessWidget {
               child: Center(
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  child: SizedBox.square(dimension: _stubImage, child: _TicketImage(image: image)),
+                  child: SizedBox.square(dimension: imageSize, child: image ?? const TicketNoImage()),
                 ),
               ),
             ),
@@ -112,7 +114,6 @@ class TicketTile extends StatelessWidget {
     required this.image,
     this.corner,
     this.footer,
-    this.footerHasButton = false,
     this.onTap,
   });
 
@@ -123,9 +124,6 @@ class TicketTile extends StatelessWidget {
   /// Icon hoặc nút đè lên góc phải của ảnh.
   final Widget? corner;
   final Widget? footer;
-
-  /// Chân vé có nút riêng thì không gộp cả vé thành một nút cho trình đọc màn hình.
-  final bool footerHasButton;
   final VoidCallback? onTap;
 
   static const double imageHeight = 136;
@@ -140,11 +138,10 @@ class TicketTile extends StatelessWidget {
       shape: const TicketShape.horizontal(fromTop: imageHeight),
       onTap: onTap,
       overlay: corner == null ? null : Positioned(top: 0, right: 0, child: MergeSemantics(child: corner!)),
-      hasButtons: footerHasButton,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(height: imageHeight, child: _TicketImage(image: image)),
+          SizedBox(height: imageHeight, child: image ?? const TicketNoImage()),
           Padding(
             padding: const EdgeInsets.fromLTRB(AppSpace.s3, AppSpace.s3, AppSpace.s3, AppSpace.s2),
             child: Column(
@@ -204,7 +201,6 @@ class _TicketSurface extends StatelessWidget {
     required this.child,
     this.onTap,
     this.overlay,
-    this.hasButtons = false,
   });
 
   final TicketShape shape;
@@ -213,9 +209,6 @@ class _TicketSurface extends StatelessWidget {
 
   /// Nút nằm trên vùng chạm của vé.
   final Positioned? overlay;
-
-  /// Trong [child] có nút riêng: không gộp thành một nút cho trình đọc màn hình.
-  final bool hasButtons;
 
   @override
   Widget build(BuildContext context) {
@@ -230,29 +223,14 @@ class _TicketSurface extends StatelessWidget {
         child: Stack(
           fit: StackFit.passthrough,
           children: [
-            if (hasButtons)
-              InkWell(onTap: onTap, child: child)
-            else
-              MergeSemantics(
-                child: Semantics(button: onTap != null, child: InkWell(onTap: onTap, child: child)),
-              ),
+            // Một nút cho trình đọc màn hình; nút trong [child] tự đứng riêng.
+            Semantics(container: true, button: onTap != null, child: InkWell(onTap: onTap, child: child)),
             ?overlay,
           ],
         ),
       ),
     );
   }
-}
-
-class _TicketImage extends StatelessWidget {
-  const _TicketImage({required this.image});
-
-  final Widget? image;
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-        child: SizedBox.expand(child: image ?? const TicketNoImage()),
-      );
 }
 
 /// Chỗ ảnh khi nơi đó chưa có ảnh.

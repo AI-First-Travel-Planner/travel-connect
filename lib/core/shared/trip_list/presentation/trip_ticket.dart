@@ -85,12 +85,13 @@ class TripTicketTile extends StatelessWidget {
 /// Ảnh bìa của chuyến, không có thì ảnh đóng gói của điểm đến đầu tiên; `null` khi nơi đó chưa có ảnh.
 Widget? tripCover(TripSummary trip) {
   final key = PlaceImage.photoKeyOf(trip.destinations?.firstOrNull?.name ?? '');
-  final bundled = key == null ? null : PlacePhoto(name: key);
+  final bundled = key == null ? null : ExcludeSemantics(child: PlacePhoto(name: key));
   final url = Uri.tryParse(trip.coverImageUrl ?? '');
   if (url?.scheme != 'https' || url!.host.isEmpty) return bundled;
   return Image.network(
     '$url',
     fit: BoxFit.cover,
+    excludeFromSemantics: true,
     errorBuilder: (_, _, _) => bundled ?? const TicketNoImage(),
   );
 }

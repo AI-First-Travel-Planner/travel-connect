@@ -1,6 +1,7 @@
 // TASK-211 · TC-T211-6 → 14, 16 → 22: thanh Tạo chuyến ở cuộc hỏi chung với La Cà.
 // BUG-048: thanh hiện, ẩn không làm lệch tin.
 // BUG-054: đóng bàn phím thì giữ chỗ người dùng dừng tay.
+// BUG-055: gõ thì ẩn thanh nhưng giữ chỗ trống, chiều cao nội dung không đổi theo bàn phím.
 
 import 'dart:async';
 
@@ -41,6 +42,7 @@ Result<AssistantReply> _reply({
   PartialTrip? partial,
   PlannedTrip? plan,
   bool planning = false,
+  List<AssistantPlaceSuggestion> places = const [],
 }) => Ok(
   AssistantReply(
     id: 'r1',
@@ -50,6 +52,7 @@ Result<AssistantReply> _reply({
     partialTrip: partial,
     plannedTrip: plan,
     isPlanningTrip: planning || partial != null || plan != null,
+    placeSuggestions: places,
   ),
 );
 
@@ -528,7 +531,7 @@ void main() {
     String answer(int sentences) => List.filled(sentences, 'Câu trả lời của La Cà.').join(' ');
     final messages = find.byKey(const ValueKey('assistant-messages'));
     ScrollPosition position(WidgetTester tester) =>
-        tester.state<ScrollableState>(find.descendant(of: messages, matching: find.byType(Scrollable))).position;
+        tester.state<ScrollableState>(find.descendant(of: messages, matching: find.byType(Scrollable)).first).position;
     // Câu người dùng đứng trước; khoảng chừa ẩn của thanh ở cuối cũng có tên nơi đến.
     double topOf(WidgetTester tester, String text) =>
         tester.getRect(find.descendant(of: messages, matching: find.text(text)).first).top;
@@ -665,6 +668,230 @@ void main() {
         if (length == 40) expect(question, lessThan(40));
       });
     }
+
+    group('BUG-055', () {
+      Future<void> insets(WidgetTester tester, List<double> values) async {
+        for (final inset in values) {
+          tester.view.viewInsets = FakeViewPadding(bottom: inset);
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+      }
+
+      Future<void> open(
+        WidgetTester tester,
+        _Host host, {
+        int length = 40,
+        bool forTrip = false,
+        double scale = 1,
+        double height = 640,
+      }) async {
+        await host.pump(
+          size: Size(360, height),
+          scale: scale,
+          screen: forTrip
+              ? const AssistantScreen(tripId: 't1', destinationName: 'Đà Lạt')
+              : const AssistantScreen(),
+        );
+        await host.settle();
+        await host.ask('Đà Lạt', _reply(text: answer(length)));
+      }
+
+      testWidgets('AC 1: gõ thì thanh ẩn, chiều cao nội dung không đổi', (tester) async {
+        final host = _Host(tester);
+        await open(tester, host);
+        double content() => position(tester).maxScrollExtent + position(tester).viewportDimension;
+        final before = content();
+        await keyboard(tester, open: true);
+        expect(_bar, findsNothing);
+        expect(content(), before);
+        await keyboard(tester, open: false);
+        expect(_bar, findsOneWidget);
+        expect(content(), before);
+      });
+
+      for (final scale in [1.0, 1.3]) {
+        testWidgets('AC 4: vuốt tới cuối rồi đóng bàn phím khi tin còn trôi thì tin cuối thấy trọn, chữ $scale', (
+          tester,
+        ) async {
+          final host = _Host(tester);
+          await open(tester, host, scale: scale);
+          var hits = 0;
+          for (final (gap, speed) in [
+            for (final gap in [120.0, 200.0, 260.0, 290.0, 300.0])
+              for (final speed in [400.0, 700.0, 1000.0, 1600.0]) (gap, speed),
+          ]) {
+            await keyboard(tester, open: true);
+            position(tester).jumpTo(position(tester).maxScrollExtent - gap - 40);
+            await tester.pump();
+            await tester.fling(messages, const Offset(0, -40), speed);
+            var reachedEnd = false;
+            for (final inset in [660.0, 420.0, 210.0, 120.0, 75.0, 45.0, 30.0, 15.0, 6.0, 0.0]) {
+              await insets(tester, [inset]);
+              reachedEnd = reachedEnd || position(tester).extentAfter < 1;
+            }
+            await host.settle();
+            if (reachedEnd) {
+              hits++;
+              expect(
+                tester.getRect(find.text(answer(40))).bottom,
+                lessThanOrEqualTo(tester.getRect(_bar).top),
+                reason: 'cách cuối $gap, vận tốc $speed',
+              );
+            }
+          }
+          expect(hits, greaterThan(3), reason: 'phải có lần tin chạm cuối lúc bàn phím đang trượt');
+        });
+      }
+
+      for (final (scale, back, length) in [
+        for (final n in [7, 8, 9, 10, 11]) (1.0, 20.0, n),
+        for (final n in [3, 4, 5, 6]) (1.3, 40.0, n),
+      ]) {
+        testWidgets('AC 3: kéo đọc lúc chờ, trả lời cỡ một màn về, đóng bàn phím thì giữ chỗ, $length câu, chữ $scale', (
+          tester,
+        ) async {
+          final host = _Host(tester);
+          await open(tester, host, scale: scale);
+          await keyboard(tester, open: true);
+          await host.send('Còn gì nữa');
+          final hold = await tester.startGesture(tester.getCenter(messages));
+          await hold.moveBy(const Offset(0, kDragSlopDefault));
+          await hold.moveBy(Offset(0, back));
+          await tester.pump(const Duration(seconds: 1));
+          await hold.up();
+          await host.settle();
+          final stopped = position(tester).pixels;
+          await host.answer(_reply(text: 'Mới. ${answer(length)}'));
+          await keyboard(tester, open: false);
+
+          final now = position(tester);
+          expect(now.pixels, moreOrLessEquals(stopped.clamp(0, now.maxScrollExtent), epsilon: 1));
+          expect(topOf(tester, 'Còn gì nữa'), greaterThanOrEqualTo(tester.getRect(messages).top));
+        });
+      }
+
+      for (final forTrip in [false, true]) {
+        testWidgets('AC 3: kéo tin lúc bàn phím mở dở rồi đóng thì đứng yên, ${forTrip ? 'theo chuyến' : 'hỏi chung'}', (
+          tester,
+        ) async {
+          final host = _Host(tester);
+          await open(tester, host, forTrip: forTrip);
+          position(tester).jumpTo(500);
+          await insets(tester, [15, 120]);
+          final hold = await tester.startGesture(tester.getCenter(messages));
+          await hold.moveBy(const Offset(0, kDragSlopDefault + 30));
+          await insets(tester, [400, 700, 900]);
+          await tester.pump(const Duration(seconds: 1));
+          await hold.up();
+          await host.settle();
+          final stopped = position(tester).pixels;
+          for (final inset in [660.0, 420.0, 210.0, 75.0, 15.0, 0.0]) {
+            await insets(tester, [inset]);
+            expect(position(tester).pixels, moreOrLessEquals(stopped, epsilon: 1), reason: 'bàn phím còn $inset');
+          }
+        });
+      }
+
+      testWidgets('AC 3: giữ tay ở cuối, trả lời về, kéo ngược rồi đóng bàn phím thì không tự cuộn', (tester) async {
+        final host = _Host(tester);
+        await open(tester, host);
+        await keyboard(tester, open: true);
+        await host.send('Còn gì nữa');
+        final hold = await tester.startGesture(tester.getCenter(messages));
+        await hold.moveBy(const Offset(0, -kDragSlopDefault - 10));
+        await tester.pump();
+        await host.answer(_reply(text: 'Mới. ${answer(40)}'));
+        await hold.moveBy(const Offset(0, 200));
+        await tester.pump(const Duration(seconds: 1));
+        await hold.up();
+        await host.settle();
+        final stopped = position(tester).pixels;
+        await keyboard(tester, open: false);
+        expect(position(tester).pixels, moreOrLessEquals(stopped, epsilon: 1));
+      });
+
+      for (final typing in [false, true]) {
+        testWidgets('AC 5: đã có thanh, trả lời về lúc ở cuối thì câu vừa hỏi lên đầu, '
+            'bàn phím ${typing ? 'mở' : 'đóng'}', (tester) async {
+          final host = _Host(tester);
+          await open(tester, host);
+          await host.send('Còn gì nữa');
+          if (typing) await keyboard(tester, open: true);
+          await host.answer(_reply(text: 'Mới. ${answer(40)}'));
+          await host.settle();
+          if (typing) await keyboard(tester, open: false);
+          final question = topOf(tester, 'Còn gì nữa') - tester.getRect(messages).top;
+          expect(question, inInclusiveRange(0, 40));
+        });
+      }
+
+      // Quét chiều cao máy: có cỡ mà lúc gõ câu hỏi đã nằm sẵn sát đầu vùng tin, không phải cuộn gì.
+      for (final height in [for (var h = 660.0; h <= 860; h += 20) h]) {
+        testWidgets('AC 5: mở bàn phím lúc chờ, trả lời về rồi đóng thì câu vừa hỏi ở đầu, máy cao $height', (
+          tester,
+        ) async {
+          final host = _Host(tester);
+          await open(tester, host, height: height);
+          await host.send('Còn gì nữa');
+          await keyboard(tester, open: true);
+          await host.answer(_reply(text: 'Mới. ${answer(40)}'));
+          await host.settle();
+          await keyboard(tester, open: false);
+          final question = topOf(tester, 'Còn gì nữa') - tester.getRect(messages).top;
+          expect(question, inInclusiveRange(0, 40));
+        });
+      }
+
+      for (final scale in [1.0, 1.3]) {
+        testWidgets('AC 5: câu hỏi gần đầy màn, vuốt xuống cuối chờ, trả lời về thì thanh không che hết, chữ $scale', (
+          tester,
+        ) async {
+          final host = _Host(tester);
+          await open(tester, host, scale: scale);
+          await host.send(List.filled(scale == 1 ? 9 : 5, 'Mình muốn hỏi thật kỹ.').join(' '));
+          position(tester).jumpTo(position(tester).maxScrollExtent);
+          await tester.pump();
+          await host.answer(_reply(text: 'Mới. ${answer(40)}'));
+          await host.settle();
+          final reply = tester.getRect(find.textContaining('Mới.')).top;
+          expect(reply, lessThanOrEqualTo(tester.getRect(_bar).top - 24));
+        });
+      }
+
+      testWidgets('AC 5: ngón tay đang đặt yên trên thẻ nơi đi mà trả lời về thì tin không tự cuộn', (tester) async {
+        final host = _Host(tester);
+        await host.pump(size: const Size(360, 640));
+        const card = AssistantPlaceSuggestion(
+          placeId: 'p1',
+          name: 'Hồ Xuân Hương',
+          type: SuggestedPlaceType.attraction,
+          reason: 'Đi bộ buổi sớm',
+        );
+        await host.ask('Đà Lạt', _reply(text: answer(20), places: const [card]));
+        await host.send('Còn gì nữa');
+        // Trên thứ bấm được thì chưa rõ là chạm hay kéo: Flutter giữ tin, chưa tính là đang cuộn.
+        final finger = await tester.startGesture(tester.getCenter(find.text('Hồ Xuân Hương')));
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(position(tester).isScrollingNotifier.value, isFalse);
+        final before = position(tester).pixels;
+        await host.answer(_reply(text: 'Mới. ${answer(40)}'));
+        await host.settle();
+        expect(position(tester).pixels, before);
+        await finger.cancel();
+      });
+
+      testWidgets('AC 5: câu hỏi dài hơn vùng tin lúc gõ thì vẫn thấy đầu câu trả lời', (tester) async {
+        final host = _Host(tester);
+        await open(tester, host);
+        await host.send(List.filled(4, 'Mình muốn hỏi thật kỹ.').join(' '));
+        await keyboard(tester, open: true);
+        await host.answer(_reply(text: 'Mới. ${answer(40)}'));
+        await host.settle();
+        final reply = tester.getRect(find.textContaining('Mới.')).top;
+        final view = tester.getRect(messages);
+        expect(reply, inInclusiveRange(view.top, view.bottom - 24));
+      });
+    });
 
     group('BUG-054', () {
       Future<_Host> opened(WidgetTester tester, {int length = 40, double scale = 1}) async {

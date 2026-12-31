@@ -17,6 +17,7 @@ import '../../../core/shared/community/presentation/shared_trip_ticket.dart';
 import '../../../core/shared/community/state/community_interactions.dart';
 import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/shared/community/state/person_checkins.dart';
+import '../../../core/shared/destinations/state/destination_photos_provider.dart';
 import '../../../core/shared/visited_map/domain/visited_city.dart';
 import '../../../core/shared/visited_map/presentation/big_map_screen.dart';
 import '../../../core/shared/visited_map/presentation/visited_map.dart';
@@ -59,6 +60,14 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
   String get _id => widget.accountId;
 
   CommunityInteractionsController get _interactions => ref.read(communityInteractionsProvider.notifier);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) dropFailedDestinationPhotos(ProviderScope.containerOf(context, listen: false));
+    });
+  }
 
   @override
   void dispose() {
@@ -119,6 +128,10 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
     final posts = ref.watch(personPostsProvider(_id));
     final checkins = ref.watch(personCheckinsProvider(_id));
     final visible = _visible(posts, checkins, interactions);
+    // Giữ kết quả lỗi của danh mục ảnh theo trang, như bảng tin Khám phá: cuộn thẻ chuyến ra vào khung không gọi lại.
+    if (visible.any((p) => p is SharedTripPost && p.photos.isEmpty)) {
+      ref.listen(destinationPhotosProvider, (_, _) {});
+    }
     final cities = personVisitedCities(visible);
     final together = ref.watch(personTogetherProvider(_id)).value ?? const <TogetherTrip>[];
     final blocked = interactions.isBlocked(_id, fallback: profile.isBlocked);
@@ -351,7 +364,11 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
           key: ValueKey(post.id),
           child: switch (post) {
             SharedTripPost(:final trip) =>
-              SharedTripTicketTile(trip: trip, onTap: () => navigator.openSharedTrip(context, trip.id)),
+              SharedTripTicketTile(
+                trip: trip,
+                serverPhoto: true,
+                onTap: () => navigator.openSharedTrip(context, trip.id),
+              ),
             final CheckinPost post => CheckinPhotoTile(post: post, onTap: () => navigator.openPost(context, post)),
           },
         ),

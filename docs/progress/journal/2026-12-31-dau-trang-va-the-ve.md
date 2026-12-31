@@ -14,7 +14,7 @@
 
 ### Thẻ vé
 7. THE thẻ chuyến đi ở RD-36, RD-08, RD-11 (chuyến không phải đang đi), RD-01 (Lịch trình mọi người đã đi), Đã lưu và RD-63 SHALL dùng chung một mẫu vé. Trong cùng một danh sách, vé nào cũng cao bằng nhau, thiếu ảnh hay thiếu thông tin vẫn giữ hình.
-8. IF nơi đến chưa có ảnh, THEN chỗ ảnh SHALL hiện icon, không mượn ảnh nơi khác.
+8. IF nơi đến chưa có ảnh, THEN chỗ ảnh SHALL hiện icon, không mượn ảnh nơi khác. Thay "bố cục không ảnh" ở BUG-053 AC5 theo mockup đã duyệt. RD-08 giữ ảnh điểm đến từ máy chủ và nút thông tin ảnh của BUG-053, ở cả hai cách xem; các màn khác dùng ảnh đóng gói như trước.
 9. RD-36, RD-08: WHEN chạm "Xem lưới" hoặc "Xem khung", THE danh sách SHALL đổi cách xem ngay; hai màn dùng chung lựa chọn, nhớ tới khi tắt app.
 10. Xem khung: check-in giữ thẻ ảnh lớn có thích, bình luận. Xem lưới: check-in là ô ảnh kín, cao bằng vé.
 11. RD-36 xem khung: mỗi chuyến có ảnh, tên mình và nút ai xem được. Xem lưới: ai xem được là icon ở góc ảnh, muốn đổi thì qua xem khung.

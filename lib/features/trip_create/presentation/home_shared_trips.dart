@@ -69,7 +69,6 @@ class _SharedTripCard extends ConsumerWidget {
       child: SharedTripTicketTile(
         trip: trip,
         onTap: open,
-        footerHasButton: true,
         footer: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppSpace.s3,
