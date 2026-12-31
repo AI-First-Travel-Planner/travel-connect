@@ -12,7 +12,6 @@ import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
-import 'package:travel_connect/core/shared/community/domain/community_repository.dart';
 import 'package:travel_connect/core/shared/community/state/community_interactions.dart';
 import 'package:travel_connect/core/shared/saved/state/saved_controller.dart';
 import 'package:travel_connect/features/place/domain/place_review.dart';
@@ -39,9 +38,9 @@ const _none = 'Chưa có đánh giá nào.';
 const _sent = 'Đã gửi báo cáo';
 String _more(int n) => 'Xem thêm đánh giá ($n)';
 
-final _thuHa = reviewEntry('r1', accountId: 'thu-ha', name: 'Thu Hà', stars: 5, content: 'Đi sớm thì vắng');
-final _quocHuy = reviewEntry('r2', accountId: 'quoc-huy', name: 'Quốc Huy', content: 'Bãi rộng');
-final _mineEntry = reviewEntry('r3', accountId: 'me', name: 'Hoài An', isMine: true, content: 'Cảnh đẹp');
+final _thuHa = reviewEntry('thu-ha', accountId: 'thu-ha', name: 'Thu Hà', stars: 5, content: 'Đi sớm thì vắng');
+final _quocHuy = reviewEntry('quoc-huy', accountId: 'quoc-huy', name: 'Quốc Huy', content: 'Bãi rộng');
+final _mineEntry = reviewEntry('hoai-an', accountId: 'me', name: 'Hoài An', isMine: true, content: 'Cảnh đẹp');
 
 /// Ghi lại báo cáo và lần chặn.
 class _Community extends MockCommunityRepository {
@@ -165,7 +164,10 @@ void main() {
       expect(find.text('Người 0'), findsOneWidget);
       expect(find.text('Người 2'), findsOneWidget);
       expect(find.text('Người 3'), findsNothing);
-      expect(find.text(_more(18)), findsOneWidget);
+      final button = find.widgetWithText(OutlinedButton, _more(18));
+      expect(button, findsOneWidget);
+      expect(find.descendant(of: button, matching: find.byIcon(AppIcons.caretRight)), findsOneWidget);
+      expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
     });
 
     testWidgets('đúng ba người khác: hiện hết, không có nút xem thêm', (tester) async {
@@ -565,7 +567,7 @@ void main() {
       final long = 'Bãi rộng, cát mịn, nước trong. ' * 12;
       final repo = FakePlaceReviewRepository(count: 12850, averageStars: 4.3, mine: placeReview(createdAt: _now))
         ..entries = [
-          reviewEntry('r1', name: 'Nguyễn Hoàng Minh Anh Phương Thảo', content: long),
+          reviewEntry('dai', name: 'Nguyễn Hoàng Minh Anh Phương Thảo', content: long),
           ...reviewEntries(5),
           _mineEntry,
         ];

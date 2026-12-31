@@ -12,9 +12,11 @@ part 'place_review_dto.g.dart';
 @Freezed(toStringOverride: false)
 abstract class PlaceReviewDto with _$PlaceReviewDto {
   const factory PlaceReviewDto({
+    required String id,
     required ProfileSummaryDto author,
     required int stars,
     String? content,
+    @Default(false) bool isMine,
     required DateTime createdAt,
   }) = _PlaceReviewDto;
   factory PlaceReviewDto.fromJson(Map<String, dynamic> json) => _$PlaceReviewDtoFromJson(json);

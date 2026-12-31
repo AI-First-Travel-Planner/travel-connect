@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
+import '../../../core/shared/community/state/community_interactions.dart';
 import '../../../core/shared/community/state/community_providers.dart';
 import '../domain/place_review.dart';
 
@@ -47,7 +48,7 @@ class PlaceReviewController extends Notifier<PlaceReviews?> {
 
   @override
   PlaceReviews? build() {
-    ref.watch(communitySessionProvider);
+    final session = ref.watch(communitySessionProvider);
     final repo = ref.watch(placeReviewRepositoryProvider);
     _actions = ref.watch(placeReviewActionsProvider);
     final open = _actions._open;
@@ -55,9 +56,21 @@ class PlaceReviewController extends Notifier<PlaceReviews?> {
     ref.onDispose(() {
       if (identical(open[placeId], this)) open.remove(placeId);
     });
+    // Máy chủ tính điểm theo người xem, nên chặn hoặc bỏ chặn xong thì đọc lại (TASK-186 FR-T186-6). Đổi tài khoản đưa
+    // `hideRevision` về 0; lúc đó trang tự dựng lại, không đọc thêm lần nữa.
+    ref.listen(communityInteractionsProvider.select((s) => s.hideRevision), (_, _) {
+      if (identical(session, ref.read(communitySessionProvider))) reread();
+    });
     _read(repo, (summary) => summary == null ? null : _reviews(summary, summary.myReview));
     return null;
   }
+
+  /// Đọc lại điểm chung, giữ điểm cũ tới khi có kết quả. Đã biết phần của mình thì giữ, vì có thể vừa gửi.
+  Future<void> reread() => _read(ref.read(placeReviewRepositoryProvider), (summary) {
+    final known = state;
+    if (known != null) return _reviews(summary, known.mine);
+    return summary == null ? null : _reviews(summary, summary.myReview);
+  });
 
   Future<void> _read(PlaceReviewRepository repo, PlaceReviews? Function(PlaceReviewSummary? summary) next) async {
     final token = _latest = Object();
@@ -82,6 +95,18 @@ class PlaceReviewController extends Notifier<PlaceReviews?> {
 
   PlaceReviews _reviews(PlaceReviewSummary? overall, PlaceReview? mine) =>
       PlaceReviews(overall: overall, mine: mine, isSending: _actions._tail.containsKey(placeId));
+}
+
+/// Số lần đánh giá của mình ở một nơi đổi trên máy chủ (gửi, sửa, xoá, Hoàn tác); danh sách nghe để đọc lại.
+final placeReviewRevisionProvider = NotifierProvider.family<PlaceReviewRevision, int, String>(
+  (_) => PlaceReviewRevision(),
+);
+
+class PlaceReviewRevision extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void bump() => state++;
 }
 
 /// Kết quả một lệnh gửi, xoá hoặc Hoàn tác.
@@ -162,6 +187,7 @@ class PlaceReviewActions {
       switch (result) {
         case Ok(:final value):
           _open[placeId]?._applyMine(review(value));
+          _ref.read(placeReviewRevisionProvider(placeId).notifier).bump();
           return ReviewDone(undo: undo?.call(value));
         case Err(:final failure):
           return ReviewFailed(failure);

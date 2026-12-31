@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$PlaceReviewDto {
 
- ProfileSummaryDto get author; int get stars; String? get content; DateTime get createdAt;
+ String get id; ProfileSummaryDto get author; int get stars; String? get content; bool get isMine; DateTime get createdAt;
 /// Create a copy of PlaceReviewDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,14 +30,14 @@ $PlaceReviewDtoCopyWith<PlaceReviewDto> get copyWith => _$PlaceReviewDtoCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as PlaceReviewDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlaceReviewDto&&(identical(other.author, _this.author) || other.author == _this.author)&&(identical(other.stars, _this.stars) || other.stars == _this.stars)&&(identical(other.content, _this.content) || other.content == _this.content)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlaceReviewDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.author, _this.author) || other.author == _this.author)&&(identical(other.stars, _this.stars) || other.stars == _this.stars)&&(identical(other.content, _this.content) || other.content == _this.content)&&(identical(other.isMine, _this.isMine) || other.isMine == _this.isMine)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as PlaceReviewDto;
-  return Object.hash(runtimeType,_this.author,_this.stars,_this.content,_this.createdAt);
+  return Object.hash(runtimeType,_this.id,_this.author,_this.stars,_this.content,_this.isMine,_this.createdAt);
 }
 
 
@@ -49,7 +49,7 @@ abstract mixin class $PlaceReviewDtoCopyWith<$Res>  {
   factory $PlaceReviewDtoCopyWith(PlaceReviewDto value, $Res Function(PlaceReviewDto) _then) = _$PlaceReviewDtoCopyWithImpl;
 @useResult
 $Res call({
- ProfileSummaryDto author, int stars, String? content, DateTime createdAt
+ String id, ProfileSummaryDto author, int stars, String? content, bool isMine, DateTime createdAt
 });
 
 
@@ -66,12 +66,14 @@ class _$PlaceReviewDtoCopyWithImpl<$Res>
 
 /// Create a copy of PlaceReviewDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? author = null,Object? stars = null,Object? content = freezed,Object? createdAt = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? author = null,Object? stars = null,Object? content = freezed,Object? isMine = null,Object? createdAt = null,}) {
   return _then(PlaceReviewDto(
-author: null == author ? _self.author : author // ignore: cast_nullable_to_non_nullable
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,author: null == author ? _self.author : author // ignore: cast_nullable_to_non_nullable
 as ProfileSummaryDto,stars: null == stars ? _self.stars : stars // ignore: cast_nullable_to_non_nullable
 as int,content: freezed == content ? _self.content : content // ignore: cast_nullable_to_non_nullable
-as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as String?,isMine: null == isMine ? _self.isMine : isMine // ignore: cast_nullable_to_non_nullable
+as bool,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,
   ));
 }
@@ -166,10 +168,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ProfileSummaryDto author,  int stars,  String? content,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  ProfileSummaryDto author,  int stars,  String? content,  bool isMine,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PlaceReviewDto() when $default != null:
-return $default(_that.author,_that.stars,_that.content,_that.createdAt);case _:
+return $default(_that.id,_that.author,_that.stars,_that.content,_that.isMine,_that.createdAt);case _:
   return orElse();
 
 }
@@ -187,10 +189,10 @@ return $default(_that.author,_that.stars,_that.content,_that.createdAt);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ProfileSummaryDto author,  int stars,  String? content,  DateTime createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  ProfileSummaryDto author,  int stars,  String? content,  bool isMine,  DateTime createdAt)  $default,) {final _that = this;
 switch (_that) {
 case _PlaceReviewDto():
-return $default(_that.author,_that.stars,_that.content,_that.createdAt);case _:
+return $default(_that.id,_that.author,_that.stars,_that.content,_that.isMine,_that.createdAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -207,10 +209,10 @@ return $default(_that.author,_that.stars,_that.content,_that.createdAt);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ProfileSummaryDto author,  int stars,  String? content,  DateTime createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  ProfileSummaryDto author,  int stars,  String? content,  bool isMine,  DateTime createdAt)?  $default,) {final _that = this;
 switch (_that) {
 case _PlaceReviewDto() when $default != null:
-return $default(_that.author,_that.stars,_that.content,_that.createdAt);case _:
+return $default(_that.id,_that.author,_that.stars,_that.content,_that.isMine,_that.createdAt);case _:
   return null;
 
 }
@@ -222,12 +224,14 @@ return $default(_that.author,_that.stars,_that.content,_that.createdAt);case _:
 @JsonSerializable()
 
 class _PlaceReviewDto implements PlaceReviewDto {
-  const _PlaceReviewDto({required this.author, required this.stars, this.content, required this.createdAt});
+  const _PlaceReviewDto({required this.id, required this.author, required this.stars, this.content, this.isMine = false, required this.createdAt});
   factory _PlaceReviewDto.fromJson(Map<String, dynamic> json) => _$PlaceReviewDtoFromJson(json);
 
+@override final  String id;
 @override final  ProfileSummaryDto author;
 @override final  int stars;
 @override final  String? content;
+@override@JsonKey() final  bool isMine;
 @override final  DateTime createdAt;
 
 /// Create a copy of PlaceReviewDto
@@ -243,13 +247,13 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlaceReviewDto&&(identical(other.author, author) || other.author == author)&&(identical(other.stars, stars) || other.stars == stars)&&(identical(other.content, content) || other.content == content)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlaceReviewDto&&(identical(other.id, id) || other.id == id)&&(identical(other.author, author) || other.author == author)&&(identical(other.stars, stars) || other.stars == stars)&&(identical(other.content, content) || other.content == content)&&(identical(other.isMine, isMine) || other.isMine == isMine)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,author,stars,content,createdAt);
+    return Object.hash(runtimeType,id,author,stars,content,isMine,createdAt);
 }
 
 
@@ -261,7 +265,7 @@ abstract mixin class _$PlaceReviewDtoCopyWith<$Res> implements $PlaceReviewDtoCo
   factory _$PlaceReviewDtoCopyWith(_PlaceReviewDto value, $Res Function(_PlaceReviewDto) _then) = __$PlaceReviewDtoCopyWithImpl;
 @override @useResult
 $Res call({
- ProfileSummaryDto author, int stars, String? content, DateTime createdAt
+ String id, ProfileSummaryDto author, int stars, String? content, bool isMine, DateTime createdAt
 });
 
 
@@ -278,12 +282,14 @@ class __$PlaceReviewDtoCopyWithImpl<$Res>
 
 /// Create a copy of PlaceReviewDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? author = null,Object? stars = null,Object? content = freezed,Object? createdAt = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? author = null,Object? stars = null,Object? content = freezed,Object? isMine = null,Object? createdAt = null,}) {
   return _then(_PlaceReviewDto(
-author: null == author ? _self.author : author // ignore: cast_nullable_to_non_nullable
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,author: null == author ? _self.author : author // ignore: cast_nullable_to_non_nullable
 as ProfileSummaryDto,stars: null == stars ? _self.stars : stars // ignore: cast_nullable_to_non_nullable
 as int,content: freezed == content ? _self.content : content // ignore: cast_nullable_to_non_nullable
-as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as String?,isMine: null == isMine ? _self.isMine : isMine // ignore: cast_nullable_to_non_nullable
+as bool,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,
   ));
 }

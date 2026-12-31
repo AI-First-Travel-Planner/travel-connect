@@ -31,12 +31,16 @@ class PlaceReviewSection extends StatelessWidget {
     required this.utcNow,
     required this.onRate,
     required this.onEdit,
+    required this.onOpenMine,
   });
 
   final PlaceReviews reviews;
   final DateTime utcNow;
   final ValueChanged<int> onRate;
   final ValueChanged<PlaceReview> onEdit;
+
+  /// Chạm tên mình: mở Trang cá nhân (TASK-186 FR-T186-4).
+  final ValueChanged<PlaceReview> onOpenMine;
 
   @override
   Widget build(BuildContext context) {
@@ -47,13 +51,13 @@ class PlaceReviewSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _Band(),
+        const ReviewBand(),
         if (overall != null && average != null) ...[
-          _Block(title: l10n.placeReviewOverall, child: _Overall(average: average, count: overall.count)),
-          const _Band(),
+          ReviewBlock(title: l10n.placeReviewOverall, child: ReviewOverall(average: average, count: overall.count)),
+          const ReviewBand(),
         ],
         if (mine == null)
-          _Block(
+          ReviewBlock(
             title: l10n.placeReviewInvite,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -68,29 +72,35 @@ class PlaceReviewSection extends StatelessWidget {
             ),
           )
         else
-          _Block(
+          ReviewBlock(
             title: l10n.placeReviewMine,
-            child: _Mine(review: mine, utcNow: utcNow, onEdit: reviews.isSending ? null : () => onEdit(mine)),
+            child: MyReview(
+              review: mine,
+              utcNow: utcNow,
+              onOpenAuthor: () => onOpenMine(mine),
+              onEdit: reviews.isSending ? null : () => onEdit(mine),
+            ),
           ),
-        const _Band(),
+        const ReviewBand(),
       ],
     );
   }
 }
 
-/// Dải ngăn giữa các khối.
-class _Band extends StatelessWidget {
-  const _Band();
+/// Dải ngăn giữa các khối đánh giá.
+class ReviewBand extends StatelessWidget {
+  const ReviewBand({super.key});
 
   @override
   Widget build(BuildContext context) =>
       ColoredBox(color: AppColors.surfaceVariant, child: const SizedBox(height: AppSpace.s2));
 }
 
-class _Block extends StatelessWidget {
-  const _Block({required this.title, required this.child});
+/// Một khối đánh giá, có thể không có tiêu đề.
+class ReviewBlock extends StatelessWidget {
+  const ReviewBlock({super.key, this.title, required this.child});
 
-  final String title;
+  final String? title;
   final Widget child;
 
   @override
@@ -99,16 +109,19 @@ class _Block extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(title, style: AppTypography.titleSm.copyWith(color: AppColors.textPrimary)),
-        const SizedBox(height: AppSpace.s1),
+        if (title case final title?) ...[
+          Text(title, style: AppTypography.titleSm.copyWith(color: AppColors.textPrimary)),
+          const SizedBox(height: AppSpace.s1),
+        ],
         child,
       ],
     ),
   );
 }
 
-class _Overall extends StatelessWidget {
-  const _Overall({required this.average, required this.count});
+/// Điểm trung bình chữ lớn, hàng sao, số lượt.
+class ReviewOverall extends StatelessWidget {
+  const ReviewOverall({super.key, required this.average, required this.count});
 
   final double average;
   final int count;
@@ -141,36 +154,91 @@ class _Overall extends StatelessWidget {
   }
 }
 
-class _Mine extends StatelessWidget {
-  const _Mine({required this.review, required this.utcNow, required this.onEdit});
+/// "Đánh giá của bạn": như một đánh giá thường, thêm nút sửa.
+class MyReview extends StatelessWidget {
+  const MyReview({
+    super.key,
+    required this.review,
+    required this.utcNow,
+    required this.onOpenAuthor,
+    required this.onEdit,
+  });
 
   final PlaceReview review;
   final DateTime utcNow;
+  final VoidCallback onOpenAuthor;
 
   /// `null` là khoá.
   final VoidCallback? onEdit;
 
   @override
+  Widget build(BuildContext context) => ReviewTile(
+    review: review,
+    utcNow: utcNow,
+    onOpenAuthor: onOpenAuthor,
+    trailing: AppIconButton(icon: AppIcons.notePencil, label: context.l10n.placeReviewEdit, onPressed: onEdit),
+    content: switch (review.content) {
+      final content? => Text(content, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
+      null => null,
+    },
+  );
+}
+
+/// Một đánh giá: ảnh và tên (chạm mở trang người viết), nút bên phải, số sao, thời gian viết, lời nếu có.
+class ReviewTile extends StatelessWidget {
+  const ReviewTile({
+    super.key,
+    required this.review,
+    required this.utcNow,
+    required this.onOpenAuthor,
+    this.trailing,
+    this.content,
+  });
+
+  final PlaceReview review;
+  final DateTime utcNow;
+  final VoidCallback onOpenAuthor;
+  final Widget? trailing;
+  final Widget? content;
+
+  @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final author = review.author;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            CommunityAvatar(name: review.author.displayName, photo: review.author.avatar),
-            const SizedBox(width: AppSpace.s3),
             Expanded(
-              child: Text(
-                review.author.displayName,
-                style: AppTypography.label.copyWith(color: AppColors.textPrimary),
+              child: Semantics(
+                container: true,
+                button: true,
+                label: author.displayName,
+                excludeSemantics: true,
+                onTap: onOpenAuthor,
+                child: InkWell(
+                  onTap: onOpenAuthor,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: AppSize.touchMin),
+                    child: Row(
+                      children: [
+                        CommunityAvatar(name: author.displayName, photo: author.avatar),
+                        const SizedBox(width: AppSpace.s3),
+                        Expanded(
+                          child: Text(
+                            author.displayName,
+                            style: AppTypography.label.copyWith(color: AppColors.textPrimary),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
             // Không tách thì nút gộp với tên, sao, lời thành một nút lớn cho trình đọc màn hình.
-            Semantics(
-              container: true,
-              child: AppIconButton(icon: AppIcons.notePencil, label: l10n.placeReviewEdit, onPressed: onEdit),
-            ),
+            if (trailing case final trailing?) Semantics(container: true, child: trailing),
           ],
         ),
         const SizedBox(height: AppSpace.s1),
@@ -185,10 +253,7 @@ class _Mine extends StatelessWidget {
             ),
           ],
         ),
-        if (review.content case final content?) ...[
-          const SizedBox(height: AppSpace.s1),
-          Text(content, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
-        ],
+        if (content case final content?) ...[const SizedBox(height: AppSpace.s1), content],
       ],
     );
   }
@@ -243,7 +308,7 @@ class ReviewStarPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final chosen = value ?? 0;
     final change = onChanged;
-    return Row(
+    final row = Row(
       mainAxisAlignment: spread ? MainAxisAlignment.spaceAround : MainAxisAlignment.center,
       children: [
         for (var n = 1; n <= 5; n++)
@@ -271,5 +336,7 @@ class ReviewStarPicker extends StatelessWidget {
           ),
       ],
     );
+    // Khoá thì mờ đi, để người chạm biết là đang chờ.
+    return change == null ? Opacity(opacity: 0.4, child: row) : row;
   }
 }
