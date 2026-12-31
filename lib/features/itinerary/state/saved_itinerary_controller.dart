@@ -160,6 +160,9 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
     return last != null && !identical(last, written) && loaded.version < last.version ? last : loaded;
   }
 
+  /// `version` sau lần ghi thành công gần nhất trên máy này; đọc được cả khi lịch đã bị bỏ khỏi bộ nhớ.
+  int? get writtenVersion => _lastWrite?.version;
+
   /// Lịch đang giữ; `null` khi chưa đọc xong lần nào.
   Itinerary? get current => state.value;
 
@@ -185,6 +188,29 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
   /// không tự gây `409`.
   Future<Result<Itinerary>?> patchActivity(String activityId, ActivityPatch patch) =>
       _write(() async => _saved(await ref.read(itineraryRepositoryProvider).updateActivity(tripId, activityId, patch)), null);
+
+  /// Gửi ghi chú, ngân sách trong [patch] khi RD-57 đã đóng: đợi lần ghi đang chạy xong rồi gửi. Lịch vừa bị bỏ khỏi bộ
+  /// nhớ thì gửi [ActivityPatch.version] app biết lần cuối, không lấy của bản đang đọc lại, để máy khác đã sửa thì ra
+  /// `409` chứ không ghi đè. [resent]: lần trước chưa rõ kết quả, gặp `409` thì đọc lại xem đã vào chưa.
+  Future<Result<Itinerary>> patchWhenFree(String activityId, ActivityPatch patch, {required bool resent}) async {
+    Result<Itinerary>? result;
+    while (result == null) {
+      for (var busy = writing; busy != null; busy = writing) {
+        await busy;
+      }
+      result = await patchActivity(
+        activityId,
+        ActivityPatch(version: current?.version ?? patch.version, note: patch.note, budgetVnd: patch.budgetVnd),
+      );
+    }
+    if (result case Err(failure: ApiFailure(code: _versionConflict)) when resent) {
+      if (await reload() case Ok(:final value)) {
+        final now = value.find(activityId)?.activity;
+        if (now != null && patch.isReflectedIn(now)) return Ok(value);
+      }
+    }
+    return result;
+  }
 
   /// Đổi sang nơi dự phòng (§2.13), cùng chốt "đang lưu".
   Future<Result<Itinerary>?> swapBackup(String activityId, int version) =>

@@ -298,10 +298,7 @@ class _ServerEdit {
     if (now == null) return false;
     final sent = patch;
     if (sent == null) return now.place.id == _old.backup?.id && now.backup?.id == _old.place.id;
-    return (sent.isPinned == null || now.isPinned == sent.isPinned) &&
-        (sent.note == null || now.note == sent.note!.value) &&
-        (sent.budgetVnd == null || now.budgetVnd == sent.budgetVnd!.value) &&
-        (sent.backupPlaceId == null || now.backup?.id == sent.backupPlaceId!.value);
+    return sent.isReflectedIn(now);
   }
 }
 

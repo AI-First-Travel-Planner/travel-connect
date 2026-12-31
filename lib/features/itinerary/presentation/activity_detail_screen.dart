@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -100,7 +101,7 @@ void showUndoFailure(
     );
 }
 
-/// Gửi ghi chú, ngân sách trong [patch] khi RD-57 đã đóng, với `version` mới nhất, rồi báo ở màn đang hiện.
+/// Gửi ghi chú, ngân sách trong [patch] khi RD-57 đã đóng rồi báo ở màn đang hiện.
 Future<void> _saveAfterClose(
   ScaffoldMessengerState messenger,
   AppLocalizations l10n,
@@ -109,24 +110,12 @@ Future<void> _saveAfterClose(
   required String activityId,
   required ActivityPatch patch,
   required String message,
+  required bool resent,
 }) async {
   final provider = savedItineraryProvider(tripId);
   final keep = container.listen(provider, (_, _) {});
   try {
-    final saved = container.read(provider.notifier);
-    Result<Itinerary>? result;
-    while (result == null) {
-      for (var busy = saved.writing; busy != null; busy = saved.writing) {
-        await busy;
-      }
-      final version = container.read(provider).value?.version;
-      result = version == null
-          ? const Err(NetworkFailure())
-          : await saved.patchActivity(
-              activityId,
-              ActivityPatch(version: version, note: patch.note, budgetVnd: patch.budgetVnd),
-            );
-    }
+    final result = await container.read(provider.notifier).patchWhenFree(activityId, patch, resent: resent);
     if (!messenger.mounted) return;
     switch (result) {
       case Ok():
@@ -147,6 +136,7 @@ Future<void> _saveAfterClose(
             activityId: activityId,
             patch: patch,
             message: message,
+            resent: true,
           ),
         );
     }
@@ -201,6 +191,9 @@ class ActivityDetailScreen extends ConsumerStatefulWidget {
 
 class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
   bool _closing = false;
+
+  /// Đã bấm quay lại: màn còn `mounted` tới hết hiệu ứng, nhưng hộp thoại và nút của màn không dùng được nữa.
+  bool _left = false;
 
   /// Một lần lưu đang chạy: chạm tiếp lúc này sẽ gửi version cũ và tự gây 409, nên bỏ qua.
   Future<void>? _running;
@@ -267,13 +260,14 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
     );
   }
 
-  /// Lỗi khi lưu (MASTER §5, TASK-028 §7): giá trị đã trả về như cũ ở controller; ở đây chọn câu báo.
-  void _handleFailure(Failure failure, {VoidCallback? retry}) {
+  /// Lỗi khi lưu (MASTER §5, TASK-028 §7): giá trị đã trả về như cũ ở controller; ở đây chọn câu báo. Có
+  /// [retryAfterClose] thì "Thử lại" còn ở màn sau khi rời màn này.
+  void _handleFailure(Failure failure, {VoidCallback? retry, VoidCallback? retryAfterClose}) {
     if (!mounted) return;
     final l10n = context.l10n;
     final retryAction = retry == null
         ? null
-        : SnackBarAction(label: L10n.retry, onPressed: () => mounted ? retry() : null);
+        : SnackBarAction(label: L10n.retry, onPressed: () => mounted ? retry() : retryAfterClose?.call());
     if (isVersionConflict(failure)) {
       _conflict(failure.displayMessage ?? L10n.itineraryChangedElsewhere);
       return;
@@ -301,9 +295,11 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
         _snack(_apiMessage(failure) ?? l10n.stateErrorMessage);
         if (widget.serverBacked && fieldErrors.any((e) => _staleCodes.contains(e.code))) _controller.reload();
       case OfflineFailure():
-        _retrySnack = _snack(l10n.stateOfflineMessage, action: retryAction);
+        final snack = _snack(l10n.stateOfflineMessage, action: retryAction);
+        _retrySnack = retryAfterClose == null ? snack : null;
       case _:
-        _retrySnack = _snack(l10n.stateErrorMessage, action: retryAction);
+        final snack = _snack(l10n.stateErrorMessage, action: retryAction);
+        _retrySnack = retryAfterClose == null ? snack : null;
     }
   }
 
@@ -335,21 +331,14 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
     if (failure != null) _handleFailure(failure, retry: () => _controller.reload());
   }
 
-  Future<void> _patch(ActivityPatch patch, {String? message, void Function(Failure)? onClosed}) => _guard(() async {
+  Future<void> _patch(ActivityPatch patch, {String? message}) => _guard(() async {
         final result = await _controller.updateActivity(widget.activityId, patch);
-        if (!mounted) {
-          if (result case Err(:final failure)) onClosed?.call(failure);
-          return;
-        }
-        if (result == null) return;
+        if (!mounted || result == null) return;
         switch (result) {
           case Ok(:final value):
             if (message != null) _snackWithUndo(message, value.undoToken);
           case Err(:final failure):
-            _handleFailure(
-              failure,
-              retry: () => onClosed == null ? _patch(patch, message: message) : _saveTyped(patch, message: message!),
-            );
+            _handleFailure(failure, retry: () => _patch(patch, message: message));
         }
       });
 
@@ -362,31 +351,48 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
     final container = ProviderScope.containerOf(context, listen: false);
     final tripId = widget.tripId;
     final activityId = widget.activityId;
-    Future<void> saveAfterClose() => _saveAfterClose(
+    final saved = ref.read(savedItineraryProvider(tripId).notifier);
+    final known = saved.current?.version ?? patch.version;
+    Future<void> saveAfterClose({required bool resent}) => _saveAfterClose(
       messenger,
       l10n,
       container,
       tripId: tripId,
       activityId: activityId,
-      patch: patch,
+      patch: ActivityPatch(
+        version: math.max(known, saved.writtenVersion ?? 0),
+        note: patch.note,
+        budgetVnd: patch.budgetVnd,
+      ),
       message: message,
+      resent: resent,
     );
-    final saved = ref.read(savedItineraryProvider(tripId).notifier);
     for (var busy = _running ?? saved.writing; busy != null; busy = _running ?? saved.writing) {
       await busy;
     }
-    if (!mounted) return saveAfterClose();
-    await _patch(
-      patch,
-      message: message,
-      onClosed: (failure) => showUndoFailure(
-        messenger,
-        l10n,
-        failure,
-        reload: () => container.read(savedItineraryProvider(tripId).notifier).reload(),
-        retry: saveAfterClose,
-      ),
-    );
+    if (!mounted) return saveAfterClose(resent: false);
+    await _guard(() async {
+      final result = await _controller.updateActivity(activityId, patch);
+      switch (result) {
+        case Err(:final failure) when !mounted || _left:
+          showUndoFailure(
+            messenger,
+            l10n,
+            failure,
+            reload: () => container.read(savedItineraryProvider(tripId).notifier).reload(),
+            retry: () => saveAfterClose(resent: true),
+          );
+        case Err(:final failure):
+          _handleFailure(
+            failure,
+            retry: () => _saveTyped(patch, message: message),
+            retryAfterClose: () => saveAfterClose(resent: true),
+          );
+        case Ok(:final value) when mounted:
+          _snackWithUndo(message, value.undoToken);
+        case _:
+      }
+    });
   }
 
   Future<void> _move(int by) => _guard(() async {
@@ -458,8 +464,9 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
 
   Future<void> _addBackup() async {
     final place = await showBackupSheet(context, load: () => _controller.backupCandidates(widget.activityId));
+    if (place == null || !mounted) return;
     final activity = ref.read(_provider).value?.find(widget.activityId)?.activity;
-    if (place == null || activity == null || !mounted) return;
+    if (activity == null) return;
     await _patch(ActivityPatch(version: activity.version, backupPlaceId: (value: place.id)));
   }
 
@@ -471,12 +478,13 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
       case Ok(:final value):
         _snackWithUndo(L10n.activityBackupSwapped(name ?? ''), value.undoToken);
       case Err(:final failure):
-        // Lịch đã đọc lại và thấy nơi mới thì lần trước đã vào: gửi nữa là đổi ngược.
+        // Lịch đã đọc lại và thấy nơi mới thì lần trước đã vào: gửi nữa là đổi ngược. Dự phòng đã là nơi khác thì không
+        // đổi sang nơi người dùng chưa chọn.
         _handleFailure(
           failure,
           retry: () {
             final now = ref.read(_provider).value?.find(activity.id)?.activity;
-            if (now?.place.id == activity.place.id) _swapBackup(activity);
+            if (now?.place.id == activity.place.id && now?.backup?.id == activity.backup?.id) _swapBackup(activity);
           },
         );
     }
@@ -549,7 +557,9 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
     final day = hit?.day;
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop) _retrySnack?.close();
+        if (!didPop) return;
+        _left = true;
+        _retrySnack?.close();
       },
       child: Scaffold(
         backgroundColor: AppColors.background,
