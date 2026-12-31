@@ -5,7 +5,7 @@
 
 ## Nguồn
 
-Đọc từ `travel-spec` nhánh `main`, commit đang ghim fc9180f.
+Đọc từ `travel-spec` nhánh `main`, commit fc9180f. PR ghim bac510a; bốn contract và hai page spec RD-13, RD-05 không đổi giữa hai commit, RD-11 đổi một dòng ngoài phần này.
 
 | Nguồn | Phiên bản, mục |
 |---|---|
@@ -69,4 +69,25 @@ Lượt đỏ (chưa có mã trong `lib/`), chạy `flutter test --no-pub -j 2 -
 
 - `trip_manage_screen_test.dart` TC-03: thêm dòng "Thành viên" (6 dòng thay 5), theo AC 1 và `rd-11-chuyen-di-cua-toi.md` ("Quản lý chuyến đi mở các màn RD-13…"). TC-15: Rời chuyến đi hỏi trước, thay câu tạm.
 - `trip_manage_screen_test.dart`, `itinerary_server_screen_test.dart`, `itinerary_flow_test.dart`: chỉ gắn thêm cổng điều hướng, cổng thành viên giả.
+- `account_delete_trip_count_test.dart` TC-T176-1: một lời gọi `limit` 50 thay `limit` 1, theo B-41 (phải đổi nguồn đếm khi nối RD-13). Con số hiện ra giữ nguyên ở mọi ca cũ.
+- `trips_screen_today_test.dart`: "Sắp đi", "Đã đi" mỗi chữ hai lần. Ghi nhận: Sang chốt 31/12/2026 ở BUG-060, ô "Tình trạng" trên vé: "Giữ, sửa test"; tệp này bị sót ở PR #365.
+- `trip_info_edit_remote_test.dart`, `cost_estimate_screen_test.dart`: chỉ gắn thêm cổng điều hướng, cổng thành viên giả.
 - `notification_inbox_screen_test.dart` TC-T149-15: cuộn tới "Thử lại" trước khi chạm vì hàng thẻ nay luôn hiện; kỳ vọng giữ nguyên.
+
+## Review lần 1: CHANGES REQUESTED
+
+Mỗi chỗ có test đỏ trước khi sửa (11 ca).
+
+| Góp ý | Sửa |
+|---|---|
+| RD-74 đếm cả chuyến của người khác (B-41) | Đọc hết các trang, chỉ đếm chuyến mình làm trưởng nhóm; không có chuyến nào thì vẫn ghi "Mọi chuyến đi" |
+| Mở lịch từ lời mời, thông báo mà đọc chuyến lỗi thì Người xem thấy nút sửa | Chưa rõ vai trò thì chỉ xem, mở lại màn thì đọc lại |
+| Hoàn tác số người sau khi rời RD-13 không làm gì | Đọc lại chuyến lấy `version` rồi gửi |
+| Tên người trong câu thông báo, tên hội thoại còn trong nhật ký gỡ lỗi | Che `title`, `body` của thông báo và `title` của hội thoại |
+| Khối xin vào, "Đã mời" dựa vào máy chủ trả rỗng cho người không phải Trưởng nhóm | App tự ẩn theo vai trò |
+| Hoàn tác rồi từ chối lại trong lúc thanh báo cũ đang đóng thì gửi luôn | Mỗi lần bấm là một lần giữ riêng |
+| Đổi tài khoản lúc đang gửi mã thì yêu cầu lọt vào danh sách của người sau | So phiên đăng nhập trước khi cập nhật |
+| Dán cả câu "Mã tham gia…: Q8R3TN" ra sai mã | Lấy cụm 6 ký tự viết hoa trước |
+| Nhắc lại lời mời có vai trò lạ thì gửi `unknown` | Mời làm Người xem |
+
+Không sửa: `trip_manage.dart` và `trip_access.dart` import lẫn nhau (Dart cho phép, tách ra phải chuyển `TripRole`); Trang chủ vẫn ghi trạng thái chờ chọn phương án với người không phải Trưởng nhóm vì đó là trạng thái của chuyến, chạm vào thì mở lịch.
