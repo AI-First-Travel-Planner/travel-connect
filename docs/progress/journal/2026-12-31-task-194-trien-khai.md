@@ -8,3 +8,4 @@
 - Ngoài §12: `my_checkin_actions_test.dart` (khung lúc sửa bài), `checkin_form_controller_test.dart` (chặn đăng trùng), `integration_test/media_upload_test.dart` (thêm hàm để biên dịch).
 - Sửa sau review, test đỏ trước: gửi bài mất trả lời rồi đổi nơi, ngày, bộ lọc thì mọi ảnh có mã mới và có thể đăng trùng; nay báo "Bài có thể đã được đăng" một lần, bấm lần nữa mới gửi. Nhớ riêng từng lần gửi, nên hai lần liền mất trả lời vẫn hỏi; máy chủ báo không còn ảnh thì không hỏi nhầm.
 - Thời gian dựng ảnh 2.048 px (§8): chưa đo trên máy thật, hình các khung cũng chưa xem trên máy; Sang tự thử cùng SP-58. Ghi nhận: Sang chốt "push #343 xong thì merge #334 trước rồi #343", "cứ merge #343 đi, t tự đo trên máy thật sau" → merge khi chưa có số đo này.
+- Cỡ chữ, góc bo của khung lấy từ token: góc ô ngày 8 thay vì 6, góc nền chữ 16 thay vì 18, lệch bản vẽ 2 px để đúng luật design system.

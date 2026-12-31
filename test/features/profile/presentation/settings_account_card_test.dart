@@ -106,7 +106,7 @@ void main() {
     await _pump(tester, repo, home: const MeScreen());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(L10n.meEdit));
+    await tester.tap(find.byKey(const Key('me-edit')));
     await tester.pumpAndSettle();
     final sheet = find.byType(BottomSheet);
     await tester.enterText(find.descendant(of: sheet, matching: find.byType(TextField)).first, 'Bình mới');

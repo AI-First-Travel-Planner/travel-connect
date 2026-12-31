@@ -84,7 +84,7 @@ Future<void> _openSheet(
     ),
   ));
   await tester.pumpAndSettle();
-  await tester.tap(find.text(L10n.meEdit));
+  await tester.tap(find.byKey(const Key('me-edit')));
   await tester.pumpAndSettle();
 }
 
@@ -109,7 +109,7 @@ Future<void> _closeSheet(WidgetTester tester) async {
 }
 
 Future<void> _reopenSheet(WidgetTester tester) async {
-  await tester.tap(find.text(L10n.meEdit));
+  await tester.tap(find.byKey(const Key('me-edit')));
   await tester.pumpAndSettle();
 }
 
@@ -336,7 +336,7 @@ void main() {
     Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(L10n.meEdit));
+    await tester.tap(find.byKey(const Key('me-edit')));
     await tester.pumpAndSettle();
     expect(_inSheet(find.text('Bình mới')), findsOneWidget);
 
@@ -350,7 +350,7 @@ void main() {
 
     expect(container.read(profileDraftProvider), isNull);
     expect(repo.saved.single.displayName, 'Bình mới');
-    await tester.tap(find.text(L10n.meEdit));
+    await tester.tap(find.byKey(const Key('me-edit')));
     await tester.pumpAndSettle();
     expect(_inSheet(find.text('Bình mới')), findsOneWidget);
   });

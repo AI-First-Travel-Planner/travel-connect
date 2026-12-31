@@ -578,6 +578,326 @@ void main() {
     });
   });
 
+  group('BUG-056: xoay màn', () {
+    // Tin dài để đổi chiều rộng là đổi số dòng.
+    List<AssistantMessage> long(int count) => [
+      for (var i = 1; i <= count; i++)
+        i.isEven ? _q('m$i') : _a('m$i', text: 'Trả lời m$i. ${'Một câu khá dài về chuyến đi. ' * 12}'),
+    ];
+
+    Future<void> rotate(WidgetTester tester, {required bool landscape, double keyboard = 0}) async {
+      tester.view.physicalSize = (landscape ? const Size(800, 360) : const Size(360, 800)) * 3;
+      tester.view.viewInsets = FakeViewPadding(bottom: keyboard * 3);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+    }
+
+    double fromTop(WidgetTester tester, Finder finder) => tester.getTopLeft(finder).dy - tester.getTopLeft(_list).dy;
+
+    for (final (name, messages, last) in [
+      ('20 tin ngắn', _run(1, 20), 'Câu m20'),
+      ('4 tin ngắn', _run(1, 4), 'Câu m4'),
+      ('20 tin dài', long(20), 'Câu m20'),
+    ]) {
+      testWidgets('AC 1: $name, đang ở tin mới nhất thì xoay đi, xoay lại vẫn ở đó', (tester) async {
+        final host = _Host();
+        await host.open(tester, [_page(messages)]);
+
+        for (final landscape in [true, false, true, false]) {
+          await rotate(tester, landscape: landscape);
+          _expectVisible(tester, find.text(last));
+          expect(_toEnd(tester), closeTo(0, 1), reason: landscape ? 'ngang' : 'dọc');
+        }
+      });
+    }
+
+    testWidgets('AC 2: đang đọc câu trả lời dài ngay dưới câu vừa hỏi thì câu hỏi vẫn ở đầu vùng tin', (tester) async {
+      final host = _Host();
+      await host.open(tester, [_page(long(20))]);
+      await tester.enterText(find.byType(TextField), 'Câu vừa gõ');
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('assistant-send')));
+      await tester.pumpAndSettle();
+      host.repo.fetchReplies.add(Ok(_a('sr1', text: 'Một câu khá dài về chuyến đi. ' * 120)));
+      await host.poll(tester);
+      await tester.ensureVisible(find.text('Câu vừa gõ'));
+      _position(tester).jumpTo(_position(tester).pixels + fromTop(tester, find.text('Câu vừa gõ')) - 20);
+      await tester.pump();
+
+      for (final landscape in [true, false]) {
+        await rotate(tester, landscape: landscape);
+        expect(fromTop(tester, find.text('Câu vừa gõ')), inInclusiveRange(0, 40), reason: landscape ? 'ngang' : 'dọc');
+      }
+    });
+
+    testWidgets('AC 2: đang đọc giữa một tin cũ dài thì tin đó vẫn ở đầu, xoay lại về đúng chỗ', (tester) async {
+      final host = _Host();
+      await host.open(tester, [_page(long(20))]);
+      final reading = find.textContaining('Trả lời m9.');
+      final p = _position(tester);
+      p.jumpTo(p.pixels + fromTop(tester, reading) + 60);
+      await tester.pump();
+      final before = p.pixels;
+
+      await rotate(tester, landscape: true);
+      expect(fromTop(tester, reading), lessThan(1));
+      expect(tester.getBottomLeft(reading).dy, greaterThan(tester.getTopLeft(_list).dy));
+
+      await rotate(tester, landscape: false);
+      expect(_position(tester).pixels, closeTo(before, 2));
+    });
+
+    testWidgets('AC 3: xoay giữa lúc đang cuộn tới câu vừa gửi thì vẫn tới đúng câu đó', (tester) async {
+      final host = _Host();
+      await host.open(tester, [_page(long(20))]);
+      await tester.enterText(find.byType(TextField), 'Câu vừa gõ');
+      await tester.pump();
+      _position(tester).jumpTo(0);
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('assistant-send')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 80));
+
+      await rotate(tester, landscape: true);
+      await tester.pump(const Duration(milliseconds: 400));
+
+      _expectVisible(tester, find.text('Câu vừa gõ'));
+    });
+
+    testWidgets('AC 4: mở bàn phím, xoay, rồi đóng bàn phím thì vẫn ở tin mới nhất', (tester) async {
+      final host = _Host();
+      await host.open(tester, [_page(long(20))]);
+      await _keyboard(tester, 300);
+      await rotate(tester, landscape: true, keyboard: 120);
+      expect(_toEnd(tester), closeTo(0, 1));
+      await _keyboard(tester, 0);
+      expect(_toEnd(tester), closeTo(0, 1));
+      await rotate(tester, landscape: false);
+      expect(_toEnd(tester), closeTo(0, 1));
+    });
+
+    testWidgets('AC 4: đang đọc tin cũ, mở bàn phím, xoay, đóng bàn phím thì tin ở đầu đứng yên', (tester) async {
+      final host = _Host();
+      await host.open(tester, [_page(long(20))]);
+      final p = _position(tester);
+      p.jumpTo(p.pixels + fromTop(tester, find.textContaining('Trả lời m9.')) + 60);
+      await tester.pump();
+      await _keyboard(tester, 300);
+      await rotate(tester, landscape: true, keyboard: 120);
+      final before = _position(tester).pixels;
+
+      await _keyboard(tester, 0);
+
+      expect(_position(tester).pixels, closeTo(before, 1));
+    });
+
+    for (final landscape in [true, false]) {
+      final name = landscape ? 'dọc sang ngang' : 'ngang sang dọc';
+
+      Future<void> rotateCovered(WidgetTester tester) async {
+        final navigator = tester.state<NavigatorState>(find.byType(Navigator))
+          ..push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('màn khác'))));
+        await tester.pumpAndSettle();
+        await rotate(tester, landscape: landscape);
+        navigator.pop();
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('AC 1: xoay $name lúc có màn khác che thì quay lại vẫn ở tin mới nhất', (tester) async {
+        final host = _Host();
+        await host.open(tester, [_page(long(20))], size: landscape ? const Size(360, 800) : const Size(800, 360));
+        expect(_toEnd(tester), closeTo(0, 1));
+
+        await rotateCovered(tester);
+
+        expect(_toEnd(tester), closeTo(0, 1));
+      });
+
+      testWidgets('AC 2: xoay $name lúc có màn khác che thì quay lại vẫn ở tin đang đọc', (tester) async {
+        final host = _Host();
+        await host.open(tester, [_page(long(20))], size: landscape ? const Size(360, 800) : const Size(800, 360));
+        final reading = find.textContaining('Trả lời m9.');
+        final p = _position(tester);
+        p.jumpTo(p.pixels + fromTop(tester, reading) + 30);
+        await tester.pump();
+
+        await rotateCovered(tester);
+
+        expect(fromTop(tester, reading), lessThan(1));
+        expect(tester.getBottomLeft(reading).dy, greaterThan(tester.getTopLeft(_list).dy));
+      });
+    }
+
+    testWidgets('AC 2: tin cũ về đúng khung hình xoay thì tin đang đọc vẫn ở đầu', (tester) async {
+      final host = _Host();
+      final older = Completer<Result<AssistantHistory>>();
+      final messages = long(40);
+      await host.open(tester, [
+        _page(messages.sublist(20), hasMore: true),
+        older.future,
+        Completer<Result<AssistantHistory>>().future,
+      ]);
+      _position(tester).jumpTo(200);
+      await tester.pump();
+      await tester.pump();
+      final reading = find.textContaining('Trả lời m21.');
+      final p = _position(tester);
+      p.jumpTo(p.pixels + fromTop(tester, reading) + 30);
+      await tester.pump();
+      expect(host.repo.befores, [null, 'm21']);
+
+      older.complete(_page(messages.sublist(0, 20), hasMore: true));
+      await rotate(tester, landscape: true);
+
+      expect(find.textContaining('Trả lời m1.'), findsOneWidget, reason: 'tin cũ đã vào');
+      expect(fromTop(tester, reading), lessThan(1));
+      expect(tester.getBottomLeft(reading).dy, greaterThan(tester.getTopLeft(_list).dy));
+    });
+
+    testWidgets('AC 2: đang ở đầu danh sách mà tin cũ về đúng khung hình xoay thì không nhảy lên tin cũ', (tester) async {
+      final host = _Host();
+      final older = Completer<Result<AssistantHistory>>();
+      final messages = long(40);
+      await host.open(tester, [
+        _page(messages.sublist(20), hasMore: true),
+        older.future,
+        Completer<Result<AssistantHistory>>().future,
+      ]);
+      _position(tester).jumpTo(0);
+      await tester.pump();
+      await tester.pump();
+      final reading = find.textContaining('Trả lời m21.');
+      final before = fromTop(tester, reading);
+
+      older.complete(_page(messages.sublist(0, 20), hasMore: true));
+      await rotate(tester, landscape: true);
+
+      expect(find.textContaining('Trả lời m1.'), findsOneWidget, reason: 'tin cũ đã vào');
+      expect(fromTop(tester, reading), closeTo(before, 1));
+      expect(host.repo.befores, [null, 'm21']);
+    });
+
+    testWidgets('AC 2: đang ở đầu cuộc thì xoay đi, xoay lại vẫn ở đầu cuộc', (tester) async {
+      final host = _Host();
+      await host.open(tester, [_page(long(20))]);
+      _position(tester).jumpTo(0);
+      await tester.pump();
+      for (final landscape in [true, false]) {
+        await rotate(tester, landscape: landscape);
+        expect(_position(tester).pixels, closeTo(0, 1), reason: landscape ? 'ngang' : 'dọc');
+      }
+    });
+
+    testWidgets('câu trả lời dài về đúng khung hình xoay thì câu vừa hỏi không trôi lên khuất', (tester) async {
+      final host = _Host();
+      await host.open(tester, [_page(long(20))]);
+      await tester.enterText(find.byType(TextField), 'Câu vừa gõ');
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('assistant-send')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(_toEnd(tester), closeTo(0, 1));
+
+      host.repo.fetchReplies.add(Ok(_a('sr1', text: 'Một câu khá dài về chuyến đi. ' * 120)));
+      tester.view.physicalSize = const Size(800, 360) * 3;
+      await host.poll(tester);
+
+      _expectVisible(tester, find.text('Câu vừa gõ'));
+    });
+
+    for (final (name, reply) in [('ngắn', 'Mới.'), ('dài', 'Mới. ${'Một câu khá dài về chuyến đi. ' * 120}')]) {
+      testWidgets('AC 1: đang chờ ở cuối, mở màn khác, xoay ngang, câu trả lời $name về thì quay lại thấy câu trả lời',
+          (tester) async {
+        final host = _Host();
+        await host.open(tester, [_page(_run(1, 20))]);
+        await tester.enterText(find.byType(TextField), 'Câu vừa gõ');
+        await tester.pump();
+        await tester.tap(find.byKey(const ValueKey('assistant-send')));
+        await tester.pumpAndSettle();
+        expect(_toEnd(tester), closeTo(0, 1));
+
+        final navigator = tester.state<NavigatorState>(find.byType(Navigator))
+          ..push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('màn khác'))));
+        await tester.pumpAndSettle();
+        await rotate(tester, landscape: true);
+        host.repo.fetchReplies.add(Ok(_a('sr1', text: reply)));
+        await host.poll(tester);
+        navigator.pop();
+        await tester.pumpAndSettle();
+
+        _expectVisible(tester, find.text('Câu vừa gõ'));
+        final top = tester.getTopLeft(find.textContaining('Mới.')).dy;
+        expect(top, lessThan(tester.getRect(_list).bottom - 24));
+      });
+    }
+
+    for (final (name, old) in [('ngắn', _run(1, 20)), ('dài', long(20))]) {
+      testWidgets('AC 2: câu trả lời dài vừa về, chưa cuộn tay, tin cũ $name: xoay đi, xoay lại vẫn thấy câu hỏi và câu trả lời',
+          (tester) async {
+        final host = _Host();
+        await host.open(tester, [_page(old)]);
+        await tester.enterText(find.byType(TextField), 'Câu vừa gõ');
+        await tester.pump();
+        await tester.tap(find.byKey(const ValueKey('assistant-send')));
+        await tester.pumpAndSettle();
+        host.repo.fetchReplies.add(Ok(_a('sr1', text: 'Mới. ${'Một câu khá dài về chuyến đi. ' * 120}')));
+        await host.poll(tester);
+        _expectVisible(tester, find.text('Câu vừa gõ'));
+
+        for (final landscape in [true, false]) {
+          await rotate(tester, landscape: landscape);
+          _expectVisible(tester, find.text('Câu vừa gõ'));
+          expect(
+            tester.getTopLeft(find.textContaining('Mới.')).dy,
+            lessThan(tester.getRect(_list).bottom - 24),
+            reason: landscape ? 'ngang' : 'dọc',
+          );
+        }
+      });
+    }
+
+    testWidgets('AC 4: đang chờ ở cuối, mở bàn phím, xoay, câu trả lời dài về, đóng bàn phím thì tin đứng yên',
+        (tester) async {
+      final host = _Host();
+      await host.open(tester, [_page(long(20))]);
+      await tester.enterText(find.byType(TextField), 'Câu vừa gõ');
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('assistant-send')));
+      await tester.pumpAndSettle();
+      await _keyboard(tester, 300);
+      await rotate(tester, landscape: true, keyboard: 120);
+      host.repo.fetchReplies.add(Ok(_a('sr1', text: 'Một câu khá dài về chuyến đi. ' * 120)));
+      await host.poll(tester);
+      final before = _position(tester).pixels;
+
+      await _keyboard(tester, 0);
+
+      expect(_position(tester).pixels, closeTo(before, 1));
+    });
+
+    testWidgets('AC 3: chỉ chiều rộng đổi (chia đôi màn hình) giữa lúc đang cuộn thì vẫn tới đúng câu vừa gửi',
+        (tester) async {
+      final host = _Host();
+      await host.open(tester, [_page(long(20))], size: const Size(800, 360));
+      await tester.enterText(find.byType(TextField), 'Câu vừa gõ');
+      await tester.pump();
+      _position(tester).jumpTo(0);
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('assistant-send')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 80));
+
+      tester.view.physicalSize = const Size(400, 360) * 3;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+
+      _expectVisible(tester, find.text('Câu vừa gõ'));
+    });
+  });
+
   testWidgets('gửi câu mới thì cuộn câu đó lên; nạp tin cũ không cuộn', (tester) async {
     final host = _Host();
     await host.open(tester, [_page(_run(1, 20))]);
