@@ -1,4 +1,4 @@
-/// Thứ tự điểm đến do máy chủ đề xuất (route-api v0.2 §2.2, §3.2). Hàm thuần, không gọi mạng.
+/// Thứ tự điểm đến do máy chủ đề xuất (route-api v0.3 §2.2, §3.2). Hàm thuần, không gọi mạng.
 library;
 
 import '../../../core/models/models.dart';
@@ -6,7 +6,10 @@ import 'trip_draft_mapper.dart';
 import 'trip_input.dart';
 
 sealed class DestinationOrder {
-  const DestinationOrder();
+  const DestinationOrder({this.inputLegMinutes});
+
+  /// Số phút từng chặng của thứ tự đã gửi, chặng chưa có dữ liệu là `null`. Cả danh sách `null` là không có số nào.
+  final List<int?>? inputLegMinutes;
 }
 
 /// `status = suggested`. Thứ tự đã tốt nhất thì [suggestedOrder] trùng thứ tự đã gửi.
@@ -15,17 +18,22 @@ final class SuggestedDestinationOrder extends DestinationOrder {
     required this.suggestedOrder,
     required this.inputMinutes,
     required this.suggestedMinutes,
+    super.inputLegMinutes,
+    this.suggestedLegMinutes,
   });
 
   /// `id` danh mục, là hoán vị của danh sách đã gửi.
   final List<String> suggestedOrder;
   final int inputMinutes;
   final int suggestedMinutes;
+
+  /// Như [inputLegMinutes], theo [suggestedOrder].
+  final List<int?>? suggestedLegMinutes;
 }
 
-/// `status = insufficient_data`: không có đề xuất, không có số.
+/// `status = insufficient_data`: không có đề xuất, không có tổng; chặng nào có dữ liệu thì vẫn có số.
 final class InsufficientDestinationOrder extends DestinationOrder {
-  const InsufficientDestinationOrder();
+  const InsufficientDestinationOrder({super.inputLegMinutes});
 }
 
 /// Khoá yêu cầu (§6 luật 1): `id` theo thứ tự và phương tiện. So theo giá trị để cùng khoá thì không gọi lại.

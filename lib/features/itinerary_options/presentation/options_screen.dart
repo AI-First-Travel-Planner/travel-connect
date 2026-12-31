@@ -86,10 +86,22 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
   Future<void> _confirm(int index) async {
     final options = _job.options;
     final option = options[index];
+    // Đọc lịch đang có để báo trước nơi sẽ mất ghi chú (itinerary-api v0.21 §2.6); khoá nút như lúc gửi.
+    setState(() => _choosing.value = index);
+    final List<String>? lost;
+    try {
+      lost = await _controller.lostExtrasOf(_job.serverTripId!, option);
+    } finally {
+      if (mounted) setState(() => _choosing.value = null);
+    }
+    if (!mounted) return;
     final ok = await showAppDialog(
       context: context,
       title: '${L10n.optionsPickTitle} “${option.name}”?',
-      message: option.isAlternative ? L10n.optionsPickAlternativeBody : L10n.optionsPickBodyFor(options.length),
+      message: [
+        option.isAlternative ? L10n.optionsPickAlternativeBody : L10n.optionsPickBodyFor(options.length),
+        if (lost == null) L10n.optionsExtrasUnknown else if (lost.isNotEmpty) L10n.optionsExtrasLost(lost),
+      ].join('\n\n'),
       cancel: L10n.optionsReview,
       confirm: L10n.optionsChoose,
     );

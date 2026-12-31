@@ -161,6 +161,16 @@ class ItineraryActivity {
   /// Thời lượng dùng để tính giờ kết thúc khi đổi giờ bắt đầu.
   int get length => durationMinutes ?? endTime - startTime;
 
+  /// Tiền dự kiến của cả nhóm (§3.8 v0.21): ngân sách riêng, không thì giá nơi nhân [travelers] người. `null` là chưa
+  /// biết: thiếu giá, thiếu số người, hoặc giá không tính theo người (lưu trú theo phòng, đêm).
+  int? plannedVnd(int? travelers) {
+    if (budgetVnd != null) return budgetVnd;
+    final amount = place.price.status == DataStatus.known ? place.price.amountVnd : null;
+    if (amount == null || amount == 0) return amount;
+    final perPerson = place.type == ActivityKind.attraction || place.type == ActivityKind.dining;
+    return perPerson && travelers != null ? amount * travelers : null;
+  }
+
   /// Field có thể xoá ([backup], [note], [budgetVnd]) nhận record: vắng là giữ, `(value: null)` là xoá.
   ItineraryActivity copyWith({
     int? version,

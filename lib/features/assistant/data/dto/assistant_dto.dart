@@ -14,6 +14,7 @@ part 'assistant_dto.g.dart';
 // không làm hỏng cả câu trả lời. Thẻ nơi đi đọc phòng thủ: thiếu `place.id` hoặc `place.name` thì bỏ thẻ.
 // `proposal` (§3.4, TASK-122) giữ dạng thô rồi mới đọc: đọc thiếu hay sai kiểu thì bỏ cả đề xuất, câu trả lời vẫn còn.
 // `tripDraft` (§3.8, TASK-210) cũng vậy.
+// `place.coverPhoto` (`place-api.md` §3.7, BUG-062) cũng giữ thô: ảnh sai thì chỉ mất ảnh, thẻ vẫn còn.
 
 @freezed
 abstract class AssistantReplyRefDto with _$AssistantReplyRefDto {
@@ -33,7 +34,14 @@ abstract class AssistantSendDto with _$AssistantSendDto {
 
 @freezed
 abstract class SuggestedPlaceDto with _$SuggestedPlaceDto {
-  const factory SuggestedPlaceDto({String? id, String? name, String? type}) = _SuggestedPlaceDto;
+  const factory SuggestedPlaceDto({
+    String? id,
+    String? name,
+    String? type,
+
+    /// Có URL ký, không ghi ra JSON.
+    @JsonKey(includeToJson: false) Object? coverPhoto,
+  }) = _SuggestedPlaceDto;
   factory SuggestedPlaceDto.fromJson(Map<String, dynamic> json) => _$SuggestedPlaceDtoFromJson(json);
 }
 
@@ -188,6 +196,7 @@ extension AssistantMessageDtoMapper on AssistantMessageDto {
             type: SuggestedPlaceType.parse(s.place?.type),
             reason: s.reason ?? '',
             destinationName: s.destinationName,
+            photoUrl: _photoUrl(s.place?.coverPhoto),
           ),
     ],
     proposal: _readProposal(proposal),
@@ -195,6 +204,20 @@ extension AssistantMessageDtoMapper on AssistantMessageDto {
     plannedTrip: _readObject(tripDraft, (json) => TripDraftDto.fromJson(json).toDomain()),
     partialTrip: _readObject(tripDraft, (json) => TripDraftDto.fromJson(json).toPartial()),
   );
+}
+
+/// Cùng luật ảnh với RD-06 (TASK-138 §6.1): `https`, có tác giả để ghi công, có kích thước. Trượt thì không có ảnh.
+Uri? _photoUrl(Object? raw) {
+  if (raw case {
+    'url': final String url,
+    'author': final String author,
+    'width': final int width,
+    'height': final int height,
+  } when author.trim().isNotEmpty && width > 0 && height > 0) {
+    final uri = Uri.tryParse(url);
+    if (uri != null && uri.isScheme('https') && uri.host.isNotEmpty) return uri;
+  }
+  return null;
 }
 
 extension AssistantHistoryDtoMapper on AssistantHistoryDto {

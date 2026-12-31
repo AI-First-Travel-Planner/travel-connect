@@ -273,6 +273,54 @@ void main() {
     expect(reply.placeSuggestions.single.type, SuggestedPlaceType.unknown);
   });
 
+  group('BUG-062 · ảnh của thẻ nơi đi', () {
+    const photo = {
+      'url': 'https://cdn.example.com/hxh.jpg?sig=bi-mat',
+      'width': 320,
+      'height': 320,
+      'author': 'Nguyễn A',
+      'license': 'CC BY-SA 4.0',
+    };
+
+    Future<List<AssistantPlaceSuggestion>> read(List<Object?> photos) async {
+      final (repo, _) = _repo(
+        (_) => _json(
+          _message(
+            places: [
+              for (final (i, p) in photos.indexed)
+                {
+                  'place': {'id': 'p$i', 'name': 'Nơi $i', 'type': 'attraction', 'coverPhoto': p},
+                  'reason': '',
+                },
+            ],
+          ),
+        ),
+      );
+      return ((await repo.fetchReply('m1')) as Ok<AssistantReply>).value.placeSuggestions;
+    }
+
+    test('đọc địa chỉ ảnh từ place.coverPhoto', () async {
+      final places = await read([photo]);
+
+      expect(places.single.photoUrl, Uri.parse('https://cdn.example.com/hxh.jpg?sig=bi-mat'));
+    });
+
+    test('ảnh không dùng được thì thẻ vẫn còn, không có ảnh', () async {
+      final places = await read([
+        null,
+        'https://cdn.example.com/hxh.jpg',
+        {...photo, 'url': 'http://cdn.example.com/hxh.jpg'},
+        {...photo, 'url': 'https://'},
+        {...photo, 'author': ' '},
+        {...photo, 'width': 0},
+        {...photo, 'height': null},
+        photo,
+      ]);
+
+      expect([for (final p in places) p.photoUrl != null], [...List.filled(7, false), true]);
+    });
+  });
+
   test('TC-T121-5: 429 ASSISTANT_QUOTA_EXCEEDED về ApiFailure với câu của máy chủ', () async {
     final (repo, _) = _repo(
       (_) => _json({

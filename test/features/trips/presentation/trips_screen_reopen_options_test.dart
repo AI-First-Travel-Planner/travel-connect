@@ -18,6 +18,8 @@ import 'package:travel_connect/core/network/api_client.dart';
 import 'package:travel_connect/core/network/api_interceptors.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/activity_extras/domain/activity_extras_lookup.dart';
+import 'package:travel_connect/core/shared/activity_extras/state/activity_extras_provider.dart';
 import 'package:travel_connect/core/shared/trip_list/data/remote_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/data/trip_manage_api.dart';
 import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
@@ -148,6 +150,11 @@ class _FakeOptions implements PlanOptionsRepository {
   }
 }
 
+class _NoExtras implements ActivityExtrasLookup {
+  @override
+  Future<Result<List<ActivityWithExtras>>> of(String tripId) async => const Ok([]);
+}
+
 Future<({_FakeDetail detail, _FakeOptions options})> _pump(
   WidgetTester tester, {
   required Map<String, dynamic> row,
@@ -170,6 +177,7 @@ Future<({_FakeDetail detail, _FakeOptions options})> _pump(
     tripManageRepositoryProvider.overrideWith((ref, _) => RemoteTripManageRepository(api: TripManageApi(client))),
     tripEditRepositoryProvider.overrideWithValue(fakeDetail),
     planOptionsRepositoryProvider.overrideWithValue(fakeOptions),
+    activityExtrasLookupProvider.overrideWithValue(_NoExtras()),
   ];
   await tester.pumpWidget(
     appRoot(
