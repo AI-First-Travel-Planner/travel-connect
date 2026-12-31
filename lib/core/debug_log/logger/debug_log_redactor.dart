@@ -74,6 +74,8 @@ class DebugLogRedactor {
     // Lời đánh giá, bình luận và tên người viết (community-api §3.2, §3.6, §3.10, BUG-046).
     'content',
     'displayname',
+    // Ghi chú của hoạt động có thể chứa thông tin cá nhân (itinerary-api §3.15, TASK-029).
+    'note',
     // Tên người dùng là PII (community-api §3.1, BUG-058).
     'username',
   };
@@ -89,6 +91,7 @@ class DebugLogRedactor {
     'greeting',
     'content',
     'displayname',
+    'note',
   };
 
   /// Khoá có giá trị là URL: che tới khoảng trắng vì query có `&`, `;`.
