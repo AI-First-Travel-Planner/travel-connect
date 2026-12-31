@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -17,8 +18,11 @@ import '../../../core/shared/community/domain/community_models.dart';
 import '../../../core/shared/community/presentation/comment_thread.dart';
 import '../../../core/shared/community/presentation/community_sheets.dart';
 import '../../../core/shared/community/presentation/community_widgets.dart';
+import '../../../core/shared/community/presentation/trip_photo.dart';
+import '../../../core/shared/community/presentation/trip_photo_pages.dart';
 import '../../../core/shared/community/state/community_interactions.dart';
 import '../../../core/shared/community/state/community_providers.dart';
+import '../../../core/shared/destinations/state/destination_photos_provider.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/async_state_view.dart';
@@ -66,6 +70,9 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) dropFailedDestinationPhotos(ProviderScope.containerOf(context, listen: false));
+    });
     _scroll.addListener(() {
       final past = _scroll.offset > _pastOffset;
       if (past != _past) setState(() => _past = past);
@@ -225,8 +232,9 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
     final translation = ref.watch(tripTranslationProvider(trip.id));
     final caption = trip.caption;
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final photos = _photos(context, trip);
     // Trên ảnh thì biểu tượng thanh hệ thống màu sáng.
-    final overlay = dark || (!_past && trip.photos.isNotEmpty) ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark;
+    final overlay = dark || (!_past && photos != null) ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: overlay,
@@ -241,7 +249,7 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _header(context, trip, interactions, actions),
+                  _header(context, trip, photos, interactions, actions),
                   _reactions(context, post, interactions, actions),
                   if (caption != null && caption.isNotEmpty) ...[
                     Padding(
@@ -423,21 +431,40 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
         ),
       );
 
+  /// Băng ảnh đầu trang: ảnh riêng của chuyến, không có thì ảnh điểm đến. `null` khi không có ảnh nào.
+  Widget? _photos(BuildContext context, SharedTripSummary trip) {
+    final own = trip.photos;
+    if (own.isNotEmpty) return _Photos(count: own.length, builder: (_, i) => CommunityImage(photo: own[i]));
+    final catalog = ref.watch(destinationPhotosProvider).value ?? const [];
+    final pages = tripPhotoPages(trip, catalog);
+    if (!hasTripPhoto(pages, catalog)) return null;
+    // Nút thông tin ảnh nằm ngay dưới thanh trên, thẳng hàng với nút của thanh.
+    final barHeight = MediaQuery.paddingOf(context).top + AppSize.touchMin + AppSpace.s2 * 2;
+    return _Photos(
+      count: pages.length,
+      builder: (_, i) => TripPhoto(
+        page: pages[i],
+        height: _photoHeight,
+        infoInset: EdgeInsets.only(top: barHeight, right: AppSpace.s2),
+      ),
+    );
+  }
+
   /// Ảnh vuốt ngang, vé thông tin đè lên đáy ảnh.
   Widget _header(
     BuildContext context,
     SharedTripSummary trip,
+    Widget? photos,
     CommunityInteractions interactions,
     CommunityInteractionsController actions,
   ) {
-    final hasPhotos = trip.photos.isNotEmpty;
-    final top = hasPhotos
+    final top = photos != null
         ? _photoHeight - _ticketOverlap
         // Không có ảnh thì chừa chỗ cho thanh trên.
         : MediaQuery.paddingOf(context).top + AppSize.touchMin + AppSpace.s4;
     return Stack(
       children: [
-        if (hasPhotos) Positioned(top: 0, left: 0, right: 0, height: _photoHeight, child: _Photos(photos: trip.photos)),
+        if (photos != null) Positioned(top: 0, left: 0, right: 0, height: _photoHeight, child: photos),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -748,9 +775,10 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
 
 /// Ảnh bìa vuốt ngang, có chấm.
 class _Photos extends StatefulWidget {
-  const _Photos({required this.photos});
+  const _Photos({required this.count, required this.builder});
 
-  final List<CommunityPhoto> photos;
+  final int count;
+  final IndexedWidgetBuilder builder;
 
   @override
   State<_Photos> createState() => _PhotosState();
@@ -760,12 +788,20 @@ class _PhotosState extends State<_Photos> {
   int _page = 0;
 
   @override
+  void didUpdateWidget(_Photos old) {
+    super.didUpdateWidget(old);
+    // Số ảnh giảm thì PageView tự lùi trang nhưng không gọi `onPageChanged`.
+    _page = math.min(_page, math.max(0, widget.count - 1));
+  }
+
+  @override
   Widget build(BuildContext context) => Stack(
         fit: StackFit.expand,
         children: [
-          PageView(
+          PageView.builder(
+            itemCount: widget.count,
             onPageChanged: (i) => setState(() => _page = i),
-            children: [for (final p in widget.photos) CommunityImage(photo: p)],
+            itemBuilder: widget.builder,
           ),
           // Lớp tối phía trên để thanh hệ thống còn đọc được.
           Positioned(
@@ -785,7 +821,7 @@ class _PhotosState extends State<_Photos> {
               ),
             ),
           ),
-          if (widget.photos.length > 1)
+          if (widget.count > 1)
             Positioned(
               left: 0,
               right: 0,
@@ -794,7 +830,7 @@ class _PhotosState extends State<_Photos> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    for (var i = 0; i < widget.photos.length; i++)
+                    for (var i = 0; i < widget.count; i++)
                       Container(
                         width: 8,
                         height: 8,
