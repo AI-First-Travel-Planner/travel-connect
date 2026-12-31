@@ -209,7 +209,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
     return {
       for (final place in _job.trip.destinations)
         place.name: [
-          for (final photo in destinationWithPhotos(all, id: place.id, name: place.name)?.photos ?? const <DestinationPhoto>[])
+          for (final photo in destinationWithPhotos(all, id: place.id, name: place.name)?.photos ?? const [])
             (photo: photo, image: destinationPhotoProvider(photo, frame: _photoFrame, devicePixelRatio: ratio)),
         ],
     };

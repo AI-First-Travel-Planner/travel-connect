@@ -181,7 +181,7 @@ class _PlanningBackdropState extends State<PlanningBackdrop> with SingleTickerPr
 
   // Lượt dừng thì khung hình đứng tại chỗ. Riêng pha mờ giữa hai ảnh chạy nốt, để không kẹt ở hai ảnh chồng nhau.
   void _sync() {
-    // Đang là cảnh vẽ mà có ảnh thì thay ngay, không mờ dần vì khung trước không có ảnh. Ảnh khác đợi lần đổi khung sau.
+    // Đang là cảnh vẽ mà có ảnh thì thay ngay, không mờ dần vì khung trước không có ảnh. Ảnh khác đợi lần đổi khung.
     if (widget.running && _current.place == null && _places.isNotEmpty) {
       _previous = _current = _frame(_index, widget.step);
       _motion.value = 1;
@@ -325,7 +325,8 @@ class PlanningImage extends StatelessWidget {
     alignment: image == null && photo == 'danang' ? const Alignment(.76, 0) : alignment,
     excludeFromSemantics: true,
     // Ảnh máy chủ lỗi thì nền nhạt, không về cảnh vẽ: nút ⓘ đang ghi công ảnh máy chủ (TASK-180 §6.2).
-    errorBuilder: (_, _, _) => image == null ? PlanningScenery(step: step) : ColoredBox(color: AppColors.surfaceVariant),
+    errorBuilder: (_, _, _) =>
+        image == null ? PlanningScenery(step: step) : ColoredBox(color: AppColors.surfaceVariant),
   );
 }
 
