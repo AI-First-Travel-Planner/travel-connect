@@ -1,6 +1,5 @@
 // TASK-184 · TC-T184-25, TASK-186 · TC-T186-19: chấm sao, đọc lại điểm và danh sách, xoá trên staging thật, trả lại
-// đánh giá cũ. Bỏ qua khi không truyền
-// API_BASE_URL. Chạy:
+// đánh giá cũ. Bỏ qua khi không truyền API_BASE_URL. Chạy:
 //   flutter test test/staging --dart-define-from-file=config/staging.json
 // Ca có token cần `--dart-define=STAGING_ID_TOKEN=<token>` của một tài khoản thử.
 

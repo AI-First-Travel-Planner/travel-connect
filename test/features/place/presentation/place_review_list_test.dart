@@ -3,6 +3,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
@@ -75,6 +77,7 @@ Future<_Env> _pump(
   _Community? community,
   FakePlaceRepository? places,
   double scale = 1,
+  bool boldText = false,
   Size size = const Size(400, 2400),
 }) async {
   tester.view.devicePixelRatio = 3;
@@ -97,7 +100,7 @@ Future<_Env> _pump(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale), boldText: boldText),
           child: child!,
         ),
         home: const PlaceDetailScreen(placeId: 'p1', initialName: 'Chùa Cầu'),
@@ -424,6 +427,45 @@ void main() {
       expect(find.text('Thu Hà'), findsOneWidget);
     });
 
+    for (final (label, failure) in [
+      ('lỗi máy chủ có mã tham chiếu', const ServerFailure(correlationId: '0191f0a2-7c1d-7b3e-9a41-012345678901')),
+      ('mất mạng', const OfflineFailure()),
+    ]) {
+      testWidgets('§4 · đọc lại $label, chữ 130%, rộng 320: "Thử lại" không bị khuất', (tester) async {
+        final env = await _pump(tester, _eighteen(), scale: 1.3, size: const Size(320, 3200));
+        await _tap(tester, find.text(_more(18)));
+        env.reviews.onReviews = (_, _) async => Err(failure);
+        await _container(tester).read(communityInteractionsProvider.notifier).setBlocked('quoc-huy', true);
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        final retry = find.text(_vi.stateRetry);
+        final frame = find.ancestor(of: retry, matching: find.byType(SingleChildScrollView)).first;
+        expect(tester.getRect(retry).bottom, lessThanOrEqualTo(tester.getRect(frame).bottom));
+        env.reviews.onReviews = null;
+        await _tap(tester, retry);
+        expect(find.text('Thu Hà'), findsOneWidget);
+      });
+    }
+
+    testWidgets('"Xem thêm" đã mở thì vẫn mở khi cuộn qua lại', (tester) async {
+      final long = 'Bãi rộng, cát mịn. Buổi chiều đông, tìm chỗ gửi xe hơi lâu. ' * 6;
+      final repo = FakePlaceReviewRepository(count: 20, averageStars: 4)
+        ..entries = [reviewEntry('dai', name: 'Dài', content: long), ...reviewEntries(19)];
+      await _pump(tester, repo, size: const Size(400, 900));
+      await tester.dragUntilVisible(find.text(_more(20)), find.byType(ListView).first, const Offset(0, -200));
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text(_more(20)));
+      await _tap(tester, find.text('Xem thêm'));
+      await tester.drag(_scrollable, const Offset(0, -4000));
+      await tester.pumpAndSettle();
+      expect(find.text(long), findsNothing);
+      await tester.drag(_scrollable, const Offset(0, 4000));
+      await tester.pumpAndSettle();
+      expect(find.text(long), findsOneWidget);
+      expect(find.text('Xem thêm'), findsNothing);
+    });
+
     testWidgets('TC-T186-27 · đọc lại thấy nơi không còn: câu của máy chủ và Thử lại', (tester) async {
       final env = await _pump(tester, _eighteen());
       await _tap(tester, find.text(_more(18)));
@@ -548,6 +590,54 @@ void main() {
       expect(find.text(_mineTitle), findsOneWidget);
     });
 
+    for (final offline in [false, true]) {
+      testWidgets('AC-T186-7 · đang mở màn "Đánh giá": chặn thì dòng mất ngay${offline ? ', lỗi thì hiện lại' : ''}', (
+        tester,
+      ) async {
+        final community = _Community(latency: const Duration(seconds: 1));
+        if (offline) community.failWith = const NetworkFailure();
+        final env = await _pump(tester, _eighteen(), community: community);
+        await _tap(tester, find.text(_more(18)));
+        final blocking = _container(tester).read(communityInteractionsProvider.notifier).setBlocked('quoc-huy', true);
+        await tester.pump();
+        expect(find.text('Quốc Huy'), findsNothing);
+        expect(find.text('Thu Hà'), findsOneWidget);
+        expect(env.reviews.reviewOffsets, [0], reason: 'máy chủ chưa nhận thì chưa đọc lại');
+
+        await tester.pump(const Duration(seconds: 1));
+        await blocking;
+        await tester.pumpAndSettle();
+        expect(find.text('Quốc Huy'), offline ? findsOneWidget : findsNothing);
+        expect(env.reviews.reviewOffsets, offline ? [0] : [0, 0]);
+      });
+    }
+
+    testWidgets('chặn ở trang người viết đang che RD-06, quay lại thì đã đọc lại', (tester) async {
+      final env = await _pump(tester, _eighteen());
+      final navigator = Navigator.of(tester.element(find.byType(PlaceDetailScreen)));
+      final container = _container(tester);
+      unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('RD-08')))));
+      await tester.pumpAndSettle();
+      env.reviews.entries = [_thuHa, _mineEntry];
+      await container.read(communityInteractionsProvider.notifier).setBlocked('quoc-huy', true);
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(env.reviews.reviewOffsets, [0, 0]);
+      expect(find.text('Quốc Huy'), findsNothing);
+    });
+
+    testWidgets('danh sách đọc lại, dòng đã mất lúc tấm lý do còn mở: vẫn gửi và báo', (tester) async {
+      final env = await _pump(tester, _eighteen());
+      await _tap(tester, _options('Quốc Huy'));
+      await _tap(tester, find.text('Báo cáo Quốc Huy'));
+      env.reviews.entries = [_thuHa, _mineEntry];
+      await _container(tester).read(placeReviewActionsProvider).submit('p1', stars: 5);
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text('Quảng cáo, làm phiền'));
+      expect(env.community.reports, [(ReportTarget.account, 'quoc-huy', ReportReason.spam)]);
+      expect(find.text(_sent), findsOneWidget);
+    });
+
     testWidgets('TC-T186-28 · chặn mà máy chủ báo lỗi: dòng hiện lại, không đọc lại', (tester) async {
       final community = _Community(latency: const Duration(seconds: 1))..failWith = const NetworkFailure();
       final env = await _pump(tester, _eighteen(), community: community);
@@ -582,4 +672,28 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  // Để cuối file vì phông nạp vào dùng chung cho mọi ca sau đó.
+  testWidgets('AC-T186-8 · máy bật chữ đậm: lời nào bị cắt cũng có "Xem thêm"', (tester) async {
+    await tester.runAsync(() async {
+      final loader = FontLoader('Roboto')
+        ..addFont(rootBundle.load('assets/fonts/be_vietnam_pro/BeVietnamPro-Regular.ttf'))
+        ..addFont(rootBundle.load('assets/fonts/be_vietnam_pro/BeVietnamPro-Bold.ttf'));
+      await loader.load();
+    });
+    // Lời dài dần quanh ngưỡng ba dòng, để có cái chỉ tràn khi chữ đậm.
+    final text = 'Bãi rộng cát mịn nước trong ' * 12;
+    final contents = [for (var i = 0; i < 20; i++) text.substring(0, 110 + i * 4)];
+    final repo = FakePlaceReviewRepository(count: 20, averageStars: 4)
+      ..entries = [for (final (i, content) in contents.indexed) reviewEntry('r$i', name: 'Người $i', content: content)];
+    await _pump(tester, repo, boldText: true, size: const Size(400, 6000));
+    await _tap(tester, find.text(_more(20)));
+
+    final cut = contents.where((content) {
+      final paragraph = find.descendant(of: find.text(content), matching: find.byType(RichText));
+      return tester.renderObject<RenderParagraph>(paragraph).didExceedMaxLines;
+    }).length;
+    expect(cut, inExclusiveRange(0, 20), reason: 'phải có cả lời bị cắt lẫn lời vừa đủ');
+    expect(find.text('Xem thêm'), findsNWidgets(cut));
+  });
 }

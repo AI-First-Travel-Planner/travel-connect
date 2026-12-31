@@ -174,6 +174,13 @@ void main() {
     expect(page.total, 2);
   });
 
+  test('mục thiếu isMine: bỏ, không coi là của người khác', () async {
+    final (repo, _) = _repo((_) => _json(listBody([_review()..remove('isMine'), {..._review(), 'id': 'r2'}], total: 2)));
+    final page =
+        ((await repo.fetchReviews('p1', limit: 20, offset: 0)) as Ok<CommunityPage<PlaceReviewEntry>>).value;
+    expect(page.items.map((e) => e.id), ['r2']);
+  });
+
   test('§6 luật 5 · thiếu pagination, hoặc cả trang sai hình dạng: là lỗi', () async {
     var body = listBody([_review()]);
     final (repo, _) = _repo((_) => _json(body));
