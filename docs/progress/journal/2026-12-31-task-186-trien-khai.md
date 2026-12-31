@@ -13,3 +13,5 @@
   - Màn "Đánh giá" bị màn khác che vẫn tự tải nối đuôi tới hết danh sách: `ref.listen` của Riverpod không dừng khi màn bị che, số đo cuộn thì cũ. Đổi sang kiểm trong `build`, chỉ khi màn đang hiện.
   - Trình đọc màn hình gộp tiêu đề, thời gian, lời của cả ba đánh giá thành một câu: tách từng đánh giá, đọc theo thứ tự tên, sao, thời gian, lời.
 - Để lại, không chặn: trang sau mà mọi mục đều sai hình dạng thì hiện lỗi và "Thử lại" (máy chủ trả sai contract mới gặp), giống TASK-185.
+- Kiểm lại trên `03b2bd6f` (đã gộp `main` có PR #338): `flutter analyze` sạch; cùng lệnh test ở trên, 647 ca đạt.
+- Review: APPROVE (lần 3, `dbe4c062`); sau đó chỉ gộp `main`, xung đột ở file chuỗi. Ghi nhận: Sang chốt "đạt hết thì mở PR, merge rồi gửi link".
