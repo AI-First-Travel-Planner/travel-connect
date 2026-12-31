@@ -10,3 +10,4 @@
 - Travel-spec #316 đã merge, `specs/` ghim `e4483e4`. Mã theo phiếu §12, 9 file: `openMyPostTrip` tra chuyến trong một khung màn; phần nhớ mã chuyến gắn phiên ở `my_post_provider.dart`; RD-10 đọc lại khi đóng màn đã mở và khi bài đổi.
 - Dashboard: gỡ J45, thêm RD-10 vào hai route, J51 trỏ TASK-197 vì bản spec mới có phiếu đó.
 - Kiểm: `flutter analyze` không có vấn đề; `dashboard --check` mã 0. Test đã viết, **chưa chạy** (rule 05). SP-78 chưa chạy.
+- Review: APPROVE, 4 điểm mức thấp, giữ nguyên mã. Lưu bài Công khai từ RD-10 thì đọc lại hai lần (khi ghi xong và khi snackbar đóng), chỉ thừa một request. TC-T236-11 không tự chứng minh được điều kiện `isCurrent` vì `Navigator` cũng chặn lần chạm thứ hai. TC-T236-13 dùng điều hướng giả. Phần nhớ vẫn dùng khi vừa chuyển Trưởng nhóm trong phiên, máy chủ là bên từ chối.
