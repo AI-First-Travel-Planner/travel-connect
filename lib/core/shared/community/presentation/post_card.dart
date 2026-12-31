@@ -63,11 +63,7 @@ class _PostCardState extends ConsumerState<PostCard> with AutomaticKeepAliveClie
   @override
   void didUpdateWidget(PostCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.post.id == widget.post.id) {
-      // Bài vừa sửa có thể bớt ảnh.
-      _page = math.min(_page, math.max(0, widget.post.photos.length - 1));
-      return;
-    }
+    if (oldWidget.post.id == widget.post.id) return;
     _page = 0;
     _translation = null;
     _showTranslation = false;
