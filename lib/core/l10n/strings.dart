@@ -130,6 +130,7 @@ abstract final class L10n {
   static const orderNoDataHint = 'Có chặng chưa xác định thời gian di chuyển. Bạn tự xếp ở Thứ tự hiện tại.';
   static const orderUse = 'Dùng thứ tự này';
   static const orderEstimate = 'Thời gian di chuyển là ước tính theo đường bộ.';
+  static String orderLeg(String from, String to, String time) => '$from đến $to: $time';
   // TASK-083 (A1, Sang duyệt 24/12): số tính theo phương tiện đã chọn nên máy bay, tàu không ghi "đường bộ".
   static const orderEstimatePlane = 'Thời gian di chuyển là ước tính theo máy bay.';
   static const orderEstimateTrain = 'Thời gian di chuyển là ước tính theo tàu hoả.';
