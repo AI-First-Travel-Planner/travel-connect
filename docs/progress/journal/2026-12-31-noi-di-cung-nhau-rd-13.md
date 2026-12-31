@@ -71,7 +71,6 @@ Lượt đỏ (chưa có mã trong `lib/`), chạy `flutter test --no-pub -j 2 -
 - `trip_manage_screen_test.dart` TC-03: thêm dòng "Thành viên" (6 dòng thay 5), theo AC 1 và `rd-11-chuyen-di-cua-toi.md` ("Quản lý chuyến đi mở các màn RD-13…"). TC-15: Rời chuyến đi hỏi trước, thay câu tạm.
 - `trip_manage_screen_test.dart`, `itinerary_server_screen_test.dart`, `itinerary_flow_test.dart`: chỉ gắn thêm cổng điều hướng, cổng thành viên giả.
 - `account_delete_trip_count_test.dart` TC-T176-1: một lời gọi `limit` 50 thay `limit` 1, theo B-41 (phải đổi nguồn đếm khi nối RD-13). Con số hiện ra giữ nguyên ở mọi ca cũ.
-- `trips_screen_today_test.dart`: "Sắp đi", "Đã đi" mỗi chữ hai lần. Ghi nhận: Sang chốt 31/12/2026 ở BUG-060, ô "Tình trạng" trên vé: "Giữ, sửa test"; tệp này bị sót ở PR #365.
 - `trip_info_edit_remote_test.dart`, `cost_estimate_screen_test.dart`: chỉ gắn thêm cổng điều hướng, cổng thành viên giả.
 - `notification_inbox_screen_test.dart` TC-T149-15: cuộn tới "Thử lại" trước khi chạm vì hàng thẻ nay luôn hiện; kỳ vọng giữ nguyên.
 

@@ -690,6 +690,18 @@ void main() {
       expect(page.navigator.calls, ['post:c2']);
     });
 
+    testWidgets('TASK-193 · chạm tên mình trên thẻ bài không mở chồng trang cá nhân', (tester) async {
+      final page = _Page(_Trips([]), _Shares(), _People([_checkin('c1')]));
+      await page.open(tester);
+      await tester.pumpAndSettle();
+      final name = find.descendant(of: find.byType(PostCard), matching: find.text('Hoài An'));
+      await tester.ensureVisible(name);
+      await tester.pumpAndSettle();
+      await tester.tap(name, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(page.navigator.calls, isEmpty);
+    });
+
     testWidgets('A3 · quá 50 bài thì số trên thẻ là tổng của máy chủ', (tester) async {
       final page = _Page(_Trips([]), _Shares(), _People([_checkin('c1')])..total = 73);
       await page.open(tester);

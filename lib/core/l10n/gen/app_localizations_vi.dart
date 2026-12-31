@@ -3192,6 +3192,48 @@ class AppLocalizationsVi extends AppLocalizations {
   String get checkinCostRemove => 'Bỏ chi phí';
 
   @override
+  String get checkinEditTitle => 'Sửa bài';
+
+  @override
+  String get checkinDelete => 'Xoá bài';
+
+  @override
+  String get checkinEditSave => 'Lưu bài';
+
+  @override
+  String get checkinEditSaving => 'Đang lưu bài';
+
+  @override
+  String get checkinEditSaved => 'Đã lưu bài';
+
+  @override
+  String get checkinEditOffline =>
+      'Không có mạng. Những gì bạn sửa vẫn còn ở đây.';
+
+  @override
+  String get checkinEditDiscardTitle => 'Bỏ các thay đổi?';
+
+  @override
+  String get checkinEditSendingBody =>
+      'Thay đổi đang được gửi, có thể vẫn được lưu.';
+
+  @override
+  String get checkinReload => 'Tải lại';
+
+  @override
+  String get checkinDeleteTitle => 'Xoá bài này?';
+
+  @override
+  String get checkinDeleteBody =>
+      'Bài cùng lượt thích và bình luận sẽ mất, không lấy lại được.';
+
+  @override
+  String get checkinDeleteKeep => 'Giữ lại';
+
+  @override
+  String get checkinDeleted => 'Đã xoá bài';
+
+  @override
   String get recapTitle => 'Nhìn lại chuyến đi';
 
   @override
