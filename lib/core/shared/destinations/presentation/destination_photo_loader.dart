@@ -76,7 +76,6 @@ class DestinationPhotoLoader extends ConsumerWidget {
 }
 
 /// Bề rộng giải mã đủ phủ [frame], làm tròn lên bội của 640 để các màn dùng chung ảnh đã tải, không vượt bề rộng ảnh.
-@visibleForTesting
 ResizeImage destinationPhotoProvider(DestinationPhoto photo, {required Size frame, required double devicePixelRatio}) {
   const step = 640;
   final cover = max(frame.width, frame.height * photo.width / photo.height) * devicePixelRatio;

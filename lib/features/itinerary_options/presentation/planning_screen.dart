@@ -8,6 +8,9 @@ import '../../../app/app_state.dart';
 import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/models/models.dart';
+import '../../../core/shared/destinations/presentation/destination_photo_loader.dart';
+import '../../../core/shared/destinations/state/destination_photos_provider.dart';
+import '../../../core/shared/photos/photo_info_sheet.dart';
 import '../../../core/shared/push_device/state/push_banner_controller.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
@@ -62,6 +65,15 @@ class _PlanningScreenState extends State<PlanningScreen> {
   /// Đã mở RD-62: bấm nhanh hai lần cũng chỉ thay màn một lần.
   bool _opened = false;
 
+  /// Ảnh máy chủ đang hiện ở phần ảnh, cho nút ⓘ và thẻ xoè.
+  final _shown = ValueNotifier<PlanningShownPhoto?>(null);
+
+  /// Khung tính cỡ giải mã, chốt một lần khi vào màn: phần ảnh đổi chiều cao theo tờ trắng, tính theo nó thì mỗi lần mở
+  /// chi tiết lại tải ảnh qua mạng.
+  late final Size _photoFrame = switch (MediaQuery.sizeOf(context)) {
+    Size(:final width, :final height) => Size(width, height * PlanningBackdrop.zoom),
+  };
+
   @override
   void initState() {
     super.initState();
@@ -81,7 +93,10 @@ class _PlanningScreenState extends State<PlanningScreen> {
     final current = _container.read(planJobControllerProvider);
     if (current is PlanRunning && current.jobId == widget.existingJob?.jobId) _apply(current);
     // Sau khung đầu: bộ điều khiển đổi trạng thái và AppState phát thông báo, không làm trong lúc dựng cây.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _claimRealJob());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) dropFailedDestinationPhotos(_container);
+      _claimRealJob();
+    });
   }
 
   @override
@@ -177,6 +192,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
     _subscription?.close();
     _presence.leave(_presenceToken);
     _container.read(planJobControllerProvider.notifier).detach();
+    _shown.dispose();
     super.dispose();
   }
 
@@ -186,6 +202,18 @@ class _PlanningScreenState extends State<PlanningScreen> {
     statusBarIconBrightness: Brightness.light,
     statusBarBrightness: Brightness.dark,
   );
+
+  /// Ảnh máy chủ theo tên nơi. Phần ảnh tự lo tải và lỗi.
+  Map<String, List<PlanningServerPhoto>> _serverPhotos(List<Destination> all) {
+    final ratio = MediaQuery.devicePixelRatioOf(context);
+    return {
+      for (final place in _job.trip.destinations)
+        place.name: [
+          for (final photo in destinationWithPhotos(all, id: place.id, name: place.name)?.photos ?? const <DestinationPhoto>[])
+            (photo: photo, image: destinationPhotoProvider(photo, frame: _photoFrame, devicePixelRatio: ratio)),
+        ],
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -204,15 +232,22 @@ class _PlanningScreenState extends State<PlanningScreen> {
         child: Scaffold(
           backgroundColor: AppIllustration.shadow,
           body: CustomMultiChildLayout(
-            delegate: _FrameLayout(minHero: PlanningHero.minHeight(context)),
+            delegate: _FrameLayout(
+              minHero: PlanningHero.minHeight(context),
+              infoTop: MediaQuery.paddingOf(context).top + AppSpace.s2,
+            ),
             children: [
               LayoutId(
                 id: _Slot.photo,
-                child: PlanningBackdrop(
-                  names: names,
-                  step: _step,
-                  running: _inProgress && !(state is PlanRunning && state.offline),
-                  faded: view.faded,
+                child: Consumer(
+                  builder: (_, ref, _) => PlanningBackdrop(
+                    names: names,
+                    step: _step,
+                    running: _inProgress && !(state is PlanRunning && state.offline),
+                    faded: view.faded,
+                    serverPhotos: _serverPhotos(ref.watch(destinationPhotosProvider).value ?? const []),
+                    shown: _shown,
+                  ),
                 ),
               ),
               LayoutId(
@@ -232,6 +267,15 @@ class _PlanningScreenState extends State<PlanningScreen> {
                   onMinimize: _inProgress ? _minimize : null,
                 ),
               ),
+              LayoutId(
+                id: _Slot.info,
+                child: ValueListenableBuilder(
+                  valueListenable: _shown,
+                  builder: (_, shown, _) => shown == null
+                      ? const SizedBox.shrink()
+                      : PhotoInfoButton(photo: shown.server.photo, placeName: shown.place),
+                ),
+              ),
             ],
           ),
         ),
@@ -245,10 +289,14 @@ class _PlanningScreenState extends State<PlanningScreen> {
     return switch (_real) {
       PlanSucceeded(:final optionCount) => _View(
         PlanningPose.happy,
-        PlanningDoneContent(
-          count: optionCount != null && optionCount >= 1 && optionCount <= 3 ? optionCount : null,
-          photos: names.map(PlaceImage.photosOf).firstWhere((keys) => keys.isNotEmpty, orElse: () => const []),
-          onOpen: _openOptions,
+        ValueListenableBuilder(
+          valueListenable: _shown,
+          builder: (_, shown, _) => PlanningDoneContent(
+            count: optionCount != null && optionCount >= 1 && optionCount <= 3 ? optionCount : null,
+            photos: names.map(PlaceImage.photosOf).firstWhere((keys) => keys.isNotEmpty, orElse: () => const []),
+            image: shown?.server.image,
+            onOpen: _openOptions,
+          ),
         ),
       ),
       PlanFailed(:final message) => _failed(
@@ -326,14 +374,18 @@ class _View {
   final bool faded;
 }
 
-enum _Slot { photo, sheet, hero }
+enum _Slot { photo, sheet, hero, info }
 
 /// Tờ trắng ở đáy cao theo nội dung, ảnh nhận phần còn lại nhưng không thấp hơn [minHero].
-/// Ảnh kéo thêm xuống dưới góc bo của tờ trắng; lớp hero vẽ sau cùng để La Cà đứng trên mép.
+/// Ảnh kéo thêm xuống dưới góc bo của tờ trắng; lớp hero vẽ sau tờ trắng để La Cà đứng trên mép. Nút ⓘ vẽ sau cùng:
+/// phần ảnh thấp thì nón La Cà lên tới chỗ nút.
 class _FrameLayout extends MultiChildLayoutDelegate {
-  _FrameLayout({required this.minHero});
+  _FrameLayout({required this.minHero, required this.infoTop});
 
   final double minHero;
+
+  /// Mép trên của nút ⓘ, ngang nút thu nhỏ.
+  final double infoTop;
 
   @override
   void performLayout(Size size) {
@@ -348,8 +400,10 @@ class _FrameLayout extends MultiChildLayoutDelegate {
     positionChild(_Slot.photo, Offset.zero);
     layoutChild(_Slot.hero, BoxConstraints.tight(Size(size.width, top)));
     positionChild(_Slot.hero, Offset.zero);
+    final info = layoutChild(_Slot.info, BoxConstraints.loose(size));
+    positionChild(_Slot.info, Offset(size.width - info.width - AppSpace.s3, infoTop));
   }
 
   @override
-  bool shouldRelayout(_FrameLayout old) => old.minHero != minHero;
+  bool shouldRelayout(_FrameLayout old) => old.minHero != minHero || old.infoTop != infoTop;
 }
