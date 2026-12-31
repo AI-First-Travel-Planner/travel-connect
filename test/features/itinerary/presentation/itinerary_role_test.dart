@@ -23,11 +23,14 @@ import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
 import 'package:travel_connect/features/itinerary/presentation/activity_detail_screen.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
 import 'package:travel_connect/features/itinerary/state/itinerary_optimize_controller.dart';
+import 'package:travel_connect/features/tour/presentation/tour_detail_screen.dart';
+import 'package:travel_connect/features/tour/state/tour_controllers.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart' show tripSummaryScreen;
 import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
 
 import '../../../support/fake_community_navigator.dart';
 import '../../../support/fake_server_itinerary.dart';
+import '../../../support/fake_tour_repository.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
 
@@ -83,6 +86,10 @@ class _Rig {
   final _Trips trips;
   final FakeServerItinerary server;
   final navigator = FakeCommunityNavigator();
+  final tours = FakeTourRepository(
+    tours: [tourSummary('t0', destinationId: 'd-1')],
+    details: {'t0': tourDetail('t0', destinationId: 'd-1')},
+  );
 }
 
 Future<_Rig> _open(WidgetTester tester, TripRole? role, {Widget? screen, _Rig? rig}) async {
@@ -100,6 +107,7 @@ Future<_Rig> _open(WidgetTester tester, TripRole? role, {Widget? screen, _Rig? r
         itinerarySaveRepositoryProvider.overrideWithValue(host.server),
         tripManageRepositoryProvider.overrideWith((ref, _) => host.trips),
         communityNavigatorProvider.overrideWithValue(host.navigator),
+        tourRepositoryProvider.overrideWithValue(host.tours),
         assistantRepositoryProvider.overrideWithValue(_Assistant()),
         itineraryClockProvider.overrideWithValue(() => DateTime(2026, 11, 20, 9)),
       ],
@@ -180,6 +188,15 @@ void main() {
     }
     await _tap(tester, find.byTooltip(_vi.itineraryTripOptions));
     expect(find.text(_vi.itineraryMenuShare), findsNothing);
+  });
+
+  testWidgets('TASK-034 AC-1: Người xem vẫn thấy dải tour và mở được tour, không có dải để thêm nơi', (tester) async {
+    await _open(tester, TripRole.viewer);
+
+    expect(find.text(_vi.suggestAttractionTitle('Đà Nẵng')), findsNothing);
+    expect(find.text(_vi.suggestDiningTitle('Đà Nẵng')), findsNothing);
+    await _tap(tester, find.byKey(const ValueKey('rd63-tour-t0')));
+    expect(tester.widget<TourDetailScreen>(find.byType(TourDetailScreen)).tourId, 't0');
   });
 
   testWidgets('mở theo mã chuyến: đọc vai trò từ máy chủ', (tester) async {

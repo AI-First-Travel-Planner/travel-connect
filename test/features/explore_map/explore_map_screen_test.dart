@@ -98,8 +98,13 @@ class _Catalog implements DestinationCatalogRepository {
     Destination(id: 'd2', name: 'Hội An', province: ''),
   ]);
 
+  var calls = 0;
+
   @override
-  Future<Result<List<Destination>>> fetchAll() async => reply;
+  Future<Result<List<Destination>>> fetchAll() async {
+    calls++;
+    return reply;
+  }
 }
 
 class _Source implements LocalTripSource {
@@ -939,6 +944,22 @@ void main() {
       await tester.tap(find.text('Thử lại'));
       await tester.pumpAndSettle();
       expect(find.text('Chưa có dữ liệu tour ở Đà Nẵng'), findsOneWidget);
+    });
+
+    testWidgets('điểm đến không còn ở máy chủ: hiện câu của máy chủ, Thử lại đọc lại cả danh mục', (tester) async {
+      final env = _Env(
+        tours: FakeTourRepository()
+          ..failure = const ApiFailure(code: 'TRIP_DESTINATION_NOT_FOUND', messageVi: 'Không tìm thấy điểm đến.'),
+      );
+      await _open(tester, env);
+      await _pickLayer(tester, 'Tour & vé');
+      expect(find.text('Không tìm thấy điểm đến.'), findsOneWidget);
+      final (catalogCalls, tourCalls) = (env.catalog.calls, env.tours!.calls.length);
+
+      await tester.tap(find.text('Thử lại'));
+      await tester.pumpAndSettle();
+      expect(env.catalog.calls, catalogCalls + 1);
+      expect(env.tours!.calls.length, tourCalls + 1);
     });
 
     testWidgets('bản prod không có lớp này', (tester) async {
