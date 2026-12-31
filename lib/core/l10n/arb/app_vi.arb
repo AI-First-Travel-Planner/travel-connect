@@ -2018,5 +2018,11 @@
   "placeReviewReportAuthor": "Báo cáo {name}",
   "@placeReviewReportAuthor": {"description": "RD-06 · Dòng trong tấm ba chấm, mở tấm lý do (TASK-186).", "placeholders": {"name": {"type": "String"}}},
   "homeSharedTrips": "Lịch trình mọi người đã đi",
-  "@homeSharedTrips": {"description": "RD-01 · Tiêu đề mục chuyến chia sẻ ở Trang chủ."}
+  "@homeSharedTrips": {"description": "RD-01 · Tiêu đề mục chuyến chia sẻ ở Trang chủ."},
+  "homePinnedDaysLeft": "Còn {days} ngày",
+  "@homePinnedDaysLeft": {"description": "RD-01 · Nhãn thẻ ghim, còn từ hai ngày trở lên tới ngày đi.", "placeholders": {"days": {"type": "int", "format": "decimalPattern"}}},
+  "homePinnedTomorrow": "Ngày mai đi",
+  "@homePinnedTomorrow": {"description": "RD-01 · Nhãn thẻ ghim, hôm trước ngày đi."},
+  "homePinnedOngoing": "Đang đi · Ngày {day}/{total}",
+  "@homePinnedOngoing": {"description": "RD-01 · Nhãn thẻ ghim, từ ngày đi tới hết ngày về.", "placeholders": {"day": {"type": "int"}, "total": {"type": "int"}}}
 }

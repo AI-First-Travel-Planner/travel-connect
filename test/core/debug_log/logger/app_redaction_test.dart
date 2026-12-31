@@ -135,6 +135,26 @@ void main() {
     expect(redactor.headers({'content-type': 'application/json'}), {'content-type': 'application/json'});
   });
 
+  test('BUG-058 che tên người dùng ở hai chiều và trong chữ tự do', () {
+    final response = redactor.body(
+      '{"success":true,"data":{"accountId":"a1","username":"binh_ng","followers":3}}',
+      isRequest: false,
+    )!;
+    expect(response, isNot(contains('binh_ng')));
+    expect(response, contains('"accountId": "a1"'));
+    expect(response, contains('"followers": 3'));
+    expect(redactor.body({'username': 'binh_ng'}, isRequest: true), isNot(contains('binh_ng')));
+    expect(redactor.text('username: binh_ng'), 'username: ***');
+  });
+
+  test('BUG-058 che tên người dùng trong đường dẫn, phần còn lại vẫn đọc được', () {
+    const base = 'https://api.test/api/app/v1/community';
+    expect(redactor.url(Uri.parse('$base/profiles/by-username/binh_ng')), '$base/profiles/by-username/***');
+    expect(redactor.url(Uri.parse('$base/usernames/binh_ng/availability')), '$base/usernames/***/availability');
+    expect(redactor.text('GET $base/usernames/b%C3%ACnh/availability lỗi'), 'GET $base/usernames/***/availability lỗi');
+    expect(redactor.url(Uri.parse('$base/profiles/a1/followers')), '$base/profiles/a1/followers');
+  });
+
   // TASK-049 TC-15 (AC-15): chia sẻ chuyến. linkToken là khoá xem chuyến, caption là lời kể của chủ chuyến.
   test('TC-15 chia sẻ chuyến: che linkToken, linkUrl, caption ở hai chiều, giữ level', () {
     final response = redactor.body(
