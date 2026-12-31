@@ -1,0 +1,27 @@
+# 2026-12-31 · tweak · Đầu trang cá nhân, trang người khác và thẻ vé
+
+- Ghi nhận: Sang chốt 31/12/2026 "duyệt, làm luôn cả RD-08 cho giống" (mockup `spikes/design/rd-36-dau-trang.html`) → sửa đầu trang RD-36 và RD-08, treo hard rule #1 theo `00-authority` §A. Cỡ M vì chạm hai màn, hơn 3 file.
+- Ghi nhận: Sang chốt 31/12/2026 "duyệt mẫu vé, làm luôn đi đổi cho tất cả các vé trong app", rồi "giữ ảnh cho check-in" (mockup `spikes/design/rd-36-08-the-ve.html`) → một mẫu vé cho mọi thẻ chuyến đi, treo hard rule #1 như trên. Làm chung một PR với phần đầu trang vì cùng sửa hai màn.
+- Page spec RD-36, RD-08 ở travel-spec cần sửa mục Bố cục theo bản này.
+
+## AC
+1. WHEN hồ sơ đọc xong, THE trang SHALL hiện "@tên người dùng" ở dòng trên cùng; tên hiển thị nằm cạnh ảnh đại diện. IF chưa đặt tên người dùng, THEN dòng trên cùng là tên hiển thị và không lặp lại cạnh ảnh.
+2. IF "@tên người dùng" dài hơn một dòng, THEN THE app SHALL dùng cỡ chữ nhỏ hơn và xuống dòng, không cắt chữ.
+3. THE hai số SHALL nằm dưới tên, số đậm ở trên, chữ ở dưới. Số chưa biết thì ẩn như trước, không hiện 0. Trình đọc màn hình vẫn đọc "{n} người theo dõi".
+4. RD-36: WHEN chạm "@tên người dùng" hoặc bút, THE app SHALL mở tấm Sửa hồ sơ; không còn nút "Sửa hồ sơ" riêng một hàng.
+5. Giới thiệu nằm dưới ảnh, rộng hết màn. RD-08: "Tài khoản riêng tư" thay chỗ hai số, nhãn "Đang theo dõi bạn" nằm dưới giới thiệu.
+6. Rộng 360dp, chữ 130% không tràn; chỗ chạm từ 48dp.
+
+### Thẻ vé
+7. THE thẻ chuyến đi ở RD-36, RD-08, RD-11 (chuyến không phải đang đi), RD-01 (Lịch trình mọi người đã đi), Đã lưu và RD-63 SHALL dùng chung một mẫu vé. Trong cùng một danh sách, vé nào cũng cao bằng nhau, thiếu ảnh hay thiếu thông tin vẫn giữ hình.
+8. IF nơi đến chưa có ảnh, THEN chỗ ảnh SHALL hiện icon, không mượn ảnh nơi khác.
+9. RD-36, RD-08: WHEN chạm "Xem lưới" hoặc "Xem khung", THE danh sách SHALL đổi cách xem ngay; hai màn dùng chung lựa chọn, nhớ tới khi tắt app.
+10. Xem khung: check-in giữ thẻ ảnh lớn có thích, bình luận. Xem lưới: check-in là ô ảnh kín, cao bằng vé.
+11. RD-36 xem khung: mỗi chuyến có ảnh, tên mình và nút ai xem được. Xem lưới: ai xem được là icon ở góc ảnh, muốn đổi thì qua xem khung.
+12. Vé của mình: tên khác nơi đến thì dòng dưới ghi nơi đến, trùng thì ghi khoảng ngày. Chưa lưu lịch thì ghi câu trạng thái như RD-11, không ghi đã đi hay sắp đi.
+
+## Giữ nguyên
+- Khám phá (RD-60), thẻ chuyến đang đi ở RD-11, và các dòng chuyến nhỏ trong tấm trượt, ở mục chuyến của mình (RD-01), ở Tải để dùng offline.
+
+## Ghi chú
+- Phần đầu trang viết test trước, thấy đỏ rồi mới viết mã. Phần vé viết mã trước test.

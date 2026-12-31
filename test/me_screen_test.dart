@@ -41,6 +41,7 @@ import 'package:travel_connect/features/profile/state/my_profile_controller.dart
 import 'package:travel_connect/features/profile/presentation/widgets/me_avatar.dart';
 import 'package:travel_connect/core/shared/visited_map/presentation/visited_map.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
+import 'support/profile_count.dart';
 
 import 'support/fake_community_navigator.dart';
 import 'support/fake_image_source.dart';
@@ -294,9 +295,9 @@ void main() {
     expect(find.text('Hoài An'), findsOneWidget);
     expect(find.text('@hoaian'), findsOneWidget);
     expect(find.text(L10n.meAddBio), findsOneWidget);
-    expect(find.text('2 ${L10n.meFollowersUnit}'), findsOneWidget);
-    expect(find.text('2 ${L10n.meFollowingUnit}'), findsOneWidget);
-    expect(find.text(L10n.meEdit), findsOneWidget);
+    expect(findProfileCount('2 ${L10n.meFollowersUnit}'), findsOneWidget);
+    expect(findProfileCount('2 ${L10n.meFollowingUnit}'), findsOneWidget);
+    expect(find.byKey(const Key('me-edit')), findsOneWidget);
     expect(find.byIcon(Icons.bookmark_border), findsOneWidget);
     expect(find.byIcon(Icons.settings_outlined), findsOneWidget);
   });
@@ -310,7 +311,8 @@ void main() {
     await _tap(tester, find.text(L10n.meTabCheckin).first);
     expect(find.text(L10n.meEmptyCheckinTitle), findsOneWidget);
     expect(find.text('Sắp có'), findsNothing);
-    expect(find.byType(AppButton), findsNWidgets(2), reason: 'nút Sửa hồ sơ và nút Check-in');
+    // Sang cho đổi 31/12/2026: Sửa hồ sơ là bút cạnh @tên, không còn là nút riêng một hàng.
+    expect(find.byType(AppButton), findsOneWidget, reason: 'nút Check-in');
 
     await _tap(tester, find.text(L10n.meTabTrips).first);
     expect(find.text(L10n.meEmptyTripsTitle), findsOneWidget);
@@ -321,7 +323,7 @@ void main() {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3;
     await tester.pumpAndSettle();
-    await _tap(tester, find.text(L10n.meEdit));
+    await _tap(tester, find.byKey(const Key('me-edit')));
     expect(tester.takeException(), isNull);
     expect(_inSheet(find.text(L10n.meEditTitle)), findsOneWidget);
     await tester.drag(_inSheet(find.byType(SingleChildScrollView)).first, const Offset(0, -300));
@@ -331,7 +333,7 @@ void main() {
   });
 
   _test('sửa hồ sơ: lưu tắt khi tên trống, báo tên người dùng sai, lưu thì cập nhật', (tester, state) async {
-    await _tap(tester, find.text(L10n.meEdit));
+    await _tap(tester, find.byKey(const Key('me-edit')));
     expect(_inSheet(find.text(L10n.meEditTitle)), findsOneWidget);
 
     AppButton save() => tester.widget<AppButton>(_inSheet(find.widgetWithText(AppButton, L10n.save)));
@@ -480,7 +482,7 @@ void main() {
       final gate = Completer<void>();
       final repo = FakeProfileRepository();
       await _openAvatarPage(tester, repo, media: _mediaRepo(sendGate: gate));
-      await tester.tap(find.text(L10n.meEdit));
+      await tester.tap(find.byKey(const Key('me-edit')));
       await tester.pumpAndSettle();
       await tester.tap(_inSheet(find.byType(MeAvatar)));
       await tester.pumpAndSettle();
@@ -842,7 +844,7 @@ void main() {
     testWidgets('TC-T177-12: từ chối trong tấm Sửa hồ sơ thì câu hiện trong tấm, chữ đang sửa còn nguyên', (tester) async {
       final source = _noCamera();
       await _openAvatarPage(tester, _withAvatar(), source: source);
-      await tester.tap(find.text(L10n.meEdit));
+      await tester.tap(find.byKey(const Key('me-edit')));
       await tester.pumpAndSettle();
       await tester.enterText(_inSheet(find.byType(TextField)).first, 'Tên đang sửa');
       await tester.tap(_inSheet(find.byType(MeAvatar)));
@@ -1020,7 +1022,7 @@ void main() {
     testWidgets('chọn ảnh trong tấm Sửa hồ sơ: chữ đang sửa còn nguyên', (tester) async {
       final repo = _withAvatar();
       await _openAvatarPage(tester, repo, photos: FakePhotoLibrary(level: PhotoAccess.all, count: 2));
-      await _tapText(tester, L10n.meEdit);
+      await _tap(tester, find.byKey(const Key('me-edit')));
       await tester.enterText(_inSheet(find.byType(TextField)).first, 'Tên đang sửa');
       await tester.tap(_inSheet(find.byType(MeAvatar)));
       await tester.pumpAndSettle();

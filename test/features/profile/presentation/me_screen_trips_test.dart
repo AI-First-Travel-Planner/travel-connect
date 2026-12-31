@@ -30,6 +30,7 @@ import 'package:travel_connect/features/profile/domain/my_profile.dart';
 import 'package:travel_connect/features/profile/presentation/me_screen.dart';
 import 'package:travel_connect/features/profile/presentation/widgets/trip_card.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
+import 'package:travel_connect/core/shared/trip_list/presentation/trip_ticket.dart';
 import 'package:travel_connect/features/share/domain/my_trip_shares.dart';
 import 'package:travel_connect/features/share/domain/trip_share.dart';
 import 'package:travel_connect/features/share/presentation/share_trip_sheet.dart';
@@ -251,9 +252,15 @@ void main() {
 
     void expectThree() {
       expect(tester.widgetList<TripCard>(find.byType(TripCard)).map((c) => c.trip.id), ['now', 'next', 'past']);
-      expect(_onCard('Hội An', '29/12 – 2/1/2027 · ${L10n.meTripOngoing}'), findsOneWidget);
-      expect(_onCard('Đà Lạt', '1/2 – 3/2/2027 · ${L10n.meTripUpcoming}'), findsOneWidget);
-      expect(_onCard('Huế', '20/12 – 22/12/2026 · ${L10n.meTripFinished}'), findsOneWidget);
+      // Sang cho đổi 31/12/2026 (mẫu vé): khoảng ngày và tình trạng là hai chỗ trên vé, trước đó chung một dòng.
+      for (final (title, dates, phase) in [
+        ('Hội An', '29/12 – 2/1/2027', L10n.meTripOngoing),
+        ('Đà Lạt', '1/2 – 3/2/2027', L10n.meTripUpcoming),
+        ('Huế', '20/12 – 22/12/2026', L10n.meTripFinished),
+      ]) {
+        expect(_onCard(title, dates), findsOneWidget);
+        expect(_onCard(title, phase), findsOneWidget);
+      }
       expect(_onCard('Hội An', '5'), findsOneWidget);
       expect(find.textContaining(L10n.meTripPeople), findsNothing);
     }
@@ -550,7 +557,7 @@ void main() {
         expect(find.text(L10n.meEmptyTripsTitle), findsNothing);
         expect(find.byType(VisitedMap), findsNothing);
         expect(find.text('Hoài An'), findsOneWidget);
-        expect(find.text(L10n.meEdit), findsOneWidget);
+        expect(find.byKey(const Key('me-edit')), findsOneWidget);
 
         page.trips.failure = null;
         await _tap(tester, find.text(_vi.stateRetry));
@@ -959,6 +966,53 @@ void main() {
     b.gate!.complete();
     await tester.pumpAndSettle();
     expect(tester.widgetList<TripCard>(find.byType(TripCard)).map((c) => c.trip.id), ['b1']);
+  });
+
+  testWidgets('xem lưới: chuyến là vé đứng có icon ai xem được, chạm mở chuyến; xem khung thì về vé ngang', (tester) async {
+    final page = _Page(
+      _Trips([
+        _trip('1', ['Huế']),
+        _trip('2', ['Hội An']),
+        _trip('3', ['Đà Lạt']),
+      ]),
+      _Shares({'1': ShareLevel.public}),
+    );
+    await page.open(tester);
+    await tester.pumpAndSettle();
+    expect(find.byType(TripCard), findsNWidgets(3));
+
+    await _tap(tester, find.bySemanticsLabel(_vi.profileViewGrid));
+    expect(find.byType(TripCard), findsNothing);
+    expect(find.byType(TripTicketTile), findsNWidgets(3));
+    Finder badge(String title, String level) => find.descendant(
+          of: find.ancestor(of: find.text(title), matching: find.byType(TripTicketTile)),
+          matching: find.bySemanticsLabel(level),
+        );
+    expect(badge('Huế', L10n.mePublic), findsOneWidget);
+    expect(badge('Hội An', L10n.mePrivate), findsOneWidget);
+
+    // Đổi thẻ vẫn giữ cách xem.
+    await _tap(tester, _tab('${L10n.meTabTrips} 3'));
+    expect(find.byType(TripTicketTile), findsNWidgets(3));
+
+    await _tap(tester, find.bySemanticsLabel(_vi.profileViewList));
+    expect(find.byType(TripCard), findsNWidgets(3));
+  });
+
+  testWidgets('xem lưới 360×640, chữ 130%: không tràn, hai nút đổi cách xem đủ 48dp', (tester) async {
+    final page = _Page(_Trips([_trip('1', ['Đà Nẵng', 'Hội An', 'Huế']), _trip('2', ['Đà Lạt'])]), _Shares());
+    await page.open(tester, size: const Size(360, 640), textScale: 1.3);
+    await tester.pumpAndSettle();
+
+    for (final label in [_vi.profileViewList, _vi.profileViewGrid]) {
+      final button = find.bySemanticsLabel(label);
+      await tester.scrollUntilVisible(button, 200, scrollable: find.byType(Scrollable).first);
+      expect(tester.getSize(button), const Size(48, 48));
+      await _tap(tester, button);
+      expect(tester.takeException(), isNull);
+    }
+    await tester.scrollUntilVisible(find.byType(TripTicketTile).first, 200, scrollable: find.byType(Scrollable).first);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('TC-T172-13 · 360×640, chữ 130%, tên ba điểm đến: không tràn, vùng chạm đủ 48dp', (tester) async {

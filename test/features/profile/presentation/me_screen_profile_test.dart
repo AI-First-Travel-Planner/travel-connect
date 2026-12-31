@@ -24,6 +24,7 @@ import 'package:travel_connect/features/profile/state/my_profile_controller.dart
 import '../../../support/fake_community_navigator.dart';
 import '../../../support/fake_follow_repository.dart';
 import '../../../support/profile_scope.dart' show legacyTripOverride;
+import '../../../support/profile_count.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
 
@@ -102,8 +103,8 @@ void main() {
     expect(find.text('Bình'), findsOneWidget);
     expect(find.text('@binh_ng'), findsOneWidget);
     expect(find.text('Mê biển'), findsOneWidget);
-    expect(find.text('3 ${L10n.meFollowersUnit}'), findsOneWidget);
-    expect(find.text('5 ${L10n.meFollowingUnit}'), findsOneWidget);
+    expect(findProfileCount('3 ${L10n.meFollowersUnit}'), findsOneWidget);
+    expect(findProfileCount('5 ${L10n.meFollowingUnit}'), findsOneWidget);
     expect(find.text('Hoài An'), findsNothing);
   });
 
@@ -136,7 +137,7 @@ void main() {
     await _pump(tester, FakeProfileRepository(profile: _binh));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('3 ${L10n.meFollowersUnit}'));
+    await tester.tap(findProfileCount('3 ${L10n.meFollowersUnit}'));
     await tester.pumpAndSettle();
 
     final sheet = find.byType(BottomSheet);
@@ -209,7 +210,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(StateView), findsNothing);
-      expect(find.text(L10n.meEdit), findsOneWidget);
+      expect(find.byKey(const Key('me-edit')), findsOneWidget);
     });
   });
 
@@ -222,7 +223,7 @@ void main() {
     expect(find.text('Bình'), findsOneWidget);
 
     // Sửa dở ở tài khoản Bình rồi đóng tấm.
-    await tester.tap(find.text(L10n.meEdit));
+    await tester.tap(find.byKey(const Key('me-edit')));
     await tester.pumpAndSettle();
     await tester.enterText(find.descendant(of: find.byType(BottomSheet), matching: find.byType(TextField)).first, 'Bình nháp');
     await tester.pumpAndSettle();
@@ -240,7 +241,7 @@ void main() {
     expect(find.text('Bình'), findsNothing);
     expect(repo.fetchCount, 2);
 
-    await tester.tap(find.text(L10n.meEdit));
+    await tester.tap(find.byKey(const Key('me-edit')));
     await tester.pumpAndSettle();
     expect(find.descendant(of: find.byType(BottomSheet), matching: find.text('Chi')), findsOneWidget);
     expect(find.text('Bình nháp'), findsNothing);

@@ -6,11 +6,10 @@ import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/l10n_context.dart';
 import '../../../core/shared/community/domain/community_models.dart';
-import '../../../core/shared/community/presentation/community_widgets.dart';
+import '../../../core/shared/community/presentation/shared_trip_ticket.dart';
 import '../../../core/shared/community/state/community_interactions.dart';
 import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/widgets/async_state_view.dart';
-import '../../../core/widgets/place_image.dart';
 import '../state/home_shared_trips_controller.dart';
 
 const double _cardWidth = 224;
@@ -63,70 +62,30 @@ class _SharedTripCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
     void open({bool use = false}) =>
         ref.read(communityNavigatorProvider).openSharedTrip(context, trip.id, use: use);
     return SizedBox(
       width: _cardWidth,
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: open,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              PlaceImage(name: PlaceImage.keyFor(trip.destinationNames.firstOrNull ?? ''), height: 112),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      trip.title.isEmpty ? l10n.notDetermined : trip.title,
-                      style: AppTypography.titleMd,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Text(
-                      '${l10n.postCardDays(trip.dayCount)} · ${l10n.postCardStops(trip.activityCount)}',
-                      style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
-                    ),
-                    const SizedBox(height: AppSpace.s2),
-                    Row(
-                      children: [
-                        CommunityAvatar(name: trip.author.displayName, photo: trip.author.avatar, size: 24),
-                        const SizedBox(width: AppSpace.s2),
-                        Expanded(
-                          child: Text(
-                            trip.author.displayName,
-                            style: AppTypography.bodySm,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+      child: SharedTripTicketTile(
+        trip: trip,
+        onTap: open,
+        footerHasButton: true,
+        footer: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpace.s3,
+          children: [
+            TicketAuthor(author: trip.author),
+            OutlinedButton(
+              onPressed: () => open(use: true),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(AppSize.touchMin),
+                foregroundColor: AppColors.primary,
+                side: BorderSide(color: AppColors.primary),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
               ),
-              const Spacer(),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                child: OutlinedButton(
-                  onPressed: () => open(use: true),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
-                    foregroundColor: AppColors.primary,
-                    side: BorderSide(color: AppColors.primary),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
-                  ),
-                  child: Text(l10n.sharedTripUse),
-                ),
-              ),
-            ],
-          ),
+              child: Text(context.l10n.sharedTripUse),
+            ),
+          ],
         ),
       ),
     );

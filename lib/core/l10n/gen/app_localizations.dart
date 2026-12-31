@@ -5679,6 +5679,36 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Lịch trình mọi người đã đi'**
   String get homeSharedTrips;
+
+  /// Vé chuyến đi ở RD-11, RD-36.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày đi'**
+  String get ticketStartDate;
+
+  /// Vé chuyến đi ở RD-11, RD-36: Đang đi, Sắp đi, Đã đi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tình trạng'**
+  String get ticketPhase;
+
+  /// Ô ảnh check-in khi xem lưới ở RD-08, RD-36.
+  ///
+  /// In vi, this message translates to:
+  /// **'Check-in · {date}'**
+  String checkinTileDate(String date);
+
+  /// RD-08, RD-36 · Nút đổi cách xem danh sách.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem lưới'**
+  String get profileViewGrid;
+
+  /// RD-08, RD-36 · Nút đổi cách xem danh sách.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem khung'**
+  String get profileViewList;
 }
 
 class _AppLocalizationsDelegate
