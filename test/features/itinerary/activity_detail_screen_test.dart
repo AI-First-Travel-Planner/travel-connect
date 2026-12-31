@@ -866,14 +866,43 @@ void main() {
         expect(find.text('Dự kiến 450.000 đ'), findsOneWidget);
       });
 
-      /// Mở RD-57 từ RD-63, gõ ghi chú, rời màn khi máy chủ chưa trả lời.
-      Future<FakeServerItinerary> leaveWhileSaving(WidgetTester tester, Failure failure) async {
+      /// Mở RD-57 từ RD-63, RD-63 mở từ một màn khác.
+      Future<FakeServerItinerary> openFromTrips(WidgetTester tester) async {
         final server = serverWith((b) => b);
         await tester.pumpWidget(
-          _host(const ItineraryScreen.server(tripId: tripId, title: 'Đà Nẵng', city: 'Đà Nẵng'), repo: server, saves: server),
+          _host(
+            Builder(
+              builder: (context) => Scaffold(
+                body: TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const ItineraryScreen.server(tripId: tripId, title: 'Đà Nẵng', city: 'Đà Nẵng'),
+                    ),
+                  ),
+                  child: const Text('Danh sách chuyến'),
+                ),
+              ),
+            ),
+            repo: server,
+            saves: server,
+          ),
         );
-        await tester.pumpAndSettle();
+        await _tap(tester, find.text('Danh sách chuyến'));
         await _tap(tester, _stopRow('Chợ Hàn'));
+        return server;
+      }
+
+      /// Đóng RD-57 rồi RD-63: không màn nào còn giữ lịch.
+      Future<void> leaveBoth(WidgetTester tester) async {
+        await _tap(tester, find.byTooltip(L10n.back));
+        Navigator.of(tester.element(find.byType(ItineraryScreen))).pop();
+        await tester.pumpAndSettle();
+        expect(find.byType(ItineraryScreen), findsNothing);
+      }
+
+      /// Mở RD-57 từ RD-63, gõ ghi chú, rời màn khi máy chủ chưa trả lời.
+      Future<FakeServerItinerary> leaveWhileSaving(WidgetTester tester, Failure failure) async {
+        final server = await openFromTrips(tester);
         final gate = server.gate = Completer<void>();
         server.failures.add(failure);
         await saveNote(tester, 'Mang áo khoác');
@@ -898,6 +927,126 @@ void main() {
         await leaveWhileSaving(tester, versionConflict);
         expect(find.text(versionConflictMessage), findsOneWidget);
         expect(find.text(L10n.activityReload), findsOneWidget);
+      });
+
+      _test('rời cả RD-57 và RD-63 rồi mới Thử lại: gửi với version đã biết, ghi chú vào lịch', (tester) async {
+        final server = await openFromTrips(tester);
+        final gate = server.gate = Completer<void>();
+        server.failures.add(const OfflineFailure());
+        await saveNote(tester, 'Mang áo khoác');
+        await leaveBoth(tester);
+        gate.complete();
+        await tester.pumpAndSettle();
+        expect(find.text(_offline), findsOneWidget);
+
+        await _tap(tester, find.text(L10n.retry));
+        expect(server.patches.map((p) => p.patch.version), [5, 5]);
+        expect(server.current.days.first.activities.last.note, 'Mang áo khoác');
+        expect(find.text(L10n.activityNoteSaved), findsOneWidget);
+      });
+
+      _test('ghi chú còn chờ việc khác mà rời cả hai màn: vẫn gửi với version mới', (tester) async {
+        final server = await openFromTrips(tester);
+        final gate = server.gate = Completer<void>();
+        await _tap(tester, _pinSwitch());
+        await saveNote(tester, 'Mang áo khoác');
+        await leaveBoth(tester);
+        gate.complete();
+        await tester.pumpAndSettle();
+
+        expect(server.patches.single.patch.version, 6);
+        expect(server.current.days.first.activities.last.note, 'Mang áo khoác');
+        expect(find.text(L10n.activityNoteSaved), findsOneWidget);
+      });
+
+      _test('rời cả hai màn, lịch bị sửa ở máy khác rồi mới Thử lại: báo xung đột, không ghi đè', (tester) async {
+        final server = await openFromTrips(tester);
+        final gate = server.gate = Completer<void>();
+        server.failures.add(const OfflineFailure());
+        await saveNote(tester, 'Mang áo khoác');
+        await leaveBoth(tester);
+        gate.complete();
+        await tester.pumpAndSettle();
+        server.editElsewhere();
+
+        await _tap(tester, find.text(L10n.retry));
+        expect(server.current.days.first.activities.last.note, isNull);
+        expect(find.text(versionConflictMessage), findsOneWidget);
+        expect(find.text(L10n.activityReload), findsOneWidget);
+      });
+
+      _test('rời màn, mất mạng sau khi máy chủ đã lưu: Thử lại gặp 409 thì báo đã lưu', (tester) async {
+        final server = await openFromTrips(tester);
+        final gate = server.gate = Completer<void>();
+        server.lateFailures.add(const OfflineFailure());
+        await saveNote(tester, 'Mang áo khoác');
+        await _tap(tester, find.byTooltip(L10n.back));
+        gate.complete();
+        await tester.pumpAndSettle();
+
+        await _tap(tester, find.text(L10n.retry));
+        expect(find.text(versionConflictMessage), findsNothing);
+        expect(find.text(L10n.activityNoteSaved), findsOneWidget);
+      });
+
+      for (final (name, failure, action) in [
+        ('mất mạng', const OfflineFailure() as Failure, L10n.retry),
+        ('409', versionConflict as Failure, L10n.activityReload),
+      ]) {
+        _test('lỗi $name về đúng lúc RD-57 đang đóng: nút ở RD-63 vẫn chạy', (tester) async {
+          final server = await openFromTrips(tester);
+          final gate = server.gate = Completer<void>();
+          server.failures.add(failure);
+          await saveNote(tester, 'Mang áo khoác');
+          await tester.tap(find.byTooltip(L10n.back));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 50));
+          expect(find.byType(ActivityDetailScreen), findsOneWidget);
+          gate.complete();
+          await tester.pumpAndSettle();
+          expect(find.byType(ActivityDetailScreen), findsNothing);
+          expect(find.byType(AlertDialog), findsNothing);
+
+          final loads = server.loads;
+          await _tap(tester, find.text(action));
+          if (failure == versionConflict) {
+            expect(server.loads, loads + 1);
+          } else {
+            expect(server.current.days.first.activities.last.note, 'Mang áo khoác');
+          }
+        });
+      }
+
+      _test('lỗi đã hiện ở RD-57 rồi mới Quay lại: Thử lại còn ở RD-63 và gửi đúng chữ', (tester) async {
+        final server = await openFromTrips(tester);
+        server.failures.add(const OfflineFailure());
+        await saveNote(tester, 'Mang áo khoác');
+        await _tap(tester, find.byTooltip(L10n.back));
+        expect(find.byType(ActivityDetailScreen), findsNothing);
+
+        await _tap(tester, find.text(L10n.retry));
+        expect(server.current.days.first.activities.last.note, 'Mang áo khoác');
+        expect(find.text(L10n.activityNoteSaved), findsOneWidget);
+      });
+
+      _test('"Thử lại" của Đổi sang khi dự phòng đã bị thay ở máy khác: không gửi', (tester) async {
+        final server = await openDetail(tester, server: serverWith((b) => b.copyWith(backup: (value: cauRong))));
+        server.failures.add(const OfflineFailure());
+        await _tap(tester, button(L10n.activityBackupSwap));
+        final other = serverActivity('y', 'Chùa Cầu', 0, 60).place;
+        server.current = server.current.copyWith(
+          version: 6,
+          days: [
+            for (final d in server.current.days)
+              d.copyWith(activities: [for (final a in d.activities) a.id == 'b' ? a.copyWith(backup: (value: other)) : a]),
+          ],
+        );
+        await _tap(tester, _pinSwitch());
+        await _tap(tester, find.text(L10n.activityReload));
+        expect(find.text('Chùa Cầu'), findsOneWidget);
+
+        await _tap(tester, find.text(L10n.retry));
+        expect(server.swaps, hasLength(1));
       });
 
       _test('ô ghi chú dừng ở 500 mã ký tự như máy chủ đếm, không cắt đôi emoji ghép', (tester) async {
@@ -975,7 +1124,7 @@ void main() {
         await _tap(tester, find.text(L10n.activityReload));
         expect(title('Cầu Rồng'), findsOneWidget);
 
-        if (find.text(L10n.retry).evaluate().isNotEmpty) await _tap(tester, find.text(L10n.retry));
+        await _tap(tester, find.text(L10n.retry));
 
         expect(server.swaps, hasLength(1));
         expect(title('Cầu Rồng'), findsOneWidget);
