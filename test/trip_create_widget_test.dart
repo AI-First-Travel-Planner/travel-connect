@@ -35,6 +35,7 @@ import 'package:travel_connect/features/explore/state/nearby_target.dart';
 import 'package:travel_connect/features/trip_create/domain/trip_create_repository.dart';
 import 'package:travel_connect/features/trip_create/domain/trip_input.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
+import 'package:travel_connect/features/trip_create/state/home_shared_trips_controller.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
 import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
 import 'package:travel_connect/features/trip_create/state/destination_order_controller.dart';
@@ -108,6 +109,7 @@ Widget _host(Widget child, {AppState? state, TripCreateRepository? create, FakeD
       planJobControllerProvider.overrideWith(PlanJobController.new),
       feedRepositoryProvider.overrideWithValue(MockCommunityRepository(latency: Duration.zero)),
       feedControllerProvider.overrideWith2(FeedController.new),
+      homeSharedTripsProvider.overrideWith((ref) => loadHomeSharedTrips(ref.read(feedRepositoryProvider))),
       notificationRepositoryProvider.overrideWithValue(FakeNotificationRepository()),
       unreadCountControllerProvider.overrideWith(UnreadCountController.new),
       nearbyTargetProvider.overrideWith((ref, _) async => NearbyTarget.none),
@@ -580,16 +582,17 @@ void main() {
       expect(find.text(L10n.myTrips), findsWidgets);
     });
 
-    _test('lịch trình chia sẻ: Trang chủ không còn mục và nút "Dùng lịch này"', (tester) async {
+    // Type B, Sang chốt 31/12: mở lại mục (thay chốt ẩn 24/12), đọc bảng tin.
+    _test('lịch trình chia sẻ: cuối Trang chủ có mục và nút "Dùng lịch này"', (tester) async {
       await tester.pumpWidget(_host(const HomeScreen()));
-      // Kéo tới cuối trang: mục cũ nằm sau "Thử một ý tưởng" và chỉ được dựng khi cuộn tới.
+      // Kéo tới cuối trang: mục nằm sau "Thử một ý tưởng" và chỉ được dựng khi cuộn tới.
       for (var i = 0; i < 5; i++) {
         await tester.drag(find.byType(ListView).first, const Offset(0, -400));
         await tester.pumpAndSettle();
       }
       expect(find.text(L10n.homeIdeas, skipOffstage: false), findsOneWidget);
-      expect(find.text('Lịch trình mọi người đã đi', skipOffstage: false), findsNothing);
-      expect(find.text('Dùng lịch này', skipOffstage: false), findsNothing);
+      expect(find.text('Lịch trình mọi người đã đi', skipOffstage: false), findsOneWidget);
+      expect(find.text('Dùng lịch này', skipOffstage: false), findsWidgets);
     });
   });
 

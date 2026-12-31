@@ -43,7 +43,9 @@ class AssistantScreen extends ConsumerStatefulWidget {
     this.applier,
     this.onViewItinerary,
     this.firstMessage,
+    this.firstMessageKey,
     this.onFirstMessageSent,
+    this.onFirstMessageRejected,
   });
 
   final String? tripId;
@@ -60,8 +62,14 @@ class AssistantScreen extends ConsumerStatefulWidget {
   /// Câu gửi ngay khi mở màn, từ ô kể ở Trang chủ. Gửi không được thì câu nằm lại trong ô nhập.
   final String? firstMessage;
 
-  /// Gọi khi máy chủ đã nhận câu trong ô nhập.
+  /// `Idempotency-Key` của [firstMessage]. Mở lại màn với cùng câu, cùng key thì máy chủ trả đúng lần gửi cũ (BUG-049).
+  final String? firstMessageKey;
+
+  /// Gọi khi máy chủ đã nhận [firstMessage].
   final VoidCallback? onFirstMessageSent;
+
+  /// Gọi khi máy chủ từ chối [firstMessage]: gửi lại phải dùng key mới.
+  final VoidCallback? onFirstMessageRejected;
 
   @override
   ConsumerState<AssistantScreen> createState() => _AssistantScreenState();
@@ -81,6 +89,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   /// Thông tin chuyến vừa đủ, chưa tự mở RD-31 vì đang bị che (TASK-210 §6 luật 4).
   PlannedTrip? _pendingPlan;
+
+  /// [AssistantScreen.firstMessage] tới khi máy chủ nhận.
+  late String? _firstMessage = widget.firstMessage;
+
+  /// Key của [_firstMessage], bỏ khi máy chủ từ chối, hoặc khi cuộc đã có câu khác (yêu cầu không còn giống lần đầu).
+  late String? _firstKey = widget.firstMessageKey;
 
   bool get _forTrip => widget.tripId != null;
 
@@ -175,7 +189,21 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   Future<void> _sendInput() async {
     final text = _input.text.trim();
-    if (await _controller.send(text) == AssistantSendOutcome.sent) _onSent(text);
+    _onOutcome(text, await _controller.send(text, key: text == _firstMessage ? _firstKey : null));
+  }
+
+  void _onOutcome(String text, AssistantSendOutcome outcome) {
+    if (!mounted) return;
+    if (outcome == AssistantSendOutcome.sent) {
+      _onSent(text);
+      if (text == _firstMessage) {
+        _firstMessage = null;
+        widget.onFirstMessageSent?.call();
+      }
+    } else if (outcome == AssistantSendOutcome.failed && text == _firstMessage && _controller.retryText == null) {
+      _firstKey = null;
+      widget.onFirstMessageRejected?.call();
+    }
   }
 
   Future<void> _sendSuggestion(String text) async {
@@ -186,10 +214,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   /// cuộn (TASK-208 §6 quy tắc 9).
   void _onSent(String? input) {
     if (!mounted) return;
-    if (input != null && _input.text.trim() == input) {
-      _input.clear();
-      widget.onFirstMessageSent?.call();
-    }
+    _firstKey = null;
+    if (input != null && _input.text.trim() == input) _input.clear();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _scrollToQuestion(_latestQuestion);
     });
@@ -198,7 +224,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   Future<void> _retrySend() async {
     if (!mounted) return;
     final text = _controller.retryText;
-    if (await _controller.retrySend() == AssistantSendOutcome.sent && text != null) _onSent(text);
+    final outcome = await _controller.retrySend();
+    if (text != null) _onOutcome(text, outcome);
   }
 
   void _openPlace(AssistantPlaceSuggestion place) =>

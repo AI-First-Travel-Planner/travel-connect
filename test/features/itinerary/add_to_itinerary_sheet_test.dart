@@ -699,17 +699,16 @@ void main() {
       expect(server.calls, isEmpty);
     });
 
-    _test('phương án của máy chủ (RD-63e) vẫn khoá sửa (BUG-024)', (tester) async {
+    _test('phương án của máy chủ (RD-63e) không có nút cộng (BUG-051)', (tester) async {
       final server = _Server();
       final state = AppState();
       await tester.pumpWidget(
         _app(server, DetailScreen(job: job(state), optionIndex: 0, onChoose: () {}), state: state),
       );
 
-      await _tap(tester, find.byTooltip(_vi.itineraryAddToDay(1)));
+      await tester.pumpAndSettle();
 
-      expect(find.text(_vi.itineraryEditUnsupported), findsOneWidget);
-      expect(find.text(_vi.addMenuAttraction), findsNothing);
+      expect(find.byTooltip(_vi.itineraryAddToDay(1)), findsNothing);
       expect(server.calls, isEmpty);
     });
   });

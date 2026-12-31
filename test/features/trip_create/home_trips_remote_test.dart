@@ -13,6 +13,7 @@ import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/network/api_client.dart';
 import 'package:travel_connect/core/network/api_interceptors.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/shared/trip_list/data/remote_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/data/trip_manage_api.dart';
@@ -32,6 +33,8 @@ import 'package:travel_connect/features/trip_create/presentation/trip_info_scree
 import 'package:travel_connect/features/trip_create/domain/trip_detail.dart';
 import 'package:travel_connect/features/trip_create/domain/trip_edit_repository.dart';
 import 'package:travel_connect/features/trip_create/state/trip_edit_controller.dart';
+
+import '../../support/fake_community_navigator.dart';
 
 const _tripId = '01900000-0000-7000-8000-0000000b0001';
 
@@ -214,6 +217,8 @@ class _Rig {
           planOptionsRepositoryProvider.overrideWithValue(options),
           itineraryRepositoryProvider.overrideWithValue(itineraries),
           tripEditRepositoryProvider.overrideWithValue(_TripEdits()),
+          // Mục "Lịch trình mọi người đã đi" có dữ liệu, để lỗi ở đây chỉ là của danh sách chuyến.
+          ...communityOverrides(MockCommunityRepository(latency: Duration.zero), FakeCommunityNavigator()),
         ],
         retry: (_, _) => null,
         child: AppScope(

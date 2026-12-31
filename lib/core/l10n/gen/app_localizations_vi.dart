@@ -3369,4 +3369,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get placeSharedTripsMine => 'Chuyến của bạn';
+
+  @override
+  String get homeSharedTrips => 'Lịch trình mọi người đã đi';
 }

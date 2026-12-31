@@ -19,7 +19,8 @@ abstract interface class CommunityNavigator {
 
   /// RD-08; của mình thì mở Trang cá nhân RD-36.
   Future<void> openPerson(BuildContext context, String accountId, {bool isMe = false});
-  Future<void> openSharedTrip(BuildContext context, String sharedTripId);
+  /// [use]: mở sẵn tấm "Dùng lịch này" của RD-10.
+  Future<void> openSharedTrip(BuildContext context, String sharedTripId, {bool use = false});
 
   /// Bản này có cho sửa bài chuyến đi của mình không (cờ mở mức Công khai).
   bool canEditSharedTrip(BuildContext context);
