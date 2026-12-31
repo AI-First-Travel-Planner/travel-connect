@@ -1868,5 +1868,7 @@
   "placeSharedTripsHint": "Chỉ hiện các lịch trình được chia sẻ công khai.",
   "@placeSharedTripsHint": {"description": "RD-06l · Câu dưới tiêu đề (TASK-185)."},
   "placeSharedTripsMine": "Chuyến của bạn",
-  "@placeSharedTripsMine": {"description": "RD-06l · Dòng phụ của chuyến do mình đăng (TASK-185)."}
+  "@placeSharedTripsMine": {"description": "RD-06l · Dòng phụ của chuyến do mình đăng (TASK-185)."},
+  "homeSharedTrips": "Lịch trình mọi người đã đi",
+  "@homeSharedTrips": {"description": "RD-01 · Tiêu đề mục chuyến chia sẻ ở Trang chủ."}
 }

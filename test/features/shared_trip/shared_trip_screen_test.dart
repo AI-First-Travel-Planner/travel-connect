@@ -38,6 +38,7 @@ Future<void> pumpTrip(
   DateTime? today,
   Size size = const Size(390, 844),
   double textScale = 1,
+  bool openUse = false,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
@@ -61,7 +62,7 @@ Future<void> pumpTrip(
         builder: (context) => Scaffold(
           body: TextButton(
             onPressed: () => Navigator.of(context)
-                .push(MaterialPageRoute<void>(builder: (_) => SharedTripScreen(sharedTripId: id))),
+                .push(MaterialPageRoute<void>(builder: (_) => SharedTripScreen(sharedTripId: id, openUse: openUse))),
             child: const Text('mở'),
           ),
         ),
@@ -127,6 +128,17 @@ final stops = find.byWidgetPredicate(
     (w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('sharedStop-'));
 
 void main() {
+  testWidgets('mở từ "Dùng lịch này" ở Trang chủ thì hiện sẵn tấm dùng lịch, đóng rồi không tự mở lại', (tester) async {
+    final repo = newRepo();
+    await pumpTrip(tester, repo, FakeCommunityNavigator(), 't1', openUse: true);
+    final l10n = lookupAppLocalizations(const Locale('vi'));
+    expect(find.text(l10n.sharedTripCopy), findsOneWidget);
+
+    Navigator.of(tester.element(find.text(l10n.sharedTripCopy))).pop();
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.sharedTripCopy), findsNothing);
+  });
+
   late FakeCommunityNavigator navigator;
   setUp(() => navigator = FakeCommunityNavigator());
 

@@ -33,7 +33,8 @@ class FakeCommunityNavigator implements CommunityNavigator {
   Future<void> openPerson(BuildContext context, String accountId, {bool isMe = false}) =>
       _log(isMe ? 'me' : 'person:$accountId');
   @override
-  Future<void> openSharedTrip(BuildContext context, String sharedTripId) => _log('trip:$sharedTripId');
+  Future<void> openSharedTrip(BuildContext context, String sharedTripId, {bool use = false}) =>
+      _log(use ? 'use:$sharedTripId' : 'trip:$sharedTripId');
   @override
   bool canEditSharedTrip(BuildContext context) => canEdit;
   @override
