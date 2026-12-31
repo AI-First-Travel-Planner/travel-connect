@@ -51,6 +51,23 @@ class DestinationPhotoLoader extends ConsumerWidget {
       DestinationPhotoKind.large => place?.photos.elementAtOrNull(index),
       DestinationPhotoKind.cover => place?.coverPhoto,
     };
+    return ServerPhotoLoader(photo: photo, frame: frame, builder: builder);
+  }
+}
+
+/// Tải [photo] mà máy chủ gửi kèm. [builder] nhận `null` như ở [DestinationPhotoLoader].
+class ServerPhotoLoader extends StatelessWidget {
+  const ServerPhotoLoader({super.key, required this.photo, required this.frame, required this.builder});
+
+  final DestinationPhoto? photo;
+
+  /// Cỡ khung vẽ ảnh, để giải mã vừa đủ.
+  final Size frame;
+  final Widget Function(BuildContext context, LoadedDestinationPhoto? loaded) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final photo = this.photo;
     final provider = photo == null
         ? null
         : destinationPhotoProvider(photo, frame: frame, devicePixelRatio: MediaQuery.devicePixelRatioOf(context));

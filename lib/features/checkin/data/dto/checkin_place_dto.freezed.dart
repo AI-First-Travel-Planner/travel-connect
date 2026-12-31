@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$CheckinPlaceDto {
 
- String get placeId; String get name; String get type; String get destinationName; String? get address; int? get distanceMeters;
+ String get placeId; String get name; String get type; String get destinationName; String? get address; int? get distanceMeters;@JsonKey(fromJson: photoFromJson, includeToJson: false) DestinationPhoto? get coverPhoto;
 /// Create a copy of CheckinPlaceDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $CheckinPlaceDtoCopyWith<CheckinPlaceDto> get copyWith => _$CheckinPlaceDtoCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as CheckinPlaceDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CheckinPlaceDto&&(identical(other.placeId, _this.placeId) || other.placeId == _this.placeId)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.destinationName, _this.destinationName) || other.destinationName == _this.destinationName)&&(identical(other.address, _this.address) || other.address == _this.address)&&(identical(other.distanceMeters, _this.distanceMeters) || other.distanceMeters == _this.distanceMeters));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CheckinPlaceDto&&(identical(other.placeId, _this.placeId) || other.placeId == _this.placeId)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.destinationName, _this.destinationName) || other.destinationName == _this.destinationName)&&(identical(other.address, _this.address) || other.address == _this.address)&&(identical(other.distanceMeters, _this.distanceMeters) || other.distanceMeters == _this.distanceMeters)&&(identical(other.coverPhoto, _this.coverPhoto) || other.coverPhoto == _this.coverPhoto));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as CheckinPlaceDto;
-  return Object.hash(runtimeType,_this.placeId,_this.name,_this.type,_this.destinationName,_this.address,_this.distanceMeters);
+  return Object.hash(runtimeType,_this.placeId,_this.name,_this.type,_this.destinationName,_this.address,_this.distanceMeters,_this.coverPhoto);
 }
 
 @override
 String toString() {
   final _this = this as CheckinPlaceDto;
-  return 'CheckinPlaceDto(placeId: ${_this.placeId}, name: ${_this.name}, type: ${_this.type}, destinationName: ${_this.destinationName}, address: ${_this.address}, distanceMeters: ${_this.distanceMeters})';
+  return 'CheckinPlaceDto(placeId: ${_this.placeId}, name: ${_this.name}, type: ${_this.type}, destinationName: ${_this.destinationName}, address: ${_this.address}, distanceMeters: ${_this.distanceMeters}, coverPhoto: ${_this.coverPhoto})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $CheckinPlaceDtoCopyWith<$Res>  {
   factory $CheckinPlaceDtoCopyWith(CheckinPlaceDto value, $Res Function(CheckinPlaceDto) _then) = _$CheckinPlaceDtoCopyWithImpl;
 @useResult
 $Res call({
- String placeId, String name, String type, String destinationName, String? address, int? distanceMeters
+ String placeId, String name, String type, String destinationName, String? address, int? distanceMeters,@JsonKey(fromJson: photoFromJson, includeToJson: false) DestinationPhoto? coverPhoto
 });
 
 
@@ -71,7 +71,7 @@ class _$CheckinPlaceDtoCopyWithImpl<$Res>
 
 /// Create a copy of CheckinPlaceDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? placeId = null,Object? name = null,Object? type = null,Object? destinationName = null,Object? address = freezed,Object? distanceMeters = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? placeId = null,Object? name = null,Object? type = null,Object? destinationName = null,Object? address = freezed,Object? distanceMeters = freezed,Object? coverPhoto = freezed,}) {
   return _then(CheckinPlaceDto(
 placeId: null == placeId ? _self.placeId : placeId // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -79,7 +79,8 @@ as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non
 as String,destinationName: null == destinationName ? _self.destinationName : destinationName // ignore: cast_nullable_to_non_nullable
 as String,address: freezed == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
 as String?,distanceMeters: freezed == distanceMeters ? _self.distanceMeters : distanceMeters // ignore: cast_nullable_to_non_nullable
-as int?,
+as int?,coverPhoto: freezed == coverPhoto ? _self.coverPhoto : coverPhoto // ignore: cast_nullable_to_non_nullable
+as DestinationPhoto?,
   ));
 }
 
@@ -164,10 +165,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String placeId,  String name,  String type,  String destinationName,  String? address,  int? distanceMeters)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String placeId,  String name,  String type,  String destinationName,  String? address,  int? distanceMeters, @JsonKey(fromJson: photoFromJson, includeToJson: false)  DestinationPhoto? coverPhoto)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CheckinPlaceDto() when $default != null:
-return $default(_that.placeId,_that.name,_that.type,_that.destinationName,_that.address,_that.distanceMeters);case _:
+return $default(_that.placeId,_that.name,_that.type,_that.destinationName,_that.address,_that.distanceMeters,_that.coverPhoto);case _:
   return orElse();
 
 }
@@ -185,10 +186,10 @@ return $default(_that.placeId,_that.name,_that.type,_that.destinationName,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String placeId,  String name,  String type,  String destinationName,  String? address,  int? distanceMeters)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String placeId,  String name,  String type,  String destinationName,  String? address,  int? distanceMeters, @JsonKey(fromJson: photoFromJson, includeToJson: false)  DestinationPhoto? coverPhoto)  $default,) {final _that = this;
 switch (_that) {
 case _CheckinPlaceDto():
-return $default(_that.placeId,_that.name,_that.type,_that.destinationName,_that.address,_that.distanceMeters);case _:
+return $default(_that.placeId,_that.name,_that.type,_that.destinationName,_that.address,_that.distanceMeters,_that.coverPhoto);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -205,10 +206,10 @@ return $default(_that.placeId,_that.name,_that.type,_that.destinationName,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String placeId,  String name,  String type,  String destinationName,  String? address,  int? distanceMeters)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String placeId,  String name,  String type,  String destinationName,  String? address,  int? distanceMeters, @JsonKey(fromJson: photoFromJson, includeToJson: false)  DestinationPhoto? coverPhoto)?  $default,) {final _that = this;
 switch (_that) {
 case _CheckinPlaceDto() when $default != null:
-return $default(_that.placeId,_that.name,_that.type,_that.destinationName,_that.address,_that.distanceMeters);case _:
+return $default(_that.placeId,_that.name,_that.type,_that.destinationName,_that.address,_that.distanceMeters,_that.coverPhoto);case _:
   return null;
 
 }
@@ -220,7 +221,7 @@ return $default(_that.placeId,_that.name,_that.type,_that.destinationName,_that.
 @JsonSerializable()
 
 class _CheckinPlaceDto implements CheckinPlaceDto {
-  const _CheckinPlaceDto({required this.placeId, required this.name, required this.type, required this.destinationName, this.address, this.distanceMeters});
+  const _CheckinPlaceDto({required this.placeId, required this.name, required this.type, required this.destinationName, this.address, this.distanceMeters, @JsonKey(fromJson: photoFromJson, includeToJson: false) this.coverPhoto});
   factory _CheckinPlaceDto.fromJson(Map<String, dynamic> json) => _$CheckinPlaceDtoFromJson(json);
 
 @override final  String placeId;
@@ -229,6 +230,7 @@ class _CheckinPlaceDto implements CheckinPlaceDto {
 @override final  String destinationName;
 @override final  String? address;
 @override final  int? distanceMeters;
+@override@JsonKey(fromJson: photoFromJson, includeToJson: false) final  DestinationPhoto? coverPhoto;
 
 /// Create a copy of CheckinPlaceDto
 /// with the given fields replaced by the non-null parameter values.
@@ -243,18 +245,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CheckinPlaceDto&&(identical(other.placeId, placeId) || other.placeId == placeId)&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.destinationName, destinationName) || other.destinationName == destinationName)&&(identical(other.address, address) || other.address == address)&&(identical(other.distanceMeters, distanceMeters) || other.distanceMeters == distanceMeters));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CheckinPlaceDto&&(identical(other.placeId, placeId) || other.placeId == placeId)&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.destinationName, destinationName) || other.destinationName == destinationName)&&(identical(other.address, address) || other.address == address)&&(identical(other.distanceMeters, distanceMeters) || other.distanceMeters == distanceMeters)&&(identical(other.coverPhoto, coverPhoto) || other.coverPhoto == coverPhoto));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,placeId,name,type,destinationName,address,distanceMeters);
+    return Object.hash(runtimeType,placeId,name,type,destinationName,address,distanceMeters,coverPhoto);
 }
 
 @override
 String toString() {
-    return 'CheckinPlaceDto(placeId: $placeId, name: $name, type: $type, destinationName: $destinationName, address: $address, distanceMeters: $distanceMeters)';
+    return 'CheckinPlaceDto(placeId: $placeId, name: $name, type: $type, destinationName: $destinationName, address: $address, distanceMeters: $distanceMeters, coverPhoto: $coverPhoto)';
 }
 
 
@@ -265,7 +267,7 @@ abstract mixin class _$CheckinPlaceDtoCopyWith<$Res> implements $CheckinPlaceDto
   factory _$CheckinPlaceDtoCopyWith(_CheckinPlaceDto value, $Res Function(_CheckinPlaceDto) _then) = __$CheckinPlaceDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String placeId, String name, String type, String destinationName, String? address, int? distanceMeters
+ String placeId, String name, String type, String destinationName, String? address, int? distanceMeters,@JsonKey(fromJson: photoFromJson, includeToJson: false) DestinationPhoto? coverPhoto
 });
 
 
@@ -282,7 +284,7 @@ class __$CheckinPlaceDtoCopyWithImpl<$Res>
 
 /// Create a copy of CheckinPlaceDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? placeId = null,Object? name = null,Object? type = null,Object? destinationName = null,Object? address = freezed,Object? distanceMeters = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? placeId = null,Object? name = null,Object? type = null,Object? destinationName = null,Object? address = freezed,Object? distanceMeters = freezed,Object? coverPhoto = freezed,}) {
   return _then(_CheckinPlaceDto(
 placeId: null == placeId ? _self.placeId : placeId // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -290,7 +292,8 @@ as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non
 as String,destinationName: null == destinationName ? _self.destinationName : destinationName // ignore: cast_nullable_to_non_nullable
 as String,address: freezed == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
 as String?,distanceMeters: freezed == distanceMeters ? _self.distanceMeters : distanceMeters // ignore: cast_nullable_to_non_nullable
-as int?,
+as int?,coverPhoto: freezed == coverPhoto ? _self.coverPhoto : coverPhoto // ignore: cast_nullable_to_non_nullable
+as DestinationPhoto?,
   ));
 }
 
