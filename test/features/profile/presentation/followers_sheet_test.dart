@@ -25,6 +25,7 @@ import 'package:travel_connect/features/profile/state/my_profile_controller.dart
 import '../../../support/fake_community_navigator.dart';
 import '../../../support/fake_follow_repository.dart';
 import '../../../support/profile_scope.dart' show legacyTripOverride;
+import '../../../support/profile_count.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
 
@@ -104,8 +105,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Finder followersCount(int n) => find.text('$n ${L10n.meFollowersUnit}');
-  Finder followingCount(int n) => find.text('$n ${L10n.meFollowingUnit}');
+  Finder followersCount(int n) => findProfileCount('$n ${L10n.meFollowersUnit}');
+  Finder followingCount(int n) => findProfileCount('$n ${L10n.meFollowingUnit}');
 
   Future<void> tap(WidgetTester tester, Finder finder) async {
     await tester.tap(finder);
@@ -388,7 +389,7 @@ void main() {
   testWidgets('TC-T183-23: số 0 vẫn mở được, có câu hướng dẫn; hai nút cao ít nhất 48', (tester) async {
     await pump(tester, FakeFollowRepository());
     for (final (count, text) in [(followersCount(0), L10n.meNoFollowers), (followingCount(0), L10n.meNoFollowing)]) {
-      final target = find.ancestor(of: count, matching: find.byType(InkWell)).first;
+      final target = find.descendant(of: count, matching: find.byType(InkWell));
       expect(tester.getSize(target).height, greaterThanOrEqualTo(48));
       await tap(tester, count);
       expect(_inSheet(find.text(text)), findsOneWidget);

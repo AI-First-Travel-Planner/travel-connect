@@ -2752,6 +2752,24 @@ abstract class AppLocalizations {
   /// **'dự kiến'**
   String get stayMealPlanned;
 
+  /// RD-63 · Cột trái của thẻ nhận phòng khi chưa tính được giờ.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhận phòng'**
+  String get stayCheckIn;
+
+  /// RD-63 · Tên thẻ nhận phòng ở ngày đầu mỗi điểm đến.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhận phòng · {place}'**
+  String stayCheckInAt(String place);
+
+  /// RD-63 · Giờ nhận phòng là mức mặc định, chưa có giờ riêng của khách sạn (CR-016 §5.2).
+  ///
+  /// In vi, this message translates to:
+  /// **'Giờ nhận phòng thường từ 14:00, hỏi lại khách sạn'**
+  String get stayCheckInHint;
+
   /// RD-63 · TASK-096.
   ///
   /// In vi, this message translates to:
@@ -4978,6 +4996,162 @@ abstract class AppLocalizations {
   /// **'đang xem'**
   String get checkinPhotoViewing;
 
+  /// RD-50 bước 1 · Nút mở tấm chọn khung, và tên tấm · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khung ảnh'**
+  String get checkinFrame;
+
+  /// RD-50 bước 1 · Mẫu khung · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không khung'**
+  String get checkinFrameNone;
+
+  /// RD-50 bước 1 · Mẫu khung · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh lấy liền'**
+  String get checkinFrameInstant;
+
+  /// RD-50 bước 1 · Mẫu khung · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thẻ địa điểm'**
+  String get checkinFramePlaceCard;
+
+  /// RD-50 bước 1 · Mẫu khung · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cuộn phim'**
+  String get checkinFrameFilm;
+
+  /// RD-50 bước 1 · Chữ trên khung xem trước khi chưa chọn nơi · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên nơi'**
+  String get checkinFramePlace;
+
+  /// RD-50 bước 1 · Nhóm bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Du lịch'**
+  String get checkinFilterTravel;
+
+  /// RD-50 bước 1 · Nhóm bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tông màu'**
+  String get checkinFilterTone;
+
+  /// RD-50 bước 1 · Nhóm bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phim'**
+  String get checkinFilterFilm;
+
+  /// RD-50 bước 1 · Nhóm bộ lọc, và bộ lọc đầu của nhóm · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đen trắng'**
+  String get checkinFilterMono;
+
+  /// RD-50 bước 1 · Không dùng bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gốc'**
+  String get checkinFilterOriginal;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Biển'**
+  String get checkinFilterSea;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đà Lạt'**
+  String get checkinFilterDalat;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phố cổ'**
+  String get checkinFilterOldTown;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Món ngon'**
+  String get checkinFilterFood;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ấm'**
+  String get checkinFilterWarm;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lạnh'**
+  String get checkinFilterCool;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tươi'**
+  String get checkinFilterVivid;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trong'**
+  String get checkinFilterClear;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phim cũ'**
+  String get checkinFilterOldFilm;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phai màu'**
+  String get checkinFilterFaded;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đêm'**
+  String get checkinFilterNight;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tương phản'**
+  String get checkinFilterHighContrast;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nâu xưa'**
+  String get checkinFilterSepia;
+
+  /// RD-50 bước 1 · Dựng ảnh trên máy bị lỗi · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không áp được bộ lọc hoặc khung cho ảnh này.'**
+  String get checkinLookFailed;
+
+  /// RD-50 bước 1 · Nút bỏ bộ lọc và khung sau lỗi · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng ảnh gốc'**
+  String get checkinUseOriginal;
+
   /// RD-50 · Lỗi MEDIA_UPLOAD_MISSING · TASK-190.
   ///
   /// In vi, this message translates to:
@@ -5085,6 +5259,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chưa có gợi ý. Hãy tìm theo tên nơi.'**
   String get checkinNoSuggestions;
+
+  /// RD-50 bước 2 · Đã có vị trí mà không có gợi ý nào · BUG-059.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có nơi nào trong 2 km quanh bạn. Hãy tìm theo tên nơi.'**
+  String get checkinNothingNearby;
 
   /// RD-50 bước 2 · Tìm không ra · TASK-191.
   ///
@@ -5367,6 +5547,84 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Bỏ chi phí'**
   String get checkinCostRemove;
+
+  /// RD-50p · Tên màn; RD-60, RD-09, RD-36 · mục trong menu bài của mình · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa bài'**
+  String get checkinEditTitle;
+
+  /// RD-50p · Mục trong menu bài của mình, nút ở hộp xác nhận · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá bài'**
+  String get checkinDelete;
+
+  /// RD-50p · Nút lưu bài đang sửa · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu bài'**
+  String get checkinEditSave;
+
+  /// RD-50p · Nút lưu khi đang gửi · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang lưu bài'**
+  String get checkinEditSaving;
+
+  /// RD-50p · Snackbar sau khi sửa bài, đổi người xem · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu bài'**
+  String get checkinEditSaved;
+
+  /// RD-50p · Snackbar khi lưu lúc mất mạng · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có mạng. Những gì bạn sửa vẫn còn ở đây.'**
+  String get checkinEditOffline;
+
+  /// RD-50p · Hộp thoại khi đóng hoặc tải lại lúc đã đổi nội dung · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ các thay đổi?'**
+  String get checkinEditDiscardTitle;
+
+  /// RD-50p · Hộp thoại khi đóng lúc đang lưu · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thay đổi đang được gửi, có thể vẫn được lưu.'**
+  String get checkinEditSendingBody;
+
+  /// RD-50p · Nút trên snackbar khi bài đã đổi ở nơi khác · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải lại'**
+  String get checkinReload;
+
+  /// RD-50p · Tên hộp xác nhận xoá · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá bài này?'**
+  String get checkinDeleteTitle;
+
+  /// RD-50p · Hộp xác nhận xoá · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài cùng lượt thích và bình luận sẽ mất, không lấy lại được.'**
+  String get checkinDeleteBody;
+
+  /// RD-50p · Nút không xoá ở hộp xác nhận · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữ lại'**
+  String get checkinDeleteKeep;
+
+  /// RD-50p · Snackbar sau khi xoá · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xoá bài'**
+  String get checkinDeleted;
 
   /// RD-15 · Tên màn; RD-11d · dòng mở màn · TASK-043.
   ///
@@ -5679,6 +5937,36 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Lịch trình mọi người đã đi'**
   String get homeSharedTrips;
+
+  /// Vé chuyến đi ở RD-11, RD-36.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày đi'**
+  String get ticketStartDate;
+
+  /// Vé chuyến đi ở RD-11, RD-36: Đang đi, Sắp đi, Đã đi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tình trạng'**
+  String get ticketPhase;
+
+  /// Ô ảnh check-in khi xem lưới ở RD-08, RD-36.
+  ///
+  /// In vi, this message translates to:
+  /// **'Check-in · {date}'**
+  String checkinTileDate(String date);
+
+  /// RD-08, RD-36 · Nút đổi cách xem danh sách.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem lưới'**
+  String get profileViewGrid;
+
+  /// RD-08, RD-36 · Nút đổi cách xem danh sách.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem khung'**
+  String get profileViewList;
 
   /// RD-01 · Nhãn thẻ ghim, còn từ hai ngày trở lên tới ngày đi.
   ///
