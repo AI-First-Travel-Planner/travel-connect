@@ -60,6 +60,18 @@ Lượt đỏ (chưa có mã trong `lib/`), chạy `flutter test --no-pub -j 2 -
 - Không biên dịch được vì chưa có `lib/core/shared/trip_members/`, `lib/features/trip_collab/`, `openTripGroup`: `test/core/shared/trip_members/*`, `test/features/trip_collab/*`, `test/features/notifications/trip_invites_test.dart`, `test/features/trips/presentation/trips_collab_test.dart`, `test/features/chat/trip_group_chat_test.dart`, `test/core/di/data_overrides_test.dart`, `test/app/community_navigator_test.dart`, `test/app/quick_action_menu_test.dart`, `test/notifications_screen_test.dart`.
 - Chạy được và sai đúng chỗ: `itinerary_role_test.dart` (11 ca, vd Người xem vẫn thấy "Thêm vào ngày 1"), `app_redaction_test.dart` (2 ca), `trip_summary_mapper_test.dart`, `remote_trip_manage_repository_test.dart`, `me_screen_trips_test.dart`, `trip_manage_screen_test.dart` TC-15, `itinerary_server_screen_test.dart` TC-13, `itinerary_flow_test.dart`, `tab_screens_quick_menu_test.dart` (3 ca).
 
+Lượt xanh, chạy `flutter test --no-pub -r failures-only`:
+
+| Commit | Phần chạy | Kết quả |
+|---|---|---|
+| `26e4cbcf` | `test/app`, `test/core/{di,widgets,debug_log}`, `test/core/shared/{trip_members,trip_list,community}` | 820 ca xanh |
+| `26e4cbcf` | `test/features/{chat,notifications,trip_collab,trips,profile,shared_trip,people}` | 868 ca xanh, `trip_manage_screen_test.dart` bị ngắt giữa chừng, đã chạy lại ở dòng dưới |
+| `26e4cbcf` | `test/features/{assistant,trip_create,itinerary}` | 1.459 ca xanh |
+| `6ec1b7a6`, đã gộp TASK-193 | `trip_manage_screen_test.dart` và 22 file ở gốc `test/` | 353 ca xanh; `flutter analyze` cả dự án sạch |
+| `6defb420`, đã gộp TASK-194 | `test/features/{checkin,people,post,profile}`, `test/core/media`, `test/core/shared/community` | 1.108 ca xanh |
+
+Ghi nhận: Sang chốt 31/12/2026 "CODE va PR luon cho anh khoi test local chi khi conflict thi moi sua thoi con lai anh test tren staging" → mở PR luôn, treo phần chạy test trên máy của rule 05. Vì vậy ở `6defb420` chưa chạy lại test của Đi cùng nhau, Chuyến đi, Thông báo và chưa chạy lại `flutter analyze`. Chưa đo coverage, chưa build, chưa gọi staging thật, chưa xem trên máy thật.
+
 ## Làm tiếp ở phiên khác
 
 - Ghi nhận: Sang chốt "lam cai loi moi truoc di" → làm nốt nhánh này trước các nhánh nối API khác. Phiên trước dừng 10:46 khi mã trong `lib/` còn 6 lỗi biên dịch; bản dở lưu ở `refs/backup/di-cung-nhau-31-12` trên máy.
