@@ -23,3 +23,11 @@
 ## Chấm lượt bốn đến sáu, 01/01/2027
 - Lượt bốn, năm NEEDS-FIX ở F, G: tấm xem khi email đã gỡ ở phía sau, lần mở phiên cũ về muộn, bấm nút lúc phía sau đang mở phiên. Đã sửa, thêm TC-T175-41 đến 45.
 - Lượt sáu: **PASS**, bản phiếu ở travel-spec `b6f6ef0`. PR travel-spec #315 hết nháp, chờ merge. Merge xong mới ghim `specs/` và viết mã.
+
+## Triển khai, 01/01/2027
+- `specs/` ghim `06bc739` (travel-spec #315 đã merge), gộp `main` `bdda17ca`.
+- `customToken` chỉ nằm ở `RemoteAuthRepository`, bỏ khi mở được phiên, có lời gọi §2.14 mới hoặc đóng phiên. Điều phối ở `lib/app/contact_email_session.dart`; RD-39 dùng qua `AccountScope.contactEmail`.
+- `TravelConnectApp` có thêm tham số `now` (mặc định `DateTime.now`) để test đi cùng đồng hồ giả: mốc 30 giây và 65 phút tính theo giờ thật vì hẹn giờ đứng khi máy ngủ.
+- Đóng B-39 ở PRD: bỏ hai ghi chú "chờ B-39" ở AC-TK-92.5. Không đổi nội dung AC.
+- Dashboard: gỡ J40, sửa RD-39, F-92. `specs/` mới kéo theo phiếu TASK-197, 235, 236 nên gắn số phiếu vào J51, J48, J45; PR của ba phiếu đó gộp `main` thì giữ bản của mình.
+- **Chưa chạy test** (rule 05), coverage chưa đo. Phiên điều phối chạy lần lượt. SP-45 trên máy thật chưa chạy.
