@@ -2,7 +2,7 @@
 
 - Ghi nhận: Sang chốt 31/12/2026 "duyệt, làm luôn cả RD-08 cho giống" (mockup `spikes/design/rd-36-dau-trang.html`) → sửa đầu trang RD-36 và RD-08, treo hard rule #1 theo `00-authority` §A. Cỡ M: không chạm contract, không có dấu hiệu L. Sáu màn và hơn 12 file `lib` nên quá ngưỡng cỡ M, nhưng là cùng một mẫu giao diện và Sang chốt đổi mọi vé trong app một lượt.
 - Ghi nhận: Sang chốt 31/12/2026 "duyệt mẫu vé, làm luôn đi đổi cho tất cả các vé trong app", rồi "giữ ảnh cho check-in" (mockup `spikes/design/rd-36-08-the-ve.html`) → một mẫu vé cho mọi thẻ chuyến đi, treo hard rule #1 như trên. Làm chung một PR với phần đầu trang vì cùng sửa hai màn.
-- Page spec RD-36, RD-08 ở travel-spec cần sửa mục Bố cục theo bản này.
+- Page spec RD-36, RD-08, RD-11: travel-spec PR #308.
 
 ## AC
 1. WHEN hồ sơ đọc xong, THE trang SHALL hiện "@tên người dùng" ở dòng trên cùng; tên hiển thị nằm cạnh ảnh đại diện. IF chưa đặt tên người dùng, THEN dòng trên cùng là tên hiển thị và không lặp lại cạnh ảnh.
@@ -31,3 +31,9 @@
 ## Review
 - Lần 1: REQUEST CHANGES. Đã sửa: chạm icon ai xem được ở vé lưới không mở chuyến; hai test ghi "chạm thì mở" mà không chạm.
 - Góp ý đã làm: câu trạng thái dài được xuống hai dòng; bỏ năm ở ngày đi gần; RD-08 đổi cách xem khi cuộn sâu thì về đầu danh sách; ai xem được đọc cùng vé; test nhớ cách xem; chuyển `profileGridProvider` sang `state/`; đổi tên ca test BUG-053.
+- Lần 2, tại `e5db315a`: APPROVE. Thêm ca vé cao nhất ở chữ 100%, 130%, 200% theo góp ý.
+
+## Kiểm
+- Trên `4f143aa2` (đã gộp `main`): `flutter test test/core/widgets/ticket_test.dart test/core/shared/trip_list test/core/shared/community test/me_screen_test.dart test/settings_screen_test.dart test/app test/features/people test/features/profile/presentation test/features/trips test/features/trip_create test/features/itinerary/presentation/day_suggestions_test.dart` đạt 1537 ca. `flutter analyze` không có cảnh báo.
+- Dựng hai trang bằng mã app với ảnh thật, khớp mockup ở cả hai cách xem.
+- Chưa build APK, chưa xem trên máy thật.
