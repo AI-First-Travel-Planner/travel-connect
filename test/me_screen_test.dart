@@ -4,6 +4,7 @@
 
 import 'dart:async';
 import 'dart:typed_data';
+import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,12 +21,13 @@ import 'package:travel_connect/core/location/location_service.dart';
 import 'package:travel_connect/core/media/image_sanitizer.dart';
 import 'package:travel_connect/core/media/image_source_client.dart';
 import 'package:travel_connect/core/media/photo_library.dart';
-import 'package:travel_connect/core/models/me_content.dart';
 import 'package:travel_connect/core/models/me_profile.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
+import 'package:travel_connect/core/shared/community/domain/community_models.dart';
+import 'package:travel_connect/core/shared/community/presentation/post_card.dart';
 import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/core/shared/media/domain/media_object.dart';
 import 'package:travel_connect/core/shared/media/domain/media_repository.dart';
@@ -69,13 +71,43 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
+/// Máy chủ có một bài check-in của mình và không cho lưu bài đó (TASK-189).
+class _OwnCheckin extends MockCommunityRepository {
+  _OwnCheckin() : super(latency: Duration.zero);
+
+  @override
+  Future<Result<CommunityPage<CheckinPost>>> fetchCheckins(String accountId) async => Ok(CommunityPage(
+        items: [
+          CheckinPost(
+            id: 'c1',
+            author: AuthorRef(accountId: accountId, displayName: 'Hoài An'),
+            isMine: true,
+            place: const PostPlace(placeId: 'p1', name: 'Cà phê Muối', destinationName: 'Huế'),
+            publishedAt: DateTime(2026, 12, 1),
+            caption: 'Ngon',
+            likeCount: 4,
+          ),
+        ],
+        total: 1,
+      ));
+
+  @override
+  Future<Result<({bool isLiked, int likeCount})>> setLiked(String postId, bool liked) async =>
+      Ok((isLiked: liked, likeCount: liked ? 5 : 4));
+
+  @override
+  Future<Result<bool>> setCheckinSaved(String postId, bool saved) async =>
+      const Err(ApiFailure(code: 'COMMUNITY_SAVE_OWN_POST', messageVi: 'Đây là bài của bạn.'));
+}
+
 /// Hồ sơ đọc qua repository (TASK-016); bản giả trả hồ sơ mẫu Hoài An, @hoaian, 2 người theo dõi, 2 đang theo dõi.
 /// Đã lưu đọc qua repository (TASK-148); bỏ trống [saved] thì danh sách rỗng.
-Widget _scope(Widget child, {FakeSavedRepository? saved}) => ProviderScope(
+/// Bỏ trống [community] thì mình chưa có bài check-in nào.
+Widget _scope(Widget child, {FakeSavedRepository? saved, MockCommunityRepository? community}) => ProviderScope(
       overrides: [
         profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
         savedRepositoryProvider.overrideWithValue(saved ?? FakeSavedRepository()),
-        ...communityOverrides(MockCommunityRepository(latency: Duration.zero), FakeCommunityNavigator()),
+        ...communityOverrides(community ?? MockCommunityRepository(latency: Duration.zero), FakeCommunityNavigator()),
         legacyTripOverride,
       ],
       retry: (_, _) => null,
@@ -169,6 +201,7 @@ Future<void> _openAvatarPage(
     overrides: [
       profileRepositoryProvider.overrideWithValue(repo),
       savedRepositoryProvider.overrideWithValue(FakeSavedRepository()),
+      peopleRepositoryProvider.overrideWithValue(MockCommunityRepository(latency: Duration.zero)),
       legacyTripOverride,
       imageSourceClientProvider.overrideWithValue(source ?? FakeImageSource()),
       photoLibraryProvider.overrideWithValue(photos ?? FakePhotoLibrary()),
@@ -1044,18 +1077,18 @@ void main() {
     expect(_navCalls(tester), ['trip-summary:${AppTripSource.of(state).snapshot().single.id}']);
   });
 
-  _test('có check-in: thẻ bài hiện ở tab Check-in và Tất cả, thích và lưu được', (tester, state) async {
-    state.checkins.add(Checkin(
-      id: 'c1',
-      place: 'Cà phê Muối',
-      at: DateTime(2026, 12, 1),
-      city: 'Huế',
-      text: 'Ngon',
-      rating: 4.5,
-      km: 3,
+  // Sang cho đổi 31/12/2026 (TASK-189 §11 A1): trước đó bài lấy từ `AppState`, lưu được bài của mình.
+  testWidgets('có check-in: thẻ bài hiện ở tab Check-in và Tất cả, thích được, không lưu được bài của mình',
+      (tester) async {
+    tester.view.physicalSize = const Size(1200, 3600);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final state = AppState();
+    addTearDown(state.dispose);
+    await tester.pumpWidget(_scope(
+      AppScope(state: state, child: MaterialApp(theme: AppTheme.light(), home: const MeScreen())),
+      community: _OwnCheckin(),
     ));
-    // Danh sách là List thường: phát một thay đổi để màn dựng lại.
-    state.toggleFollow('Người thử');
     await tester.pumpAndSettle();
     expect(find.text('${L10n.meTabCheckin} 1'), findsOneWidget);
     expect(find.text('Cà phê Muối'), findsOneWidget);
@@ -1063,10 +1096,13 @@ void main() {
     await _tap(tester, find.text('${L10n.meTabCheckin} 1'));
     expect(find.text('Cà phê Muối'), findsOneWidget);
 
-    await _tap(tester, find.byIcon(Icons.favorite_border).first);
-    expect(find.byIcon(Icons.favorite), findsOneWidget);
-    await _tap(tester, find.byIcon(Icons.bookmark_border).first);
-    expect(find.byIcon(Icons.bookmark), findsOneWidget);
+    Finder onCard(String label) => find.descendant(of: find.byType(PostCard), matching: find.bySemanticsLabel(label));
+    bool toggled(String label) => tester.getSemantics(onCard(label)).flagsCollection.isToggled == Tristate.isTrue;
+    await _tap(tester, onCard('Thích'));
+    expect(toggled('Thích'), isTrue);
+    await _tap(tester, onCard('Lưu'));
+    expect(find.text('Đây là bài của bạn.'), findsOneWidget);
+    expect(toggled('Lưu'), isFalse);
   });
 
   testWidgets('TASK-148 · nút Đã lưu ở đầu màn mở màn Đã lưu đọc máy chủ', (tester) async {
@@ -1155,18 +1191,20 @@ void main() {
     for (final size in [const Size(360, 800), const Size(393, 852), const Size(400, 650), const Size(430, 932)]) {
       tester.view.physicalSize = size * 3;
       final state = AppState();
-      state.checkins.add(Checkin(id: 'c1', place: 'Cà phê Muối', at: DateTime(2026, 12, 1), city: 'Huế'));
-      await tester.pumpWidget(_scope(AppScope(
-        state: state,
-        child: MaterialApp(
-          theme: AppTheme.light(),
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.3)),
-            child: child!,
+      await tester.pumpWidget(_scope(
+        AppScope(
+          state: state,
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.3)),
+              child: child!,
+            ),
+            home: const MeScreen(),
           ),
-          home: const MeScreen(),
         ),
-      )));
+        community: _OwnCheckin(),
+      ));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'Trang cá nhân ở $size');
       state.dispose();
