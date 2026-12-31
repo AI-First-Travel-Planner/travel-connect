@@ -19,7 +19,7 @@ CheckinPlace checkinPlace(
   distanceMeters: distanceMeters,
 );
 
-/// Máy chủ check-in giả của test (TASK-191, TASK-192). Mặc định không có gợi ý, không tìm thấy gì.
+/// Máy chủ check-in giả của test (TASK-191 → 193). Mặc định không có gợi ý, không tìm thấy gì.
 class FakeCheckinRepository implements CheckinRepository {
   /// Vị trí gửi kèm từng lần tải gợi ý.
   final suggested = <GeoPoint?>[];
@@ -36,6 +36,14 @@ class FakeCheckinRepository implements CheckinRepository {
   final posts = <({CheckinDraft draft, String key})>[];
   final postReplies = <Result<String>>[];
   Completer<void>? postGate;
+
+  /// Các lần sửa, xoá bài, gồm cả lần bị lỗi. Mặc định đều được.
+  final edits = <({String postId, CheckinEdit edit})>[];
+  final editReplies = <Result<void>>[];
+  Completer<void>? editGate;
+  final deleted = <String>[];
+  final deleteReplies = <Result<void>>[];
+  Completer<void>? deleteGate;
 
   Completer<void>? suggestGate;
   final searchGates = <String, Completer<void>>{};
@@ -61,6 +69,22 @@ class FakeCheckinRepository implements CheckinRepository {
     posts.add((draft: draft, key: idempotencyKey));
     final reply = postReplies.isEmpty ? Ok('bai-${posts.length}') : postReplies.removeAt(0);
     await postGate?.future;
+    return reply;
+  }
+
+  @override
+  Future<Result<void>> updatePost(String postId, CheckinEdit edit) async {
+    edits.add((postId: postId, edit: edit));
+    final reply = editReplies.isEmpty ? const Ok<void>(null) : editReplies.removeAt(0);
+    await editGate?.future;
+    return reply;
+  }
+
+  @override
+  Future<Result<void>> deletePost(String postId) async {
+    deleted.add(postId);
+    final reply = deleteReplies.isEmpty ? const Ok<void>(null) : deleteReplies.removeAt(0);
+    await deleteGate?.future;
     return reply;
   }
 }

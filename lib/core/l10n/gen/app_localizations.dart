@@ -5392,6 +5392,84 @@ abstract class AppLocalizations {
   /// **'Bỏ chi phí'**
   String get checkinCostRemove;
 
+  /// RD-50p · Tên màn; RD-60, RD-09, RD-36 · mục trong menu bài của mình · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa bài'**
+  String get checkinEditTitle;
+
+  /// RD-50p · Mục trong menu bài của mình, nút ở hộp xác nhận · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá bài'**
+  String get checkinDelete;
+
+  /// RD-50p · Nút lưu bài đang sửa · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu bài'**
+  String get checkinEditSave;
+
+  /// RD-50p · Nút lưu khi đang gửi · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang lưu bài'**
+  String get checkinEditSaving;
+
+  /// RD-50p · Snackbar sau khi sửa bài, đổi người xem · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu bài'**
+  String get checkinEditSaved;
+
+  /// RD-50p · Snackbar khi lưu lúc mất mạng · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có mạng. Những gì bạn sửa vẫn còn ở đây.'**
+  String get checkinEditOffline;
+
+  /// RD-50p · Hộp thoại khi đóng hoặc tải lại lúc đã đổi nội dung · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ các thay đổi?'**
+  String get checkinEditDiscardTitle;
+
+  /// RD-50p · Hộp thoại khi đóng lúc đang lưu · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thay đổi đang được gửi, có thể vẫn được lưu.'**
+  String get checkinEditSendingBody;
+
+  /// RD-50p · Nút trên snackbar khi bài đã đổi ở nơi khác · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải lại'**
+  String get checkinReload;
+
+  /// RD-50p · Tên hộp xác nhận xoá · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá bài này?'**
+  String get checkinDeleteTitle;
+
+  /// RD-50p · Hộp xác nhận xoá · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài cùng lượt thích và bình luận sẽ mất, không lấy lại được.'**
+  String get checkinDeleteBody;
+
+  /// RD-50p · Nút không xoá ở hộp xác nhận · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữ lại'**
+  String get checkinDeleteKeep;
+
+  /// RD-50p · Snackbar sau khi xoá · TASK-193.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xoá bài'**
+  String get checkinDeleted;
+
   /// RD-15 · Tên màn; RD-11d · dòng mở màn · TASK-043.
   ///
   /// In vi, this message translates to:

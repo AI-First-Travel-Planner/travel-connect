@@ -579,6 +579,16 @@ void main() {
       expect(navigator.calls, ['post:moi']);
     });
 
+    testWidgets('TASK-193: chạm tên người này trên thẻ bài không mở chồng trang của họ', (tester) async {
+      final navigator = await _open(tester, 'u-minh-anh', repo: _PostsRepo(checkins: [_checkin('c1')]));
+      final name = find.descendant(of: find.byType(PostCard), matching: find.text('Minh Anh'));
+      await tester.ensureVisible(name);
+      await tester.pumpAndSettle();
+      await tester.tap(name, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(navigator.calls, isEmpty);
+    });
+
     testWidgets('A3: số trên thẻ là tổng của máy chủ, trừ bài đã ẩn trong phiên', (tester) async {
       await _open(tester, 'u-minh-anh', repo: _PostsRepo(checkins: [_checkin('1'), _checkin('2')], total: 73));
       expect(find.text('Check-in 73'), findsOneWidget);

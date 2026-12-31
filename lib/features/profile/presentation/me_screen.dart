@@ -247,7 +247,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                   post: post,
                   onTap: () => ref.read(communityNavigatorProvider).openPost(context, post),
                 )
-              : PostCard(key: ValueKey(post.id), post: post),
+              : PostCard(key: ValueKey(post.id), post: post, opensAuthor: false),
     ];
     final tripStatus = [
       if (tripsFailure != null)
