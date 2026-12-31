@@ -22,7 +22,8 @@ Cỡ S: một màn có sẵn, không chạm contract. 4 file mã, hơn ngưỡng
 - Lần chạy đầu sau khi có mã: 879 đạt, 5 hỏng.
   - 2 ca mới (màn 360, cỡ chữ 130%) là lỗi thật: câu nhắc bị cắt sau 2 dòng. Đã sửa ở `TimelineCard`.
   - 3 ca cũ (`TC-T166-10` hai biến thể, "quán trưa, tối nằm giữa các nơi…"): ngày dài thêm một thẻ nên dòng cuối nằm ngoài phần danh sách được dựng. Chỉ tăng chiều cao màn test của ba ca này, giá trị mong đợi giữ nguyên.
-- Xanh, trên `main` `102cf46f`: 982 ca, lệnh `flutter test --no-pub --concurrency=3 test/features/itinerary test/features/itinerary_options test/itinerary_flow_test.dart test/features/map/trip_map_screen_test.dart test/features/trips/presentation/trip_manage_screen_test.dart`.
+- Xanh sau khi gộp `main` `881c08fb`: 982 ca, lệnh `flutter test --no-pub test/features/itinerary test/features/itinerary_options test/itinerary_flow_test.dart test/features/map/trip_map_screen_test.dart test/features/trips/presentation/trip_manage_screen_test.dart`. Lượt này máy hết bộ nhớ ở `add_to_itinerary_sheet_test.dart` sau 917 ca đạt; chạy riêng file đó đạt đủ 65 ca còn lại.
+- Ca AC-5 xanh sẵn khi chưa có mã nên đã siết lại; gỡ tạm đoạn mã tương ứng thì ca này đỏ.
 - `dart analyze` toàn dự án: không có cảnh báo.
 - Chưa build APK, chưa thử trên máy thật.
 
