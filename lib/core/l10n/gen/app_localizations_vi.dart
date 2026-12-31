@@ -3365,4 +3365,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String placeReviewReportAuthor(String name) {
     return 'Báo cáo $name';
   }
+
+  @override
+  String get homeSharedTrips => 'Lịch trình mọi người đã đi';
 }

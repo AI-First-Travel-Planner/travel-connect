@@ -2016,5 +2016,7 @@
   "placeReviewViewAuthor": "Xem trang của {name}",
   "@placeReviewViewAuthor": {"description": "RD-06 · Dòng trong tấm ba chấm, mở RD-08 (TASK-186).", "placeholders": {"name": {"type": "String"}}},
   "placeReviewReportAuthor": "Báo cáo {name}",
-  "@placeReviewReportAuthor": {"description": "RD-06 · Dòng trong tấm ba chấm, mở tấm lý do (TASK-186).", "placeholders": {"name": {"type": "String"}}}
+  "@placeReviewReportAuthor": {"description": "RD-06 · Dòng trong tấm ba chấm, mở tấm lý do (TASK-186).", "placeholders": {"name": {"type": "String"}}},
+  "homeSharedTrips": "Lịch trình mọi người đã đi",
+  "@homeSharedTrips": {"description": "RD-01 · Tiêu đề mục chuyến chia sẻ ở Trang chủ."}
 }
