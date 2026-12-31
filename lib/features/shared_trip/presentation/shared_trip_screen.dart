@@ -13,6 +13,7 @@ import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/format/date_time_format.dart';
 import '../../../core/format/money_format.dart';
 import '../../../core/l10n/l10n_context.dart';
+import '../../../core/l10n/strings.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/shared/community/domain/community_models.dart';
 import '../../../core/shared/community/presentation/comment_thread.dart';
@@ -22,6 +23,7 @@ import '../../../core/shared/community/presentation/trip_photo.dart';
 import '../../../core/shared/community/presentation/trip_photo_pages.dart';
 import '../../../core/shared/community/state/community_interactions.dart';
 import '../../../core/shared/community/state/community_providers.dart';
+import '../../../core/shared/community/state/shared_post_revision.dart';
 import '../../../core/shared/destinations/state/destination_photos_provider.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_widgets.dart';
@@ -153,6 +155,17 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
     }
   }
 
+  /// Mở lịch trình, tấm Chia sẻ hoặc màn sửa của bài mình. Đóng rồi thì đọc lại bài: sửa lịch, hoặc đổi phần người xem
+  /// thấy trên bài Chỉ link, không làm [sharedPostRevisionProvider] tăng (TASK-236 §6 luật 6).
+  Future<void> _openOwn(Future<void> Function(BuildContext context, String sharedTripId) open) async {
+    // Chạm hai lần liền thì lần sau rơi vào lúc màn kia đã mở.
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    final sameSession = ref.read(communityInteractionsProvider.notifier).sessionGuard();
+    await open(context, _id);
+    // Đóng vì hết phiên thì màn này cũng đang đóng, không đọc lại.
+    if (mounted && sameSession()) ref.invalidate(sharedTripProvider(_id));
+  }
+
   void _showComments() {
     _composer.requestFocus();
     final target = _commentsKey.currentContext;
@@ -164,9 +177,15 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final value = ref.watch(sharedTripProvider(_id));
-    // Đang tải lại, kể cả tải lại lỗi, thì vẫn giữ nội dung đang xem.
-    final detail = value.value;
+    final provider = sharedTripProvider(_id);
+    final value = ref.watch(provider);
+    // Đang tải lại, kể cả tải lại lỗi, thì vẫn giữ nội dung đang xem. Riêng bài của mình đọc lại mà không còn thì bỏ.
+    final read = value.value;
+    final detail = (read?.summary.isMine ?? false) && isSharedTripGone(value.error) ? null : read;
+    ref.listen(sharedPostRevisionProvider, (_, _) {
+      // Đang tải lần đầu thì bản sắp về có thể đã cũ.
+      if (detail?.summary.isMine ?? value.isLoading) ref.invalidate(provider);
+    });
     if (_useWaiting && detail != null) {
       _useWaiting = false;
       // Cùng điều kiện với nút "Dùng lịch này" bên dưới: chuyến không còn lịch thì không có gì để dùng.
@@ -184,7 +203,7 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
   Widget _pending(BuildContext context, AsyncValue<SharedTripDetail> value) {
     final l10n = context.l10n;
     final error = value.error;
-    final gone = !value.isLoading && error is ApiFailure && error.code == 'COMMUNITY_SHARED_TRIP_NOT_FOUND';
+    final gone = !value.isLoading && isSharedTripGone(error);
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -204,7 +223,7 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
             Expanded(
               child: gone
                   ? StateView.empty(
-                      message: error.displayMessage ?? l10n.sharedTripGone,
+                      message: (error! as Failure).displayMessage ?? l10n.sharedTripGone,
                       actionLabel: l10n.sharedTripBack,
                       onAction: () => Navigator.of(context).maybePop(),
                     )
@@ -303,7 +322,7 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
                               label: trip.isMine ? l10n.sharedTripOpenItinerary : l10n.sharedTripUse,
                               primary: true,
                               onPressed: () =>
-                                  trip.isMine ? navigator.openMyTrips(context) : _useTrip(trip),
+                                  trip.isMine ? _openOwn(navigator.openSharedTripItinerary) : _useTrip(trip),
                             ),
                           ),
                         ],
@@ -357,6 +376,7 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
 
   Widget _topBar(BuildContext context, SharedTripSummary trip) {
     final l10n = context.l10n;
+    final navigator = ref.read(communityNavigatorProvider);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: _past ? AppColors.background : AppOverlay.transparent,
@@ -392,27 +412,33 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
                 icon: AppIcons.shareNetwork,
                 label: l10n.sharedTripShare,
                 filled: true,
-                onPressed: () => ref.read(communityNavigatorProvider).openSend(context, trip.id),
+                onPressed: () =>
+                    trip.isMine ? _openOwn(navigator.openSharedTripAudience) : navigator.openSend(context, trip.id),
               ),
-              // Ẩn và báo cáo không áp cho bài của mình.
-              if (!trip.isMine) ...[
-                const SizedBox(width: AppSpace.s1),
-                PopupMenuButton<VoidCallback>(
-                  tooltip: l10n.communityOptions,
-                  icon: Icon(AppIcons.dotsThree, color: AppColors.textPrimary),
-                  style: IconButton.styleFrom(
-                    backgroundColor: AppColors.surface,
-                    minimumSize: const Size.square(AppSize.touchMin),
-                  ),
-                  onSelected: (action) => action(),
-                  itemBuilder: (_) => [
-                    _menuItem(AppIcons.eyeSlash, l10n.sharedTripHide, () => _hide(trip, wholeAuthor: false)),
-                    _menuItem(AppIcons.userMinus, l10n.communityHideAuthor(trip.author.displayName),
-                        () => _hide(trip, wholeAuthor: true)),
-                    _menuItem(AppIcons.flag, l10n.communityReport, () => _report(trip)),
-                  ],
+              const SizedBox(width: AppSpace.s1),
+              PopupMenuButton<VoidCallback>(
+                tooltip: l10n.communityOptions,
+                icon: Icon(AppIcons.dotsThree, color: AppColors.textPrimary),
+                style: IconButton.styleFrom(
+                  backgroundColor: AppColors.surface,
+                  minimumSize: const Size.square(AppSize.touchMin),
                 ),
-              ],
+                onSelected: (action) => action(),
+                // Ẩn và báo cáo không áp cho bài của mình.
+                itemBuilder: (_) => trip.isMine
+                    ? [
+                        if (navigator.canEditSharedTrip(context))
+                          _menuItem(AppIcons.notePencil, L10n.sharePostEditTitle,
+                              () => _openOwn(navigator.openSharedTripEditor)),
+                        _menuItem(AppIcons.eye, L10n.shareAudience, () => _openOwn(navigator.openSharedTripAudience)),
+                      ]
+                    : [
+                        _menuItem(AppIcons.eyeSlash, l10n.sharedTripHide, () => _hide(trip, wholeAuthor: false)),
+                        _menuItem(AppIcons.userMinus, l10n.communityHideAuthor(trip.author.displayName),
+                            () => _hide(trip, wholeAuthor: true)),
+                        _menuItem(AppIcons.flag, l10n.communityReport, () => _report(trip)),
+                      ],
+              ),
             ],
           ),
         ),

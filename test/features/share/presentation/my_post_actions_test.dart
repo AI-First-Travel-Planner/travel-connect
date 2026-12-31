@@ -1,4 +1,5 @@
 // TASK-179 · TC-T179-7 → 10, 9b, 13: mở "Ai xem được", "Sửa bài đăng" từ bài của mình ở Khám phá, chỉ có mã bài.
+// TASK-236 · TC-T236-7 → 10: mở lịch trình của bài mình ở RD-10, nhớ chuyến đã tra khi bài về Riêng tư.
 
 import 'dart:async';
 
@@ -183,6 +184,15 @@ void main() {
                 TextButton(
                   onPressed: () => openMyPostEditor(context, source: source, sharedTripId: 's1'),
                   child: const Text('sửa'),
+                ),
+                TextButton(
+                  onPressed: () => openMyPostTrip(
+                    context,
+                    source: source,
+                    sharedTripId: 's1',
+                    screenOf: (trip) => Scaffold(body: Text('màn của ${trip.id}')),
+                  ),
+                  child: const Text('lịch'),
                 ),
               ],
             ),
@@ -589,5 +599,162 @@ void main() {
       expect(find.byType(SnackBar), findsNothing);
       expect(held(tester), isFalse);
     });
+  });
+
+  group('TC-T236-7 · Mở lịch trình', () {
+    testWidgets('đang chờ thì đang tải, có tiêu đề và quay lại được; xong thì ra màn của đúng chuyến', (tester) async {
+      final gate = shares.gate = Completer<void>();
+      await open(tester, 'lịch');
+      expect(find.byType(StateView), findsOneWidget);
+      expect(find.text('Lịch trình'), findsOneWidget);
+      expect(find.byType(BackButton), findsOneWidget);
+
+      gate.complete();
+      await beat(tester);
+      expect(find.text('màn của t1'), findsOneWidget);
+      expect(trips.asked, ['t1']);
+
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await beat(tester);
+      expect(find.text('màn của t1'), findsNothing);
+      expect(find.text('bảng tin'), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(revision(tester), 0);
+    });
+
+    testWidgets('quay lại lúc đang tra: kết quả về sau không mở màn, không báo', (tester) async {
+      final gate = shares.gate = Completer<void>();
+      await open(tester, 'lịch');
+      await tester.tap(find.byType(BackButton));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      gate.complete();
+      await beat(tester);
+
+      expect(find.text('bảng tin'), findsOneWidget);
+      expect(find.text('màn của t1'), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('500 rồi Thử lại thì ra màn', (tester) async {
+      shares.failure = const ServerFailure();
+      await open(tester, 'lịch');
+      expect(find.text(_error), findsOneWidget);
+      expect(find.text(_gone), findsNothing);
+
+      shares.failure = null;
+      await tapText(tester, 'Thử lại');
+      expect(find.text('màn của t1'), findsOneWidget);
+    });
+
+    testWidgets('mất mạng: câu mất mạng kèm Thử lại, bộ đếm không tăng', (tester) async {
+      shares.failure = const OfflineFailure();
+      await open(tester, 'lịch');
+      expect(find.text(_offline), findsOneWidget);
+      expect(find.text('Thử lại'), findsOneWidget);
+      expect(revision(tester), 0);
+    });
+  });
+
+  group('TC-T236-8 · Mở lịch trình mà không còn chuyến', () {
+    for (final (name, arrange) in <(String, void Function())>[
+      ('bài không có trong me/shares', () => shares.tripIds.clear()),
+      ('đọc chuyến nhận 404', () => trips.failure = _notFound),
+    ]) {
+      testWidgets(name, (tester) async {
+        arrange();
+        await open(tester, 'lịch');
+
+        expect(find.byType(BackButton), findsNothing);
+        expect(find.text('bảng tin'), findsOneWidget);
+        expect(find.text(_gone), findsOneWidget);
+        expect(revision(tester), 1);
+      });
+    }
+  });
+
+  group('TC-T236-9 · nhớ chuyến đã tra', () {
+    /// Mở tấm một lần để tra ra chuyến, rồi bài về Riêng tư nên `me/shares` không còn dòng của bài.
+    Future<void> openOnceThenPrivate(WidgetTester tester) async {
+      await open(tester, 'xem');
+      expect(find.byType(ShareTripSheet), findsOneWidget);
+      await tester.tap(find.byTooltip('Đóng'));
+      await beat(tester);
+      shares.tripIds.clear();
+      server.share = _share(ShareLevel.private);
+      trips.asked.clear();
+    }
+
+    testWidgets('mở lịch trình', (tester) async {
+      await openOnceThenPrivate(tester);
+      await tapText(tester, 'lịch');
+      expect(find.text('màn của t1'), findsOneWidget);
+      expect(shares.asked, ['s1', 's1'], reason: 'vẫn hỏi me/shares trước');
+    });
+
+    testWidgets('mở lại tấm', (tester) async {
+      await openOnceThenPrivate(tester);
+      await tapText(tester, 'xem');
+      expect(tester.widget<ShareTripSheet>(find.byType(ShareTripSheet)).trip.id, 't1');
+    });
+
+    testWidgets('sửa bài thì ra màn Đăng lên Khám phá', (tester) async {
+      await openOnceThenPrivate(tester);
+      await tapText(tester, 'sửa');
+      expect(tester.widget<PublishPostScreen>(find.byType(PublishPostScreen)).trip.id, 't1');
+      expect(find.text('Đăng lên Khám phá'), findsOneWidget);
+    });
+
+    testWidgets('chuyến đã xoá thì báo không còn', (tester) async {
+      await openOnceThenPrivate(tester);
+      trips.failure = _notFound;
+      await tapText(tester, 'lịch');
+      expect(find.text(_gone), findsOneWidget);
+      expect(trips.asked, ['t1']);
+    });
+
+    testWidgets('đổi phiên thì bỏ phần nhớ', (tester) async {
+      await openOnceThenPrivate(tester);
+      endSession(tester);
+      await beat(tester);
+      await tapText(tester, 'lịch');
+      expect(find.text(_gone), findsOneWidget);
+      expect(trips.asked, isEmpty);
+    });
+
+    testWidgets('me/shares lỗi thì báo lỗi, không lấy phần nhớ', (tester) async {
+      await openOnceThenPrivate(tester);
+      shares.failure = const ServerFailure();
+      await tapText(tester, 'lịch');
+      expect(find.text(_error), findsOneWidget);
+      expect(find.text('Thử lại'), findsOneWidget);
+      expect(trips.asked, isEmpty);
+    });
+  });
+
+  group('TC-T236-10 · hết phiên khi đang tra lịch trình', () {
+    for (final sliding in [false, true]) {
+      testWidgets('kết quả về ${sliding ? 'lúc khung còn trượt ra' : 'sau khi khung đã gỡ'}', (tester) async {
+        final gate = shares.gate = Completer<void>();
+        await open(tester, 'lịch');
+        endSession(tester);
+        if (sliding) {
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 50));
+        } else {
+          await beat(tester);
+        }
+        gate.complete();
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 20));
+          expect(find.text('màn của t1'), findsNothing);
+        }
+        await beat(tester);
+
+        expect(find.byType(SnackBar), findsNothing);
+        expect(shares.asked, ['s1'], reason: 'hết phiên thì không tra lại');
+        expect(trips.asked, isEmpty);
+      });
+    }
   });
 }
