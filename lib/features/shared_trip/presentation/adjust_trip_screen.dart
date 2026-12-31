@@ -10,6 +10,7 @@ import '../../../core/l10n/l10n_context.dart';
 import '../../../core/result/result.dart';
 import '../../../core/shared/community/domain/community_models.dart';
 import '../../../core/shared/community/presentation/community_widgets.dart';
+import '../../../core/shared/community/presentation/trip_photo.dart';
 import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_widgets.dart';
@@ -194,15 +195,15 @@ class _AdjustTripScreenState extends ConsumerState<AdjustTripScreen> {
     final trip = widget.trip;
     return Row(
       children: [
-        if (trip.photos.isNotEmpty) ...[
-          ExcludeSemantics(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              child: SizedBox(width: 72, height: 72, child: CommunityImage(photo: trip.photos.first)),
-            ),
-          ),
-          const SizedBox(width: AppSpace.s3),
-        ],
+        TripCover(
+          trip: trip,
+          size: const Size.square(72),
+          radius: AppRadius.lg,
+          isInfoButton: true,
+          builder: (_, cover) => cover == null
+              ? const SizedBox.shrink()
+              : Padding(padding: const EdgeInsets.only(right: AppSpace.s3), child: cover),
+        ),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
