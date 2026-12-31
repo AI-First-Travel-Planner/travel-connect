@@ -3370,6 +3370,23 @@ class AppLocalizationsVi extends AppLocalizations {
   String get homeSharedTrips => 'Lịch trình mọi người đã đi';
 
   @override
+  String get ticketStartDate => 'Ngày đi';
+
+  @override
+  String get ticketPhase => 'Tình trạng';
+
+  @override
+  String checkinTileDate(String date) {
+    return 'Check-in · $date';
+  }
+
+  @override
+  String get profileViewGrid => 'Xem lưới';
+
+  @override
+  String get profileViewList => 'Xem khung';
+
+  @override
   String homePinnedDaysLeft(int days) {
     final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
       localeName,

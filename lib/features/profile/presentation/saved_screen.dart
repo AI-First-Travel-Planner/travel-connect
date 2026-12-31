@@ -9,6 +9,7 @@ import '../../../../core/l10n/l10n_context.dart';
 import '../../../../core/l10n/strings.dart';
 import '../../../../core/shared/community/domain/community_models.dart';
 import '../../../../core/shared/community/presentation/community_widgets.dart';
+import '../../../../core/shared/community/presentation/shared_trip_ticket.dart';
 import '../../../../core/shared/community/state/community_interactions.dart';
 import '../../../../core/shared/community/state/community_providers.dart';
 import '../../../../core/shared/saved/domain/saved_models.dart';
@@ -16,6 +17,7 @@ import '../../../../core/shared/saved/state/saved_controller.dart';
 import '../../../../core/widgets/app_mascot.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../../core/widgets/state_view.dart';
+import '../../../../core/widgets/ticket.dart';
 
 /// Còn cách cuối lưới chừng này thì tải trang lịch trình kế (FR-T148-3).
 const double _loadMoreExtent = 400;
@@ -196,11 +198,11 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, AppSpace.s2, 16, AppSpace.s3),
               sliver: SliverGrid.builder(
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
-                  childAspectRatio: 0.78,
+                  mainAxisSpacing: AppSpace.s3,
+                  crossAxisSpacing: AppSpace.s3,
+                  mainAxisExtent: TicketTile.heightOf(context, footer: _authorHeight),
                 ),
                 itemCount: visible.length,
                 itemBuilder: (_, i) {
@@ -336,7 +338,10 @@ class _PlaceRow extends StatelessWidget {
   }
 }
 
-/// Lịch trình đã lưu (`.gr36`): tên điểm đến, người đăng. `SharedTripSummary` chưa có ảnh (§11 A5): khung trống.
+/// Tên người đăng ở chân vé, kể cả khoảng cách.
+const double _authorHeight = 36;
+
+/// Lịch trình đã lưu: vé đứng, nút bỏ lưu ở góc ảnh.
 class _TripTile extends StatelessWidget {
   const _TripTile({required this.post, required this.onOpen, required this.onRemove});
 
@@ -345,55 +350,17 @@ class _TripTile extends StatelessWidget {
   final VoidCallback onRemove;
 
   @override
-  Widget build(BuildContext context) {
-    final destinations = post.trip.destinationNames.join(', ');
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.lg),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Material(
-            color: AppColors.surfaceVariant,
-            child: InkWell(
-              onTap: onOpen,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 52, 14, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        destinations,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimary),
-                      ),
-                    ),
-                    Text(
-                      post.author.displayName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            right: 0,
-            top: 0,
-            child: AppIconButton(
-              icon: AppIcons.bookmarkSimpleFill,
-              label: context.l10n.savedRemoveSemantics(destinations),
-              onPressed: onRemove,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SharedTripTicketTile(
+        trip: post.trip,
+        onTap: onOpen,
+        corner: AppIconButton(
+          icon: AppIcons.bookmarkSimpleFill,
+          label: context.l10n.savedRemoveSemantics(post.trip.destinationNames.join(', ')),
+          filled: true,
+          onPressed: onRemove,
+        ),
+        footer: TicketAuthor(author: post.author),
+      );
 }
 
 class _Empty extends StatelessWidget {
