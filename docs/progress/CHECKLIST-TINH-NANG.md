@@ -75,7 +75,7 @@
 - [x] **F-51** Nhìn lại chuyến: phim trên bản đồ, xuất video · Could · TASK-043, 044 xong mã; chưa thử bằng chuyến thật và trên máy thật (SP-51, SP-52); phim theo video mẫu: TASK-222, 223, 224 xong mã, chờ SP-67, 68, 69; phim chuyến được chia sẻ xong mã, chờ SP-66 (TASK-221)
 - [ ] **F-52** Hôm nay trên đường: nơi kế tiếp, thời tiết, cảnh báo trễ · Should · TASK-035, 036 (chưa code; package vị trí đã ghim, chờ backend)
 - [ ] **F-53** Nhắc 30 phút trước hoạt động · Should · Nền thông báo đẩy đã có (ADR-AP-02, TASK-153, 154); chờ backend gửi nhắc (F-90), chưa có phiếu
-- [ ] **F-54** Chi tiêu: ghi, sửa, xoá, ngân sách, cảnh báo 80% và 100% · Should · TASK-226: xem tab, ghi khoản chi, ghi từ RD-57 nối staging, SP-71 chưa chạy; đã viết phiếu 227 (sửa, xoá, gắn nơi), 228 (ngân sách, vai trò; B-09), 229 (ghi nhanh; B-10, B-32), thay TASK-045, 046
+- [ ] **F-54** Chi tiêu: ghi, sửa, xoá, ngân sách, cảnh báo 80% và 100% · Should · TASK-226: xem tab, ghi khoản chi, ghi từ RD-57 nối staging, SP-71 chưa chạy; TASK-227: sửa, xoá, gắn nơi xong mã, SP-72 chưa chạy; đã viết phiếu 228 (ngân sách, vai trò; B-09), 229 (ghi nhanh; B-10, B-32), thay TASK-045, 046
 - [ ] **F-55** Chia tiền nhóm · Could · TASK-047 (chưa code), chờ backend
 - [ ] **F-56** Ví: chi tiêu mọi chuyến · Could · TASK-048 (chưa code), chờ backend (B-08)
 - [ ] **F-57** Quét hoá đơn · Could · TASK-040 (chưa code; package chọn ảnh đã ghim, chờ backend)
@@ -158,7 +158,7 @@
 | RD-56 | Bản đồ chuyến đi | [x] | Một phần | Bản đồ Vietmap, ghim, tuyến theo ngày (TASK-031, 086); giao diện mới, địa chỉ thật, dải ảnh, chuyển động (TASK-143, 145, 147; #184); danh sách chặng, nơi không định vị được (TASK-087); kiểm trên máy thật chờ B-26; mở từ RD-10 xong mã, chưa có tuyến (TASK-221) |
 | RD-66 | Hôm nay trên đường đi | [ ] | — | TASK-035, 036 chưa code |
 | RD-13 | Đi cùng nhau | [x] | Một phần | Thành viên, lời mời, mã tham gia, vai trò, chuyển quyền, rời chuyến xong mã (TASK-230 đến 232), chưa thử với staging và trên máy thật; bình chọn, nhật ký chờ backend (B-27) |
-| RD-22 | Chi tiêu | [x] | Một phần | Xem theo ngày, theo nhóm, cảnh báo ngân sách, ghi khoản chi nối staging (TASK-226), SP-71 chưa chạy; chuyến chỉ có trong máy giữ bản rút gọn; sửa, xoá, đặt ngân sách, ghi nhanh ở TASK-227 đến 229; chia tiền, Ví chờ backend; mục "Thêm chi tiêu" ở menu nút giữa ghi "Sắp có" (B-32) |
+| RD-22 | Chi tiêu | [x] | Một phần | Xem theo ngày, theo nhóm, cảnh báo ngân sách, ghi khoản chi nối staging (TASK-226), SP-71 chưa chạy; sửa, xoá, gắn nơi (TASK-227), SP-72 chưa chạy; chuyến chỉ có trong máy giữ bản rút gọn; đặt ngân sách, ghi nhanh ở TASK-228, 229; chia tiền, Ví chờ backend; mục "Thêm chi tiêu" ở menu nút giữa ghi "Sắp có" (B-32) |
 | RD-54 | Quét hoá đơn | [ ] | — | TASK-040 chưa code |
 | RD-14 | Chia sẻ chuyến đi | [x] | Một phần | Ba mức, link, đăng, sửa, gỡ bài (TASK-049, 050); Xem bài đăng, menu trên bài của mình (TASK-179), chưa thử máy thật (SP-43); prod ẩn Chỉ link, Công khai |
 | RD-16 | Xuất lịch trình | [x] | Không cần | PDF dựng trên máy từ lịch đã đọc (TASK-041); xin visa (TASK-042) chưa |

@@ -3909,6 +3909,37 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get expenseEditTitle => 'Sửa chi tiêu';
+
+  @override
+  String get expenseDelete => 'Xoá khoản chi';
+
+  @override
+  String get expenseDeleteTitle => 'Xoá khoản chi này?';
+
+  @override
+  String expenseDeleteMessage(String title, String amount) {
+    return '$title, $amount. Xoá rồi không lấy lại được.';
+  }
+
+  @override
+  String get expenseDeleted => 'Đã xoá khoản chi';
+
+  @override
+  String get expenseGone => 'Không tìm thấy khoản chi này.';
+
+  @override
+  String get expensePickPlace => 'Chọn một nơi trong lịch trình';
+
+  @override
+  String get expenseNoPlace => 'Không gắn nơi nào';
+
+  @override
+  String expensePlaceWhen(String day, String time) {
+    return '$day, $time';
+  }
+
+  @override
   String get expenseSpent => 'Đã chi';
 
   @override

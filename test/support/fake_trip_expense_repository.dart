@@ -166,6 +166,52 @@ class FakeTripExpenseRepository implements TripExpenseRepository {
         return Ok(added);
       });
 
+  @override
+  Future<Result<ExpenseAdded>> edit(String tripId, String expenseId, ExpensePatch patch) => _run(() async {
+        final rows = await _read(tripId);
+        final at = rows.indexWhere((e) => e.id == expenseId);
+        if (at < 0) return const Err(_notFound);
+        final old = rows[at];
+        if (old.version != patch.version) {
+          return const Err(
+            ApiFailure(code: 'EXPENSE_VERSION_CONFLICT', messageVi: 'Khoản chi vừa được người khác sửa.'),
+          );
+        }
+        final before = rows.fold<int>(0, (sum, e) => sum + e.amountVnd);
+        final category = patch.category ?? old.category;
+        final description = switch (patch.description) {
+          // Đổi nhóm mà không gửi mô tả: mô tả đang là tên nhóm cũ thì đổi theo (§2.4).
+          null => old.hasDefaultDescription ? _defaultNames[category]! : old.description,
+          (value: final text) => text ?? _defaultNames[category]!,
+        };
+        final expense = rows[at] = TripExpense(
+          id: old.id,
+          amountVnd: patch.amountVnd ?? old.amountVnd,
+          category: category,
+          description: description,
+          date: patch.date ?? old.date,
+          activityId: patch.activityId == null ? old.activityId : patch.activityId!.value,
+          version: old.version + 1,
+        );
+        final budget = _budget(tripId);
+        return Ok(ExpenseAdded(
+          expense: expense,
+          budgetAlert: budget == null ? null : _crossed(before, before - old.amountVnd + expense.amountVnd, budget),
+          summary: _summary(tripId, rows),
+        ));
+      });
+
+  @override
+  Future<Result<ExpenseSummary>> delete(String tripId, String expenseId) => _run(() async {
+        final rows = await _read(tripId);
+        final at = rows.indexWhere((e) => e.id == expenseId);
+        if (at < 0) return const Err(_notFound);
+        rows.removeAt(at);
+        return Ok(_summary(tripId, rows));
+      });
+
+  static const _notFound = ApiFailure(code: 'EXPENSE_NOT_FOUND', messageVi: 'Không tìm thấy khoản chi này.');
+
   /// Ngưỡng khoản này vừa vượt qua mà trước đó chưa vượt (§2.3 quy tắc 1); báo đúng một lần.
   static BudgetAlert? _crossed(int before, int after, int budget) {
     if (before * 100 < budget * 100 && after >= budget) return BudgetAlert.exceeded100;

@@ -19,6 +19,8 @@ import '../../../core/widgets/async_state_view.dart';
 import '../state/expense_tab_controller.dart';
 import 'expense_form_screen.dart';
 
+export '../state/expense_tab_controller.dart' show ExpensePlace;
+
 /// Khoản chi vừa ghi ở chỗ khác (RD-57). Từ tab Chi tiêu vẫn mở được bản đồ rồi RD-57 mà không rời tab, nên tab đang nằm
 /// dưới phải đọc lại; tab không mở thì lệnh này không làm gì.
 void reloadExpenseTab(WidgetRef ref, String tripId) => ref.invalidate(expenseTabProvider(tripId));
@@ -26,13 +28,22 @@ void reloadExpenseTab(WidgetRef ref, String tripId) => ref.invalidate(expenseTab
 /// Tab Chi tiêu của chuyến trên máy chủ (RD-22). Nằm trong vùng cuộn chung với ảnh bìa của RD-63
 /// (`SliverFillRemaining`), nên là cột thường, không tự cuộn.
 class ExpenseTab extends ConsumerStatefulWidget {
-  const ExpenseTab({super.key, required this.tripId, required this.firstDay, required this.lastDay});
+  const ExpenseTab({
+    super.key,
+    required this.tripId,
+    required this.firstDay,
+    required this.lastDay,
+    this.places = const [],
+  });
 
   final String tripId;
 
   /// Ngày đầu, ngày cuối của lịch đang mở.
   final DateTime firstDay;
   final DateTime lastDay;
+
+  /// Các hoạt động trong lịch, để gắn khoản chi và hiện tên nơi.
+  final List<ExpensePlace> places;
 
   @override
   ConsumerState<ExpenseTab> createState() => _ExpenseTabState();
@@ -64,6 +75,7 @@ class _ExpenseTabState extends ConsumerState<ExpenseTab> {
   Widget _content(ExpenseBook book) {
     final l10n = context.l10n;
     final days = ExpenseDays(first: widget.firstDay, last: widget.lastDay, today: ref.watch(expenseClockProvider)());
+    final placeNames = {for (final p in widget.places) p.activityId: p.name};
     final groups = _byCategory ? groupExpensesByCategory(book.items) : groupExpensesByDay(book.items, days.first);
     return Padding(
       // Chừa đáy để nút "+" không che khoản cuối.
@@ -96,20 +108,50 @@ class _ExpenseTabState extends ConsumerState<ExpenseTab> {
           if (book.items.isEmpty)
             const _Empty()
           else
-            for (final group in groups) _Group(group: group, today: days.today),
+            for (final group in groups)
+              _Group(group: group, today: days.today, placeNames: placeNames, onOpen: (e) => _edit(e, days)),
         ],
       ),
     );
+  }
+
+  /// Mở "Sửa chi tiêu"; màn trả về câu cần báo, `null` khi chỉ đóng.
+  Future<void> _edit(TripExpense expense, ExpenseDays days) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final controller = ref.read(expenseTabProvider(widget.tripId).notifier);
+    final message = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => ExpenseFormScreen.edit(
+          expense: expense,
+          days: days,
+          places: widget.places,
+          actions: ExpenseEditActions(
+            save: (patch) => controller.edit(expense.id, patch),
+            delete: () => controller.remove(expense.id),
+            reload: () => controller.reread(expense.id),
+          ),
+        ),
+      ),
+    );
+    if (message == null || !messenger.mounted) return;
+    messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 }
 
 /// Nút "+" của tab, chồng lên lịch ở chỗ nút cộng của tab Lịch trình. Chỉ hiện khi tab đã đọc xong.
 class ExpenseAddButton extends ConsumerWidget {
-  const ExpenseAddButton({super.key, required this.tripId, required this.firstDay, required this.lastDay});
+  const ExpenseAddButton({
+    super.key,
+    required this.tripId,
+    required this.firstDay,
+    required this.lastDay,
+    this.places = const [],
+  });
 
   final String tripId;
   final DateTime firstDay;
   final DateTime lastDay;
+  final List<ExpensePlace> places;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -131,7 +173,11 @@ class ExpenseAddButton extends ConsumerWidget {
     final days = ExpenseDays(first: firstDay, last: lastDay, today: ref.read(expenseClockProvider)());
     final added = await Navigator.of(context).push<ExpenseAdded>(
       MaterialPageRoute(
-        builder: (_) => ExpenseFormScreen(days: days, onSubmit: ref.read(expenseTabProvider(tripId).notifier).add),
+        builder: (_) => ExpenseFormScreen(
+          days: days,
+          places: places,
+          onSubmit: ref.read(expenseTabProvider(tripId).notifier).add,
+        ),
       ),
     );
     if (added == null || !messenger.mounted) return;
@@ -230,10 +276,15 @@ class _Empty extends StatelessWidget {
 }
 
 class _Group extends StatelessWidget {
-  _Group({required this.group, required this.today}) : super(key: Key('expense-group-${group.key}'));
+  _Group({required this.group, required this.today, required this.placeNames, required this.onOpen})
+      : super(key: Key('expense-group-${group.key}'));
 
   final ExpenseGroup group;
   final DateTime today;
+
+  /// Tên nơi theo mã hoạt động.
+  final Map<String, String> placeNames;
+  final ValueChanged<TripExpense> onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -262,13 +313,18 @@ class _Group extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppRadius.md),
               boxShadow: AppShadows.card,
             ),
-            child: Column(
-              children: [
-                for (final (i, e) in group.items.indexed) ...[
-                  if (i > 0) Divider(height: 1, color: AppColors.surfaceVariant),
-                  _Row(expense: e),
+            child: Material(
+              type: MaterialType.transparency,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  for (final (i, e) in group.items.indexed) ...[
+                    if (i > 0) Divider(height: 1, color: AppColors.surfaceVariant),
+                    _Row(expense: e, placeName: placeNames[e.activityId], onTap: () => onOpen(e)),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ],
@@ -278,48 +334,63 @@ class _Group extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  _Row({required this.expense}) : super(key: Key('expense-${expense.id}'));
+  _Row({required this.expense, required this.placeName, required this.onTap})
+      : super(key: Key('expense-${expense.id}'));
 
   final TripExpense expense;
 
+  /// `null` khi không gắn nơi nào.
+  final String? placeName;
+  final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) {
-    final sub = expense.category.label;
+    final sub = placeName ?? expense.category.label;
     return Semantics(
       container: true,
+      button: true,
       label: '${expense.title}, $sub, ${money(expense.amountVnd)}',
+      onTap: onTap,
       excludeSemantics: true,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpace.s3),
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: AppColors.primaryContainer,
-                borderRadius: BorderRadius.circular(AppRadius.sm),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpace.s3),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryContainer,
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                ),
+                child: Icon(expenseCategoryIcon(expense.category), size: 20, color: AppColors.primary),
               ),
-              child: Icon(expenseCategoryIcon(expense.category), size: 20, color: AppColors.primary),
-            ),
-            const SizedBox(width: AppSpace.s3),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    expense.title,
-                    style: AppTypography.body.copyWith(fontWeight: FontWeight.w600),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Text(sub, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
-                ],
+              const SizedBox(width: AppSpace.s3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      expense.title,
+                      style: AppTypography.body.copyWith(fontWeight: FontWeight.w600),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      sub,
+                      style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: AppSpace.s2),
-            _Amount(expense.amountVnd, style: AppTypography.body.copyWith(fontWeight: FontWeight.w600)),
-          ],
+              const SizedBox(width: AppSpace.s2),
+              _Amount(expense.amountVnd, style: AppTypography.body.copyWith(fontWeight: FontWeight.w600)),
+            ],
+          ),
         ),
       ),
     );
