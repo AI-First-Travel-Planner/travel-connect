@@ -2713,15 +2713,15 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get mealRemoveLunch =>
-      'Ngày này sẽ không còn quán bữa trưa. Các nơi khác giữ nguyên giờ.';
+      'Ngày này sẽ không còn quán gợi ý cho bữa trưa. Các nơi khác giữ nguyên giờ.';
 
   @override
   String get mealRemoveDinner =>
-      'Ngày này sẽ không còn quán bữa tối. Các nơi khác giữ nguyên giờ.';
+      'Ngày này sẽ không còn quán gợi ý cho bữa tối. Các nơi khác giữ nguyên giờ.';
 
   @override
   String get mealRemoveCafe =>
-      'Ngày này sẽ không còn quán cà phê. Các nơi khác giữ nguyên giờ.';
+      'Ngày này sẽ không còn quán cà phê gợi ý. Các nơi khác giữ nguyên giờ.';
 
   @override
   String get mealNoOther => 'Chưa có quán khác để đổi.';

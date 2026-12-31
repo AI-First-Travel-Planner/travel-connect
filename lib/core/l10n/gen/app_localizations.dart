@@ -4573,19 +4573,19 @@ abstract class AppLocalizations {
   /// RD-63 · Nội dung hộp hỏi xoá quán bữa trưa.
   ///
   /// In vi, this message translates to:
-  /// **'Ngày này sẽ không còn quán bữa trưa. Các nơi khác giữ nguyên giờ.'**
+  /// **'Ngày này sẽ không còn quán gợi ý cho bữa trưa. Các nơi khác giữ nguyên giờ.'**
   String get mealRemoveLunch;
 
   /// RD-63 · Nội dung hộp hỏi xoá quán bữa tối.
   ///
   /// In vi, this message translates to:
-  /// **'Ngày này sẽ không còn quán bữa tối. Các nơi khác giữ nguyên giờ.'**
+  /// **'Ngày này sẽ không còn quán gợi ý cho bữa tối. Các nơi khác giữ nguyên giờ.'**
   String get mealRemoveDinner;
 
   /// RD-63 · Nội dung hộp hỏi xoá quán cà phê.
   ///
   /// In vi, this message translates to:
-  /// **'Ngày này sẽ không còn quán cà phê. Các nơi khác giữ nguyên giờ.'**
+  /// **'Ngày này sẽ không còn quán cà phê gợi ý. Các nơi khác giữ nguyên giờ.'**
   String get mealRemoveCafe;
 
   /// RD-63 · Tấm đổi quán không có quán nào khác.
