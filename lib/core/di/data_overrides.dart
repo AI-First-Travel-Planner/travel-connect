@@ -11,6 +11,9 @@ import '../../features/auth/data/unconfigured_identity_client.dart';
 import '../../features/auth/domain/auth_repository.dart';
 import '../../features/auth/domain/identity_client.dart';
 import '../../features/auth/presentation/auth_legal_documents.dart';
+import '../../features/checkin/data/checkin_api.dart';
+import '../../features/checkin/data/remote_checkin_repository.dart';
+import '../../features/checkin/state/checkin_places_controller.dart';
 import '../../features/explore_map/data/explore_map_api.dart';
 import '../../features/explore_map/data/remote_explore_map_repository.dart';
 import '../../features/explore_map/state/explore_map_controller.dart';
@@ -337,7 +340,8 @@ final _tripMapPhotosOverride = tripMapPhotosRepositoryProvider.overrideWith(
 );
 
 /// Cộng đồng (RD-60, 09, 08, 10) đọc và ghi `travel-backend` ở mọi bản: bảng tin, thích, lưu (TASK-109), bình luận
-/// (TASK-110), trang người khác, theo dõi (TASK-111), ẩn, chặn, báo cáo (TASK-112), chuyến chia sẻ (TASK-113).
+/// (TASK-110), trang người khác, theo dõi (TASK-111), ẩn, chặn, báo cáo (TASK-112), chuyến chia sẻ (TASK-113),
+/// nơi check-in (TASK-191).
 /// Repository phải `ref.watch(communitySessionProvider)` để hết phiên thì ra bản mới (TASK-108 §6.5).
 final _communityOverrides = <Override>[
   feedRepositoryProvider.overrideWith((ref) {
@@ -360,6 +364,10 @@ final _communityOverrides = <Override>[
   sharedTripRepositoryProvider.overrideWith((ref) {
     ref.watch(communitySessionProvider);
     return RemoteSharedTripRepository(trips: SharedTripApi(ref.watch(apiClientProvider)));
+  }),
+  checkinRepositoryProvider.overrideWith((ref) {
+    ref.watch(communitySessionProvider);
+    return RemoteCheckinRepository(CheckinApi(ref.watch(apiClientProvider)));
   }),
   communityNavigatorProvider.overrideWithValue(const AppCommunityNavigator()),
   // Chia sẻ chuyến đi RD-14 (TASK-049, community-api §2.5).

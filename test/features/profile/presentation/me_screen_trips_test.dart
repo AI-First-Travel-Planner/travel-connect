@@ -18,6 +18,8 @@ import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.
 import 'package:travel_connect/core/shared/visited_map/presentation/visited_map.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/core/widgets/state_view.dart';
+import 'package:travel_connect/features/checkin/presentation/checkin_photos_screen.dart';
+import 'package:travel_connect/features/checkin/state/checkin_places_controller.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
 import 'package:travel_connect/features/profile/presentation/me_screen.dart';
 import 'package:travel_connect/features/profile/presentation/widgets/trip_card.dart';
@@ -28,6 +30,7 @@ import 'package:travel_connect/features/share/presentation/share_trip_sheet.dart
 import 'package:travel_connect/features/share/state/my_trip_shares_provider.dart';
 import 'package:travel_connect/features/share/state/trip_share_controller.dart';
 
+import '../../../support/fake_checkin_repository.dart';
 import '../../../support/fake_community_navigator.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
@@ -134,6 +137,7 @@ class _Page {
         tripShareRepositoryProvider.overrideWithValue(share),
         shareLevelsEnabledProvider.overrideWithValue(true),
         communityNavigatorProvider.overrideWithValue(navigator),
+        checkinRepositoryProvider.overrideWithValue(FakeCheckinRepository()),
       ],
       retry: (_, _) => null,
       child: AppScope(
@@ -540,7 +544,7 @@ void main() {
     });
   });
 
-  testWidgets('TC-T172-11 · danh sách rỗng: hai thẻ mời lên lịch, thẻ Check-in ghi Sắp có, không có nút Check-in',
+  testWidgets('TC-T172-11, TC-T192-20 · danh sách rỗng: hai thẻ mời lên lịch, thẻ Check-in mở bước chụp ảnh',
       (tester) async {
     final page = _Page(_Trips([]), _Shares());
     await page.open(tester);
@@ -555,9 +559,13 @@ void main() {
     await _tap(tester, _tab(L10n.meTabCheckin));
     expect(find.byIcon(Icons.photo_camera_outlined), findsOneWidget);
     expect(find.text(L10n.meEmptyCheckinTitle), findsOneWidget);
-    expect(find.text('Sắp có'), findsOneWidget);
+    expect(find.text('Sắp có'), findsNothing);
     expect(find.widgetWithText(AppButton, L10n.homePlan), findsNothing);
-    expectNoCheckinButton();
+    await _tap(tester, find.widgetWithText(AppButton, L10n.meCheckin));
+    expect(find.byType(CheckinPhotosScreen), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(CheckinPhotosScreen), findsNothing);
 
     await _tap(tester, _tab(L10n.meTabTrips));
     expect(find.text(L10n.meEmptyTripsTitle), findsOneWidget);
@@ -574,7 +582,7 @@ void main() {
     await page.open(tester);
     await tester.pumpAndSettle();
     await _tap(tester, _tab(L10n.meTabCheckin));
-    expect(find.text('Sắp có'), findsOneWidget);
+    expect(find.widgetWithText(AppButton, L10n.meCheckin), findsOneWidget);
     expect(find.byType(StateView), findsNothing);
   });
 

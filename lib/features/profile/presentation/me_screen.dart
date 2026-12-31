@@ -183,6 +183,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
           onOpenTrip: _openTrip,
           onPrivacy: _openShare,
           onCreateTrip: () => _leaveThenReload(ref.read(communityNavigatorProvider).openCreateTrip(context)),
+          onCheckin: () => _leaveThenReload(openCheckinFlow(context)),
         ),
       ],
     );
@@ -625,6 +626,7 @@ class _Body extends StatelessWidget {
     required this.onOpenTrip,
     required this.onPrivacy,
     required this.onCreateTrip,
+    required this.onCheckin,
   });
 
   final int tab;
@@ -650,6 +652,7 @@ class _Body extends StatelessWidget {
   final ValueChanged<TripSummary> onOpenTrip;
   final ValueChanged<TripSummary> onPrivacy;
   final VoidCallback onCreateTrip;
+  final VoidCallback onCheckin;
 
   /// Chuyến không có trong danh sách chia sẻ là Riêng tư; `null` là chưa biết.
   ShareLevel? _levelOf(String tripId) => switch (levels) {
@@ -672,7 +675,15 @@ class _Body extends StatelessWidget {
           onSave: () => onSave(c),
         ),
     ];
-    if (tab == 1 && checkinCards.isEmpty) return const _CheckinSoon();
+    if (tab == 1 && checkinCards.isEmpty) {
+      return _Empty(
+        title: L10n.meEmptyCheckinTitle,
+        body: L10n.meEmptyCheckinBody,
+        action: L10n.meCheckin,
+        icon: Icons.photo_camera_outlined,
+        onTap: onCheckin,
+      );
+    }
     final failure = tripsFailure;
     final tripRows = [
       if (failure != null)
@@ -706,34 +717,6 @@ class _Body extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: AppSpace.s2),
       child: Column(children: list),
-    );
-  }
-}
-
-/// Thẻ Check-in khi chưa có bài: chức năng làm ở F-62 nên ghi "Sắp có", không có nút (cùng kiểu thẻ chưa có ở RD-63).
-class _CheckinSoon extends StatelessWidget {
-  const _CheckinSoon();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(32, 36, 32, 0),
-      child: Column(
-        children: [
-          Icon(Icons.photo_camera_outlined, size: 48, color: AppColors.textMuted),
-          const SizedBox(height: AppSpace.s3),
-          Text(L10n.meEmptyCheckinTitle, textAlign: TextAlign.center, style: AppTypography.titleMd),
-          const SizedBox(height: AppSpace.s3),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s3, vertical: AppSpace.s1),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceVariant,
-              borderRadius: BorderRadius.circular(AppMetrics.pill),
-            ),
-            child: Text(context.l10n.quickSoon, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-          ),
-        ],
-      ),
     );
   }
 }

@@ -276,8 +276,8 @@ void main() {
 
     await _tap(tester, find.text(L10n.meTabCheckin).first);
     expect(find.text(L10n.meEmptyCheckinTitle), findsOneWidget);
-    expect(find.text('Sắp có'), findsOneWidget);
-    expect(find.byType(AppButton), findsOneWidget, reason: 'chỉ còn nút Sửa hồ sơ');
+    expect(find.text('Sắp có'), findsNothing);
+    expect(find.byType(AppButton), findsNWidgets(2), reason: 'nút Sửa hồ sơ và nút Check-in');
 
     await _tap(tester, find.text(L10n.meTabTrips).first);
     expect(find.text(L10n.meEmptyTripsTitle), findsOneWidget);
