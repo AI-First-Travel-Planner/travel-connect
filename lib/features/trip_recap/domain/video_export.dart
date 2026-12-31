@@ -136,6 +136,11 @@ MapViewport backdropFor(FilmTimeline timeline, VideoSpec spec, int index, MapVie
   if (current != null && covers(current, frame)) return current;
   MapViewport shotFor(int i) {
     final film = timeline.frameAt(spec.filmTimeOf(i));
+    // Thẻ kết nhìn thẳng xuống cả chuyến: chụp đúng camera đó, không dùng ảnh nghiêng theo La Cà.
+    if (film.kind == FilmSegmentKind.end) {
+      final camera = filmCamera(film, spec.shape.size);
+      return MapViewport(center: camera.center, zoom: camera.zoom - captureZoomOut, size: spec.shape.mapSize);
+    }
     return MapViewport(
       center: film.position,
       zoom: film.zoom - captureZoomOut,
