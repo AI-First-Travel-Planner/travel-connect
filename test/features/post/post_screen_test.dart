@@ -186,6 +186,14 @@ void main() {
     expect(find.text('Chưa có bình luận nào.'), findsOneWidget);
   });
 
+  testWidgets('RD-09 ẩn dòng nguồn ảnh ở cuối lời kể', (tester) async {
+    repo.stub = _checkin(caption: 'Gió bay cả mũ.\n\nẢnh: Balou46 (CC BY-SA 3.0), Wikimedia Commons.');
+    await open(tester, 'c1');
+
+    expect(find.text('Gió bay cả mũ.', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Wikimedia', findRichText: true), findsNothing);
+  });
+
   testWidgets('bài của mình: không Theo dõi, không Thêm vào chuyến, không Tuỳ chọn', (tester) async {
     repo.stub = CheckinPost(
       id: 'p4',
