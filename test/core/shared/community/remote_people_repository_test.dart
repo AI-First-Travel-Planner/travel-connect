@@ -1,5 +1,5 @@
 // TASK-189 · TC-T189-1 đến 3: bài check-in của một người (§2.12).
-// TASK-187 · TC-T187-1 đến 3: tìm theo tên người dùng (§2.1).
+// TASK-187 · TC-T187-1 đến 3: tìm người theo một phần tên (v0.5 §2.1).
 // TASK-111 · TC-T111-1 đến 10, 12: hồ sơ người khác, chuyến của họ, theo dõi qua community-api v0.1.3 §2.1, §2.2, §2.6.
 
 import 'dart:convert';
@@ -94,47 +94,57 @@ Map<String, Object?> _trip(String id) => {
 const _profiles = '/api/app/v1/community/profiles';
 
 void main() {
-  group('tìm theo tên người dùng', () {
-    test('TC-T187-1: đúng đường dẫn, hồ sơ riêng tư vẫn có, ảnh là thumbUrl', () async {
-      final (repo, adapter) = _repo((_) => _data({
-            ..._profile(displayName: 'Bình Nguyễn', visibility: 'private', bio: null, followerCount: null),
-            'username': 'binh_ng',
-            'isFollowing': false,
-            'avatar': {'mediaId': 'm1', 'url': 'https://x.example/l.webp', 'thumbUrl': 'https://x.example/s.webp'},
-          }));
+  group('tìm người', () {
+    Map<String, Object?> page(List<Object?> rows, {int total = 42}) => {
+          'success': true,
+          'data': rows,
+          'pagination': {'limit': 20, 'offset': 0, 'total': total},
+        };
 
-      final person = (await repo.findByUsername('binh_ng') as Ok<PersonProfile?>).value!;
+    test('TC-T187-1: gửi chữ tìm ở query, giữ thứ tự máy chủ, đọc total, ảnh là thumbUrl', () async {
+      final (repo, adapter) = _repo((_) => _json(page([
+            {
+              'accountId': 'b1',
+              'displayName': 'Bình Nguyễn',
+              'username': 'binh_ng',
+              'avatar': {'mediaId': 'm1', 'url': 'https://x.example/l.webp', 'thumbUrl': 'https://x.example/s.webp'},
+              'isFollowing': true,
+            },
+            {'accountId': 'b2', 'displayName': null, 'username': 'binhan', 'avatar': null, 'isFollowing': false},
+          ])));
 
-      expect(adapter.requests.single.method, 'GET');
-      expect(adapter.requests.single.uri.path, '$_profiles/by-username/binh_ng');
-      expect(person.accountId, 'a1');
-      expect(person.displayName, 'Bình Nguyễn');
-      expect(person.username, 'binh_ng');
-      expect((person.isMe, person.isFollowing, person.isFollowedBy), (false, false, true));
-      expect(person.avatar?.url, 'https://x.example/s.webp');
+      final people = (await repo.searchPeople('bình ng') as Ok<CommunityPage<AuthorRef>>).value;
+      await repo.searchPeople('bình ng', offset: 20);
+
+      expect(people.total, 42);
+      expect([for (final p in people.items) (p.accountId, p.displayName, p.username, p.isFollowing, p.avatar?.url)], [
+        ('b1', 'Bình Nguyễn', 'binh_ng', true, 'https://x.example/s.webp'),
+        ('b2', 'Người dùng', 'binhan', false, null),
+      ]);
+      final [first, second] = adapter.requests;
+      expect((first.method, first.uri.path), ('GET', '$_profiles/search'));
+      expect(first.uri.queryParameters, {'q': 'bình ng', 'limit': '20', 'offset': '0'});
+      expect(second.uri.queryParameters, {'q': 'bình ng', 'limit': '20', 'offset': '20'});
     });
 
-    test('TC-T187-2: không có hoặc mình đã chặn thì là không thấy', () async {
-      for (final reply in [
-        _error(404, 'COMMUNITY_PROFILE_NOT_FOUND', 'Không tìm thấy người dùng.'),
-        _data({..._profile(), 'isBlocked': true}),
-      ]) {
-        final (repo, _) = _repo((_) => reply);
-        expect((await repo.findByUsername('binh_ng') as Ok<PersonProfile?>).value, isNull);
-      }
+    test('TC-T187-2: không có ai thì là danh sách rỗng', () async {
+      final (repo, _) = _repo((_) => _json(page(const [], total: 0)));
+      final people = (await repo.searchPeople('khong_co') as Ok<CommunityPage<AuthorRef>>).value;
+      expect((people.items, people.total), (isEmpty, 0));
     });
 
-    test('TC-T187-3: lỗi khác không thành "không thấy"', () async {
+    test('TC-T187-3: lỗi không thành "không thấy"', () async {
       final offline = DioException(requestOptions: RequestOptions(), type: DioExceptionType.connectionError);
       for (final (reply, failure) in <(ResponseBody Function(), TypeMatcher<Failure>)>[
-        (() => _error(404, 'NOT_FOUND', 'Không tìm thấy.'), isA<ApiFailure>()),
+        (() => _error(422, 'COMMON_VALIDATION_FAILED', 'Dữ liệu chưa hợp lệ.'), isA<ApiFailure>()),
+        (() => _error(429, 'COMMON_RATE_LIMITED', 'Bạn thao tác quá nhanh.'), isA<ApiFailure>()),
         (() => _error(500, 'INTERNAL_ERROR', 'Lỗi máy chủ.'), isA<ServerFailure>()),
         (() => throw offline, isA<OfflineFailure>()),
-        (() => _data({'accountId': 1}), isA<ServerFailure>()),
-        (() => _data(null), isA<ServerFailure>()),
+        (() => _data(const []), isA<ServerFailure>()),
+        (() => _json(page([{'accountId': 1}])), isA<ServerFailure>()),
       ]) {
         final (repo, _) = _repo((_) => reply());
-        expect((await repo.findByUsername('binh_ng') as Err<PersonProfile?>).failure, failure);
+        expect((await repo.searchPeople('binh') as Err<CommunityPage<AuthorRef>>).failure, failure);
       }
     });
   });

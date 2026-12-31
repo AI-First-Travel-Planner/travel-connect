@@ -387,6 +387,45 @@ void main() {
     });
   });
 
+  // Từ khoá, tên và tên người dùng không vào nhật ký (community-api §2.1 "tìm người").
+  group('TC-T187-28 tìm người', () {
+    test('URL: che từ khoá, giữ limit và offset', () {
+      final out = redactor.url(Uri.https('x.example', '/api/app/v1/community/profiles/search', {
+        'q': 'bình nguyễn',
+        'limit': '20',
+        'offset': '0',
+      }));
+      expect(out, isNot(contains('nguy')));
+      expect(out, contains('limit=20'));
+      expect(out, contains('offset=0'));
+    });
+
+    test('thân trả về: che tên, tên người dùng, ảnh; giữ mã và isFollowing', () {
+      final out = jsonDecode(redactor.body({
+        'data': [
+          {
+            'accountId': 'a1',
+            'displayName': 'Bình Nguyễn',
+            'username': 'binh_ng',
+            'avatar': {'mediaId': 'm1', 'url': 'https://x.example/l', 'thumbUrl': 'https://x.example/s'},
+            'isFollowing': true,
+          },
+        ],
+      }, isRequest: false)!);
+      expect(out, {
+        'data': [
+          {
+            'accountId': 'a1',
+            'displayName': '***',
+            'username': '***',
+            'avatar': {'mediaId': 'm1', 'url': '***', 'thumbUrl': '***'},
+            'isFollowing': true,
+          },
+        ],
+      });
+    });
+  });
+
   // TASK-208: lời chào của La Cà có tên điểm đến (assistant-api §2.5).
   group('TC-T208-27 lời chào La Cà', () {
     test('thân JSON: che lời chào, giữ conversationId và hasMore', () {
