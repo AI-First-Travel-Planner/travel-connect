@@ -47,10 +47,10 @@ Future<ReportReason?> showReportPostSheet(BuildContext context, String authorNam
 
 /// Khung tấm trượt: tiêu đề, câu phụ, nút đóng; nội dung cuộn khi chữ to hoặc màn thấp.
 class CommunitySheet extends StatelessWidget {
-  const CommunitySheet({super.key, required this.title, required this.subtitle, required this.child});
+  const CommunitySheet({super.key, required this.title, this.subtitle, required this.child});
 
   final String title;
-  final String subtitle;
+  final String? subtitle;
   final Widget child;
 
   @override
@@ -69,7 +69,8 @@ class CommunitySheet extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(title, style: AppTypography.titleSm),
-                      Text(subtitle, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
+                      if (subtitle case final subtitle?)
+                        Text(subtitle, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
                     ],
                   ),
                 ),

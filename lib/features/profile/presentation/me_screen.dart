@@ -20,6 +20,7 @@ import '../../../../core/shared/community/state/community_providers.dart';
 import '../../../../core/shared/community/state/person_checkins.dart';
 import '../../../../core/shared/trip_list/domain/trip_manage.dart';
 import '../../../../core/shared/trip_list/state/trip_list_controller.dart';
+import '../../../../core/shared/trip_members/domain/trip_access.dart';
 import '../../../../core/shared/visited_map/domain/visited_city.dart';
 import '../../../../core/shared/visited_map/presentation/big_map_screen.dart';
 import '../../../../core/shared/visited_map/presentation/visited_map.dart';
@@ -232,7 +233,8 @@ class _MeScreenState extends ConsumerState<MeScreen> {
           TripCard(
             key: ValueKey(t.id),
             trip: t,
-            level: _levelOf(t.id, levels),
+            // Chỉ Trưởng nhóm đổi được ai xem chuyến: vai trò khác không có nút.
+            level: t.myRole.canManageTrip ? _levelOf(t.id, levels) : null,
             onOpen: () => _openTrip(t),
             onPrivacy: () => _openShare(t),
           ),

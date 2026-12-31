@@ -5,18 +5,27 @@ import '../../../app/app_state.dart';
 import '../../../app/launch_store.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
+import '../../../core/design_system/tokens/app_icons.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
+import '../../../core/format/date_time_format.dart';
 import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/models/models.dart';
 import '../../../core/models/notice.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
+import '../../../core/shared/community/presentation/community_widgets.dart';
 import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/shared/notifications/domain/notification_models.dart';
 import '../../../core/shared/notifications/state/notification_inbox_controller.dart';
 import '../../../core/shared/push_device/state/push_registration_controller.dart';
+import '../../../core/shared/trip_members/domain/trip_members.dart';
+import '../../../core/shared/trip_members/presentation/trip_member_actions.dart';
+import '../../../core/shared/trip_members/state/deferred_rejections.dart';
+import '../../../core/shared/trip_members/state/my_invitations_controller.dart';
+import '../../../core/shared/trip_members/state/my_join_requests_controller.dart';
+import '../../../core/shared/trip_members/state/trip_members_providers.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_mascot.dart';
@@ -27,15 +36,20 @@ import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../trips/presentation/reopen_options_screen.dart';
 import '../data/lock_reminder.dart';
 
+/// Hàng thẻ của RD-05, đúng thứ tự trên màn.
+enum NotificationsTab { all, invites, requests }
+
 class NotificationsScreen extends ConsumerStatefulWidget {
-  const NotificationsScreen({super.key});
+  const NotificationsScreen({super.key, this.initialTab = NotificationsTab.all});
+
+  final NotificationsTab initialTab;
 
   @override
   ConsumerState<NotificationsScreen> createState() => _NotificationsScreenState();
 }
 
 class _NotificationsScreenState extends ConsumerState<NotificationsScreen> with WidgetsBindingObserver {
-  int _tab = 0;
+  late int _tab = widget.initialTab.index;
 
   /// Dòng máy chủ đang chờ §2.2: chạm lần hai vào cùng dòng thì bỏ qua, để không mở màn hai lần.
   final _opening = <String>{};
@@ -170,6 +184,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> with 
       // v0.1 chỉ có bài là chuyến chia sẻ: `postId` là `sharedTripId`. Chưa cuộn tới `commentId` (§11 A3).
       case NotificationTarget(kind: 'post', postId: final String postId):
         ref.read(communityNavigatorProvider).openSharedTrip(context, postId);
+      case NotificationTarget(kind: 'trip_invitations'):
+        // Danh sách đang giữ có thể đọc từ trước khi có lời mời này.
+        ref.invalidate(myInvitationsProvider);
+        setState(() => _tab = NotificationsTab.invites.index);
+      case NotificationTarget(kind: 'trip_members', tripId: final String tripId):
+        ref.read(communityNavigatorProvider).openTripMembers(context, tripId);
+      case NotificationTarget(kind: 'trip', tripId: final String tripId):
+        ref.read(communityNavigatorProvider).openMyTrip(context, tripId);
       default:
     }
   }
@@ -181,40 +203,36 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> with 
     _ => context.l10n.stateErrorMessage,
   };
 
-  void _handle(AppState state, NoticeAction action) {
-    final outcome = state.handleNoticeAction(action);
-    if (outcome == null) return;
-    _toast(outcome.message, undo: outcome.undo);
-    final trip = outcome.trip;
-    if (trip != null) {
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ItineraryScreen(trip: trip)));
+  /// Nhận lời mời: vào chuyến ngay. Lời mời hết hạn hoặc không còn thì danh sách tự đọc lại.
+  Future<void> _accept(MyTripInvitation invitation) async {
+    final root = rootMessengerOf(context);
+    final joined = context.l10n.collabInvitationAccepted(invitation.tripTitle);
+    switch (await ref.read(myInvitationsProvider.notifier).accept(invitation.id)) {
+      case Ok(value: final tripId):
+        if (!mounted) return;
+        _toast(joined);
+        await ref.read(communityNavigatorProvider).openMyTrip(context, tripId);
+      case Err(:final failure):
+        showCommunityFailure(root, failure);
+      case null:
+        break;
     }
   }
 
-  Future<void> _joinByCode(AppState state) async {
-    final code = await showDialog<String>(context: context, builder: (_) => const _JoinByCodeDialog());
-    if (code == null || code.isEmpty || !mounted) return;
-    final known = state.sentRequests.any((x) => x.code == code);
-    if (known) {
-      _toast(L10n.noticeCodeAlreadySent);
-      return;
-    }
-    // Contract chưa có nên chưa biết chủ chuyến của mã này (BUG-007).
-    state.addSentRequest(SentRequest(code: code, owner: L10n.notDetermined));
-    _toast('${L10n.noticeRequestSent}${state.sentRequests.last.owner}');
-  }
-
-  Future<void> _withdraw(AppState state, SentRequest request) async {
-    final ok = await showAppDialog(
-      context: context,
-      title: L10n.tripOf(request.owner),
-      message: L10n.noticeWaitingOwner(request.owner),
-      confirm: L10n.noticeWithdraw,
-      destructive: true,
+  void _decline(MyTripInvitation invitation) {
+    final repository = ref.read(tripMembersRepositoryProvider);
+    rejectWithUndo(
+      context,
+      ref.read(deferredRejectionsProvider.notifier),
+      id: invitation.id,
+      message: context.l10n.collabInvitationDeclined(invitation.inviter.displayName),
+      send: () => repository.declineInvitation(invitation.id),
     );
-    if (ok != true || !mounted) return;
-    state.withdrawRequest(request.code);
-    _toast(L10n.noticeWithdrawn, undo: () => state.restoreSentRequest(request));
+  }
+
+  Future<void> _joinByCode() async {
+    await ref.read(communityNavigatorProvider).openJoinTrip(context);
+    if (mounted) ref.invalidate(myJoinRequestsProvider);
   }
 
   void _openLockReminder(Trip? trip) {
@@ -229,10 +247,12 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> with 
     // Đang tải hoặc lỗi lần đầu thì danh sách, kể cả dòng tính trên máy, nằm sau StateView: không có gì để đọc hết.
     final listShown = inbox.hasValue && !inbox.hasError;
     final unread = listShown && (state.unreadNotices > 0 || serverUnread) ? 1 : 0;
-    final counts = [0, state.shownInvites.length, state.shownRequests.length];
-    // Thẻ Lời mời, Yêu cầu chưa có contract: bản thật chỉ còn một danh sách (BUG-007).
-    final tabs = state.uncontractedNotices;
-    final tab = tabs ? _tab : 0;
+    final declined = ref.watch(deferredRejectionsProvider);
+    final invitations = ref.watch(myInvitationsProvider).whenData(
+      (rows) => [for (final row in rows) if (!declined.contains(row.id)) row],
+    );
+    final requests = ref.watch(myJoinRequestsProvider);
+    final counts = [0, invitations.value?.length ?? 0, requests.value?.length ?? 0];
     // Quyền thật của máy; trước lần đọc đầu thì dùng cờ đã lưu để khối không nháy.
     final allowed = ref.watch(pushRegistrationControllerProvider) ?? _launch?.notificationsOn ?? false;
     return Scaffold(
@@ -244,7 +264,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> with 
             AppHeader(
               title: L10n.noticeTitle,
               onBack: () => Navigator.of(context).maybePop(),
-              trailing: tab == 0 && unread > 0
+              trailing: _tab == 0 && unread > 0
                   ? AppButton(
                       label: L10n.noticeReadAll,
                       variant: AppButtonVariant.text,
@@ -252,26 +272,23 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> with 
                     )
                   : null,
             ),
-            if (tabs)
-              _Tabs(
-                index: _tab,
-                counts: counts,
-                onSelect: (i) => setState(() => _tab = i),
-              ),
+            _Tabs(
+              index: _tab,
+              counts: counts,
+              onSelect: (i) => setState(() => _tab = i),
+            ),
             Expanded(
-              child: switch (tab) {
+              child: switch (_tab) {
                 1 => _InvitesPane(
-                    invites: state.shownInvites,
-                    onAccept: (x) => _handle(state, NoticeAcceptInvite(x.id)),
-                    onDecline: (x) => _handle(state, NoticeDeclineInvite(x.id)),
+                    invitations: invitations,
+                    onAccept: _accept,
+                    onDecline: _decline,
+                    onRetry: () => ref.invalidate(myInvitationsProvider),
                   ),
                 2 => _RequestsPane(
-                    requests: state.shownRequests,
-                    sent: state.sentRequests,
-                    onAccept: (x) => _handle(state, NoticeAcceptRequest(x.id)),
-                    onDecline: (x) => _handle(state, NoticeDeclineRequest(x.id)),
-                    onWithdraw: (x) => _withdraw(state, x),
-                    onJoin: () => _joinByCode(state),
+                    requests: requests,
+                    onJoin: _joinByCode,
+                    onRetry: () => ref.invalidate(myJoinRequestsProvider),
                   ),
                 _ => _AllPane(
                     state: state,
@@ -284,10 +301,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> with 
                     onOpen: (n) {
                       state.readNotice(n);
                       switch (n.kind) {
-                        case NoticeKind.invite:
-                          setState(() => _tab = 1);
-                        case NoticeKind.request:
-                          setState(() => _tab = 2);
                         case NoticeKind.reminder:
                           _openLockReminder(state.ongoingTrip ?? (state.trips.isEmpty ? null : state.trips.first));
                         default:
@@ -299,48 +312,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> with 
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Hộp nhập mã giữ controller của chính nó: hộp còn chạy hiệu ứng đóng sau khi
-/// trả kết quả, nên không huỷ controller ở nơi gọi.
-class _JoinByCodeDialog extends StatefulWidget {
-  const _JoinByCodeDialog();
-
-  @override
-  State<_JoinByCodeDialog> createState() => _JoinByCodeDialogState();
-}
-
-class _JoinByCodeDialogState extends State<_JoinByCodeDialog> {
-  final _controller = TextEditingController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(L10n.noticeJoinByCode, style: AppTypography.titleMd),
-      content: AppField(
-        label: L10n.noticeCodeLabel,
-        child: TextField(
-          controller: _controller,
-          textCapitalization: TextCapitalization.characters,
-          decoration: const InputDecoration(border: InputBorder.none, hintText: L10n.noticeCodeHint),
-        ),
-      ),
-      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      actions: [
-        AppButton(label: L10n.cancel, variant: AppButtonVariant.text, onPressed: () => Navigator.pop(context)),
-        AppButton(
-          label: L10n.noticeSendRequest,
-          onPressed: () => Navigator.pop(context, _controller.text.trim().toUpperCase()),
-        ),
-      ],
     );
   }
 }
@@ -554,8 +525,6 @@ class _AllPane extends StatelessWidget {
     NoticeKind.rain => Icons.water_drop_outlined,
     NoticeKind.late => Icons.schedule,
     NoticeKind.reminder => Icons.alarm,
-    NoticeKind.invite => Icons.mail_outline,
-    NoticeKind.request => Icons.person_add_alt,
     NoticeKind.message => Icons.chat_bubble_outline,
     NoticeKind.follow => Icons.person_outline,
     NoticeKind.post => Icons.photo_camera_outlined,
@@ -565,6 +534,9 @@ class _AllPane extends StatelessWidget {
   static IconData _typeIcon(String type) => switch (type) {
     'plan.job.completed' => Icons.auto_awesome,
     'profile.follower.new' => Icons.person_outline,
+    'trip.invitation.received' => Icons.mail_outline,
+    'trip.join_request.received' => Icons.person_add_alt,
+    'trip.join_request.approved' => AppIcons.usersThree,
     _ when type.startsWith('feed.') => Icons.photo_camera_outlined,
     _ => Icons.notifications_none,
   };
@@ -789,239 +761,128 @@ class _PermissionCard extends StatelessWidget {
   }
 }
 
-class _InvitesPane extends StatelessWidget {
-  const _InvitesPane({required this.invites, required this.onAccept, required this.onDecline});
+/// Thân của hai thẻ đọc riêng từ máy chủ: đang tải, lỗi, mất mạng thì hiện StateView; đọc lại thì giữ danh sách cũ.
+Widget _paneOf<T>(AsyncValue<T> value, {required VoidCallback onRetry, required Widget Function(T data) data}) =>
+    value.when(
+      skipLoadingOnRefresh: !value.hasError,
+      loading: () => const StateView.loading(),
+      error: (error, _) => StateView.failure(error, onRetry: onRetry),
+      data: data,
+    );
 
-  final List<TripInvite> invites;
-  final ValueChanged<TripInvite> onAccept;
-  final ValueChanged<TripInvite> onDecline;
+class _InvitesPane extends StatelessWidget {
+  const _InvitesPane({
+    required this.invitations,
+    required this.onAccept,
+    required this.onDecline,
+    required this.onRetry,
+  });
+
+  final AsyncValue<List<MyTripInvitation>> invitations;
+  final Future<void> Function(MyTripInvitation) onAccept;
+  final ValueChanged<MyTripInvitation> onDecline;
+  final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) {
-    if (invites.isEmpty) {
-      return ListView(
-        children: const [
-          _EmptyState(title: L10n.noticeInvitesEmpty, body: L10n.noticeInvitesEmptyBody),
-        ],
-      );
-    }
-    return ListView(
+  Widget build(BuildContext context) => _paneOf(
+    invitations,
+    onRetry: onRetry,
+    data: (rows) => ListView(
       padding: const EdgeInsets.only(bottom: AppSpace.s6),
       children: [
-        for (final invite in invites)
-          _InviteCard(invite: invite, onAccept: () => onAccept(invite), onDecline: () => onDecline(invite)),
+        if (rows.isEmpty) const _EmptyState(title: L10n.noticeInvitesEmpty, body: L10n.noticeInvitesEmptyBody),
+        for (final row in rows)
+          _InviteCard(
+            key: ValueKey(row.id),
+            invitation: row,
+            onAccept: () => onAccept(row),
+            onDecline: () => onDecline(row),
+          ),
       ],
-    );
-  }
+    ),
+  );
 }
 
-class _InviteCard extends StatelessWidget {
-  const _InviteCard({required this.invite, required this.onAccept, required this.onDecline});
+/// Một lời mời. Máy chủ chưa trả ảnh nơi đến và số người nên thẻ không có hai thứ đó.
+class _InviteCard extends StatefulWidget {
+  const _InviteCard({super.key, required this.invitation, required this.onAccept, required this.onDecline});
 
-  final TripInvite invite;
-  final VoidCallback onAccept;
+  final MyTripInvitation invitation;
+  final Future<void> Function() onAccept;
   final VoidCallback onDecline;
 
   @override
+  State<_InviteCard> createState() => _InviteCardState();
+}
+
+class _InviteCardState extends State<_InviteCard> {
+  bool _accepting = false;
+
+  Future<void> _accept() async {
+    setState(() => _accepting = true);
+    await widget.onAccept();
+    if (mounted) setState(() => _accepting = false);
+  }
+
+  /// "01/02 – 03/02/2027", cùng cách ghi với danh sách chuyến (RD-11); ngày hỏng thì `null`.
+  static String? _dates(MyTripInvitation invitation) {
+    try {
+      final start = formatCalendarDate(invitation.startDate), end = formatCalendarDate(invitation.endDate);
+      if (start == end) return end;
+      return '${start.substring(6) == end.substring(6) ? start.substring(0, 5) : start} – $end';
+    } on FormatException {
+      return null;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final invitation = widget.invitation;
+    final inviter = invitation.inviter;
     return Container(
       margin: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s4, AppSize.layoutGutter, 0),
+      padding: const EdgeInsets.all(AppSpace.s5),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
         boxShadow: AppShadows.card,
       ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            height: 190,
-            width: double.infinity,
-            child: PlaceImage(name: PlaceImage.keyFor(invite.city)),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    _Avatar(name: invite.from, size: 44),
-                    const SizedBox(width: AppSpace.s3),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            invite.from,
-                            style: AppTypography.bodyLg.copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimary),
-                          ),
-                          Text(
-                            L10n.noticeInvitedYou(invite.from),
-                            style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpace.s4),
-                Text(invite.city, style: AppTypography.headlineXs.copyWith(color: AppColors.textPrimary)),
-                const SizedBox(height: 4),
-                Text(
-                  '${dateRange(invite.start, invite.end)}, ${L10n.noticeInvitePeople(invite.people)}',
-                  style: AppTypography.body.copyWith(color: AppColors.textSecondary),
-                ),
-                const SizedBox(height: AppSpace.s4),
-                Row(
-                  children: [
-                    Expanded(
-                      child: AppButton(
-                        label: L10n.noticeDecline,
-                        variant: AppButtonVariant.tonal,
-                        block: true,
-                        onPressed: onDecline,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpace.s2),
-                    Expanded(
-                      child: AppButton(label: L10n.noticeJoin, block: true, onPressed: onAccept),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _RequestsPane extends StatelessWidget {
-  const _RequestsPane({
-    required this.requests,
-    required this.sent,
-    required this.onAccept,
-    required this.onDecline,
-    required this.onWithdraw,
-    required this.onJoin,
-  });
-
-  final List<JoinRequest> requests;
-  final List<SentRequest> sent;
-  final ValueChanged<JoinRequest> onAccept;
-  final ValueChanged<JoinRequest> onDecline;
-  final ValueChanged<SentRequest> onWithdraw;
-  final VoidCallback onJoin;
-
-  @override
-  Widget build(BuildContext context) {
-    if (requests.isEmpty && sent.isEmpty) {
-      return ListView(
-        children: [
-          _EmptyState(title: L10n.noticeRequestsEmpty, body: L10n.noticeRequestsEmptyBody),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(32, 0, 32, AppSpace.s6),
-            child: AppButton(label: L10n.noticeJoinByCode, variant: AppButtonVariant.tonal, block: true, onPressed: onJoin),
-          ),
-        ],
-      );
-    }
-    return ListView(
-      padding: const EdgeInsets.only(bottom: AppSpace.s6),
-      children: [
-        if (requests.isNotEmpty) ...[
-          _GroupTitle(L10n.noticeWaitingTitle),
-          for (final request in requests)
-            _RequestCard(
-              request: request,
-              onAccept: () => onAccept(request),
-              onDecline: () => onDecline(request),
-            ),
-        ],
-        if (sent.isNotEmpty) ...[
-          _GroupTitle(L10n.noticeSentTitle),
-          for (final request in sent)
-            AppRowLayout(
-              onTap: () => onWithdraw(request),
-              title: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    L10n.tripOf(request.owner),
-                    style: AppTypography.bodyMd.copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimary),
-                  ),
-                  Text(
-                    L10n.noticeWaitingOwner(request.owner),
-                    style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
-                  ),
-                ],
-              ),
-              trailing: [Icon(Icons.chevron_right, size: 20, color: AppColors.textMuted)],
-            ),
-        ],
-      ],
-    );
-  }
-}
-
-class _RequestCard extends StatelessWidget {
-  const _RequestCard({required this.request, required this.onAccept, required this.onDecline});
-
-  final JoinRequest request;
-  final VoidCallback onAccept;
-  final VoidCallback onDecline;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s2, AppSize.layoutGutter, AppSpace.s4),
-      padding: const EdgeInsets.all(AppSpace.s4),
-      decoration: BoxDecoration(
-        color: AppColors.primaryContainer,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              _Avatar(name: request.from, size: 44),
+              CommunityAvatar(name: inviter.displayName, photo: inviter.avatar, size: 44),
               const SizedBox(width: AppSpace.s3),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      request.from,
-                      style: AppTypography.subtitle.copyWith(fontWeight: FontWeight.w700, color: AppColors.onPrimaryContainer),
-                    ),
-                    Text(
-                      L10n.noticeWantsToJoin(request.from, request.tripTitle),
-                      style: AppTypography.bodyMd.copyWith(color: AppColors.onPrimaryContainer),
-                    ),
-                  ],
+                child: Text(
+                  L10n.noticeInvitedYou(inviter.displayName),
+                  style: AppTypography.body.copyWith(color: AppColors.textSecondary),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpace.s3),
+          const SizedBox(height: AppSpace.s4),
+          Text(invitation.tripTitle, style: AppTypography.headlineXs.copyWith(color: AppColors.textPrimary)),
+          const SizedBox(height: AppSpace.s1),
+          Text(
+            _dates(invitation) ?? context.l10n.notDetermined,
+            style: AppTypography.body.copyWith(color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: AppSpace.s4),
           Row(
             children: [
               Expanded(
                 child: AppButton(
                   label: L10n.noticeDecline,
-                  variant: AppButtonVariant.secondary,
+                  variant: AppButtonVariant.tonal,
                   block: true,
-                  onPressed: onDecline,
+                  onPressed: _accepting ? null : widget.onDecline,
                 ),
               ),
               const SizedBox(width: AppSpace.s2),
               Expanded(
-                child: AppButton(label: L10n.noticeAccept, block: true, onPressed: onAccept),
+                child: AppButton(label: L10n.noticeJoin, block: true, busy: _accepting, onPressed: _accept),
               ),
             ],
           ),
@@ -1031,25 +892,38 @@ class _RequestCard extends StatelessWidget {
   }
 }
 
-class _Avatar extends StatelessWidget {
-  const _Avatar({required this.name, required this.size});
+/// Yêu cầu của tôi đang chờ. Người xin vào chuyến của tôi nằm ở RD-13: máy chủ chưa có danh sách chung mọi chuyến.
+class _RequestsPane extends StatelessWidget {
+  const _RequestsPane({required this.requests, required this.onJoin, required this.onRetry});
 
-  final String name;
-  final double size;
+  final AsyncValue<List<MyJoinRequest>> requests;
+  final VoidCallback onJoin;
+  final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: AppColors.surfaceVariant, shape: BoxShape.circle),
-      child: Text(
-        name.trim().isEmpty ? '?' : name.trim().split(RegExp(r'\s+')).last.characters.first,
-        style: AppTypography.bodyMd.copyWith(fontWeight: FontWeight.w700, color: AppColors.primary),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => _paneOf(
+    requests,
+    onRetry: onRetry,
+    data: (rows) => ListView(
+      padding: const EdgeInsets.only(bottom: AppSpace.s6),
+      children: [
+        if (rows.isEmpty) ...[
+          const _EmptyState(title: L10n.noticeRequestsEmpty, body: L10n.noticeRequestsEmptyBody),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s6),
+            child: AppButton(label: L10n.noticeJoinByCode, variant: AppButtonVariant.tonal, block: true, onPressed: onJoin),
+          ),
+        ] else
+          _GroupTitle(L10n.noticeSentTitle),
+        for (final row in rows)
+          Padding(
+            key: ValueKey(row.id),
+            padding: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s2, AppSize.layoutGutter, 0),
+            child: JoinRequestRow(request: row),
+          ),
+      ],
+    ),
+  );
 }
 
 class _EmptyState extends StatelessWidget {

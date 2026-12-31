@@ -115,6 +115,9 @@ import '../shared/trip_list/data/remote_trip_manage_repository.dart';
 import '../shared/trip_list/data/trip_manage_api.dart';
 import '../shared/trip_list/state/day_destination_provider.dart';
 import '../shared/trip_list/state/trip_list_controller.dart';
+import '../shared/trip_members/data/remote_trip_members_repository.dart';
+import '../shared/trip_members/data/trip_members_api.dart';
+import '../shared/trip_members/state/trip_members_providers.dart';
 import 'account_display_name.dart';
 import 'debug_hooks.dart';
 
@@ -196,6 +199,11 @@ List<Override> _authOverrides(IdentityClient identity) => [
 /// Chuyến tạo ở app chưa lên máy chủ không hiện ở RD-11 cho đến TASK-020.
 final _tripOverride = tripManageRepositoryProvider.overrideWith(
   (ref, _) => RemoteTripManageRepository(api: TripManageApi(ref.watch(apiClientProvider))),
+);
+
+/// Thành viên, lời mời, mã tham gia của chuyến (TASK-037).
+final _tripMembersOverride = tripMembersRepositoryProvider.overrideWith(
+  (ref) => RemoteTripMembersRepository(TripMembersApi(ref.watch(apiClientProvider))),
 );
 
 /// Danh mục điểm đến ở RD-31 đọc `GET /trip/destinations` ở mọi bản (TASK-020, Sang chốt 22/12: lấy hết từ máy chủ).
@@ -410,6 +418,7 @@ final _mediaOverrides = <Override>[
 /// `FakeTripManageRepository`, `FakeItineraryRepository` và [fixtureLoaderProvider] còn lại cho test, không gắn vào app.
 List<Override> devOverridesWith(IdentityClient identity) => [
       _tripOverride,
+      _tripMembersOverride,
       _destinationOverride,
       _destinationPhotosOverride,
       _tripCreateOverride,
@@ -452,6 +461,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
 /// khởi tạo được, ngược lại dùng [UnconfiguredIdentityClient] (báo "chưa cấu hình").
 List<Override> remoteOverridesWith(IdentityClient identity) => [
       _tripOverride,
+      _tripMembersOverride,
       _destinationOverride,
       _destinationPhotosOverride,
       _tripCreateOverride,

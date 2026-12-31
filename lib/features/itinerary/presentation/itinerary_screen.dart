@@ -1,5 +1,7 @@
 import '../../../core/l10n/l10n_context.dart';
+import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/shared/trip_list/domain/trip_manage.dart';
+import '../../../core/shared/trip_members/domain/trip_access.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -39,6 +41,7 @@ class ItineraryScreen extends StatefulWidget {
       title = null,
       city = null,
       cityNames = const {},
+      role = null,
       readTrip = false,
       localTrip = null;
 
@@ -49,6 +52,7 @@ class ItineraryScreen extends StatefulWidget {
       title = summary.title,
       city = _firstDestination(summary),
       cityNames = _namesOf(summary),
+      role = summary.myRole,
       readTrip = false;
 
   /// Chuyến trên máy chủ theo [tripId], vd ngay sau khi chọn phương án ở RD-62. Không có [title] thì màn tự đọc tên
@@ -62,6 +66,7 @@ class ItineraryScreen extends StatefulWidget {
     this.readTrip = false,
     this.localTrip,
   }) : trip = null,
+       role = null,
        serverTripId = tripId;
 
   final Trip? trip;
@@ -71,6 +76,9 @@ class ItineraryScreen extends StatefulWidget {
 
   /// Tên các điểm đến theo `destinationId`; rỗng khi nơi gọi chỉ biết [city].
   final Map<String, String> cityNames;
+
+  /// Vai trò của tài khoản trong chuyến; `null` khi nơi gọi không biết và chuyến chưa được đọc.
+  final TripRole? role;
 
   /// Nơi gọi chỉ biết [title], [city]: hiện ngay hai chữ đó rồi đọc chuyến để có đủ [cityNames].
   final bool readTrip;
@@ -104,6 +112,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
         title: widget.title,
         city: widget.city,
         cityNames: widget.cityNames,
+        role: widget.role,
         readTrip: widget.readTrip,
       );
     }
@@ -180,6 +189,7 @@ class _ServerItinerary extends ConsumerStatefulWidget {
     required this.title,
     required this.city,
     required this.cityNames,
+    required this.role,
     required this.readTrip,
   });
 
@@ -187,6 +197,7 @@ class _ServerItinerary extends ConsumerStatefulWidget {
   final String? title;
   final String? city;
   final Map<String, String> cityNames;
+  final TripRole? role;
   final bool readTrip;
 
   @override
@@ -216,6 +227,7 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
     final naming = widget.title == null && named != null && named.isLoading && !named.hasValue && !_planShown;
     final trip = named?.value;
     final title = trip?.title ?? widget.title;
+    final role = trip?.myRole ?? widget.role;
     final city = (trip == null ? null : ItineraryScreen._firstDestination(trip)) ?? widget.city;
     final cityNames = _cityNames = {..._cityNames, ...widget.cityNames, if (trip != null) ...ItineraryScreen._namesOf(trip)};
     final error = value.hasError && !value.isLoading ? value.error : null;
@@ -246,12 +258,20 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
         MaterialPageRoute<TripManageExit>(builder: (_) => TripManageScreen(tripId: tripId, title: title)),
       );
       if (!context.mounted) return;
-      if (exit == TripManageExit.deleted) return navigator.pop();
+      if (exit == TripManageExit.deleted || exit == TripManageExit.left) return navigator.pop();
       ref.invalidate(provider);
       rereadTrip();
     }
 
-    final noItinerary = _NoItinerary(onTripInfo: openTripInfo);
+    Future<void> openMembers() async {
+      await ref.read(communityNavigatorProvider).openTripMembers(context, tripId, title: title);
+      // Vai trò có thể vừa đổi (chuyển quyền Trưởng nhóm).
+      if (!context.mounted) return;
+      ref.invalidate(provider);
+      rereadTrip();
+    }
+
+    final noItinerary = _NoItinerary(onTripInfo: role.canManageTrip ? openTripInfo : null);
     // Đang đọc lại thì giữ lịch đang xem. Máy chủ đã báo chuyến hoặc lịch không còn thì bỏ bản cũ, kể cả lúc
     // đang đọc lần nữa.
     final plan = value.error == null || _isTransient(value.error) ? value.value : null;
@@ -273,10 +293,12 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
           saved: true,
           tripId: tripId,
           serverBacked: true,
+          role: role,
           tab: _tab,
           tabBody: _tab == 'itinerary' ? null : _TabSoon(tab: _tab),
           onTabs: (tab) => setState(() => _tab = tab),
           onManageTrip: openManage,
+          onMembers: openMembers,
           // FR-T123-3: lịch không lệch và còn ngày sau hôm nay.
           onOptimize: !plan.isMismatched && hasUpcomingDay(plan, now) ? () => openOptimize(context, tripId) : null,
           onOpenLeg: (activityId) {
@@ -362,11 +384,11 @@ class _TabSoon extends StatelessWidget {
 /// Mất mạng, quá giờ, 5xx: lịch đã đọc vẫn dùng được, khác với máy chủ trả lời là không còn.
 bool _isTransient(Object? error) => error is OfflineFailure || error is NetworkFailure || error is ServerFailure;
 
-/// Khối "chuyến chưa có lịch" hiện có của RD-63: biểu tượng, câu, nút Thông tin chuyến.
+/// Khối "chuyến chưa có lịch" hiện có của RD-63: biểu tượng, câu, nút Thông tin chuyến (chỉ Trưởng nhóm).
 class _NoItinerary extends StatelessWidget {
   const _NoItinerary({required this.onTripInfo});
 
-  final VoidCallback onTripInfo;
+  final VoidCallback? onTripInfo;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -378,8 +400,10 @@ class _NoItinerary extends StatelessWidget {
           Icon(Icons.event_note, size: 48, color: AppColors.textMuted),
           const SizedBox(height: 12),
           Text(L10n.tripIdle, style: AppTypography.body.copyWith(fontWeight: FontWeight.w600)),
-          const SizedBox(height: 12),
-          FilledButton(onPressed: onTripInfo, child: const Text(L10n.infoTripInfo)),
+          if (onTripInfo != null) ...[
+            const SizedBox(height: 12),
+            FilledButton(onPressed: onTripInfo, child: const Text(L10n.infoTripInfo)),
+          ],
         ],
       ),
     ),

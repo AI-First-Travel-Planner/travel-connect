@@ -6,6 +6,7 @@ import 'package:travel_connect/core/mock/mock_scenario.dart';
 import 'package:travel_connect/core/shared/trip_list/data/fake_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
+import 'package:travel_connect/core/shared/trip_members/state/trip_members_providers.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
 import 'package:travel_connect/bootstrap.dart';
 import 'package:travel_connect/core/di/data_overrides.dart';
@@ -36,6 +37,7 @@ import 'package:travel_connect/features/itinerary_options/presentation/options_s
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 
 import 'support/auth_mocks.dart';
+import 'support/fake_trip_members_repository.dart';
 import 'support/legacy_trip_overrides.dart';
 import 'support/sample_plan.dart';
 
@@ -323,7 +325,10 @@ void main() {
     ];
     await tester.pumpWidget(
       appRoot(
-        [tripManageRepositoryProvider.overrideWith((ref, source) => FakeTripManageRepository(seed: rows))],
+        [
+          tripManageRepositoryProvider.overrideWith((ref, source) => FakeTripManageRepository(seed: rows)),
+          tripMembersRepositoryProvider.overrideWithValue(FakeTripMembersRepository()),
+        ],
         child: AppScope(
           state: AppState(),
           child: const MaterialApp(home: TripsScreen()),

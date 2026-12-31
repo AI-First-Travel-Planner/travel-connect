@@ -8,7 +8,6 @@ import 'package:travel_connect/core/design_system/tokens/app_colors.dart';
 import 'package:travel_connect/core/design_system/tokens/app_dimens.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
-import 'package:travel_connect/core/models/notice.dart';
 import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/core/shared/notifications/state/notification_inbox_controller.dart';
 import 'package:travel_connect/core/shared/push_device/domain/push_device.dart';

@@ -52,6 +52,8 @@ _StagingTripSummaryDto _$StagingTripSummaryDtoFromJson(
           json['planning'] as Map<String, dynamic>,
         ),
   updatedAt: json['updatedAt'] as String?,
+  myRole: json['myRole'] as String?,
+  memberCount: (json['memberCount'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$StagingTripSummaryDtoToJson(
@@ -66,6 +68,8 @@ Map<String, dynamic> _$StagingTripSummaryDtoToJson(
   'itineraryMismatch': instance.itineraryMismatch,
   'planning': instance.planning,
   'updatedAt': instance.updatedAt,
+  'myRole': instance.myRole,
+  'memberCount': instance.memberCount,
 };
 
 _StagingTripStateDto _$StagingTripStateDtoFromJson(Map<String, dynamic> json) =>
@@ -77,6 +81,7 @@ _StagingTripStateDto _$StagingTripStateDtoFromJson(Map<String, dynamic> json) =>
           : StagingTripPlanningDto.fromJson(
               json['planning'] as Map<String, dynamic>,
             ),
+      memberCount: (json['memberCount'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$StagingTripStateDtoToJson(
@@ -85,6 +90,7 @@ Map<String, dynamic> _$StagingTripStateDtoToJson(
   'id': instance.id,
   'hasItinerary': instance.hasItinerary,
   'planning': instance.planning,
+  'memberCount': instance.memberCount,
 };
 
 _StagingTripDeletedDto _$StagingTripDeletedDtoFromJson(

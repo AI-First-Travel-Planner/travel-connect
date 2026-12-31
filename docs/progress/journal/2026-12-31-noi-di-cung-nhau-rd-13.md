@@ -58,3 +58,15 @@ Lượt đỏ (chưa có mã trong `lib/`), chạy `flutter test --no-pub -j 2 -
 
 - Không biên dịch được vì chưa có `lib/core/shared/trip_members/`, `lib/features/trip_collab/`, `openTripGroup`: `test/core/shared/trip_members/*`, `test/features/trip_collab/*`, `test/features/notifications/trip_invites_test.dart`, `test/features/trips/presentation/trips_collab_test.dart`, `test/features/chat/trip_group_chat_test.dart`, `test/core/di/data_overrides_test.dart`, `test/app/community_navigator_test.dart`, `test/app/quick_action_menu_test.dart`, `test/notifications_screen_test.dart`.
 - Chạy được và sai đúng chỗ: `itinerary_role_test.dart` (11 ca, vd Người xem vẫn thấy "Thêm vào ngày 1"), `app_redaction_test.dart` (2 ca), `trip_summary_mapper_test.dart`, `remote_trip_manage_repository_test.dart`, `me_screen_trips_test.dart`, `trip_manage_screen_test.dart` TC-15, `itinerary_server_screen_test.dart` TC-13, `itinerary_flow_test.dart`, `tab_screens_quick_menu_test.dart` (3 ca).
+
+## Làm tiếp ở phiên khác
+
+- Ghi nhận: Sang chốt "lam cai loi moi truoc di" → làm nốt nhánh này trước các nhánh nối API khác. Phiên trước dừng 10:46 khi mã trong `lib/` còn 6 lỗi biên dịch; bản dở lưu ở `refs/backup/di-cung-nhau-31-12` trên máy.
+- Sửa trong mã: khai `openTripGroup` ở cổng trò chuyện; loại thông báo `trip.*` lạ hiện chuông như mọi loại lạ, chỉ ba loại trong contract có icon riêng; ngày ở thẻ lời mời ghi "01/02 – 03/02/2027" như RD-11, khác năm thì ghi đủ, ngày hỏng thì "chưa xác định"; ô nhập mã chỉ đọc tên một lần (`AppField.childReadsLabel`).
+- Thêm `NotificationsScreen(initialTab: …)` để Cài đặt (RD-39) mở thẳng thẻ Lời mời, Yêu cầu.
+
+## Đổi kỳ vọng test
+
+- `trip_manage_screen_test.dart` TC-03: thêm dòng "Thành viên" (6 dòng thay 5), theo AC 1 và `rd-11-chuyen-di-cua-toi.md` ("Quản lý chuyến đi mở các màn RD-13…"). TC-15: Rời chuyến đi hỏi trước, thay câu tạm.
+- `trip_manage_screen_test.dart`, `itinerary_server_screen_test.dart`, `itinerary_flow_test.dart`: chỉ gắn thêm cổng điều hướng, cổng thành viên giả.
+- `notification_inbox_screen_test.dart` TC-T149-15: cuộn tới "Thử lại" trước khi chạm vì hàng thẻ nay luôn hiện; kỳ vọng giữ nguyên.

@@ -30,6 +30,8 @@ import '../features/search/state/search_controller.dart';
 import '../features/share/presentation/my_post_actions.dart';
 import '../features/share/state/trip_share_controller.dart';
 import '../features/shared_trip/presentation/shared_trip_screen.dart';
+import '../features/trip_collab/presentation/join_trip_screen.dart';
+import '../features/trip_collab/presentation/trip_members_screen.dart';
 import '../features/trip_create/domain/trip_patch_builder.dart';
 import '../features/trip_create/presentation/home_screen.dart';
 import '../features/trip_create/presentation/trip_info_screen.dart';
@@ -96,6 +98,20 @@ class AppCommunityNavigator implements CommunityNavigator {
   @override
   Future<void> openMyTrip(BuildContext context, String tripId) =>
       _push(context, ItineraryScreen.server(tripId: tripId));
+
+  @override
+  Future<void> openTripMembers(BuildContext context, String tripId, {String? title}) =>
+      _push(context, TripMembersScreen(tripId: tripId, title: title));
+
+  @override
+  Future<void> openJoinTrip(BuildContext context) => _push(context, const JoinTripScreen());
+
+  @override
+  bool canOpenTripChat(BuildContext context) =>
+      ProviderScope.containerOf(context, listen: false).read(chatThreadRepositoryProvider) != null;
+
+  @override
+  Future<void> openTripChat(BuildContext context, String tripId) => _push(context, ChatThreadScreen.trip(tripId));
 
   @override
   Future<void> openTripSummary(BuildContext context, TripSummary trip) => _push(context, tripSummaryScreen(trip));

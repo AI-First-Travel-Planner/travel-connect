@@ -241,7 +241,7 @@ Widget _host(
             : FakeTripManageRepository(source: source),
       ),
       if (shares != null) tripShareRepositoryProvider.overrideWithValue(shares),
-      if (navigator != null) communityNavigatorProvider.overrideWithValue(navigator),
+      communityNavigatorProvider.overrideWithValue(navigator ?? FakeCommunityNavigator()),
     ],
     child: AppScope(
       state: appState,

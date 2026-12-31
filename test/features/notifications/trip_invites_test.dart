@@ -47,6 +47,7 @@ class _Rig {
     double textScale = 1,
     Size size = const Size(400, 900),
     bool settle = true,
+    NotificationsScreen home = const NotificationsScreen(),
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -72,7 +73,7 @@ class _Rig {
                 data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
                 child: child!,
               ),
-              home: const NotificationsScreen(),
+              home: home,
             ),
           ),
         ),
@@ -109,6 +110,37 @@ void main() {
       expect(find.text('Đà Nẵng · Hội An'), findsOneWidget);
       expect(find.textContaining('01/02'), findsOneWidget);
       expect(find.textContaining('người'), findsNothing);
+    });
+
+    for (final (name, start, end, text) in [
+      ('một ngày', '2027-02-01', '2027-02-01', '01/02/2027'),
+      ('qua năm mới', '2026-12-30', '2027-01-02', '30/12/2026 – 02/01/2027'),
+      ('máy chủ trả ngày hỏng', '', '2027-02-03', 'chưa xác định'),
+    ]) {
+      testWidgets('ngày đi $name: "$text"', (tester) async {
+        await _Rig(invitations: [
+          MyTripInvitation(
+            id: 'i1',
+            tripTitle: 'Huế',
+            startDate: start,
+            endDate: end,
+            inviter: minhRef,
+            role: TripRole.viewer,
+          ),
+        ]).pump(tester, home: const NotificationsScreen(initialTab: NotificationsTab.invites));
+
+        expect(tester.takeException(), isNull);
+        expect(find.text(text), findsOneWidget);
+      });
+    }
+
+    testWidgets('mở thẳng thẻ Lời mời hoặc Yêu cầu (dòng "Lời mời và yêu cầu" ở Cài đặt)', (tester) async {
+      await _Rig().pump(tester, home: const NotificationsScreen(initialTab: NotificationsTab.invites));
+      expect(find.text('Minh Anh mời bạn đi cùng'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await _Rig().pump(tester, home: const NotificationsScreen(initialTab: NotificationsTab.requests));
+      expect(find.text(L10n.noticeSentTitle), findsOneWidget);
     });
 
     testWidgets('Tham gia: mở chuyến vừa vào và báo tên nơi, lời mời biến mất', (tester) async {
