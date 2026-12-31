@@ -1,7 +1,7 @@
-// Widget test Cài đặt (RD-39): khung chính a, ngôn ngữ b, tiền tệ c, giao diện
+// Widget test Cài đặt (RD-39): khung chính a, dòng "Sắp có", giao diện
 // tối d, loại thông báo e, dùng khi mất mạng f/g/h/i/k, chưa xác minh email l,
 // đăng xuất o/p, cùng lối vào Hồ sơ du lịch và các
-// màn Quyền riêng tư, Người đã chặn; Xoá tài khoản tạm báo chưa xây.
+// màn Quyền riêng tư, Người đã chặn; Xoá tài khoản đi qua Quyền riêng tư.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,8 +19,14 @@ import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/location/location_service.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/community/state/community_providers.dart';
+import 'package:travel_connect/core/shared/notifications/state/notification_inbox_controller.dart';
+import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart' show TripRole;
+import 'package:travel_connect/core/shared/trip_members/domain/trip_members.dart';
+import 'package:travel_connect/core/shared/trip_members/state/trip_members_providers.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/auth/domain/auth_models.dart';
+import 'package:travel_connect/features/notifications/presentation/notifications_screen.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
 import 'package:travel_connect/features/profile/data/fake_travel_profile_repository.dart';
 import 'package:travel_connect/features/profile/domain/my_profile.dart';
@@ -39,8 +45,11 @@ import 'package:travel_connect/features/profile/state/travel_profile_controller.
 
 import 'support/auth_mocks.dart';
 import 'support/fake_blocked_people_repository.dart';
+import 'support/fake_community_navigator.dart';
 import 'support/fake_location_service.dart';
+import 'support/fake_notification_repository.dart';
 import 'support/fake_notification_settings_repository.dart';
+import 'support/fake_trip_members_repository.dart';
 import 'support/profile_scope.dart' show legacyTripOverride;
 
 class _Host extends StatefulWidget {
@@ -99,6 +108,14 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
+/// Dòng "Dùng khi mất mạng" ở Cài đặt đang ghi "Sắp có" nên không mở được: test màn con tự mở màn.
+Future<void> _openOffline(WidgetTester tester) async {
+  tester
+      .state<NavigatorState>(find.byType(Navigator).first)
+      .push(MaterialPageRoute<void>(builder: (_) => const OfflineScreen()));
+  await tester.pumpAndSettle();
+}
+
 Trip _trip(AppState state, String city) {
   final soon = DateTime.now().add(const Duration(days: 7));
   final start = DateTime(soon.year, soon.month, soon.day);
@@ -108,6 +125,15 @@ Trip _trip(AppState state, String city) {
     end: start.add(const Duration(days: 2)),
   ));
 }
+
+const _invite = MyTripInvitation(
+  id: 'i1',
+  tripTitle: 'Đà Nẵng · Hội An',
+  startDate: '2027-02-01',
+  endDate: '2027-02-03',
+  inviter: minhRef,
+  role: TripRole.viewer,
+);
 
 /// Trang cá nhân (TASK-016) và Hồ sơ du lịch (TASK-014) đọc qua Riverpod: app trong test cần `ProviderScope`
 /// với repository giả.
@@ -119,6 +145,9 @@ Widget _withProfile(Widget app, {FakeNotificationSettingsRepository? push}) => P
         travelProfileRepositoryProvider.overrideWithValue(FakeTravelProfileRepository()),
         locationServiceProvider.overrideWith(FakeLocationService.new),
         legacyTripOverride,
+        notificationRepositoryProvider.overrideWithValue(FakeNotificationRepository()),
+        communityNavigatorProvider.overrideWithValue(FakeCommunityNavigator()),
+        tripMembersRepositoryProvider.overrideWithValue(FakeTripMembersRepository(invitations: const [_invite])),
       ],
       retry: (_, _) => null,
       child: app,
@@ -134,16 +163,12 @@ void main() {
     expect(find.text(L10n.settingsVerified), findsOneWidget);
     for (final text in [
       L10n.settingsTravelProfile,
-      L10n.settingsLanguage,
-      L10n.settingsCurrency,
       L10n.settingsDark,
       L10n.settingsNotifications,
-      L10n.settingsOffline,
       L10n.settingsReplayGuide,
       L10n.settingsPrivacy,
       L10n.settingsBlockedPeople,
       L10n.settingsSignOut,
-      L10n.settingsDeleteAccount,
       L10n.settingsPrivacyPolicy,
       L10n.settingsTerms,
       L10n.settingsVersion,
@@ -283,37 +308,104 @@ void main() {
     expect(find.text(L10n.settingsVerifyBanner), findsNothing);
   }, launch: LaunchStore(email: 'hoaian@example.com', google: true, verified: true));
 
-  _test('b: chọn ngôn ngữ ngay trong màn, lưu vào store', (tester, _, store) async {
-    await _tap(tester, find.text(L10n.settingsLanguage));
-    expect(find.widgetWithText(AppChip, 'English'), findsOneWidget);
-    await _tap(tester, find.widgetWithText(AppChip, 'English'));
-    expect(store.language, 'en');
-    expect(find.text(L10n.settingsLanguageSavedToast), findsOneWidget);
+  Finder rowOf(String title) => find.ancestor(of: find.text(title), matching: find.byType(InkWell)).first;
+
+  // Sang chốt 31/12: dòng chưa có thì hiện "Sắp có" thay vì ẩn hay bấm được mà không có tác dụng.
+  const soonRows = [
+    'Tiền tệ',
+    'Tự động dịch bài viết',
+    'Dùng khi mất mạng',
+    'Đóng góp địa điểm',
+    'Góp ý và báo lỗi',
+  ];
+
+  _test('dòng chưa có hiện mờ kèm "Sắp có", chạm không mở gì', (tester, _, store) async {
+    expect(find.text('Sắp có'), findsNWidgets(soonRows.length));
+    for (final title in soonRows) {
+      final row = rowOf(title);
+      expect(find.descendant(of: row, matching: find.text('Sắp có')), findsOneWidget, reason: title);
+      expect(find.descendant(of: row, matching: find.byIcon(Icons.chevron_right)), findsNothing, reason: title);
+      expect(find.descendant(of: row, matching: find.byType(Switch)), findsNothing, reason: title);
+      expect(tester.widget<Text>(find.text(title)).style?.color, AppColors.textMuted, reason: title);
+      await _tap(tester, row);
+      expect(find.byType(SettingsScreen), findsOneWidget, reason: title);
+      expect(find.byType(SnackBar), findsNothing, reason: title);
+    }
+    expect(store.currency, 'VND');
+    expect(store.autoTranslate, isFalse);
+    expect(store.offline.on, isFalse);
   });
 
-  _test('b, c: chỉ một dropdown mở, chọn xong thu gọn, mũi tên đổi chiều', (tester, _, store) async {
-    await _tap(tester, find.text(L10n.settingsLanguage));
-    expect(find.byIcon(Icons.expand_less), findsOneWidget);
-    expect(find.widgetWithText(AppChip, 'English'), findsOneWidget);
-    await _tap(tester, find.text(L10n.settingsCurrency));
-    expect(find.widgetWithText(AppChip, 'English'), findsNothing);
-    expect(find.widgetWithText(AppChip, '${L10n.currencySymbols[0]}  ${L10n.currencyNames[0]}'), findsOneWidget);
-    await _tap(tester, find.widgetWithText(AppChip, '${L10n.currencySymbols[1]}  ${L10n.currencyNames[1]}'));
-    expect(store.currency, 'USD');
-    expect(find.byIcon(Icons.expand_less), findsNothing);
+  _test('trình đọc màn hình đọc dòng chưa có là nút đang tắt', (tester, _, _) async {
+    final semantics = tester.ensureSemantics();
+    for (final title in soonRows) {
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('$title, Sắp có')),
+        isSemantics(label: '$title, Sắp có', isButton: true, hasEnabledState: true, isEnabled: false, hasTapAction: false),
+        reason: title,
+      );
+    }
+    semantics.dispose();
   });
 
-  _test('chọn chip ngôn ngữ đang chọn thì không đổi gì', (tester, _, store) async {
-    await _tap(tester, find.text(L10n.settingsLanguage));
-    await _tap(tester, find.widgetWithText(AppChip, 'Tiếng Việt'));
-    expect(store.language, 'vi');
+  _test('dòng dùng được đứng trước mọi dòng "Sắp có"', (tester, _, _) async {
+    double y(String text) => tester.getTopLeft(find.text(text)).dy;
+    final firstSoon = soonRows.map(y).reduce((a, b) => a < b ? a : b);
+    for (final title in [
+      'Hồ sơ du lịch',
+      'Thông báo',
+      'Lời mời và yêu cầu',
+      'Giao diện tối',
+      'Quyền riêng tư',
+      'Người đã chặn',
+      'Xem lại hướng dẫn',
+    ]) {
+      expect(y(title), lessThan(firstSoon), reason: title);
+    }
+  });
+
+  // TASK-233: thẻ Lời mời, Yêu cầu của RD-05 đã nối staging.
+  _test('"Lời mời và yêu cầu" mở thẳng thẻ Lời mời, quay lại về Cài đặt', (tester, _, _) async {
+    await _tap(tester, find.text('Lời mời và yêu cầu'));
+    expect(tester.widget<NotificationsScreen>(find.byType(NotificationsScreen)).initialTab, NotificationsTab.invites);
+    expect(find.text('Minh Anh mời bạn đi cùng'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
+  });
+
+  // AC-TK-11.3 (Sang chốt 15/12): giao diện chỉ có tiếng Việt.
+  _test('không có mục Ngôn ngữ', (tester, _, _) async {
+    expect(find.text('Ngôn ngữ'), findsNothing);
+    expect(find.text('Tiếng Việt'), findsNothing);
+  });
+
+  // Sang chốt 31/12: "gọn lại", "giống Zalo".
+  _test('danh sách phẳng kiểu Zalo: hàng tràn hai mép, cao 48dp, icon màu chính', (tester, _, _) async {
+    final width = tester.getSize(find.byType(SettingsScreen)).width;
+    for (final title in ['Hồ sơ du lịch', 'Thông báo', 'Giao diện tối', 'Quyền riêng tư', ...soonRows]) {
+      expect(tester.getSize(rowOf(title)).width, width, reason: title);
+    }
+    // Tên ngắn: phông của test rộng hơn phông thật nên tên dài xuống dòng.
+    for (final title in ['Thông báo', 'Giao diện tối', 'Tiền tệ']) {
+      expect(tester.getSize(rowOf(title)).height, 48, reason: title);
+    }
+    for (final icon in [Icons.dark_mode_outlined, Icons.notifications_none, Icons.lock_outline]) {
+      expect(tester.widget<Icon>(find.byIcon(icon)).color, AppColors.primary, reason: '$icon');
+    }
+  });
+
+  _test('thanh trên: sáng thì nền xanh, tối thì nền thẻ', (tester, _, _) async {
+    Color? header() => tester
+        .widget<ColoredBox>(find.ancestor(of: find.text('Cài đặt'), matching: find.byType(ColoredBox)).first)
+        .color;
+    expect(header(), AppColorPalette.light.primary);
+    await _tap(tester, find.text('Giao diện tối'));
+    expect(header(), isNot(AppColorPalette.dark.primary));
   });
 
   _test('vùng bấm: bấm nhãn hàng công tắc là đổi trạng thái', (tester, _, store) async {
-    await tester.scrollUntilVisible(find.text(L10n.settingsAutoTranslate), 200, scrollable: find.byType(Scrollable).first);
-    expect(store.autoTranslate, isFalse);
-    await _tap(tester, find.text(L10n.settingsAutoTranslate));
-    expect(store.autoTranslate, isTrue);
     await _tap(tester, find.text(L10n.settingsDark));
     expect(store.darkMode, isTrue);
   });
@@ -363,14 +455,6 @@ void main() {
     expect(Theme.of(tester.element(find.byType(Scaffold).first)).brightness, Brightness.dark);
   });
 
-  _test('c: chọn tiền tệ ngay trong màn, lưu vào store', (tester, _, store) async {
-    await _tap(tester, find.text(L10n.settingsCurrency));
-    expect(find.text(L10n.settingsCurrencyNote), findsOneWidget);
-    final usd = find.widgetWithText(AppChip, '${L10n.currencySymbols[1]}  ${L10n.currencyNames[1]}');
-    await _tap(tester, usd);
-    expect(store.currency, 'USD');
-  });
-
   _test('d: bật giao diện tối lưu vào store', (tester, _, store) async {
     expect(store.darkMode, isFalse);
     await _tap(tester, find.descendant(of: find.byKey(const ValueKey('setting-dark')), matching: find.byType(Switch)));
@@ -398,9 +482,10 @@ void main() {
     }
   });
 
-  // BUG-008: hàng Xoá tài khoản tạm khoá (Sang chốt 22/12) nay mở RD-74 đã nối `DELETE /account/me`.
-  _test('Xoá tài khoản mở RD-74', (tester, _, _) async {
-    await tester.scrollUntilVisible(find.text(L10n.settingsDeleteAccount), 200, scrollable: find.byType(Scrollable).first);
+  // Sang chốt 31/12: Xoá tài khoản chỉ còn ở Quyền riêng tư. Vẫn mở RD-74 đã nối `DELETE /account/me` (BUG-008).
+  _test('Xoá tài khoản không nằm ở Cài đặt, vào Quyền riêng tư thì mở RD-74', (tester, _, _) async {
+    expect(find.text(L10n.settingsDeleteAccount), findsNothing);
+    await _tap(tester, find.text(L10n.settingsPrivacy));
     await _tap(tester, find.text(L10n.settingsDeleteAccount));
     expect(find.byType(AccountDeleteScreen), findsOneWidget);
     expect(find.text(L10n.meNotBuilt), findsNothing);
@@ -417,8 +502,8 @@ void main() {
     expect(find.text(L10n.introSkip), findsOneWidget);
   });
 
-  _test('f: mở Dùng khi mất mạng từ Cài đặt, bật tắt mạng', (tester, _, store) async {
-    await _tap(tester, find.text(L10n.settingsOffline));
+  _test('f: Dùng khi mất mạng, bật tắt mạng', (tester, _, store) async {
+    await _openOffline(tester);
     expect(find.text(L10n.offlineToggle), findsOneWidget);
     expect(store.offline.on, isFalse);
     await _tap(tester, find.byType(Switch).first);
@@ -427,7 +512,7 @@ void main() {
 
   _test('i: danh sách chuyến, tải chuyến khi mất mạng', (tester, state, store) async {
     _trip(state, 'Đà Lạt');
-    await _tap(tester, find.text(L10n.settingsOffline));
+    await _openOffline(tester);
     await _tap(tester, find.byType(Switch).first);
     expect(find.text(L10n.offlineNotDownloaded), findsOneWidget);
     final download = find.widgetWithText(AppButton, L10n.offlineDownload);
@@ -446,7 +531,7 @@ void main() {
     final trip = _trip(state, 'Hội An');
     store.offline.goOffline();
     store.offline.downloaded[trip.id] = DateTime(2026, 12, 19, 8, 40);
-    await _tap(tester, find.text(L10n.settingsOffline));
+    await _openOffline(tester);
     await _tap(tester, find.byIcon(Icons.edit_outlined));
     expect(store.offline.pending, contains(trip.id));
     expect(find.text(L10n.offlinePending), findsOneWidget);
@@ -459,7 +544,7 @@ void main() {
     store.offline.goOffline();
     store.offline.markEdited(a.id);
     store.offline.markEdited(b.id);
-    await _tap(tester, find.text(L10n.settingsOffline));
+    await _openOffline(tester);
     await _tap(tester, find.byType(Switch).first);
     expect(store.offline.on, isFalse);
     expect(find.text(L10n.offlineChanges), findsOneWidget);
@@ -469,7 +554,7 @@ void main() {
   });
 
   _test('k: phần cần có mạng khi tắt mạng', (tester, _, store) async {    store.offline.goOffline();
-    await _tap(tester, find.text(L10n.settingsOffline));
+    await _openOffline(tester);
     await _tap(tester, find.text(L10n.navExplore));
     expect(find.byType(OfflineNeedsNetworkScreen), findsOneWidget);
     expect(find.text(L10n.offlineNeedNetwork), findsOneWidget);
@@ -480,7 +565,7 @@ void main() {
   _test('i: mở chuyến chưa tải khi mất mạng hỏi có mạng', (tester, state, store) async {
     _trip(state, 'Nha Trang');
     store.offline.goOffline();
-    await _tap(tester, find.text(L10n.settingsOffline));
+    await _openOffline(tester);
     await _tap(tester, find.text('Nha Trang'));
     expect(find.text(L10n.offlineNotDownloadedTitle), findsOneWidget);
     expect(find.text(L10n.offlineNotDownloadedBody('Nha Trang')), findsOneWidget);

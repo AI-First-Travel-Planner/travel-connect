@@ -566,24 +566,16 @@ abstract final class L10n {
   static const settingsVerifyBanner = 'Email của bạn chưa được xác minh. Chưa xác minh thì không đặt lại mật khẩu được.';
   static const settingsResendEmail = 'Gửi lại email';
   static const settingsTravelProfile = 'Hồ sơ du lịch';
-  static const settingsTravelProfileSub = 'Sở thích và cách đi của bạn';
-  static const settingsPreferences = 'Tuỳ chọn';
-  static const settingsLanguage = 'Ngôn ngữ';
   static const settingsLangVi = 'Tiếng Việt';
   static const settingsLangEn = 'English';
   static const settingsLanguageSaved = 'Đã lưu ngôn ngữ. Bản này chỉ có chữ tiếng Việt.';
   static const settingsAutoTranslate = 'Tự động dịch bài viết';
-  static const settingsAutoTranslateOn = 'Bài tiếng nước ngoài sẽ hiện bằng tiếng Việt';
-  static const settingsAutoTranslateOff = 'Bài viết hiện bằng tiếng gốc';
   static const settingsCurrency = 'Tiền tệ';
-  static const settingsCurrencyNote = 'Giá gốc là đồng Việt Nam. Tiền khác là số quy đổi ước tính.';
   static const settingsCurrencyVnd = '₫ Việt Nam Đồng';
   static const settingsCurrencyUsd = r'$ Đô la Mỹ';
   static const settingsCurrencyEur = '€ Euro';
   static const settingsCurrencyJpy = '¥ Yên Nhật';
   static const settingsCurrencyKrw = '₩ Won Hàn Quốc';
-  static const settingsCurrencyVndSaved = 'Giá hiện bằng đồng Việt Nam';
-  static String settingsCurrencySaved(String label) => 'Giá hiện bằng $label, số ước tính';
   static const settingsDark = 'Giao diện tối';
   static const settingsDarkSaved = 'Đã lưu lựa chọn giao diện tối.';
   static const settingsNotifications = 'Thông báo';
@@ -599,10 +591,11 @@ abstract final class L10n {
   /// Tên kênh thông báo, hiện trong Cài đặt Android của app (TASK-152).
   static const pushChannelName = 'Thông báo chung';
   static const settingsPushNote = 'Loại đã tắt vẫn có trong mục Thông báo của ứng dụng.';
-  static const settingsSupport = 'Hỗ trợ và quyền riêng tư';
+  static const settingsContributePlace = 'Đóng góp địa điểm';
+  static const settingsInvitesAndRequests = 'Lời mời và yêu cầu';
   static const settingsReplayGuide = 'Xem lại hướng dẫn';
+  static const settingsFeedback = 'Góp ý và báo lỗi';
   static const settingsPrivacy = 'Quyền riêng tư';
-  static const settingsAccount = 'Tài khoản';
   static const settingsSignOut = 'Đăng xuất';
   static const settingsDeleteAccount = 'Xoá tài khoản';
   static const settingsSignOutTitle = 'Đăng xuất?';
@@ -619,38 +612,6 @@ abstract final class L10n {
   static const settingsVersion = 'Phiên bản 1.0.0';
   static const settingsNotificationsOff = 'Đang tắt';
   static const settingsOffline = 'Dùng khi mất mạng';
-  static const settingsOfflineOn = 'Đang bật';
-  static const settingsLanguageTitle = 'Chọn ngôn ngữ';
-  static const settingsCurrencyTitle = 'Chọn tiền tệ';
-  static const settingsLanguageSavedToast = 'Bản mẫu này chỉ có chữ tiếng Việt';
-  static const languageNames = [
-    'Tiếng Việt',
-    'English',
-    'ไทย',
-    '日本語',
-    '繁體中文',
-    '简体中文',
-    'Русский',
-    'हिन्दी',
-    '한국어',
-    'Français',
-    'Deutsch',
-    'Español',
-  ];
-  static const languageCodes = ['vi', 'en', 'th', 'ja', 'zh-TW', 'zh-CN', 'ru', 'hi', 'ko', 'fr', 'de', 'es'];
-  static const currencyCodes = ['VND', 'USD', 'EUR', 'GBP', 'JPY', 'KRW', 'THB', 'SGD', 'AUD'];
-  static const currencySymbols = ['₫', r'$', '€', '£', '¥', '₩', '฿', r'S$', r'A$'];
-  static const currencyNames = [
-    'Việt Nam Đồng',
-    'Đô la Mỹ',
-    'Euro',
-    'Bảng Anh',
-    'Yên Nhật',
-    'Won Hàn Quốc',
-    'Baht Thái Lan',
-    'Đô la Singapore',
-    'Đô la Úc',
-  ];
 
   // Dùng khi mất mạng (RD-39 f, g, h, i, k) — chỉ mô phỏng
   static const offlineTitle = 'Dùng khi mất mạng';
