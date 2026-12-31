@@ -337,6 +337,23 @@ void main() {
       expect(find.text('Đã chi 570.000 đ'), findsOneWidget);
     });
 
+    widgetTest('TASK-226 TC-13 · khoản chi không mô tả hiện tên nhóm của design, không hiện chữ máy chủ tự điền',
+        (tester) async {
+      await open(tester, fixtureRepo(), _baDuong);
+      await tap(tester, button(L10n.activityExpense));
+      expect(find.text(L10n.expenseWhere), findsOneWidget);
+      expect(find.byKey(const Key('expense-date-row')), findsNothing, reason: 'ngày theo hoạt động, không đổi được');
+      await tester.enterText(find.byKey(const Key('expense-amount-field')), '80000');
+      await tester.pump();
+      await tap(tester, find.widgetWithText(AppChip, L10n.expenseTransport));
+      await tap(tester, button(L10n.expenseAdd));
+
+      final saved = expenses.debugExpenses(_trip).last;
+      expect((saved.description, saved.activityId, saved.date), ('Đi lại', _baDuong, DateTime(2027, 1, 10)));
+      expect(find.text(L10n.expenseTransport), findsOneWidget);
+      expect(find.text('Đi lại'), findsNothing);
+    });
+
     widgetTest('TC-12 · lưu chi tiêu khi mất mạng rồi Thử lại cùng key; đóng khi đã nhập', (tester) async {
       await open(tester, fixtureRepo(), _baDuong);
       await tap(tester, button(L10n.activityExpense));

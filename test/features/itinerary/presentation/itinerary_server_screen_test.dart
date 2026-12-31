@@ -20,6 +20,7 @@ import 'package:travel_connect/core/network/api_interceptors.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/widgets/skeleton.dart';
+import 'package:travel_connect/core/shared/trip_expense/data/trip_expense_repository_provider.dart';
 import 'package:travel_connect/core/shared/trip_list/data/fake_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/data/remote_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/data/trip_manage_api.dart';
@@ -48,6 +49,7 @@ import 'package:travel_connect/features/trips/presentation/trip_manage_screen.da
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 
 import '../../../support/fake_server_itinerary.dart';
+import '../../../support/fake_trip_expense_repository.dart';
 import '../../../support/optimization_fixture.dart';
 import '../../../support/sample_plan.dart';
 
@@ -218,6 +220,7 @@ Widget _host(
   _TripAdapter? trips,
   bool manage = false,
   _Shares? shares,
+  FakeTripExpenseRepository? expenses,
 }) {
   final appState = state ?? AppState();
   final client = ApiClient(
@@ -238,6 +241,7 @@ Widget _host(
             : FakeTripManageRepository(source: source),
       ),
       if (shares != null) tripShareRepositoryProvider.overrideWithValue(shares),
+      if (expenses != null) tripExpenseRepositoryProvider.overrideWithValue(expenses),
     ],
     child: AppScope(
       state: appState,
@@ -624,7 +628,7 @@ void main() {
     expect(find.bySemanticsLabel('${L10n.activityChipStart}: 10:00'), findsOneWidget);
   });
 
-  _test('Bốn tab: chuyến trên máy chủ hiện đủ; ba tab chưa có API hiện trạng thái rỗng, quay lại vẫn đúng ngày', (
+  _test('Bốn tab: chuyến trên máy chủ hiện đủ; hai tab chưa có API hiện trạng thái rỗng, quay lại vẫn đúng ngày', (
     tester,
   ) async {
     await tester.pumpWidget(_host(_server, repo: _Repo()..replies.add(() => Ok(_itinerary()))));
@@ -645,7 +649,6 @@ void main() {
     await _settle(tester);
 
     for (final (tab, title) in [
-      (L10n.tabsSpend, 'Chưa có chi tiêu nào'),
       (L10n.tabsMemory, 'Chưa có kỷ niệm nào'),
       (L10n.tabsNotes, 'Chưa có ghi chú nào'),
     ]) {
@@ -668,6 +671,44 @@ void main() {
     expect(find.byType(FloatingActionButton), findsOneWidget);
   });
 
+  _test('TASK-226: tab Chi tiêu đọc máy chủ, nút "+" đúng chỗ nút cộng; ghi từ RD-57 rồi mở tab thì thấy', (
+    tester,
+  ) async {
+    final expenses = FakeTripExpenseRepository();
+    await tester.pumpWidget(
+      _host(_server, repo: _Repo()..replies.add(() => Ok(_itinerary())), expenses: expenses),
+    );
+    await _settle(tester);
+    final addPlace = tester.getRect(find.byType(FloatingActionButton));
+    expect(expenses.summaryCalls, 0, reason: 'chưa mở tab thì chưa đọc');
+
+    await tester.tap(find.text(L10n.tabsSpend));
+    await _settle(tester);
+    expect(find.text('Chưa có chi tiêu nào'), findsOneWidget);
+    expect(find.text(_vi.quickSoon), findsNothing);
+    expect(find.byTooltip(L10n.expenseAdd), findsOneWidget);
+    expect(tester.getRect(find.byType(FloatingActionButton)), addPlace);
+
+    await tester.tap(find.text(L10n.tabsItinerary));
+    await _settle(tester);
+    expect(find.byTooltip(L10n.expenseAdd), findsNothing);
+    await _tap(tester, find.text('Mì Quảng Bà Mua'));
+    await _tap(tester, find.widgetWithText(AppButton, L10n.activityExpense));
+    await tester.enterText(find.byKey(const Key('expense-amount-field')), '90000');
+    await tester.pump();
+    await _tap(tester, find.widgetWithText(AppButton, L10n.expenseAdd));
+    expect(expenses.debugExpenses(_tripId).single.activityId, 'a-2');
+    expect(find.text('Đã chi 90.000 đ'), findsOneWidget);
+
+    await tester.tap(find.byTooltip(L10n.back).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(L10n.tabsSpend));
+    await _settle(tester);
+    expect(find.byKey(const Key('expense-group-2026-12-01')), findsOneWidget);
+    expect(find.text('90.000 đ'), findsWidgets);
+    expect(find.text('Chưa có chi tiêu nào'), findsNothing);
+  });
+
   testWidgets('Bốn tab: chữ 130% ở khung 360dp, thân "Sắp có" không tràn', (tester) async {
     tester.view.physicalSize = const Size(1080, 1920);
     tester.view.devicePixelRatio = 3;
@@ -676,7 +717,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pumpWidget(_host(_server, repo: _Repo()..replies.add(() => Ok(_itinerary()))));
     await _settle(tester);
-    for (final tab in [L10n.tabsSpend, L10n.tabsMemory, L10n.tabsNotes]) {
+    for (final tab in [L10n.tabsMemory, L10n.tabsNotes]) {
       await tester.tap(find.text(tab));
       await _settle(tester);
       expect(find.text(_vi.quickSoon), findsOneWidget);
