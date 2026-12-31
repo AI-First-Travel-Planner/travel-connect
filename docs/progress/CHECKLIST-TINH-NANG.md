@@ -72,7 +72,7 @@
 - [ ] **F-48** Chia sẻ chuyến 3 mức, đăng lên Khám phá · Should · TASK-049: RD-14 Riêng tư, Chỉ link (chép, gửi, đổi link), Người xem thấy gì qua staging; cờ `SHARE_LEVELS_ENABLED` tắt ở prod. TASK-050: Công khai, đăng lên Khám phá, sửa, gỡ bài. Mở được từ RD-11, menu RD-63 và thẻ chuyến ở RD-36 (TASK-172). TASK-179: Xem bài đăng, menu trên bài của mình ở Khám phá, xong mã, chưa thử máy thật (SP-43). Mở chuyến từ link: TASK-195 xong, TC-T195-18, 24 đạt trên máy thật 31/12, trang chờ đã có, SP-53 chưa chạy (B-42)
 - [x] **F-49** Xuất lịch trình PDF, gửi qua ứng dụng khác · Could · TASK-041
 - [ ] **F-50** Lịch trình xin visa tiếng Anh · Could · TASK-042 (chưa code)
-- [x] **F-51** Nhìn lại chuyến: phim trên bản đồ, xuất video · Could · TASK-043, 044 xong mã; chưa thử bằng chuyến thật và trên máy thật (SP-51, SP-52); đã viết phiếu TASK-222, 223, 224 (phim theo video mẫu), TASK-221 (phim chuyến được chia sẻ)
+- [x] **F-51** Nhìn lại chuyến: phim trên bản đồ, xuất video · Could · TASK-043, 044 xong mã; chưa thử bằng chuyến thật và trên máy thật (SP-51, SP-52); phim theo video mẫu: TASK-222 xong mã, còn TASK-223, 224; TASK-221 (phim chuyến được chia sẻ)
 - [ ] **F-52** Hôm nay trên đường: nơi kế tiếp, thời tiết, cảnh báo trễ · Should · TASK-035, 036 (chưa code; package vị trí đã ghim, chờ backend)
 - [ ] **F-53** Nhắc 30 phút trước hoạt động · Should · Nền thông báo đẩy đã có (ADR-AP-02, TASK-153, 154); chờ backend gửi nhắc (F-90), chưa có phiếu
 - [ ] **F-54** Chi tiêu: ghi, sửa, xoá, ngân sách, cảnh báo 80% và 100% · Should · Mới có bản rút gọn trong tab chuyến; đã viết phiếu TASK-226 (xem tab, ghi khoản chi), 227 (sửa, xoá, gắn nơi), 228 (ngân sách, vai trò; B-09), 229 (ghi nhanh; B-10, B-32), thay TASK-045, 046; staging đã có route (31/12)
@@ -162,7 +162,7 @@
 | RD-54 | Quét hoá đơn | [ ] | — | TASK-040 chưa code |
 | RD-14 | Chia sẻ chuyến đi | [x] | Một phần | Ba mức, link, đăng, sửa, gỡ bài (TASK-049, 050); Xem bài đăng, menu trên bài của mình (TASK-179), chưa thử máy thật (SP-43); prod ẩn Chỉ link, Công khai |
 | RD-16 | Xuất lịch trình | [x] | Không cần | PDF dựng trên máy từ lịch đã đọc (TASK-041); xin visa (TASK-042) chưa |
-| RD-15 | Nhìn lại chuyến đi | [x] | Một phần | Phim trên bản đồ, rỗng, lối vào ở RD-11d (TASK-043); tuỳ chọn phim, xuất video MP4 trên máy (TASK-044); chưa thử máy thật; đã viết phiếu TASK-222, 223, 224, TASK-221 (mở từ RD-10) |
+| RD-15 | Nhìn lại chuyến đi | [x] | Một phần | Phim trên bản đồ, rỗng, lối vào ở RD-11d (TASK-043); tuỳ chọn phim, xuất video MP4 trên máy (TASK-044); chưa thử máy thật; camera nghiêng, tối theo giờ, tốc độ 0.5x 1x 1.5x (TASK-222); còn TASK-223, 224, TASK-221 (mở từ RD-10) |
 
 ### Khám phá và cộng đồng
 
