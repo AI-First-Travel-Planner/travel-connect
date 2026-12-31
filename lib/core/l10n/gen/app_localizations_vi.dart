@@ -3362,13 +3362,13 @@ class AppLocalizationsVi extends AppLocalizations {
   String get recapSpeed => 'Tốc độ';
 
   @override
-  String get recapSpeedSlow => 'Chậm';
+  String get recapSpeedSlow => '0.5x';
 
   @override
-  String get recapSpeedNormal => 'Vừa';
+  String get recapSpeedNormal => '1x';
 
   @override
-  String get recapSpeedFast => 'Nhanh';
+  String get recapSpeedFast => '1.5x';
 
   @override
   String get recapScope => 'Xem';
@@ -3390,7 +3390,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get recapExportNote =>
-      'Video gồm bản đồ, tên các nơi và giờ đến. Không gồm chi phí và người đi cùng.';
+      'Video gồm bản đồ, tên các nơi, giờ đến và phương tiện. Không gồm chi phí và người đi cùng.';
 
   @override
   String get recapMake => 'Tạo video';
