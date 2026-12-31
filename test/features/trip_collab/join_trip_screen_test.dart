@@ -109,6 +109,10 @@ void main() {
     await tapOn(tester, find.byTooltip('Dán mã'));
     expect(_typed(tester), 'K7M29Q');
 
+    rig.clipboard = 'Mã tham gia chuyến đi: Q8R3TN';
+    await tapOn(tester, find.byTooltip('Dán mã'));
+    expect(_typed(tester), 'Q8R3TN');
+
     rig.clipboard = 'https://example.com/j/P4XW8H';
     await tapOn(tester, find.byTooltip('Dán mã'));
     expect(_typed(tester), 'P4XW8H');

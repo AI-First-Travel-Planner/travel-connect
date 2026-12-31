@@ -48,9 +48,10 @@ TripSummary _trip(TripRole? role, {bool hasItinerary = true}) => TripSummary(
 class _Trips extends Fake implements TripManageRepository {
   _Trips(this.role);
   TripRole? role;
+  Failure? failure;
 
   @override
-  Future<Result<TripSummary>> fetchTrip(String tripId) async => Ok(_trip(role));
+  Future<Result<TripSummary>> fetchTrip(String tripId) async => failure == null ? Ok(_trip(role)) : Err(failure!);
 }
 
 class _Assistant extends Fake implements AssistantRepository {
@@ -186,6 +187,18 @@ void main() {
 
     expect(find.text('Bảo tàng'), findsOneWidget);
     expect(find.byTooltip(_vi.itineraryAddToDay(1)), findsNothing);
+  });
+
+  testWidgets('mở theo mã chuyến mà đọc chuyến lỗi: chưa rõ vai trò nên chỉ xem', (tester) async {
+    final rig = _Rig(TripRole.viewer)..trips.failure = const OfflineFailure();
+    await _open(tester, TripRole.viewer, screen: const ItineraryScreen.server(tripId: _tripId), rig: rig);
+
+    expect(find.text('Bảo tàng'), findsOneWidget);
+    for (final MapEntry(key: name, value: finder) in _editControls.entries) {
+      expect(finder, findsNothing, reason: name);
+    }
+    await _tap(tester, find.byTooltip(_vi.itineraryTripOptions));
+    expect(find.text(_vi.itineraryMenuShare), findsNothing);
   });
 
   testWidgets('đổi vai trò ở RD-13 rồi quay lại: nút sửa đổi theo', (tester) async {

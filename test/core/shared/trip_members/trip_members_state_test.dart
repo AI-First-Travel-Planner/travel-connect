@@ -112,6 +112,22 @@ void main() {
       expect(container.read(myJoinRequestsProvider).value, hasLength(1));
     });
 
+    test('đổi tài khoản lúc đang gửi: yêu cầu của người trước không vào danh sách của người sau', () async {
+      final repo = FakeTripMembersRepository();
+      final container = _container(repo);
+      container.listen(myJoinRequestsProvider, (_, _) {});
+      await container.read(myJoinRequestsProvider.future);
+      repo.gates['join'] = Completer();
+
+      final sending = container.read(myJoinRequestsProvider.notifier).submit('K7M29Q');
+      container.invalidate(communitySessionProvider);
+      expect(await container.read(myJoinRequestsProvider.future), isEmpty);
+      repo.gates['join']!.complete();
+      await sending;
+
+      expect(container.read(myJoinRequestsProvider).value, isEmpty);
+    });
+
     test('thu hồi bỏ dòng; yêu cầu không còn thì đọc lại', () async {
       const waiting = MyJoinRequest(id: 'r1', ownerName: 'Minh Anh');
       final repo = FakeTripMembersRepository(requests: const [waiting]);
@@ -146,44 +162,43 @@ void main() {
     });
 
     test('ẩn ngay, chỉ gửi khi chốt', () async {
-      rejections.hold('r1');
+      final held = rejections.hold('r1');
       expect(container.read(deferredRejectionsProvider), {'r1'});
       expect(sent, 0);
 
-      expect(await rejections.commit('r1', send), isNull);
+      expect(await rejections.commit(held, send), isNull);
       expect(sent, 1);
       expect(container.read(deferredRejectionsProvider), {'r1'});
     });
 
     test('hoàn tác thì hiện lại và không gửi', () async {
-      rejections
-        ..hold('r1')
-        ..restore('r1');
+      final held = rejections.hold('r1');
+      rejections.restore('r1');
 
-      expect(await rejections.commit('r1', send), isNull);
+      expect(await rejections.commit(held, send), isNull);
       expect(sent, 0);
       expect(container.read(deferredRejectionsProvider), isEmpty);
     });
 
     test('gửi lỗi thì hiện lại và trả lỗi; người kia đã rút thì coi là xong', () async {
-      rejections.hold('r1');
-      expect(await rejections.commit('r1', () async => const Err(OfflineFailure())), isA<OfflineFailure>());
+      final offline = rejections.hold('r1');
+      expect(await rejections.commit(offline, () async => const Err(OfflineFailure())), isA<OfflineFailure>());
       expect(container.read(deferredRejectionsProvider), isEmpty);
 
       for (final code in ['TRIP_JOIN_REQUEST_NOT_FOUND', 'TRIP_INVITATION_NOT_FOUND']) {
-        rejections.hold(code);
-        expect(await rejections.commit(code, () async => Err(ApiFailure(code: code))), isNull);
+        final held = rejections.hold(code);
+        expect(await rejections.commit(held, () async => Err(ApiFailure(code: code))), isNull);
         expect(container.read(deferredRejectionsProvider), {code});
         rejections.restore(code);
       }
     });
 
     test('hết phiên đăng nhập thì bỏ, không gửi bằng tài khoản khác', () async {
-      rejections.hold('r1');
+      final held = rejections.hold('r1');
       container.invalidate(communitySessionProvider);
       container.read(deferredRejectionsProvider);
 
-      expect(await rejections.commit('r1', send), isNull);
+      expect(await rejections.commit(held, send), isNull);
       expect(sent, 0);
     });
   });

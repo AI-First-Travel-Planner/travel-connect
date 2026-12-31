@@ -75,6 +75,25 @@ void main() {
     expect(redactor.body({'id': 'p1', 'name': 'Chùa Cầu'}, isRequest: false), contains('Chùa Cầu'));
   });
 
+  test('TASK-037 · câu thông báo có tên người, tên hội thoại bị che; tên nơi, tên phương án vẫn đọc được', () {
+    final notice = redactor.body(
+      '{"data":[{"id":"n1","type":"trip.invitation.received","title":"Minh Anh mời bạn đi cùng",'
+      '"body":"Đà Nẵng, 01/02","actor":null,"target":{"kind":"trip_invitations"}}]}',
+      isRequest: false,
+    )!;
+    expect(notice, isNot(contains('Minh Anh')));
+    expect(notice, isNot(contains('Đà Nẵng')));
+    expect(notice, contains('trip.invitation.received'));
+
+    final chat = redactor.body(
+      {'id': 'c1', 'kind': 'direct', 'title': 'Hà Trần', 'participants': const <Object?>[]},
+      isRequest: false,
+    )!;
+    expect(chat, isNot(contains('Hà Trần')));
+
+    expect(redactor.body({'id': 'o1', 'title': 'Nhịp chậm'}, isRequest: false), contains('Nhịp chậm'));
+  });
+
   test('TASK-037 · mã tham gia và tên người dùng nằm trong đường dẫn cũng bị che', () {
     expect(
       redactor.url(Uri.parse('https://api.test/api/app/v1/community/profiles/by-username/minhanh')),

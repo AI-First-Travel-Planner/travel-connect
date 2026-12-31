@@ -192,6 +192,39 @@ void main() {
       await waitSnackGone(tester);
 
       expect(find.text('Nam muốn tham gia chuyến đi'), findsOneWidget);
+      expect(find.textContaining('Không có kết nối mạng'), findsOneWidget);
+    });
+
+    testWidgets('Hoàn tác rồi từ chối lại ngay: lần sau vẫn hoàn tác được, chưa gửi gì', (tester) async {
+      final rig = await _open(tester, members: ownedTrip(joinRequests: const [_request]));
+
+      await tapOn(tester, find.text('Từ chối'));
+      await tester.tap(find.text('Hoàn tác'));
+      await tester.pump();
+      // Thanh báo cũ còn đang trượt xuống.
+      await tester.tap(find.text('Từ chối'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(rig.repo.calls, isNot(contains('reject:r1')));
+
+      await tapOn(tester, find.text('Hoàn tác'));
+      await waitSnackGone(tester);
+      expect(rig.repo.calls, isNot(contains('reject:r1')));
+      expect(find.text('Nam muốn tham gia chuyến đi'), findsOneWidget);
+    });
+
+    testWidgets('không phải Trưởng nhóm: không có khối xin vào, không có "Đã mời" dù máy chủ có trả', (tester) async {
+      await _open(
+        tester,
+        members: joinedTrip(TripRole.editor).copyWith(
+          joinRequests: const [_request],
+          invitations: [_invitation(InvitationStatus.pending)],
+        ),
+      );
+
+      expect(find.text('Nam muốn tham gia chuyến đi'), findsNothing);
+      expect(find.text('Đã mời'), findsNothing);
+      expect(find.text('Hà Trần'), findsNothing);
     });
 
     testWidgets('chuyến đủ người: giữ khối và hiện câu của máy chủ', (tester) async {
@@ -421,6 +454,17 @@ void main() {
       expect(find.text('Đã gia hạn lời mời của Hà Trần'), findsOneWidget);
     });
 
+    testWidgets('vai trò của lời mời là loại chưa biết: nhắc lại thì mời làm Người xem', (tester) async {
+      const invitation =
+          TripInvitation(id: 'i1', invitee: haRef, role: TripRole.unknown, status: InvitationStatus.pending);
+      final rig = await _open(tester, members: ownedTrip(invitations: const [invitation]));
+
+      await tapOn(tester, find.text('Hà Trần'));
+      await tapOn(tester, find.text('Nhắc lại'));
+
+      expect(rig.repo.calls, contains('invite:a-ha:viewer'));
+    });
+
     testWidgets('đã từ chối, hết hạn: mời lại hoặc xoá khỏi danh sách', (tester) async {
       final rig = await _open(tester, members: ownedTrip(invitations: [_invitation(InvitationStatus.declined)]));
 
@@ -458,6 +502,18 @@ void main() {
       await tapOn(tester, find.text('Hoàn tác'));
       expect(rig.repo.calls, contains('count:5:1'));
       expect(find.text('Tính cho 3 người'), findsOneWidget);
+    });
+
+    testWidgets('rời màn rồi mới bấm Hoàn tác: vẫn đổi lại số người cũ', (tester) async {
+      final rig = await _open(tester);
+      await tapOn(tester, find.text('Tính cho 3 người'));
+      Navigator.of(tester.element(find.byType(TripMembersScreen))).pop();
+      await tester.pumpAndSettle();
+
+      await tapOn(tester, find.text('Hoàn tác'));
+
+      expect(rig.repo.calls, contains('count:5:1'));
+      expect(rig.repo.party.travelerCount, 1);
     });
 
     testWidgets('chưa có số người thì coi như 1; đủ rồi thì không hiện khối', (tester) async {
