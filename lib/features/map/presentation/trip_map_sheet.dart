@@ -48,9 +48,10 @@ double tripMapPagerHeight(BuildContext context, {double stripHeight = 0}) =>
     stripHeight +
     AppSpace.s3;
 
-/// "Ngày {n} · {thứ, ngày}": dòng ngày của thẻ ở tấm dưới và của thẻ nổi trên ghim.
+/// "Ngày {n} · {thứ, ngày}": dòng ngày của thẻ ở tấm dưới và của thẻ nổi trên ghim. Ẩn ngày đi thì chỉ "Ngày {n}".
 String tripMapDayLabel(AppLocalizations l10n, TripMapDay day) {
   final date = day.date;
+  if (date == null) return l10n.sharedTripDayTitle(day.dayNumber);
   return l10n.mapStopDay(day.dayNumber, '${weekdayShort(date)}, ${date.day}/${date.month}');
 }
 

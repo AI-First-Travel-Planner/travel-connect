@@ -19,6 +19,7 @@ import '../../../core/result/result.dart';
 import '../domain/film_timeline.dart';
 import '../domain/video_export.dart';
 import '../state/video_export_controller.dart';
+import 'film_cover.dart';
 import 'film_frame.dart';
 
 /// Chỗ cho dòng ghi công ở đáy khung video.
@@ -32,7 +33,12 @@ typedef VideoFrameRequest = ({
   String Function(FilmFrame frame) cityOf,
   Future<AppMapController> map,
   Future<AppMapController>? darkMap,
+  VideoPhotoLoader? photos,
+  FilmStory? story,
 });
+
+/// Tải ảnh cho một lượt dựng, dừng khi [cancelled] xong. `null` khi đã dừng.
+typedef VideoPhotoLoader = Future<FilmPictures?> Function(Future<void> cancelled);
 
 /// Test thay bằng nguồn khung không cần bản đồ.
 final videoFrameSourceProvider = Provider<VideoFrameSource Function(VideoFrameRequest request)>(
@@ -45,6 +51,8 @@ final videoFrameSourceProvider = Provider<VideoFrameSource Function(VideoFrameRe
         cityOf: r.cityOf,
         map: r.map,
         darkMap: r.darkMap,
+        photos: r.photos,
+        story: r.story,
       ),
 );
 
@@ -69,6 +77,8 @@ class FilmFrameSource implements VideoFrameSource {
     required this.cityOf,
     required this.map,
     this.darkMap,
+    this.photos,
+    this.story,
   }) {
     _shot = ValueNotifier((frame: timeline.frameAt(0), city: '', backdrop: null, darkBackdrop: null));
     _renderer = FrameRenderer(
@@ -82,6 +92,8 @@ class FilmFrameSource implements VideoFrameSource {
           valueListenable: _shot,
           builder: (_, shot, _) => VideoFrameView(
             timeline: timeline,
+            pictures: _pictures,
+            story: story,
             frame: shot.frame,
             city: shot.city,
             backdrop: shot.backdrop,
@@ -101,6 +113,16 @@ class FilmFrameSource implements VideoFrameSource {
   final String Function(FilmFrame frame) cityOf;
   final Future<AppMapController> map;
   final Future<AppMapController>? darkMap;
+  final VideoPhotoLoader? photos;
+
+  /// Chữ của bìa và thẻ kết.
+  final FilmStory? story;
+
+  /// Ảnh nơi đã tải trước, dùng cho mọi khung.
+  FilmPictures _pictures = const FilmPictures();
+
+  /// Xong khi nguồn khung bị bỏ (huỷ, rời màn, dựng xong): lượt tải ảnh đang dở dừng theo.
+  final _gone = Completer<void>();
 
   late final ValueNotifier<_Shot> _shot;
   late final FrameRenderer _renderer;
@@ -131,7 +153,16 @@ class FilmFrameSource implements VideoFrameSource {
 
   @override
   Future<Result<void>> prepare() async {
-    // Chờ cả hai cùng lúc. Bản đồ tối lỗi thì vẫn dựng được (TASK-222 §7).
+    // Ảnh nơi tải cùng lúc với bản đồ (TASK-223 FR-T223-4).
+    final pictures = photos?.call(_gone.future).then((value) {
+      if (value == null) return;
+      if (_disposed) {
+        value.dispose();
+      } else {
+        _pictures = value;
+      }
+    });
+    // Chờ cả hai bản đồ cùng lúc. Bản đồ tối lỗi thì vẫn dựng được (TASK-222 §7).
     final dark = darkMap
         ?.timeout(_mapTimeout)
         .then<AppMapController?>((controller) => controller, onError: (Object _) => null);
@@ -141,6 +172,7 @@ class FilmFrameSource implements VideoFrameSource {
       return const Err(UnsupportedFailure());
     }
     _darkController = await dark;
+    await pictures;
     return const Ok(null);
   }
 
@@ -148,12 +180,14 @@ class FilmFrameSource implements VideoFrameSource {
   Future<Result<Uint8List>> frame(int index) async {
     await _resumed?.future;
     final frame = timeline.frameAt(spec.filmTimeOf(index));
-    var wantsDark = usesDarkMap(frame.darkness);
+    // Bìa che kín khung thì không cần nền bản đồ.
+    final covered = story != null && frame.coverOpacity >= 1;
+    var wantsDark = !covered && usesDarkMap(frame.darkness);
     if (wantsDark && _darkController != null) {
       if (await _refresh(_dark, _darkController!, index) case Err()) _darkController = null;
     }
     wantsDark = wantsDark && _darkController != null;
-    final wantsLight = !wantsDark || usesLightMap(frame.darkness);
+    final wantsLight = !covered && (!wantsDark || usesLightMap(frame.darkness));
     if (wantsLight) {
       if (await _refresh(_light, _controller!, index) case Err(:final failure)) return Err(failure);
     }
@@ -207,6 +241,7 @@ class FilmFrameSource implements VideoFrameSource {
   @override
   void dispose() {
     _disposed = true;
+    if (!_gone.isCompleted) _gone.complete();
     _resumed?.complete();
     _resumed = null;
     _lifecycle.dispose();
@@ -214,6 +249,7 @@ class FilmFrameSource implements VideoFrameSource {
     _shot.dispose();
     _light.backdrop?.image.dispose();
     _dark.backdrop?.image.dispose();
+    _pictures.dispose();
   }
 }
 
@@ -234,8 +270,8 @@ Widget videoFrameScope({required ThemeData theme, required Size size, required W
   ),
 );
 
-/// Một khung video: chỉ bản đồ, ngày, thành phố, tên nơi, giờ, hình La Cà và dòng ghi công (AC-8, AC-9). Đang chuyển sáng tối thì
-/// ảnh tối chồng lên ảnh sáng theo độ tối.
+/// Một khung video: bản đồ, ngày, thành phố, ảnh và thẻ nơi như phim trên màn, hình La Cà và dòng ghi công; không chi
+/// phí, người đi cùng, thanh điều khiển. Đang chuyển sáng tối thì ảnh tối chồng lên ảnh sáng theo độ tối.
 class VideoFrameView extends StatelessWidget {
   const VideoFrameView({
     super.key,
@@ -244,16 +280,21 @@ class VideoFrameView extends StatelessWidget {
     required this.city,
     this.backdrop,
     this.darkBackdrop,
+    this.pictures = const FilmPictures(),
+    this.story,
   });
 
+  final FilmStory? story;
   final FilmTimeline timeline;
   final FilmFrame frame;
   final String city;
   final ({ui.Image image, MapViewport viewport})? backdrop;
   final ({ui.Image image, MapViewport viewport})? darkBackdrop;
+  final FilmPictures pictures;
 
   @override
   Widget build(BuildContext context) {
+    final spot = filmSpot(timeline, frame, pictures);
     final night = frame.darkness >= 0.5;
     final ink = night ? AppColorPalette.dark.textPrimary : AppOverlay.photoInk;
     final halo = night ? AppColorPalette.dark.background : AppOverlay.photoWhite;
@@ -263,8 +304,26 @@ class VideoFrameView extends StatelessWidget {
         if (backdrop case final backdrop?) CustomPaint(painter: _BackdropPainter(backdrop, frame, 1)),
         if (darkBackdrop case final dark?)
           CustomPaint(painter: _BackdropPainter(dark, frame, backdrop == null ? 1 : frame.darkness)),
-        FilmLayer(timeline: timeline, frame: frame, dim: darkBackdrop == null ? frame.darkness : 0),
-        FilmLabels(frame: frame, city: city, forVideo: true, bottomRoom: _creditRoom),
+        FilmLayer(
+          timeline: timeline,
+          frame: frame,
+          dim: darkBackdrop == null ? frame.darkness : 0,
+          spot: spot,
+          avatar: switch (story?.name) {
+            final name? => FilmAvatar(name: name, image: pictures.avatarImage),
+            null => null,
+          },
+        ),
+        FilmLabels(
+          story: story,
+          frame: frame,
+          city: city,
+          forVideo: true,
+          bottomRoom: _creditRoom,
+          pictures: pictures,
+          spot: spot,
+          enter: filmCardEnter(timeline, frame),
+        ),
         Positioned(
           left: AppSpace.s3,
           right: AppSpace.s3,
@@ -279,6 +338,21 @@ class VideoFrameView extends StatelessWidget {
             ),
           ),
         ),
+        // Bìa nằm trên cả dòng ghi công bản đồ: dòng đó hiện dần cùng bản đồ.
+        if (story case final story? when frame.coverOpacity > 0)
+          Opacity(
+            opacity: frame.coverOpacity,
+            child: FilmCover(
+              story: story,
+              elapsed: frame.elapsed,
+              photo: pictures.coverImage,
+              credit: switch (pictures.cover) {
+                final cover? => context.l10n.recapPhotoCredit(cover.credit),
+                null => null,
+              },
+              avatar: pictures.avatarImage,
+            ),
+          ),
       ],
     );
   }

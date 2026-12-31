@@ -6,22 +6,30 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/di/account_display_name.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_icons.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
+import '../../../core/l10n/gen/app_localizations.dart';
 import '../../../core/l10n/l10n_context.dart';
 import '../../../core/map/app_map.dart';
+import '../../../core/models/models.dart';
 import '../../../core/result/failure.dart';
+import '../../../core/shared/destinations/state/destination_photos_provider.dart';
+import '../../../core/shared/photos/photo_info_sheet.dart';
 import '../../../core/shared/trip_list/domain/trip_manage.dart';
 import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/async_state_view.dart';
+import '../domain/film_summary.dart';
 import '../domain/film_timeline.dart';
 import '../domain/recap_film.dart';
 import '../domain/video_export.dart';
+import '../state/film_photos.dart';
 import '../state/recap_controller.dart';
 import '../state/video_export_controller.dart';
+import 'film_cover.dart';
 import 'film_frame.dart';
 import 'film_options_sheet.dart';
 import 'frame_renderer.dart';
@@ -49,16 +57,39 @@ const double _parked = 1 / 255;
 
 /// RD-15 · Nhìn lại chuyến đi: phim ngắn trên bản đồ, La Cà đi qua các nơi của lịch đã lưu (TASK-043); chọn tốc độ,
 /// ngày và xuất video (TASK-044).
-class RecapScreen extends ConsumerStatefulWidget {
+class RecapScreen extends StatelessWidget {
   const RecapScreen({super.key, required this.trip});
 
   final TripSummary trip;
 
   @override
-  ConsumerState<RecapScreen> createState() => _RecapScreenState();
+  Widget build(BuildContext context) => _RecapView(provider: recapControllerProvider(trip.id), trip: trip);
 }
 
-class _RecapScreenState extends ConsumerState<RecapScreen> {
+/// RD-15 mở từ chuyến được chia sẻ (RD-10, TASK-221): cùng phim, không có tuyến, không có "Xuất video", kể cả với bài của
+/// mình.
+class SharedRecapScreen extends StatelessWidget {
+  const SharedRecapScreen({super.key, required this.sharedTripId});
+
+  final String sharedTripId;
+
+  @override
+  Widget build(BuildContext context) => _RecapView(provider: sharedRecapControllerProvider(sharedTripId));
+}
+
+class _RecapView extends ConsumerStatefulWidget {
+  const _RecapView({required this.provider, this.trip});
+
+  final AsyncNotifierProvider<RecapController, RecapFilm> provider;
+
+  /// `null` là chuyến được chia sẻ.
+  final TripSummary? trip;
+
+  @override
+  ConsumerState<_RecapView> createState() => _RecapViewState();
+}
+
+class _RecapViewState extends ConsumerState<_RecapView> {
   /// Nút ở thanh trên mở tuỳ chọn của phim đang chạy trong thân màn.
   final _player = GlobalKey<_PlayerState>();
 
@@ -66,9 +97,10 @@ class _RecapScreenState extends ConsumerState<RecapScreen> {
   Widget build(BuildContext context) {
     final trip = widget.trip;
     final l = context.l10n;
-    final provider = recapControllerProvider(trip.id);
+    final provider = widget.provider;
     ref.listen(provider, (_, next) {
-      if (!next.isLoading && _isGone(next.error)) _closeGone(context);
+      if (next.isLoading) return;
+      if (_goneMessage(context, next.error) case final message?) _close(context, message);
     });
     final value = ref.watch(provider);
     return Scaffold(
@@ -86,24 +118,28 @@ class _RecapScreenState extends ConsumerState<RecapScreen> {
       ),
       body: SafeArea(
         top: false,
-        child: _isGone(value.error)
+        child: _goneMessage(context, value.error) != null
             ? const SizedBox.shrink()
             : AsyncStateView<RecapFilm>(
                 value: value,
                 isEmpty: (_) => false,
                 onRetry: ref.read(provider.notifier).reload,
-                data: (film) => film.isEmpty ? const _Empty() : _Player(key: _player, film: film, trip: trip),
+                data: (film) => film.isEmpty ? _Empty(shared: trip == null) : _Player(key: _player, film: film, trip: trip),
               ),
       ),
     );
   }
 
-  static bool _isGone(Object? error) => error is ApiFailure && error.code == 'TRIP_NOT_FOUND';
+  /// Câu báo khi chuyến không còn; `null` là lỗi khác hoặc không lỗi.
+  static String? _goneMessage(BuildContext context, Object? error) => switch (error) {
+    ApiFailure(code: 'TRIP_NOT_FOUND') => context.l10n.tripNotFound,
+    ApiFailure(code: 'COMMUNITY_SHARED_TRIP_NOT_FOUND', :final messageVi) => messageVi ?? context.l10n.sharedTripGone,
+    _ => null,
+  };
 
-  static void _closeGone(BuildContext context) {
+  static void _close(BuildContext context, String message) {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
-    final message = context.l10n.tripNotFound;
     // Sau khung hình: listener có thể chạy giữa lúc dựng cây.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       navigator.maybePop();
@@ -116,7 +152,10 @@ class _RecapScreenState extends ConsumerState<RecapScreen> {
 
 /// RD-15i: không nơi nào có vị trí, hoặc chưa có lịch trình.
 class _Empty extends StatelessWidget {
-  const _Empty();
+  const _Empty({required this.shared});
+
+  /// Lịch của người khác: chỉ báo, không mời thêm địa điểm.
+  final bool shared;
 
   void _openItinerary(BuildContext context) {
     final messenger = ScaffoldMessenger.of(context);
@@ -145,16 +184,18 @@ class _Empty extends StatelessWidget {
             ),
             const SizedBox(height: AppSpace.s2),
             Text(
-              l.recapEmptyBody,
+              shared ? l.mapNoLocatable : l.recapEmptyBody,
               textAlign: TextAlign.center,
               style: AppTypography.body.copyWith(color: AppColors.textSecondary),
             ),
-            const SizedBox(height: AppSpace.s5),
-            AppButton(
-              label: l.recapOpenItinerary,
-              variant: AppButtonVariant.tonal,
-              onPressed: () => _openItinerary(context),
-            ),
+            if (!shared) ...[
+              const SizedBox(height: AppSpace.s5),
+              AppButton(
+                label: l.recapOpenItinerary,
+                variant: AppButtonVariant.tonal,
+                onPressed: () => _openItinerary(context),
+              ),
+            ],
           ],
         ),
       ),
@@ -166,7 +207,9 @@ class _Player extends ConsumerStatefulWidget {
   const _Player({super.key, required this.film, required this.trip});
 
   final RecapFilm film;
-  final TripSummary trip;
+
+  /// `null` là chuyến được chia sẻ.
+  final TripSummary? trip;
 
   @override
   ConsumerState<_Player> createState() => _PlayerState();
@@ -176,12 +219,26 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
   late final Ticker _ticker = createTicker(_onTick);
   late FilmTimeline _timeline = buildFilmTimeline(widget.film);
 
+  /// Các nơi trong phạm vi đang xem.
+  late List<RecapStop> _stops = [for (final s in _timeline.stops) s.stop];
+
+  /// Ảnh nơi đã giải mã; rời màn là bỏ.
+  late final FilmImages _images = FilmImages(ref.read(filmImageProvider), onError: _photoFailed);
+
   /// Tuỳ chọn phim (RD-15e). Rời màn là về mặc định.
   FilmSpeed _speed = FilmSpeed.normal;
   int? _dayNumber;
 
-  /// Bản đồ riêng của lượt xuất video; chỉ có khi đang dựng. Bản kiểu tối chỉ có khi phim cần.
-  ({Size size, Completer<AppMapController> ready, Completer<AppMapController>? darkReady})? _capture;
+  /// Bản đồ riêng của lượt xuất video; chỉ có khi đang dựng.
+  ({Size size, Completer<AppMapController> ready, Completer<AppMapController> darkReady})? _capture;
+
+  /// Tên và ảnh đại diện của người xem, ảnh bìa đang dùng. Tên, ảnh đại diện chỉ có ở phim chuyến của mình.
+  String? _name;
+  RecapPhoto? _avatar;
+  FilmCoverPhoto? _cover;
+
+  /// Đã gắn bản đồ tối.
+  bool _darkMounted = false;
 
   /// Thời điểm trong phim, giây. Chỉ các phần nghe giá trị này dựng lại theo từng khung hình.
   final ValueNotifier<double> _time = ValueNotifier(0);
@@ -205,7 +262,32 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _time.addListener(_syncCamera);
+    _time
+      ..addListener(_syncCamera)
+      ..addListener(_preload);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // Lượt đọc ảnh điểm đến trước đó lỗi thì đọc lại một lần cho bìa.
+      dropFailedDestinationPhotos(ProviderScope.containerOf(context, listen: false));
+      _preload();
+    });
+  }
+
+  /// Tải ảnh của nơi đang tới và nơi kế. Gọi ở mỗi khung hình được: ảnh đã xin thì thôi.
+  void _preload() {
+    if (!mounted) return;
+    final current = _timeline.frameAt(_time.value).stop.stop;
+    ref.read(filmPhotosProvider.notifier).loadAhead(_stops, current);
+    final photos = ref.read(filmPhotosProvider);
+    for (final stop in _stops.skip(math.max(0, _stops.indexOf(current))).take(2)) {
+      for (final photo in [photos.thumbnail(stop), photos.polaroid(stop)]) {
+        if (photo != null) unawaited(_images.load(photo));
+      }
+    }
+  }
+
+  void _photoFailed(RecapPhoto photo) {
+    if (mounted) unawaited(ref.read(filmPhotosProvider.notifier).markBroken(photo));
   }
 
   @override
@@ -219,9 +301,15 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
   void _rebuildFilm() {
     _ticker.stop();
     _timeline = buildFilmTimeline(widget.film, dayNumber: _dayNumber);
-    if (!_timeline.needsDarkMap) _darkMap = null;
+    _stops = [for (final s in _timeline.stops) s.stop];
+    if (_timeline.darkMapAt > 0) {
+      _darkMounted = false;
+      _darkMap = null;
+    }
     _time.value = 0;
     _syncCamera();
+    // Thời điểm vẫn là 0 thì không ai được báo.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _preload());
   }
 
   @override
@@ -229,6 +317,7 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
     WidgetsBinding.instance.removeObserver(this);
     _ticker.dispose();
     _time.dispose();
+    _images.dispose();
     super.dispose();
   }
 
@@ -298,9 +387,13 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
     if (shape == null || !mounted) return;
 
     final ready = Completer<AppMapController>();
-    final darkReady = _timeline.needsDarkMap ? Completer<AppMapController>() : null;
+    // Thẻ kết dùng bản đồ tối nên lượt nào cũng cần.
+    final darkReady = Completer<AppMapController>();
     setState(() => _capture = (size: shape.mapSize, ready: ready, darkReady: darkReady));
     final spec = VideoSpec(shape: shape, speed: _speed, filmSeconds: _timeline.total);
+    final stops = _stops;
+    final photos = ref.read(filmPhotosProvider.notifier);
+    final avatar = _avatar;
     final run = ref
         .read(videoExportControllerProvider.notifier)
         .make(
@@ -313,7 +406,25 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
             spec: spec,
             cityOf: _cityOf,
             map: ready.future,
-            darkMap: darkReady?.future,
+            darkMap: darkReady.future,
+            story: _story(l),
+            photos: (cancelled) async {
+              FilmCoverPhoto? cover;
+              final ready = await photos.prepareForVideo(
+                stops,
+                loadImage: _images.load,
+                cancelled: cancelled,
+                extras: [
+                  Future.value(avatar),
+                  // Danh mục ảnh có thể còn đang tải: chờ trong cùng hạn với ảnh nơi.
+                  ref.read(destinationPhotosProvider.future).then((all) {
+                    final source = _coverSource(all);
+                    return cover = source == null ? null : _coverPhoto(source.photo);
+                  }),
+                ],
+              );
+              return ready == null || !mounted ? null : _images.snapshot(ready, cover: cover, avatar: avatar);
+            },
           )),
         );
     unawaited(showVideoProgressSheet(context, length: length));
@@ -373,10 +484,58 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
 
   /// Tên thành phố của ngày, không có thì tên chuyến.
   String? _cityName(FilmStop stop) =>
-      widget.trip.destinations?.where((d) => d.destinationId == stop.day.destinationId).firstOrNull?.name ??
-      widget.trip.title;
+      stop.day.cityName ??
+      widget.trip?.destinations?.where((d) => d.destinationId == stop.day.destinationId).firstOrNull?.name ??
+      widget.trip?.title;
 
   String _cityOf(FilmFrame frame) => _cityName(frame.stop) ?? context.l10n.notDetermined;
+
+  /// Ảnh bìa: ảnh đầu của điểm đến đầu tiên. Chuyến được chia sẻ không có danh sách điểm đến nên lấy của ngày đầu.
+  ({DestinationPhoto photo, String placeName})? _coverSource(List<Destination> all) {
+    final places = [...?widget.trip?.destinations]..sort((a, b) => a.order.compareTo(b.order));
+    final day = widget.film.days.firstOrNull;
+    final id = places.firstOrNull?.destinationId ?? day?.destinationId;
+    final name = places.firstOrNull?.name ?? day?.cityName;
+    if (id == null && name == null) return null;
+    final place = destinationWithPhotos(all, id: id, name: name ?? '');
+    final photo = place?.photos.firstOrNull;
+    return photo == null ? null : (photo: photo, placeName: place!.name);
+  }
+
+  static FilmCoverPhoto _coverPhoto(DestinationPhoto photo) => FilmCoverPhoto(
+    url: photo.url,
+    width: photo.width,
+    height: photo.height,
+    author: photo.author,
+    license: photo.license,
+  );
+
+  static RecapPhoto? _avatarPhoto(String? url) {
+    final uri = url == null ? null : Uri.tryParse(url);
+    // 96px đủ cho vòng tròn 28dp ở mọi mật độ.
+    return uri == null ? null : RecapPhoto(url: uri, width: 96, height: 96, author: '');
+  }
+
+  /// Chữ của bìa và thẻ kết. Bìa luôn theo cả chuyến, ba số theo phạm vi đang xem.
+  FilmStory _story(AppLocalizations l) {
+    final trip = widget.trip;
+    final cities = {for (final d in widget.film.days) ?d.cityName};
+    return FilmStory(
+      title: trip != null
+          ? filmTripTitle(trip)
+          : cities.isEmpty
+          ? null
+          : cities.join(', '),
+      dateLine: filmDateLine(
+        trip?.startDate,
+        trip?.endDate,
+        trip?.calendarDays ?? widget.film.days.length,
+        l.recapDays,
+      ),
+      totals: filmTotals(widget.film, dayNumber: _dayNumber, calendarDays: trip?.calendarDays),
+      name: _name,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -384,6 +543,25 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
     final ready = _map != null;
     // Giữ lượt xuất và tệp tạm để chia sẻ tới lúc rời màn.
     ref.listen(videoExportControllerProvider, (_, _) {});
+    // Nghe suốt thời gian mở màn để ảnh không bị bỏ; ảnh lớn về thì tải điểm ảnh.
+    ref.listen(filmPhotosProvider, (_, _) => _preload());
+    final photos = ref.watch(filmPhotosProvider);
+    // Phim của chuyến người khác không mang tên, ảnh của người đang xem (TASK-224 §11 A2).
+    _name = widget.trip == null
+        ? null
+        : filmViewerName(
+            username: ref.watch(accountUsernameProvider),
+            displayName: ref.watch(accountDisplayNameProvider),
+          );
+    _avatar = _name == null ? null : _avatarPhoto(ref.watch(accountAvatarProvider)?.url);
+    final source = _coverSource(ref.watch(destinationPhotosProvider).value ?? const []);
+    _cover = source == null ? null : _coverPhoto(source.photo);
+    // Mỗi URL chỉ tải một lần nên gọi ở mỗi lần dựng được.
+    for (final photo in [?_cover, ?_avatar]) {
+      unawaited(_images.load(photo));
+    }
+    final story = _story(context.l10n);
+    final darkLayer = _darkLayer(textScale);
     final fromOsm = widget.film.days
         .expand((d) => d.moves)
         .any((m) => m.sourceName?.toLowerCase().contains(_osmName) ?? false);
@@ -402,8 +580,7 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
                     children: [
                       if (_capture case final capture?) ...[
                         _captureMap(capture.size, capture.ready, dark: false),
-                        if (capture.darkReady case final darkReady?)
-                          _captureMap(capture.size, darkReady, dark: true),
+                        _captureMap(capture.size, capture.darkReady, dark: true),
                       ],
                       ExcludeSemantics(
                         key: const ValueKey('recap-map'),
@@ -412,12 +589,29 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
                         child: _filmMap(textScale, dark: false, onReady: _onMapReady),
                       ),
                       // Gắn sau khi bản đồ sáng lên để không dò khoá lần hai (ADR-E05 S23).
-                      if (ready && _timeline.needsDarkMap) _darkLayer(textScale),
-                      ValueListenableBuilder(
-                        valueListenable: _time,
-                        builder: (context, at, _) {
-                          final frame = _timeline.frameAt(at);
+                      if (ready)
+                        ValueListenableBuilder(
+                          valueListenable: _time,
+                          builder: (_, at, _) {
+                            // Chỉ gắn khi phim sắp cần, rồi giữ: kéo lùi không phải dựng lại bản đồ.
+                            _darkMounted = _darkMounted || at >= _timeline.darkMapAt;
+                            return _darkMounted ? darkLayer : const SizedBox.shrink();
+                          },
+                        ),
+                      ListenableBuilder(
+                        listenable: Listenable.merge([_time, _images]),
+                        builder: (context, _) {
+                          final frame = _timeline.frameAt(_time.value);
                           final logo = ready ? _logoArea(textScale) : null;
+                          final still = MediaQuery.disableAnimationsOf(context);
+                          final pictures = FilmPictures(
+                            photos: photos,
+                            images: _images.images,
+                            cover: _cover,
+                            avatar: _avatar,
+                          );
+                          // Ảnh thuộc lớp phim: bản đồ chưa lên thì không che câu báo, nút "Thử lại".
+                          final spot = ready ? filmSpot(_timeline, frame, pictures) : null;
                           return Stack(
                             fit: StackFit.expand,
                             children: [
@@ -426,10 +620,49 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
                                   timeline: _timeline,
                                   frame: frame,
                                   keepClear: logo,
-                                  still: MediaQuery.disableAnimationsOf(context),
+                                  still: still,
                                   dim: _darkMap == null ? frame.darkness : 0,
+                                  spot: spot,
+                                  avatar: switch (_name) {
+                                    final name? => FilmAvatar(name: name, image: pictures.avatarImage),
+                                    null => null,
+                                  },
                                 ),
-                              FilmLabels(frame: frame, city: _cityOf(frame), keepClear: logo),
+                              FilmLabels(
+                                // Bản đồ chưa lên thì chưa có bìa, thẻ kết.
+                                story: ready ? story : null,
+                                frame: frame,
+                                city: _cityOf(frame),
+                                keepClear: logo,
+                                pictures: pictures,
+                                spot: spot,
+                                enter: still ? 1 : filmCardEnter(_timeline, frame),
+                                still: still,
+                              ),
+                              if (ready && frame.coverOpacity > 0)
+                                Opacity(
+                                  key: const ValueKey('recap-cover'),
+                                  opacity: frame.coverOpacity,
+                                  child: FilmCover(
+                                    story: story,
+                                    elapsed: frame.elapsed,
+                                    photo: pictures.coverImage,
+                                    credit: switch (_cover) {
+                                      final cover? => context.l10n.recapPhotoCredit(cover.credit),
+                                      null => null,
+                                    },
+                                    avatar: pictures.avatarImage,
+                                    still: still,
+                                    settled: !_ticker.isActive && _time.value == 0,
+                                    info: source == null
+                                        ? null
+                                        : PhotoInfoButton(
+                                            photo: source.photo,
+                                            placeName: source.placeName,
+                                            onOpen: _hold,
+                                          ),
+                                  ),
+                                ),
                             ],
                           );
                         },
@@ -450,14 +683,16 @@ class _PlayerState extends ConsumerState<_Player> with SingleTickerProviderState
             ),
           const SizedBox(height: AppSpace.s2),
           ValueListenableBuilder(valueListenable: _time, builder: (_, at, _) => _controls(at)),
-          const SizedBox(height: AppSpace.s1),
-          // Video phải có bản đồ (AC-10).
-          AppButton(
-            label: context.l10n.recapExport,
-            icon: AppIcons.filmSlate,
-            block: true,
-            onPressed: ready && _capture == null ? _export : null,
-          ),
+          if (widget.trip != null) ...[
+            const SizedBox(height: AppSpace.s1),
+            // Video phải có bản đồ (AC-10).
+            AppButton(
+              label: context.l10n.recapExport,
+              icon: AppIcons.filmSlate,
+              block: true,
+              onPressed: ready && _capture == null ? _export : null,
+            ),
+          ],
         ],
       ),
     );

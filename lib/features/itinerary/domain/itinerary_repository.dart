@@ -64,6 +64,16 @@ class ActivityPatch {
 
   /// Nơi có trong §2.2, cùng loại, cùng điểm đến.
   final PatchValue<String>? backupPlaceId;
+
+  /// Đổi ngày, giờ, thời lượng: lịch máy chủ gửi bằng `PUT` cả danh sách, không bằng `PATCH`.
+  bool get changesTime => date != null || startTime != null || durationMinutes != null;
+
+  /// [now] đã mang đúng cố định, ghi chú, ngân sách, dự phòng của lần gửi này.
+  bool isReflectedIn(ItineraryActivity now) =>
+      (isPinned == null || now.isPinned == isPinned) &&
+      (note == null || now.note == note!.value) &&
+      (budgetVnd == null || now.budgetVnd == budgetVnd!.value) &&
+      (backupPlaceId == null || now.backup?.id == backupPlaceId!.value);
 }
 
 /// Lịch của chuyến chưa lên máy chủ, ở dạng JSON giống `Itinerary` (§3.2).

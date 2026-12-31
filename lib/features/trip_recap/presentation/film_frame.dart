@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' as ui show ClipOp, Gradient;
+import 'dart:ui' as ui show ClipOp, Gradient, Image;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
@@ -19,7 +21,11 @@ import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_mascot.dart';
 import '../domain/film_timeline.dart';
 import '../domain/recap_film.dart';
+import '../state/film_photos.dart';
+import 'film_cover.dart';
 import 'film_vehicle.dart';
+
+part 'film_place.dart';
 
 /// Ghim là chấm tròn viền trắng, nằm dẹt trên mặt đất.
 const double _pinRadius = 9.5;
@@ -36,6 +42,7 @@ const double _riderWidth = 66;
 const Offset _riderOrigin = Offset(-32, -92);
 const double _bikeWidth = 86;
 const Offset _bikeOrigin = Offset(-42, -43);
+const Offset _avatarOrigin = Offset(-46, -84);
 
 /// Tuyến chưa đi.
 const double _aheadOpacity = 0.35;
@@ -46,6 +53,9 @@ const double _skySolid = 0.22;
 
 /// Độ đậm của lớp tối phủ lên bản đồ sáng khi trời tối hẳn mà chưa có bản đồ tối.
 const double _nightDim = 0.55;
+
+/// Nền tối lại chừng này khi ảnh nơi hiện hẳn, để ảnh nổi lên.
+const double _photoShade = 0.46;
 
 /// Màu nền đổi dần giữa bảng sáng và bảng tối theo giờ trong phim, không theo giao diện của app.
 Color _mix(double darkness, Color Function(AppColorPalette palette) pick) =>
@@ -79,10 +89,18 @@ class FilmLayer extends StatelessWidget {
     this.keepClear,
     this.still = false,
     this.dim = 0,
+    this.spot,
+    this.avatar,
   });
+
+  /// Ảnh đại diện đi cạnh La Cà; `null` thì không có.
+  final Widget? avatar;
 
   final FilmTimeline timeline;
   final FilmFrame frame;
+
+  /// Ảnh của nơi đang đứng: nền tối lại, ghim có ảnh, La Cà né sang bên.
+  final FilmSpot? spot;
 
   /// Chỗ logo của bản đồ: tuyến, ghim, trời và lớp tối không vẽ đè lên.
   final Rect? keepClear;
@@ -97,8 +115,17 @@ class FilmLayer extends StatelessWidget {
   Widget build(BuildContext context) => ExcludeSemantics(
     child: IgnorePointer(
       child: CustomPaint(
-        painter: _FilmPainter(timeline: timeline, frame: frame, keepClear: keepClear, dim: dim),
-        child: _Rider(frame: frame, still: still),
+        painter: _FilmPainter(
+          timeline: timeline,
+          frame: frame,
+          keepClear: keepClear,
+          dim: dim,
+          shade: spot?.show ?? 0,
+        ),
+        // Thẻ kết nhìn cả chuyến, không có La Cà trên bản đồ.
+        child: frame.kind == FilmSegmentKind.end
+            ? null
+            : _Rider(frame: frame, still: still, spot: spot, avatar: avatar),
       ),
     ),
   );
@@ -106,10 +133,13 @@ class FilmLayer extends StatelessWidget {
 
 /// La Cà ở đúng chỗ đang đứng: ngồi xe máy ở chặng xe máy, còn lại đứng trên vòng tròn có biểu tượng.
 class _Rider extends StatelessWidget {
-  const _Rider({required this.frame, required this.still});
+  const _Rider({required this.frame, required this.still, this.spot, this.avatar});
+
+  final Widget? avatar;
 
   final FilmFrame frame;
   final bool still;
+  final FilmSpot? spot;
 
   @override
   Widget build(BuildContext context) {
@@ -120,7 +150,8 @@ class _Rider extends StatelessWidget {
       builder: (context, constraints) {
         final size = constraints.biggest;
         final bob = !bike || still ? 0.0 : math.sin(frame.time * 11) * (moving ? 1.6 : 0.5);
-        final at = Offset(size.width / 2, size.height * filmFootRatio(size) + bob);
+        final foot = Offset(size.width / 2, size.height * filmFootRatio(size));
+        final at = foot + Offset((spot?.show ?? 0) * _stepAside, bob);
         return Stack(
           clipBehavior: Clip.none,
           children: [
@@ -157,6 +188,14 @@ class _Rider extends StatelessWidget {
                 top: at.dy + _bikeOrigin.dy,
                 child: const FilmVehicle(width: _bikeWidth),
               ),
+            if (avatar case final avatar?)
+              Positioned(left: at.dx + _avatarOrigin.dx, top: at.dy + _avatarOrigin.dy, child: avatar),
+            if (spot case final spot?)
+              Positioned(
+                left: foot.dx - _spotPinSize / 2,
+                top: foot.dy + 4 - _spotPinSize / 2,
+                child: FilmPin(spot: spot),
+              ),
           ],
         );
       },
@@ -165,11 +204,18 @@ class _Rider extends StatelessWidget {
 }
 
 class _FilmPainter extends CustomPainter {
-  const _FilmPainter({required this.timeline, required this.frame, required this.dim, this.keepClear});
+  const _FilmPainter({
+    required this.timeline,
+    required this.frame,
+    required this.dim,
+    required this.shade,
+    this.keepClear,
+  });
 
   final FilmTimeline timeline;
   final FilmFrame frame;
   final double dim;
+  final double shade;
   final Rect? keepClear;
 
   @override
@@ -223,7 +269,14 @@ class _FilmPainter extends CustomPainter {
     }
     canvas.restore();
 
-    _paintSky(canvas, size, darkness);
+    // Thẻ kết nhìn thẳng xuống nên không có trời.
+    if (frame.kind != FilmSegmentKind.end) _paintSky(canvas, size, darkness);
+    if (shade > 0) {
+      canvas.drawRect(
+        Offset.zero & size,
+        Paint()..color = AppColorPalette.dark.background.withValues(alpha: _photoShade * shade),
+      );
+    }
   }
 
   void _paintSky(Canvas canvas, Size size, double darkness) {
@@ -258,7 +311,11 @@ class _FilmPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_FilmPainter old) =>
-      old.frame != frame || old.keepClear != keepClear || old.timeline != timeline || old.dim != dim;
+      old.frame != frame ||
+      old.keepClear != keepClear ||
+      old.timeline != timeline ||
+      old.dim != dim ||
+      old.shade != shade;
 }
 
 /// Lớp tối kín khung lúc sang ngày.
@@ -278,7 +335,8 @@ class _VeilPainter extends CustomPainter {
   bool shouldRepaint(_VeilPainter old) => old.opacity != opacity || old.keepClear != keepClear;
 }
 
-/// Thẻ ngày, đồng hồ, lớp tối và chữ lớn khi sang ngày, thẻ nơi, đặt quanh khung phim. Màu theo giờ trong phim.
+/// Thẻ ngày, đồng hồ, lớp tối và chữ lớn khi sang ngày, polaroid, thẻ nơi, đặt quanh khung phim. Màu theo giờ trong
+/// phim.
 class FilmLabels extends StatelessWidget {
   const FilmLabels({
     super.key,
@@ -287,13 +345,33 @@ class FilmLabels extends StatelessWidget {
     this.forVideo = false,
     this.keepClear,
     this.bottomRoom = 0,
+    this.pictures = const FilmPictures(),
+    this.spot,
+    this.enter = 1,
+    this.still = false,
+    this.story,
   });
+
+  /// Chữ của thẻ kết; `null` thì chưa hiện thẻ kết.
+  final FilmStory? story;
 
   final FilmFrame frame;
   final String city;
 
-  /// Khung video chỉ có tên nơi và giờ: không địa chỉ, phương tiện, quãng đường (TASK-044 AC-8).
+  /// Khung video cùng nội dung với phim trên màn, chỉ khác cách xếp ở khung vuông.
   final bool forVideo;
+
+  /// Ảnh nhỏ trên thẻ.
+  final FilmPictures pictures;
+
+  /// Ảnh đang hiện thành polaroid.
+  final FilmSpot? spot;
+
+  /// Thẻ nơi đã trượt vào tới đâu, từ 0 tới 1.
+  final double enter;
+
+  /// Máy bật giảm chuyển động.
+  final bool still;
 
   /// Chỗ logo của bản đồ: lớp tối lúc sang ngày không phủ lên.
   final Rect? keepClear;
@@ -308,10 +386,13 @@ class FilmLabels extends StatelessWidget {
     final darkness = frame.darkness;
     final padding = EdgeInsets.fromLTRB(AppSpace.s3, AppSpace.s3, AppSpace.s3, AppSpace.s3 + bottomRoom);
     final pillText = AppTypography.label.copyWith(color: _ink(darkness).textPrimary, fontWeight: FontWeight.w600);
+    // Ở bìa và thẻ kết không có hàng ngày, đồng hồ, thẻ nơi.
+    final ending = frame.kind == FilmSegmentKind.end;
+    final bare = ending || frame.kind == FilmSegmentKind.cover;
     return Stack(
       fit: StackFit.expand,
       children: [
-        Padding(
+        if (!bare) Padding(
           padding: padding,
           child: Align(
             alignment: Alignment.topCenter,
@@ -353,21 +434,66 @@ class FilmLabels extends StatelessWidget {
           ),
         ),
         if (frame.veil > 0) CustomPaint(painter: _VeilPainter(frame.veil, keepClear)),
-        Padding(
+        // Thẻ kết chỉ ở nửa dưới: ghim của cả chuyến nằm ở nửa trên.
+        if (story case final story? when ending)
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: FractionallySizedBox(
+              heightFactor: 0.5,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(AppSpace.s4, 0, AppSpace.s4, padding.bottom),
+                child: FilmEndCard(story: story, elapsed: frame.elapsed, avatar: pictures.avatarImage, still: still),
+              ),
+            ),
+          ),
+        if (!bare) Padding(
           padding: padding,
           child: frame.nextDayNumber == null
               ? LayoutBuilder(
                   builder: (context, constraints) {
                     final wide = constraints.maxWidth > constraints.maxHeight;
                     // Khung video vuông giữ thẻ ở đáy như khung dọc, chỉ thu gọn: tên nơi còn đủ chỗ, không che La Cà.
-                    final card = _StopCard(frame: frame, forVideo: forVideo, compact: forVideo && wide);
+                    final card = Transform.translate(
+                      offset: Offset((1 - enter) * _enterShift, 0),
+                      child: Opacity(
+                        opacity: enter,
+                        child: FilmPlaceCard(
+                          frame: frame,
+                          compact: forVideo && wide,
+                          photo: pictures.thumbnail(frame.stop.stop),
+                        ),
+                      ),
+                    );
+                    // Mép dưới của hàng thẻ ngày, đồng hồ.
+                    final topRow = MediaQuery.textScalerOf(context).scale(20) + AppSpace.s4;
                     if (!wide || forVideo) {
-                      return Align(alignment: Alignment.bottomCenter, child: card);
+                      final spot = this.spot;
+                      if (spot == null) return Align(alignment: Alignment.bottomCenter, child: card);
+                      final size = Size(
+                        constraints.maxWidth + padding.horizontal,
+                        constraints.maxHeight + padding.vertical,
+                      );
+                      final logo = keepClear == null ? 0.0 : keepClear!.bottom - padding.top;
+                      return Column(
+                        children: [
+                          Expanded(
+                            child: _PolaroidRoom(
+                              spot: spot,
+                              dayNumber: frame.dayNumber,
+                              top: math.max(topRow, logo) + AppSpace.s2,
+                              foot: wide ? null : size.height * filmFootRatio(size) - padding.top,
+                              maxScale: wide ? _smallPolaroid : 1,
+                              still: still,
+                            ),
+                          ),
+                          card,
+                        ],
+                      );
                     }
                     // Khung nằm ngang quá thấp cho thẻ trải hết bề rộng: thu về góc phải cho vừa chiều cao, chừa góc
                     // trái cho logo bản đồ, chừa phía trên cho đồng hồ, chừa giữa cho La Cà.
                     final width = math.min(_wideCardWidth, constraints.maxWidth / 2 - _mascotWidth);
-                    return Padding(
+                    final side = Padding(
                       padding: EdgeInsets.only(top: MediaQuery.textScalerOf(context).scale(20) + AppSpace.s5),
                       child: Align(
                         alignment: Alignment.bottomRight,
@@ -376,6 +502,28 @@ class FilmLabels extends StatelessWidget {
                           child: SizedBox(width: width, child: card),
                         ),
                       ),
+                    );
+                    final spot = this.spot;
+                    if (spot == null) return side;
+                    // Polaroid ở nửa trái, bên phải logo bản đồ.
+                    final left = keepClear == null ? 0.0 : keepClear!.right - padding.left;
+                    return Stack(
+                      children: [
+                        Positioned(
+                          left: left,
+                          width: math.max(0, constraints.maxWidth / 2 - _mascotWidth - left),
+                          top: 0,
+                          bottom: 0,
+                          child: _PolaroidRoom(
+                            spot: spot,
+                            dayNumber: frame.dayNumber,
+                            top: topRow,
+                            maxScale: _smallPolaroid,
+                            still: still,
+                          ),
+                        ),
+                        side,
+                      ],
                     );
                   },
                 )
@@ -441,142 +589,6 @@ class _DayTag extends StatelessWidget {
     ),
   );
 }
-
-class _StopCard extends StatelessWidget {
-  const _StopCard({required this.frame, required this.forVideo, required this.compact});
-
-  final FilmFrame frame;
-  final bool forVideo;
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final stop = frame.stop.stop;
-    final darkness = frame.darkness;
-    final ink = _ink(darkness);
-    final surface = _mix(darkness, (p) => p.surface);
-    final secondary = AppTypography.caption.copyWith(color: _accent(darkness, (p) => p.textSecondary));
-    final gap = compact ? 6.0 : AppSpace.s2;
-    final thumb = compact ? 40.0 : 56.0;
-    return Semantics(
-      liveRegion: true,
-      container: true,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            spacing: AppSpace.s2,
-            runSpacing: AppSpace.s2,
-            children: [
-              _chip(AppIcons.calendar, l.recapDay(frame.dayNumber), background: surface, foreground: ink.textPrimary),
-              if (frame.kind == FilmSegmentKind.move) ...[
-                if (!forVideo)
-                  _chip(
-                    _modeIcon(frame.move?.mode),
-                    _moveText(l.recapMoving, frame.move),
-                    background: _mix(darkness, (p) => p.primary),
-                    foreground: ink.onPrimary,
-                  ),
-                _chip(
-                  AppIcons.navigationArrow,
-                  l.recapHeading,
-                  background: _mix(darkness, (p) => p.warningContainer),
-                  foreground: ink.onWarningContainer,
-                ),
-              ] else
-                _chip(
-                  AppIcons.checkCircleFill,
-                  l.recapArrived,
-                  background: surface,
-                  foreground: _accent(darkness, (p) => p.success),
-                ),
-            ],
-          ),
-          SizedBox(height: gap),
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.all(compact ? AppSpace.s2 : AppSpace.s3),
-            decoration: BoxDecoration(
-              color: surface,
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              boxShadow: _shadow,
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: thumb,
-                  height: thumb,
-                  decoration: BoxDecoration(
-                    color: _mix(darkness, (p) => p.surfaceVariant),
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
-                  ),
-                  child: Icon(AppIcons.mapPin, color: _accent(darkness, (p) => p.textMuted)),
-                ),
-                const SizedBox(width: AppSpace.s3),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        stop.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.titleMd.copyWith(color: ink.textPrimary),
-                      ),
-                      if (!forVideo)
-                        Text(
-                          stop.address ?? l.placeDetailAddressUnknown,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: secondary,
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _chip(IconData icon, String text, {required Color background, required Color foreground}) => _Pill(
-    color: background,
-    children: [
-      Icon(icon, size: 16, color: foreground),
-      const SizedBox(width: 6),
-      Flexible(
-        child: Text(
-          text,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppTypography.caption.copyWith(color: foreground, fontWeight: FontWeight.w600),
-        ),
-      ),
-    ],
-  );
-}
-
-/// "Đi bộ · 0.6 km"; thiếu phương tiện thì [unknown], thiếu quãng đường thì chỉ có tên.
-String _moveText(String unknown, RecapMove? move) => [
-  _modeLabel(move?.mode) ?? unknown,
-  if (move?.meters case final meters?) km(meters),
-].join(' · ');
-
-String? _modeLabel(StopTravel? mode) => switch (mode) {
-  StopTravel.walking => L10n.transportWalking,
-  StopTravel.motorbike => L10n.transportMotorbike,
-  StopTravel.taxi => L10n.transportTaxi,
-  StopTravel.car => L10n.transportCar,
-  StopTravel.coach => L10n.transportCoach,
-  StopTravel.train => L10n.transportTrain,
-  StopTravel.ferry => L10n.transportFerry,
-  StopTravel.plane => L10n.transportPlane,
-  null => null,
-};
 
 IconData _modeIcon(StopTravel? mode) => switch (mode) {
   StopTravel.walking => AppIcons.travelWalking,

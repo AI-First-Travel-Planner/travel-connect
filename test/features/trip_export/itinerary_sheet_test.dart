@@ -95,6 +95,16 @@ void main() {
     expect(_footer(spec), ['Tổng ước tính 700.000 đ', 'Ước tính chưa đủ', 'Một số điểm dừng chưa có giá chi tiết.']);
   });
 
+  test('TASK-029 · có ngân sách riêng: ghi đúng số đó, không nhân số người; thay cả giá chưa biết (§3.8 v0.21)', () {
+    final spec = _spec(
+      _itinerary([
+        _act('Bảo tàng Chăm', ActivityKind.attraction, 50000).copyWith(budgetVnd: (value: 450000)),
+        _act('Mì Quảng', ActivityKind.dining, null).copyWith(budgetVnd: (value: 90000)),
+      ], cost: _cost()),
+    );
+    expect(_costs(spec), ['450.000 đ', '90.000 đ']);
+  });
+
   test('có số tiền nhưng status không phải known: "chưa gồm"', () {
     final spec = _spec(
       _itinerary([_act('A', ActivityKind.attraction, 50000, status: DataStatus.unknown)], cost: _cost()),

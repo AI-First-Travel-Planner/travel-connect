@@ -130,6 +130,7 @@ abstract final class L10n {
   static const orderNoDataHint = 'Có chặng chưa xác định thời gian di chuyển. Bạn tự xếp ở Thứ tự hiện tại.';
   static const orderUse = 'Dùng thứ tự này';
   static const orderEstimate = 'Thời gian di chuyển là ước tính theo đường bộ.';
+  static String orderLeg(String from, String to, String time) => '$from đến $to: $time';
   // TASK-083 (A1, Sang duyệt 24/12): số tính theo phương tiện đã chọn nên máy bay, tàu không ghi "đường bộ".
   static const orderEstimatePlane = 'Thời gian di chuyển là ước tính theo máy bay.';
   static const orderEstimateTrain = 'Thời gian di chuyển là ước tính theo tàu hoả.';
@@ -206,6 +207,14 @@ abstract final class L10n {
     2 => 'Phương án này sẽ thành lịch trình của chuyến đi. Phương án còn lại sẽ không được lưu.',
     _ => 'Phương án này sẽ thành lịch trình của chuyến đi.',
   };
+  static String optionsExtrasLost(List<String> places) {
+    final rest = places.length - 3;
+    final names = [...places.take(3)].join(', ') + (rest > 0 ? ' và $rest nơi khác' : '');
+    return 'Ghi chú, ngân sách và nơi dự phòng của $names sẽ mất vì phương án này không có '
+        '${places.length == 1 ? 'nơi đó' : 'những nơi đó'}.';
+  }
+  static const optionsExtrasUnknown =
+      'Chưa đọc được lịch đang có. Nơi nào không có trong phương án này sẽ mất ghi chú, ngân sách và nơi dự phòng.';
   static String optionsRedoBodyFor(int count) => count > 1
       ? 'AI sẽ làm kết quả mới thay $count phương án này. Khi AI bắt đầu, các phương án cũ không xem lại được.'
       : 'AI sẽ làm kết quả mới thay phương án này. Khi AI bắt đầu, phương án cũ không xem lại được.';

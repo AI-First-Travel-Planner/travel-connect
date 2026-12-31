@@ -12,6 +12,7 @@ import '../../../core/result/result.dart';
 import '../../../core/shared/trip_expense/domain/trip_expense.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/code_point_limit.dart';
 import '../domain/itinerary.dart';
 
 /// Hậu tố tiền lấy từ [money] (MASTER §8) để ô nhập và chữ hiển thị không lệch nhau.
@@ -19,7 +20,7 @@ final String moneySuffix = money(0).split(' ').last;
 
 /// Chấm nghìn khi gõ (AC-LT-28.2): chỉ giữ chữ số; gõ quá [maxValue] thì giữ số cũ.
 class ThousandsFormatter extends TextInputFormatter {
-  const ThousandsFormatter({this.maxValue = 999999999999});
+  const ThousandsFormatter({required this.maxValue});
 
   final int maxValue;
 
@@ -36,6 +37,9 @@ class ThousandsFormatter extends TextInputFormatter {
 
 /// Số tiền tối đa của một khoản chi (`expense.md` §2.3).
 const expenseAmountMax = 10000000000;
+
+/// Ngân sách tối đa của một hoạt động (`itinerary-api.md` v0.21 §2.9).
+const activityBudgetMax = 10000000000;
 
 /// Số trong ô tiền; trống là `null`.
 int? parseMoney(String text) {
@@ -209,13 +213,12 @@ class _NoteSheetState extends State<_NoteSheet> {
             autofocus: true,
             minLines: 2,
             maxLines: 5,
-            maxLength: 500,
-            maxLengthEnforcement: MaxLengthEnforcement.enforced,
+            // Máy chủ đếm 500 theo mã ký tự, không theo ký tự hiển thị (itinerary-api §2.9).
+            inputFormatters: const [CodePointLimit(500)],
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
               border: InputBorder.none,
               hintText: L10n.activityNoteHint,
-              counterText: '',
             ),
           ),
         ),
@@ -267,7 +270,7 @@ class _BudgetSheetState extends State<_BudgetSheet> {
             controller: _controller,
             autofocus: true,
             keyboardType: TextInputType.number,
-            inputFormatters: const [ThousandsFormatter()],
+            inputFormatters: const [ThousandsFormatter(maxValue: activityBudgetMax)],
             onChanged: (_) => setState(() {}),
             style: AppTypography.titleMd,
             decoration: InputDecoration(border: InputBorder.none, suffixText: moneySuffix),
