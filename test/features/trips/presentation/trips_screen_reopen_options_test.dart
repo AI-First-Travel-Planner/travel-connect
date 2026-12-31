@@ -28,6 +28,7 @@ import 'package:travel_connect/features/itinerary_options/state/plan_options_con
 import 'package:travel_connect/features/trip_create/domain/trip_detail.dart';
 import 'package:travel_connect/features/trip_create/domain/trip_edit_repository.dart';
 import 'package:travel_connect/features/trip_create/state/trip_edit_controller.dart';
+import 'package:travel_connect/features/trips/presentation/reopen_options_screen.dart';
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
@@ -150,6 +151,7 @@ Future<({_FakeDetail detail, _FakeOptions options})> _pump(
   required Map<String, dynamic> row,
   required TripDetail Function() detail,
   List<Result<TripDetail> Function()>? detailReplies,
+  Widget home = const TripsScreen(),
 }) async {
   tester.view.physicalSize = const Size(2400, 2400);
   tester.view.devicePixelRatio = 3;
@@ -173,7 +175,7 @@ Future<({_FakeDetail detail, _FakeOptions options})> _pump(
       child: AppScope(
         // Phiên mới: không còn `results`, đúng lúc người dùng mở lại app.
         state: AppState(),
-        child: MaterialApp(theme: AppTheme.light(), home: const TripsScreen()),
+        child: MaterialApp(theme: AppTheme.light(), home: home),
       ),
     ),
   );
@@ -337,5 +339,35 @@ void main() {
     expect(find.byType(OptionsScreen), findsNothing);
     expect(fakes.detail.fetches, 0);
     expect(fakes.options.listed, isEmpty);
+  });
+
+  testWidgets('BUG-050 AC-5: phương án đã chọn ở nơi khác, mở từ thông báo (không có tên) thì lịch có tên và nơi đến', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      row: _row(hasItinerary: true),
+      detail: () => _detail(hasItinerary: true),
+      home: const ReopenOptionsScreen(tripId: _tripId),
+    );
+
+    final screen = tester.widget<ItineraryScreen>(find.byType(ItineraryScreen));
+    expect(screen.title, 'Hà Nội');
+    expect(screen.city, 'Hà Nội');
+    expect(screen.cityNames, {_hanoi: 'Hà Nội'});
+  });
+
+  testWidgets('BUG-050 AC-5: mở từ RD-11 thì lịch cũng có nơi đến', (tester) async {
+    await _pump(
+      tester,
+      row: _row(hasItinerary: false, planning: _pending),
+      detail: () => _detail(hasItinerary: true),
+    );
+    await tester.tap(find.byKey(const ValueKey(_tripId)));
+    await tester.pumpAndSettle();
+
+    final screen = tester.widget<ItineraryScreen>(find.byType(ItineraryScreen));
+    expect(screen.title, 'Hà Nội');
+    expect(screen.city, 'Hà Nội');
   });
 }
