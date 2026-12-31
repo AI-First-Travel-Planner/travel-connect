@@ -22,6 +22,7 @@ import 'package:travel_connect/core/network/api_client.dart';
 import 'package:travel_connect/core/network/api_interceptors.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
 import 'package:travel_connect/core/shared/destinations/data/destination_api.dart';
 import 'package:travel_connect/core/shared/destinations/data/remote_destination_catalog_repository.dart';
 import 'package:travel_connect/core/shared/destinations/state/destination_catalog_provider.dart';
@@ -44,6 +45,7 @@ import 'package:travel_connect/features/trip_create/state/destination_order_cont
 import 'package:travel_connect/features/trip_create/state/trip_submit_controller.dart';
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 
+import '../../support/fake_community_navigator.dart';
 import '../../support/fake_destination_order_repository.dart';
 import '../../support/trip_dates.dart';
 
@@ -221,6 +223,7 @@ class _Rig {
       plannerRepositoryProvider.overrideWithValue(planner),
       planOptionsRepositoryProvider.overrideWithValue(_Options()),
       destinationOrderRepositoryProvider.overrideWithValue(FakeDestinationOrderRepository()),
+      ...communityOverrides(MockCommunityRepository(latency: Duration.zero), FakeCommunityNavigator()),
     ];
     await tester.pumpWidget(
       appRoot(
@@ -330,7 +333,7 @@ void main() {
       expect(enabled(), isTrue);
     });
 
-    testWidgets('TC-09 · Trang chủ kết thúc ở "Thử một ý tưởng", không tràn ở 360dp cỡ chữ 100% và 130%', (tester) async {
+    testWidgets('TC-09 · Trang chủ kết thúc ở "Lịch trình mọi người đã đi", không tràn ở 360dp cỡ chữ 100% và 130%', (tester) async {
       for (final scale in [1.0, 1.3]) {
         tester.platformDispatcher.textScaleFactorTestValue = scale;
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -343,10 +346,10 @@ void main() {
           await tester.pumpAndSettle();
         }
 
-        expect(find.text('Lịch trình mọi người đã đi', skipOffstage: false), findsNothing, reason: '$scale');
-        expect(find.text('Dùng lịch này', skipOffstage: false), findsNothing, reason: '$scale');
-        // Thẻ ý tưởng là phần cuối, nằm trọn trên thanh đáy.
-        final card = find.ancestor(of: find.text('3 ngày, 2 người'), matching: find.byType(InkWell)).first;
+        // Type B, Sang chốt 31/12: mở lại mục này (thay chốt ẩn 24/12).
+        expect(find.text('Lịch trình mọi người đã đi', skipOffstage: false), findsOneWidget, reason: '$scale');
+        // Nút của thẻ là phần cuối, nằm trọn trên thanh đáy.
+        final card = find.widgetWithText(OutlinedButton, 'Dùng lịch này').first;
         expect(
           tester.getRect(card).bottom,
           lessThanOrEqualTo(tester.getRect(find.byType(AppBottomNav)).top),
