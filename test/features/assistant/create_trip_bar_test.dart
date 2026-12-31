@@ -1,5 +1,6 @@
 // TASK-211 · TC-T211-6 → 14, 16 → 22: thanh Tạo chuyến ở cuộc hỏi chung với La Cà.
 // BUG-048: thanh hiện, ẩn không làm lệch tin.
+// BUG-054: đóng bàn phím thì giữ chỗ người dùng dừng tay.
 
 import 'dart:async';
 
@@ -664,6 +665,103 @@ void main() {
         if (length == 40) expect(question, lessThan(40));
       });
     }
+
+    group('BUG-054', () {
+      Future<_Host> opened(WidgetTester tester, {int length = 40, double scale = 1}) async {
+        final host = _Host(tester);
+        await host.pump(size: const Size(360, 640), scale: scale);
+        await host.ask('Đà Lạt', _reply(text: answer(length)));
+        await keyboard(tester, open: true);
+        await tester.drag(messages, const Offset(0, -9000));
+        await host.settle();
+        return host;
+      }
+
+      /// Đúng chỗ đã dừng, hoặc ở cuối khi không còn đủ tin; ở cuối thì tin cuối thấy trọn.
+      void expectKept(WidgetTester tester, double stopped, int length) {
+        final now = position(tester);
+        expect(now.pixels, moreOrLessEquals(stopped.clamp(0, now.maxScrollExtent), epsilon: 1));
+        if (now.extentAfter < 1) {
+          expect(tester.getRect(find.text(answer(length))).bottom, lessThanOrEqualTo(tester.getRect(_bar).top));
+        }
+      }
+
+      for (final (length, scale) in [(8, 1.0), (11, 1.0), (40, 1.0), (4, 1.3), (40, 1.3)]) {
+        testWidgets('1: dừng tay cách cuối bao xa thì đóng bàn phím cũng giữ chỗ, $length câu, chữ $scale', (
+          tester,
+        ) async {
+          final host = await opened(tester, length: length, scale: scale);
+          for (final gap in [4.0, 20.0, 36.0, 100.0, 220.0, 290.0, 330.0, 600.0]) {
+            await tester.drag(messages, const Offset(0, -9000));
+            await host.settle();
+            // Bỏ quãng bắt đầu kéo để dừng đúng chỗ muốn thử.
+            final drag = await tester.startGesture(tester.getCenter(messages));
+            await drag.moveBy(const Offset(0, kDragSlopDefault));
+            await drag.moveBy(Offset(0, gap));
+            await tester.pump(const Duration(seconds: 1));
+            await drag.up();
+            await host.settle();
+            final stopped = position(tester).pixels;
+            await keyboard(tester, open: false);
+            expectKept(tester, stopped, length);
+            await keyboard(tester, open: true);
+          }
+        });
+      }
+
+      testWidgets('2: đóng bàn phím lúc tin còn đang trôi thì tin trôi tiếp, không nhảy về cuối', (tester) async {
+        final host = await opened(tester);
+        await tester.fling(messages, const Offset(0, 200), 2500);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(position(tester).isScrollingNotifier.value, isTrue);
+        var last = position(tester).pixels;
+        for (final inset in [660.0, 420.0, 210.0, 75.0, 15.0, 0.0]) {
+          tester.view.viewInsets = FakeViewPadding(bottom: inset);
+          await tester.pump(const Duration(milliseconds: 16));
+          expect(position(tester).pixels, lessThanOrEqualTo(last), reason: 'bàn phím còn $inset');
+          last = position(tester).pixels;
+        }
+        expect(_bar, findsOneWidget);
+        expect(position(tester).isScrollingNotifier.value, isTrue, reason: 'thanh hiện khi tin còn trôi');
+        await host.settle();
+        expect(position(tester).pixels, lessThanOrEqualTo(last));
+      });
+
+      for (final scale in [1.0, 1.3]) {
+        testWidgets('1: kéo đọc lúc chờ, câu trả lời về rồi mới đóng bàn phím thì vẫn thấy trọn tin cuối, chữ $scale', (
+          tester,
+        ) async {
+          final host = await opened(tester, scale: scale);
+          await host.send('Còn gì nữa');
+          await tester.drag(messages, const Offset(0, 120));
+          await host.settle();
+          expect(position(tester).extentAfter, greaterThan(1));
+          await host.answer(_reply(text: 'Hết rồi.'));
+          await keyboard(tester, open: false);
+          expect(tester.getRect(find.text('Hết rồi.')).bottom, lessThanOrEqualTo(tester.getRect(_bar).top));
+        });
+      }
+
+      testWidgets('3: trình đọc màn hình đưa câu hỏi cũ vào màn thì đóng bàn phím vẫn thấy câu đó', (tester) async {
+        final host = _Host(tester);
+        await host.pump(size: const Size(360, 640));
+        await host.ask('Đà Lạt', _reply(text: answer(40)));
+        position(tester).jumpTo(position(tester).maxScrollExtent);
+        await tester.pump();
+        await keyboard(tester, open: true);
+        final question = find.descendant(of: messages, matching: find.text('Đà Lạt')).first;
+        // Android gửi SHOW_ON_SCREEN khi tiêu điểm chuyển ra ngoài màn.
+        tester.renderObject(question).showOnScreen();
+        await tester.pump();
+        final stopped = position(tester).pixels;
+        expect(topOf(tester, 'Đà Lạt'), greaterThanOrEqualTo(tester.getRect(messages).top));
+
+        await keyboard(tester, open: false);
+        expectKept(tester, stopped, 40);
+        expect(topOf(tester, 'Đà Lạt'), greaterThanOrEqualTo(tester.getRect(messages).top));
+      });
+    });
 
     testWidgets('đã cuộn lên đọc lúc bàn phím mở thì đóng lại giữ yên dòng trên cùng', (tester) async {
       final host = _Host(tester);
