@@ -1005,10 +1005,27 @@ void main() {
         await tester.tap(find.byTooltip(L10n.back));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
+        expect(find.byType(ActivityDetailScreen), findsOneWidget);
         gate.complete();
         await tester.pumpAndSettle();
         expect(find.byType(ActivityDetailScreen), findsNothing);
         expect(find.text(L10n.retry), findsNothing);
+      });
+
+      _test('Hoàn tác lỗi về đúng lúc RD-57 đang đóng: vẫn báo ở RD-63', (tester) async {
+        final server = await openFromTrips(tester);
+        await saveNote(tester, 'Mang áo khoác');
+        final gate = server.gate = Completer<void>();
+        server.failures.add(const OfflineFailure());
+        await _tap(tester, find.text(L10n.undo));
+        await tester.tap(find.byTooltip(L10n.back));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.byType(ActivityDetailScreen), findsOneWidget);
+        gate.complete();
+        await tester.pumpAndSettle();
+        expect(find.byType(ActivityDetailScreen), findsNothing);
+        expect(find.text(_offline), findsOneWidget);
       });
 
       _test('rời màn, mất mạng sau khi máy chủ đã lưu: Thử lại gặp 409 thì báo đã lưu', (tester) async {
