@@ -5086,6 +5086,12 @@ abstract class AppLocalizations {
   /// **'Chưa có gợi ý. Hãy tìm theo tên nơi.'**
   String get checkinNoSuggestions;
 
+  /// RD-50 bước 2 · Đã có vị trí mà không có gợi ý nào · BUG-059.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có nơi nào trong 2 km quanh bạn. Hãy tìm theo tên nơi.'**
+  String get checkinNothingNearby;
+
   /// RD-50 bước 2 · Tìm không ra · TASK-191.
   ///
   /// In vi, this message translates to:

@@ -3019,6 +3019,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get checkinNoSuggestions => 'Chưa có gợi ý. Hãy tìm theo tên nơi.';
 
   @override
+  String get checkinNothingNearby =>
+      'Không có nơi nào trong 2 km quanh bạn. Hãy tìm theo tên nơi.';
+
+  @override
   String checkinNoResults(String query) {
     return 'Không tìm thấy nơi nào tên “$query”.';
   }
