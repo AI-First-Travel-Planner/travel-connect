@@ -252,7 +252,7 @@ export const WAIT = [
   {"t":"WalletTrip thiếu spendingBudgetVnd","k":"field","rd":"RD-22","f":"F-56","b":"B-08","iss":"#118","d":"Ví không hiện ngân sách, thanh tiến độ."},
   {"t":"Chia tiền, Ví, ảnh hoá đơn của khoản chi","k":"route","rd":"RD-22","f":"F-55, 56","b":"","iss":"","d":"expense-api v0.1 để làm phiếu sau. Ghi, sửa, xoá khoản chi đã có route, xem J57."},
   {"t":"Ghi chú, việc cần làm của chuyến; tải ảnh thẳng, tiêu đề, lời kể ở Kỷ niệm","k":"route","rd":"RD-63, 11","f":"F-43, 44","b":"B-35","iss":"#209","d":"Ba tab ở RD-63 đang hiện \"Sắp có\". Chi tiêu và phần xem ảnh Kỷ niệm đã có route (31/12), xem J57, J61."},
-  {"t":"Giờ nhận phòng, giờ ăn của ngày (Day.timeline)","k":"field","rd":"RD-63","f":"F-24","b":"B-46","iss":"","d":"CR-016 §5.8, chưa có phiếu Backend. App tạm tự xếp nhận phòng trong 14:00–17:00, ghi \"dự kiến\". Chờ Sang duyệt handoff."},
+  {"t":"Giờ nhận phòng, giờ ăn của ngày (Day.timeline)","k":"field","rd":"RD-63","f":"F-24","b":"B-46","iss":"#211","d":"CR-016 §5.8, chưa có phiếu Backend. App tạm tự xếp nhận phòng trong 14:00–17:00, ghi \"dự kiến\"."},
   {"t":"Lượt thêm, lượt ghé của địa điểm; thời tiết theo ngày; giấy tờ của chuyến; ảnh ở SharedTripSummary","k":"field","rd":"RD-63","f":"F-24","b":"","iss":"","d":"Dải \"Mọi người hay đến\", dòng thời tiết, mục giấy tờ theo ảnh mẫu Sang gửi 29/12. Chưa có thì không hiện."},
   {"t":"receipt","k":"domain","rd":"RD-54","f":"F-57","b":"","iss":"","d":"Quét hoá đơn."},
   {"t":"Bình chọn, nhật ký thay đổi của chuyến","k":"route","rd":"RD-13","f":"F-46, 47","b":"B-27","iss":"#162","d":"collab-api v0.1 để làm phiếu sau. Thành viên, mời, mã tham gia đã có route, xem J58."},
