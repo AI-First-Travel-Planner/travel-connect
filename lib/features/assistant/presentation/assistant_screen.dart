@@ -561,7 +561,10 @@ class _ChatScrollController extends ScrollController {
     if (hasClients && position.hasContentDimensions) _toEnd = position.maxScrollExtent - position.pixels;
   }
 
-  void release() => _toEnd = null;
+  /// Vị trí phải đứng ở lần dàn trang này, không còn đủ tin thì đứng ở cuối; `null` là để yên.
+  double? _toPixels;
+
+  void release() => _toEnd = _toPixels = null;
 
   bool get isAtEnd => hasClients && position.hasContentDimensions && position.extentAfter < 1;
 
@@ -572,18 +575,25 @@ class _ChatScrollController extends ScrollController {
   /// Đang theo câu vừa hỏi: bật khi có câu hỏi mới, hoặc tin mới về lúc đang ở cuối; người dùng tự kéo tin thì thôi.
   bool followsQuestion = true;
 
-  /// Lần tự cuộn gần nhất dừng ở cuối. Đo lúc đó, vì đóng bàn phím xong thì ở cuối hay ở đầu có thể như nhau.
-  bool _stoppedAtEnd = false;
+  /// Chỗ lần cuộn gần nhất dừng lại; `null` khi tin đang trôi hoặc chỗ đó hết nghĩa. Ghi lúc dừng, vì bàn phím đóng dần
+  /// thì vùng tin cao lên và Flutter kéo tin về cuối trước khi thanh hiện (BUG-054).
+  double? _stoppedAt;
 
   void messagesChanged({required bool newQuestion}) {
     followsQuestion = followsQuestion || newQuestion || isAtEnd;
+    _beforeHidden = _stoppedAt = null;
+  }
+
+  /// Người dùng tự đưa tin tới chỗ khác: kéo tay, hoặc qua trình đọc màn hình, phím cuộn.
+  void movedByUser() {
+    followsQuestion = false;
     _beforeHidden = null;
-    _stoppedAtEnd = false;
   }
 
   void barHidden() {
     if (!hasClients || !position.hasContentDimensions) return;
     _beforeHidden = position.maxScrollExtent - position.pixels;
+    _stoppedAt = null;
     if (isAtEnd) _toEnd = 0;
   }
 
@@ -596,7 +606,11 @@ class _ChatScrollController extends ScrollController {
       return false;
     }
     if (followsQuestion) return true;
-    if (_stoppedAtEnd) _toEnd = 0;
+    if (_stoppedAt != null) {
+      _toPixels = _stoppedAt;
+    } else if (isAtEnd && !position.isScrollingNotifier.value) {
+      _toEnd = 0;
+    }
     return false;
   }
 
@@ -650,7 +664,8 @@ class _ChatScrollPosition extends ScrollPositionWithSingleContext {
 
   @override
   bool applyContentDimensions(double minScrollExtent, double maxScrollExtent) {
-    final wanted = _controller._toEnd == null ? pixels : maxScrollExtent - _controller._toEnd!;
+    final toEnd = _controller._toEnd;
+    final wanted = toEnd != null ? maxScrollExtent - toEnd : _controller._toPixels ?? pixels;
     final inRange = wanted.clamp(minScrollExtent, maxScrollExtent);
     if (inRange != pixels) correctPixels(inRange);
     return super.applyContentDimensions(minScrollExtent, maxScrollExtent);
@@ -660,15 +675,23 @@ class _ChatScrollPosition extends ScrollPositionWithSingleContext {
   void beginActivity(ScrollActivity? newActivity) {
     if (newActivity?.isScrolling ?? false) {
       _lifted = 0;
-      _controller._beforeHidden = null;
+      _controller._beforeHidden = _controller._stoppedAt = null;
     }
-    if (newActivity is DragScrollActivity) _controller.followsQuestion = false;
+    if (newActivity is DragScrollActivity) _controller.movedByUser();
     super.beginActivity(newActivity);
+  }
+
+  /// Đường cuộn của trình đọc màn hình khi tiêu điểm ra ngoài màn, và của phím cuộn. App tự cuộn không đi qua đây.
+  @override
+  Future<void> moveTo(double to, {Duration? duration, Curve? curve, bool? clamp = true}) {
+    _lifted = 0;
+    _controller.movedByUser();
+    return super.moveTo(to, duration: duration, curve: curve, clamp: clamp);
   }
 
   @override
   void didEndScroll() {
-    _controller._stoppedAtEnd = extentAfter < 1;
+    _controller._stoppedAt = pixels;
     super.didEndScroll();
   }
 }
