@@ -1,5 +1,6 @@
 // TASK-043 · TC-08 → TC-13, TC-16, TC-18, TC-19, TC-21: màn Nhìn lại chuyến đi (RD-15).
 // TASK-222 · TC-T222-9, 10, 15, 18, 19: camera nghiêng, xe máy, nền theo giờ.
+// TASK-224: bìa 3 giây ở đầu nên mọi mốc dời 3 giây; hết phim là thẻ kết.
 
 import 'dart:async';
 
@@ -29,7 +30,8 @@ import '../../support/recording_app_map.dart';
 const _a = MapLatLng(10.33, 107.09);
 const _b = MapLatLng(10.35, 107.10);
 
-/// Dừng 0–2,3 · đi 2,3–5,08 · dừng 5,08–7,38 · sang ngày 7,38–8,98 · dừng 8,98–11,28 giây.
+/// Bìa 0–3 · dừng 3–5,3 · đi 5,3–8,08 · dừng 8,08–10,38 · sang ngày 10,38–11,98 · dừng 11,98–14,28 · thẻ kết
+/// 14,28–18,08 giây.
 const _film = RecapFilm(
   days: [
     RecapDay(
@@ -223,7 +225,7 @@ void _expectCamera(WidgetTester tester, MapCamera actual, FilmFrame frame) {
   expect(actual.center.lng, closeTo(expected.center.lng, 1e-9));
   expect(actual.zoom, closeTo(expected.zoom, 1e-9));
   expect(actual.bearing, closeTo(expected.bearing, 1e-9));
-  expect(actual.pitch, 60);
+  expect(actual.pitch, expected.pitch);
 }
 
 Future<void> _run(WidgetTester tester, double seconds) =>
@@ -277,12 +279,15 @@ void main() {
     await tester.pump();
 
     expect(_button('Tạm dừng'), findsOneWidget);
+    expect(find.text('0:00 / 0:18'), findsOneWidget);
+    // Qua bìa rồi thêm chút cho thẻ trượt xong.
+    await _run(tester, 3.5);
     expect(find.text('Ngày 1'), findsNWidgets(2));
     expect(find.text('Vũng Tàu'), findsOneWidget);
     expect(find.text('08:00'), findsOneWidget);
     expect(find.text('Đã đến'), findsOneWidget);
     expect(find.text('Bãi Sau'), findsOneWidget);
-    expect(find.text('0:00 / 0:11'), findsOneWidget);
+    expect(find.text('0:03 / 0:18'), findsOneWidget);
     // Thẻ ngày và đồng hồ ở sát mép trên khung, thẻ nơi ở mép dưới (khung RD-15).
     final frame = tester.getRect(find.byKey(const ValueKey('recording-map')));
     expect(tester.getTopLeft(find.text('08:00')).dy - frame.top, lessThan(40));
@@ -301,19 +306,19 @@ void main() {
     await _open(tester, reduceMotion: true);
     await _run(tester, 2);
     expect(_button('Phát'), findsOneWidget);
-    expect(find.text('0:00 / 0:11'), findsOneWidget);
+    expect(find.text('0:00 / 0:18'), findsOneWidget);
 
     await tester.tap(_button('Phát'));
     await tester.pump();
     await _run(tester, 2);
-    expect(find.text('0:02 / 0:11'), findsOneWidget);
+    expect(find.text('0:02 / 0:18'), findsOneWidget);
   });
 
   testWidgets('TC-12 · đang đi, sang ngày, hết phim, xem lại', (tester) async {
     final map = RecordingAppMap();
     await _open(tester, map: map);
 
-    await _run(tester, 3.69);
+    await _run(tester, 6.69);
     expect(find.text('Đang đến'), findsOneWidget);
     expect(find.text('Đi bộ · 5.0 km'), findsOneWidget);
     expect(find.text('Bánh khọt'), findsOneWidget);
@@ -323,17 +328,20 @@ void main() {
     expect(find.text('Ngày 2'), findsOneWidget);
     expect(find.text('Đã đến'), findsNothing);
 
-    await _run(tester, 4);
-    expect(_button('Xem lại'), findsOneWidget);
-    expect(find.text('0:11 / 0:11'), findsOneWidget);
+    await _run(tester, 2.2);
     expect(find.text('Hải đăng'), findsOneWidget);
     expect(find.text('09:15'), findsOneWidget);
     // Ngày 2 không khớp điểm đến nào của chuyến: dùng tên chuyến.
     expect(find.text('Vũng Tàu cuối tuần'), findsOneWidget);
 
+    await _run(tester, 6);
+    expect(_button('Xem lại'), findsOneWidget);
+    expect(find.text('0:18 / 0:18'), findsOneWidget);
+    expect(find.text('Hẹn gặp lại ở chuyến đi sau!'), findsOneWidget);
+
     await tester.tap(_button('Xem lại'));
     await tester.pump();
-    expect(find.text('0:00 / 0:11'), findsOneWidget);
+    expect(find.text('0:00 / 0:18'), findsOneWidget);
     expect(_button('Tạm dừng'), findsOneWidget);
   });
 
@@ -343,24 +351,24 @@ void main() {
     await tester.tap(_button('Tạm dừng'));
     await tester.pump();
     await _run(tester, 3);
-    expect(find.text('0:01 / 0:11'), findsOneWidget);
+    expect(find.text('0:01 / 0:18'), findsOneWidget);
     expect(_button('Phát'), findsOneWidget);
   });
 
   testWidgets('TC-13 · kéo thanh thời gian: dừng phim, nhảy tới đúng khung', (tester) async {
     await _open(tester);
-    tester.widget<Slider>(find.byType(Slider)).onChanged!(6);
+    tester.widget<Slider>(find.byType(Slider)).onChanged!(9);
     await tester.pump();
     await _run(tester, 2);
     expect(_button('Phát'), findsOneWidget);
-    expect(find.text('0:06 / 0:11'), findsOneWidget);
+    expect(find.text('0:09 / 0:18'), findsOneWidget);
     expect(find.text('11:00'), findsOneWidget);
     expect(find.text('Bánh khọt'), findsOneWidget);
   });
 
   testWidgets('TC-16 · màn 360dp, chữ 130% không tràn', (tester) async {
     await _open(tester, textScale: 1.3, size: const Size(360, 640));
-    for (final t in [0.0, 3.7, 7.8, 11.2]) {
+    for (final t in [0.0, 3.0, 6.7, 10.8, 14.2, 18.0]) {
       tester.widget<Slider>(find.byType(Slider)).onChanged!(t);
       await tester.pump();
       expect(tester.takeException(), isNull, reason: 'tại $t giây');
@@ -382,7 +390,7 @@ void main() {
             isTrue,
             reason: '$logo trong $frame',
           );
-          for (final t in [0.0, 3.7, 7.8, 11.2]) {
+          for (final t in [3.0, 6.7, 10.8, 14.2]) {
             tester.widget<Slider>(find.byType(Slider)).onChanged!(t);
             await tester.pump();
             // Tuyến, ghim vẽ ở lớp trên bản đồ: vùng logo phải được cắt ra khỏi lớp đó.
@@ -409,7 +417,7 @@ void main() {
         size: const Size(800, 400),
         repo: _Repo([() => const Ok(_tallFilm)]),
       );
-      tester.widget<Slider>(find.byType(Slider)).onChanged!(3.69);
+      tester.widget<Slider>(find.byType(Slider)).onChanged!(6.69);
       await tester.pump();
       final card = tester.getRect(find.byType(FittedBox).last);
       expect(card.overlaps(tester.getRect(find.text('10:15'))), isFalse, reason: 'chữ $scale');
@@ -427,14 +435,14 @@ void main() {
   testWidgets('AC-6 · bản đồ nạp xong sau khi người dùng đã kéo: không tự phát', (tester) async {
     final map = RecordingAppMap();
     await _open(tester, map: map, mapReady: false);
-    tester.widget<Slider>(find.byType(Slider)).onChanged!(6);
+    tester.widget<Slider>(find.byType(Slider)).onChanged!(9);
     await tester.pump();
     map.styleLoaded();
     await tester.pump();
     await _run(tester, 1);
     expect(_button('Phát'), findsOneWidget);
-    expect(find.text('0:06 / 0:11'), findsOneWidget);
-    _expectCamera(tester, map.controller.moves.last, buildFilmTimeline(_film).frameAt(6));
+    expect(find.text('0:09 / 0:18'), findsOneWidget);
+    _expectCamera(tester, map.controller.moves.last, buildFilmTimeline(_film).frameAt(9));
   });
 
   testWidgets('AC-6 · bản đồ nạp xong sau khi người dùng đã tạm dừng: không tự phát', (tester) async {
@@ -459,14 +467,14 @@ void main() {
       _expectCamera(tester, map.controller.moves.last, timeline.frameAt(t));
     }
 
-    await tester.pump(const Duration(milliseconds: 2400));
+    await tester.pump(const Duration(milliseconds: 5400));
     await tester.tap(_button('Tạm dừng'));
-    await expectCamera(2.4);
-    tester.widget<Slider>(find.byType(Slider)).onChanged!(6.5);
-    await expectCamera(6.5);
+    await expectCamera(5.4);
+    tester.widget<Slider>(find.byType(Slider)).onChanged!(9.5);
+    await expectCamera(9.5);
     await tester.tap(_button('Phát'));
     await tester.pump();
-    await _run(tester, 6);
+    await _run(tester, 9);
     await expectCamera(timeline.total);
   });
 
@@ -484,7 +492,7 @@ void main() {
       );
       expect(paint(), isNot(paints..path(color: day, strokeWidth: 5)));
 
-      tester.widget<Slider>(find.byType(Slider)).onChanged!(3.7);
+      tester.widget<Slider>(find.byType(Slider)).onChanged!(6.7);
       await tester.pump();
       expect(
         paint(),
@@ -497,7 +505,7 @@ void main() {
 
     testWidgets('đoạn không có tuyến: không có nét nào, vẫn có ghim', (tester) async {
       await _open(tester, repo: _Repo([() => const Ok(_tallFilm)]));
-      for (final t in [0.0, 2.4, 4.0]) {
+      for (final t in [3.0, 5.4, 7.0]) {
         tester.widget<Slider>(find.byType(Slider)).onChanged!(t);
         await tester.pump();
         expect(paint(), isNot(paints..path(strokeWidth: 5)), reason: 'tại $t giây');
@@ -533,7 +541,8 @@ void main() {
     expect(map.mounted.last.quiet, isTrue);
     expect(map.probedKeys, hasLength(1), reason: 'bản đồ thứ hai không dò khoá lại');
 
-    final end = buildFilmTimeline(_duskFilm).total - 0.1;
+    // Cuối nơi cuối, trước thẻ kết.
+    final end = buildFilmTimeline(_duskFilm).total - 3.9;
     tester.widget<Slider>(find.byType(Slider)).onChanged!(end);
     await tester.pump();
     // Bản đồ tối chưa sẵn sàng: phủ lớp tối trên bản đồ sáng.
@@ -549,7 +558,7 @@ void main() {
     final opacity = find.ancestor(of: find.byKey(const ValueKey('recap-dark-map')), matching: find.byType(Opacity));
     expect(tester.widget<Opacity>(opacity.first).opacity, 1);
 
-    tester.widget<Slider>(find.byType(Slider)).onChanged!(0);
+    tester.widget<Slider>(find.byType(Slider)).onChanged!(3);
     await tester.pump();
     expect(tester.widget<Opacity>(opacity.first).opacity, lessThan(0.01));
     expect(find.byIcon(AppIcons.sunFill), findsOneWidget);
@@ -568,7 +577,7 @@ void main() {
 
     Future<void> openMoving(WidgetTester tester, StopTravel? mode) async {
       await _open(tester, repo: _Repo([() => Ok(_leg(mode))]));
-      tester.widget<Slider>(find.byType(Slider)).onChanged!(3.7);
+      tester.widget<Slider>(find.byType(Slider)).onChanged!(6.7);
       await tester.pump();
     }
 
@@ -604,12 +613,15 @@ void main() {
 
     testWidgets('bình thường thì nhún', (tester) async {
       await _open(tester, repo: _Repo([() => Ok(_leg(StopTravel.motorbike))]));
+      await _run(tester, 3);
       expect((await heights(tester)).length, greaterThan(1));
     });
 
     testWidgets('giảm chuyển động: không tự phát, phát thì không nhún', (tester) async {
       await _open(tester, reduceMotion: true, repo: _Repo([() => Ok(_leg(StopTravel.motorbike))]));
       expect(_button('Phát'), findsOneWidget);
+      tester.widget<Slider>(find.byType(Slider)).onChanged!(3);
+      await tester.pump();
       await tester.tap(_button('Phát'));
       await tester.pump();
       expect(await heights(tester), hasLength(1));
@@ -643,7 +655,7 @@ void main() {
 
     await tester.tap(_button('Phát'));
     await tester.pump();
-    await _run(tester, 2.4);
+    await _run(tester, 5.4);
     expect(find.text('Bánh khọt'), findsOneWidget);
   });
 
@@ -660,7 +672,7 @@ void main() {
 
   testWidgets('TC-21 · nơi không có địa chỉ ghi rõ', (tester) async {
     await _open(tester);
-    tester.widget<Slider>(find.byType(Slider)).onChanged!(4);
+    tester.widget<Slider>(find.byType(Slider)).onChanged!(7);
     await tester.pump();
     expect(find.text('Địa chỉ: chưa xác định'), findsOneWidget);
   });

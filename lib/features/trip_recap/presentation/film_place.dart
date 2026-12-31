@@ -10,10 +10,11 @@ final filmImageProvider = Provider<ImageProvider Function(RecapPhoto photo)>((_)
 
 ImageProvider _networkImage(RecapPhoto photo) {
   final landscape = photo.width >= photo.height;
+  final side = photo is FilmCoverPhoto ? FilmCoverPhoto.decodeSide : _decodeSide;
   return ResizeImage(
     NetworkImage(photo.url.toString()),
-    width: landscape ? null : math.min(photo.width, _decodeSide),
-    height: landscape ? math.min(photo.height, _decodeSide) : null,
+    width: landscape ? null : math.min(photo.width, side),
+    height: landscape ? math.min(photo.height, side) : null,
   );
 }
 
@@ -64,8 +65,10 @@ class FilmImages extends ChangeNotifier {
   }
 
   /// Bản sao cho lượt dựng video, để rời màn giữa chừng không lấy mất ảnh đang vẽ. Nơi nhận phải `dispose`.
-  FilmPictures snapshot(FilmPhotos photos) => FilmPictures(
+  FilmPictures snapshot(FilmPhotos photos, {FilmCoverPhoto? cover, RecapPhoto? avatar}) => FilmPictures(
     photos: photos,
+    cover: cover,
+    avatar: avatar,
     images: {
       for (final MapEntry(:key, :value) in images.entries)
         if (photos.videoReady?.contains(key) ?? true) key: value.clone(),
@@ -88,7 +91,17 @@ typedef FilmShot = ({ui.Image image, RecapPhoto photo});
 
 /// Ảnh để vẽ phim: luật chọn ở [photos], điểm ảnh ở [images].
 class FilmPictures {
-  const FilmPictures({this.photos = const FilmPhotos(), this.images = const {}});
+  const FilmPictures({this.photos = const FilmPhotos(), this.images = const {}, this.cover, this.avatar});
+
+  /// Ảnh bìa và ảnh đại diện của người xem (TASK-224).
+  final FilmCoverPhoto? cover;
+  final RecapPhoto? avatar;
+
+  /// `null` khi chưa tải xong hoặc tải lỗi: bìa dùng nền màu, không ghi công.
+  ui.Image? get coverImage => images[cover?.url];
+
+  /// `null` thì ảnh đại diện là chữ cái đầu của tên.
+  ui.Image? get avatarImage => images[avatar?.url];
 
   final FilmPhotos photos;
   final Map<Uri, ui.Image> images;
@@ -142,10 +155,11 @@ FilmSpot? filmSpot(FilmTimeline timeline, FilmFrame frame, FilmPictures pictures
 
 /// Thẻ nơi trượt vào khi sang nơi mới: 0 còn ở ngoài, 1 đã vào chỗ.
 double filmCardEnter(FilmTimeline timeline, FilmFrame frame) {
+  // Nơi đầu tiên sau bìa và nơi đầu ngày mới.
+  final previous = frame.index > 0 ? timeline.segments[frame.index - 1].kind : null;
   final newDay =
       frame.kind == FilmSegmentKind.stay &&
-      frame.index > 0 &&
-      timeline.segments[frame.index - 1].kind == FilmSegmentKind.dayChange;
+      (previous == FilmSegmentKind.dayChange || previous == FilmSegmentKind.cover);
   if (frame.kind != FilmSegmentKind.move && !newDay) return 1;
   return _ramp(frame.time - timeline.segments[frame.index].start, 0, _enterSeconds);
 }

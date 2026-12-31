@@ -13,6 +13,8 @@ const double filmStopZoom = 15.5;
 const double filmPitch = 60;
 const double _minZoom = 5;
 
+const double _coverSeconds = 3;
+const double _endSeconds = 3.8;
 const double _staySeconds = 2.3;
 const double _dayChangeSeconds = 1.6;
 const double _minMoveSeconds = 2.2;
@@ -43,7 +45,19 @@ const double _lightFade = 1;
 /// Chặng không có thời gian: chạy đồng hồ theo số phút tạm này (TASK-043 §11 A2).
 const int _fallbackMinutes = 20;
 
-enum FilmSegmentKind { stay, move, dayChange }
+/// Bìa mờ dần sang bản đồ trong chừng này giây cuối.
+const double _coverFade = 0.6;
+
+/// Khung tối đi ở cuối nơi cuối, rồi sáng lại đầu thẻ kết, để đổi camera không bị thấy.
+const double _fadeOut = 0.35;
+
+/// Thẻ kết: mức phóng cao nhất, mức phóng khi chỉ có một chỗ, và lề quanh vùng đặt ghim.
+const double _overviewMaxZoom = 15;
+const double _overviewSingleZoom = 13;
+const double _overviewSide = 32;
+const double _overviewGap = 16;
+
+enum FilmSegmentKind { cover, stay, move, dayChange, end }
 
 /// Một nơi kèm ngày của nó.
 class FilmStop {
@@ -113,6 +127,10 @@ class FilmFrame {
     this.move,
     this.nextDayNumber,
     this.clockMinutes,
+    this.elapsed = 0,
+    this.coverOpacity = 0,
+    this.fade = 0,
+    this.overview = const [],
   });
 
   final int index;
@@ -145,10 +163,23 @@ class FilmFrame {
   /// Phút trong ngày; `null` khi lịch không có giờ.
   final int? clockMinutes;
 
+  /// Giây kể từ đầu đoạn.
+  final double elapsed;
+
+  /// Độ đục của bìa: 1 là che kín, 0 là không có bìa.
+  final double coverOpacity;
+
+  /// Lớp tối quanh chỗ chuyển sang thẻ kết.
+  final double fade;
+
+  /// Mọi ghim và tuyến trong phạm vi phim, chỉ có ở thẻ kết.
+  final List<MapLatLng> overview;
+
   int get dayNumber => stop.day.dayNumber;
 
   /// Độ kín của lớp tối lúc sang ngày: kín hẳn ở giữa đoạn, đúng lúc đổi sang nơi của ngày mới.
-  double get veil => kind == FilmSegmentKind.dayChange ? 1 - _smooth(((progress - 0.5).abs() - 0.02) / 0.28) : 0;
+  double get veil =>
+      kind == FilmSegmentKind.dayChange ? 1 - _smooth(((progress - 0.5).abs() - 0.02) / 0.28) : fade;
 }
 
 class FilmTimeline {
@@ -165,10 +196,20 @@ class FilmTimeline {
   /// Độ dài phim, giây.
   final double total;
 
-  /// Có khung cần bản đồ kiểu tối. Lấy mẫu đúng nhịp khung của video.
-  late final bool needsDarkMap = [
-    for (var i = 0; i / 24 <= total; i++) i / 24,
-  ].any((t) => frameAt(t).darkness > 0.001);
+  /// Thời điểm cần gắn bản đồ kiểu tối trên màn: từ đầu khi trước thẻ kết có khung lúc tối, còn không thì khi tới nơi
+  /// cuối, vì thẻ kết luôn dùng kiểu tối. Lấy mẫu đúng nhịp khung của video.
+  late final double darkMapAt = () {
+    final end = segments.last.start;
+    for (var i = 0; i / 24 < end; i++) {
+      if (frameAt(i / 24).darkness > 0.001) return 0.0;
+    }
+    return segments.lastWhere((s) => s.kind == FilmSegmentKind.stay).start;
+  }();
+
+  late final List<MapLatLng> _overview = [
+    for (final stop in stops) stop.stop.position,
+    for (final segment in segments) ...?segment.route,
+  ];
 
   /// Xem [RecapFilm.clockFollowsSchedule].
   final bool clockFollowsSchedule;
@@ -182,6 +223,40 @@ class FilmTimeline {
     final elapsed = at - s.start;
     final f = (elapsed / s.duration).clamp(0.0, 1.0);
     switch (s.kind) {
+      case FilmSegmentKind.cover:
+        final clock = _minutes(s.from.stop.startTime);
+        return FilmFrame(
+          index: index,
+          kind: s.kind,
+          time: at,
+          position: s.from.stop.position,
+          zoom: filmStopZoom,
+          heading: s._headings.first,
+          darkness: filmDarkness(clock),
+          onBike: s.from.onBike,
+          stop: s.from,
+          progress: 0,
+          clockMinutes: clock,
+          elapsed: elapsed,
+          coverOpacity: 1 - _smooth((elapsed - (s.duration - _coverFade)) / _coverFade),
+        );
+      case FilmSegmentKind.end:
+        return FilmFrame(
+          index: index,
+          kind: s.kind,
+          time: at,
+          position: s.from.stop.position,
+          zoom: filmStopZoom,
+          heading: 0,
+          darkness: 1,
+          onBike: s.from.onBike,
+          stop: s.from,
+          progress: 1,
+          clockMinutes: _minutes(s.from.stop.startTime),
+          elapsed: elapsed,
+          fade: 1 - _smooth((elapsed - 0.05) / 0.5),
+          overview: _overview,
+        );
       case FilmSegmentKind.stay:
         final clock = _minutes(s.from.stop.startTime);
         return FilmFrame(
@@ -196,6 +271,10 @@ class FilmTimeline {
           stop: s.from,
           progress: 1,
           clockMinutes: clock,
+          elapsed: elapsed,
+          fade: segments.elementAtOrNull(index + 1)?.kind == FilmSegmentKind.end
+              ? _smooth((elapsed - (s.duration - _fadeOut)) / _fadeOut)
+              : 0,
         );
       case FilmSegmentKind.move:
         final progress = _easeInOut(f);
@@ -214,6 +293,7 @@ class FilmTimeline {
           progress: progress,
           move: s.move,
           clockMinutes: clock,
+          elapsed: elapsed,
         );
       case FilmSegmentKind.dayChange:
         // Đổi nơi ở giữa đoạn, lúc lớp tối kín hẳn.
@@ -233,6 +313,7 @@ class FilmTimeline {
           progress: f,
           nextDayNumber: s.to.day.dayNumber,
           clockMinutes: clock,
+          elapsed: elapsed,
         );
     }
   }
@@ -301,6 +382,18 @@ FilmTimeline buildFilmTimeline(RecapFilm film, {int? dayNumber}) {
           ? 0.0
           : moves.first.headings.first - _edgeTurn;
       final leave = i < moves.length ? moves[i].headings.first : headingIn + _edgeTurn;
+      if (stops.isEmpty) {
+        add(
+          FilmSegment._(
+            kind: FilmSegmentKind.cover,
+            from: stop,
+            to: stop,
+            start: at,
+            duration: _coverSeconds,
+            headings: [headingIn, headingIn],
+          ),
+        );
+      }
       if (i > 0) {
         add(moves[i - 1].segment(at));
       } else if (stops.isNotEmpty) {
@@ -328,6 +421,9 @@ FilmTimeline buildFilmTimeline(RecapFilm film, {int? dayNumber}) {
       );
       headingOut = leave;
     }
+  }
+  if (stops.isNotEmpty) {
+    add(FilmSegment._(kind: FilmSegmentKind.end, from: stops.last, to: stops.last, start: at, duration: _endSeconds));
   }
   return FilmTimeline(
     stops: stops,
@@ -526,6 +622,7 @@ double filmFootRatio(Size size) => size.width == size.height ? 0.58 : 0.63;
 /// Camera cho khung phim cỡ [size]: nghiêng [filmPitch], xoay theo hướng đi, tâm nằm trước La Cà một đoạn để La Cà ở
 /// giữa chiều ngang và đúng [filmFootRatio] chiều cao.
 MapCamera filmCamera(FilmFrame frame, Size size) {
+  if (frame.kind == FilmSegmentKind.end) return _overviewCamera(frame.overview, size);
   var center = frame.position;
   if (!size.isEmpty) {
     final eye = MapViewport(center: center, zoom: frame.zoom, size: size).eyeDistance;
@@ -539,6 +636,31 @@ MapCamera filmCamera(FilmFrame frame, Size size) {
     );
   }
   return MapCamera(center: center, zoom: frame.zoom, pitch: filmPitch, bearing: frame.heading % 360);
+}
+
+/// Camera của thẻ kết: nhìn thẳng xuống, hướng bắc, mọi điểm của [points] nằm trong nửa trên khung vì thẻ ở nửa dưới.
+MapCamera _overviewCamera(List<MapLatLng> points, Size size) {
+  final world = [for (final p in points) MapViewport.world(p)];
+  var low = world.first;
+  var high = world.first;
+  for (final p in world) {
+    low = Offset(math.min(low.dx, p.dx), math.min(low.dy, p.dy));
+    high = Offset(math.max(high.dx, p.dx), math.max(high.dy, p.dy));
+  }
+  var center = (low + high) / 2;
+  final span = high - low;
+  final top = math.max(24.0, size.height * 0.12);
+  final bottom = size.height / 2 - _overviewGap;
+  final width = math.max(1.0, size.width - 2 * _overviewSide);
+  final height = math.max(1.0, bottom - top);
+  var zoom = _overviewSingleZoom;
+  if (span.distance > 1e-9) {
+    double fit(double room, double length) =>
+        length == 0 ? _overviewMaxZoom : math.log(room / (length * MapViewport.tileSize)) / math.ln2;
+    zoom = math.min(fit(width, span.dx), fit(height, span.dy)).clamp(_minZoom, _overviewMaxZoom);
+  }
+  if (!size.isEmpty) center += Offset(0, (size.height / 2 - (top + bottom) / 2) / MapViewport.worldSize(zoom));
+  return MapCamera(center: MapViewport.latLng(center), zoom: zoom);
 }
 
 int? _minutes(String? time) {

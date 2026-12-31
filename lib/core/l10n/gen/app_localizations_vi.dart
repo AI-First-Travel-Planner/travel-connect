@@ -3407,7 +3407,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get recapExportNote =>
-      'Video gồm bản đồ, ảnh, tên, địa chỉ các nơi, giờ đến, phương tiện và quãng đường. Không gồm chi phí và người đi cùng.';
+      'Video gồm bản đồ, ảnh, tên, địa chỉ các nơi, giờ đến, phương tiện và quãng đường, cùng tên và ảnh đại diện của bạn. Không gồm chi phí và người đi cùng.';
 
   @override
   String recapPhotoCredit(String credit) {
@@ -3460,6 +3460,26 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get recapMapCredit => '© Vietmap · © OpenStreetMap contributors';
+
+  @override
+  String recapDays(int n) {
+    return '$n ngày';
+  }
+
+  @override
+  String get recapFarewell => 'Hẹn gặp lại ở chuyến đi sau!';
+
+  @override
+  String get recapStatDays => 'Ngày';
+
+  @override
+  String get recapStatPlaces => 'Địa điểm';
+
+  @override
+  String get recapStatKm => 'Km';
+
+  @override
+  String get recapMadeWith => 'Tạo bằng Travel Connect';
 
   @override
   String placeSharedTripsCount(int count) {

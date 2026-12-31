@@ -22,6 +22,7 @@ import '../../../core/widgets/app_mascot.dart';
 import '../domain/film_timeline.dart';
 import '../domain/recap_film.dart';
 import '../state/film_photos.dart';
+import 'film_cover.dart';
 import 'film_vehicle.dart';
 
 part 'film_place.dart';
@@ -41,6 +42,7 @@ const double _riderWidth = 66;
 const Offset _riderOrigin = Offset(-32, -92);
 const double _bikeWidth = 86;
 const Offset _bikeOrigin = Offset(-42, -43);
+const Offset _avatarOrigin = Offset(-46, -84);
 
 /// Tuyến chưa đi.
 const double _aheadOpacity = 0.35;
@@ -88,7 +90,11 @@ class FilmLayer extends StatelessWidget {
     this.still = false,
     this.dim = 0,
     this.spot,
+    this.avatar,
   });
+
+  /// Ảnh đại diện đi cạnh La Cà; `null` thì không có.
+  final Widget? avatar;
 
   final FilmTimeline timeline;
   final FilmFrame frame;
@@ -116,7 +122,10 @@ class FilmLayer extends StatelessWidget {
           dim: dim,
           shade: spot?.show ?? 0,
         ),
-        child: _Rider(frame: frame, still: still, spot: spot),
+        // Thẻ kết nhìn cả chuyến, không có La Cà trên bản đồ.
+        child: frame.kind == FilmSegmentKind.end
+            ? null
+            : _Rider(frame: frame, still: still, spot: spot, avatar: avatar),
       ),
     ),
   );
@@ -124,7 +133,9 @@ class FilmLayer extends StatelessWidget {
 
 /// La Cà ở đúng chỗ đang đứng: ngồi xe máy ở chặng xe máy, còn lại đứng trên vòng tròn có biểu tượng.
 class _Rider extends StatelessWidget {
-  const _Rider({required this.frame, required this.still, this.spot});
+  const _Rider({required this.frame, required this.still, this.spot, this.avatar});
+
+  final Widget? avatar;
 
   final FilmFrame frame;
   final bool still;
@@ -177,6 +188,8 @@ class _Rider extends StatelessWidget {
                 top: at.dy + _bikeOrigin.dy,
                 child: const FilmVehicle(width: _bikeWidth),
               ),
+            if (avatar case final avatar?)
+              Positioned(left: at.dx + _avatarOrigin.dx, top: at.dy + _avatarOrigin.dy, child: avatar),
             if (spot case final spot?)
               Positioned(
                 left: foot.dx - _spotPinSize / 2,
@@ -256,7 +269,8 @@ class _FilmPainter extends CustomPainter {
     }
     canvas.restore();
 
-    _paintSky(canvas, size, darkness);
+    // Thẻ kết nhìn thẳng xuống nên không có trời.
+    if (frame.kind != FilmSegmentKind.end) _paintSky(canvas, size, darkness);
     if (shade > 0) {
       canvas.drawRect(
         Offset.zero & size,
@@ -335,7 +349,11 @@ class FilmLabels extends StatelessWidget {
     this.spot,
     this.enter = 1,
     this.still = false,
+    this.story,
   });
+
+  /// Chữ của thẻ kết; `null` thì chưa hiện thẻ kết.
+  final FilmStory? story;
 
   final FilmFrame frame;
   final String city;
@@ -368,10 +386,13 @@ class FilmLabels extends StatelessWidget {
     final darkness = frame.darkness;
     final padding = EdgeInsets.fromLTRB(AppSpace.s3, AppSpace.s3, AppSpace.s3, AppSpace.s3 + bottomRoom);
     final pillText = AppTypography.label.copyWith(color: _ink(darkness).textPrimary, fontWeight: FontWeight.w600);
+    // Ở bìa và thẻ kết không có hàng ngày, đồng hồ, thẻ nơi.
+    final ending = frame.kind == FilmSegmentKind.end;
+    final bare = ending || frame.kind == FilmSegmentKind.cover;
     return Stack(
       fit: StackFit.expand,
       children: [
-        Padding(
+        if (!bare) Padding(
           padding: padding,
           child: Align(
             alignment: Alignment.topCenter,
@@ -413,7 +434,19 @@ class FilmLabels extends StatelessWidget {
           ),
         ),
         if (frame.veil > 0) CustomPaint(painter: _VeilPainter(frame.veil, keepClear)),
-        Padding(
+        // Thẻ kết chỉ ở nửa dưới: ghim của cả chuyến nằm ở nửa trên.
+        if (story case final story? when ending)
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: FractionallySizedBox(
+              heightFactor: 0.5,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(AppSpace.s4, 0, AppSpace.s4, padding.bottom),
+                child: FilmEndCard(story: story, elapsed: frame.elapsed, avatar: pictures.avatarImage, still: still),
+              ),
+            ),
+          ),
+        if (!bare) Padding(
           padding: padding,
           child: frame.nextDayNumber == null
               ? LayoutBuilder(

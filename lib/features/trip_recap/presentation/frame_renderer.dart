@@ -19,6 +19,7 @@ import '../../../core/result/result.dart';
 import '../domain/film_timeline.dart';
 import '../domain/video_export.dart';
 import '../state/video_export_controller.dart';
+import 'film_cover.dart';
 import 'film_frame.dart';
 
 /// Chỗ cho dòng ghi công ở đáy khung video.
@@ -33,6 +34,7 @@ typedef VideoFrameRequest = ({
   Future<AppMapController> map,
   Future<AppMapController>? darkMap,
   VideoPhotoLoader? photos,
+  FilmStory? story,
 });
 
 /// Tải ảnh cho một lượt dựng, dừng khi [cancelled] xong. `null` khi đã dừng.
@@ -50,6 +52,7 @@ final videoFrameSourceProvider = Provider<VideoFrameSource Function(VideoFrameRe
         map: r.map,
         darkMap: r.darkMap,
         photos: r.photos,
+        story: r.story,
       ),
 );
 
@@ -75,6 +78,7 @@ class FilmFrameSource implements VideoFrameSource {
     required this.map,
     this.darkMap,
     this.photos,
+    this.story,
   }) {
     _shot = ValueNotifier((frame: timeline.frameAt(0), city: '', backdrop: null, darkBackdrop: null));
     _renderer = FrameRenderer(
@@ -89,6 +93,7 @@ class FilmFrameSource implements VideoFrameSource {
           builder: (_, shot, _) => VideoFrameView(
             timeline: timeline,
             pictures: _pictures,
+            story: story,
             frame: shot.frame,
             city: shot.city,
             backdrop: shot.backdrop,
@@ -109,6 +114,9 @@ class FilmFrameSource implements VideoFrameSource {
   final Future<AppMapController> map;
   final Future<AppMapController>? darkMap;
   final VideoPhotoLoader? photos;
+
+  /// Chữ của bìa và thẻ kết.
+  final FilmStory? story;
 
   /// Ảnh nơi đã tải trước, dùng cho mọi khung.
   FilmPictures _pictures = const FilmPictures();
@@ -172,12 +180,14 @@ class FilmFrameSource implements VideoFrameSource {
   Future<Result<Uint8List>> frame(int index) async {
     await _resumed?.future;
     final frame = timeline.frameAt(spec.filmTimeOf(index));
-    var wantsDark = usesDarkMap(frame.darkness);
+    // Bìa che kín khung thì không cần nền bản đồ.
+    final covered = story != null && frame.coverOpacity >= 1;
+    var wantsDark = !covered && usesDarkMap(frame.darkness);
     if (wantsDark && _darkController != null) {
       if (await _refresh(_dark, _darkController!, index) case Err()) _darkController = null;
     }
     wantsDark = wantsDark && _darkController != null;
-    final wantsLight = !wantsDark || usesLightMap(frame.darkness);
+    final wantsLight = !covered && (!wantsDark || usesLightMap(frame.darkness));
     if (wantsLight) {
       if (await _refresh(_light, _controller!, index) case Err(:final failure)) return Err(failure);
     }
@@ -271,8 +281,10 @@ class VideoFrameView extends StatelessWidget {
     this.backdrop,
     this.darkBackdrop,
     this.pictures = const FilmPictures(),
+    this.story,
   });
 
+  final FilmStory? story;
   final FilmTimeline timeline;
   final FilmFrame frame;
   final String city;
@@ -292,8 +304,18 @@ class VideoFrameView extends StatelessWidget {
         if (backdrop case final backdrop?) CustomPaint(painter: _BackdropPainter(backdrop, frame, 1)),
         if (darkBackdrop case final dark?)
           CustomPaint(painter: _BackdropPainter(dark, frame, backdrop == null ? 1 : frame.darkness)),
-        FilmLayer(timeline: timeline, frame: frame, dim: darkBackdrop == null ? frame.darkness : 0, spot: spot),
+        FilmLayer(
+          timeline: timeline,
+          frame: frame,
+          dim: darkBackdrop == null ? frame.darkness : 0,
+          spot: spot,
+          avatar: switch (story?.name) {
+            final name? => FilmAvatar(name: name, image: pictures.avatarImage),
+            null => null,
+          },
+        ),
         FilmLabels(
+          story: story,
           frame: frame,
           city: city,
           forVideo: true,
@@ -316,6 +338,21 @@ class VideoFrameView extends StatelessWidget {
             ),
           ),
         ),
+        // Bìa nằm trên cả dòng ghi công bản đồ: dòng đó hiện dần cùng bản đồ.
+        if (story case final story? when frame.coverOpacity > 0)
+          Opacity(
+            opacity: frame.coverOpacity,
+            child: FilmCover(
+              story: story,
+              elapsed: frame.elapsed,
+              photo: pictures.coverImage,
+              credit: switch (pictures.cover) {
+                final cover? => context.l10n.recapPhotoCredit(cover.credit),
+                null => null,
+              },
+              avatar: pictures.avatarImage,
+            ),
+          ),
       ],
     );
   }

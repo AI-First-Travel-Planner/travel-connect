@@ -5788,10 +5788,10 @@ abstract class AppLocalizations {
   /// **'Vuông 1:1'**
   String get recapSquare;
 
-  /// RD-15f · TASK-044, TASK-222, TASK-223.
+  /// RD-15f · TASK-044, TASK-222, TASK-223, TASK-224.
   ///
   /// In vi, this message translates to:
-  /// **'Video gồm bản đồ, ảnh, tên, địa chỉ các nơi, giờ đến, phương tiện và quãng đường. Không gồm chi phí và người đi cùng.'**
+  /// **'Video gồm bản đồ, ảnh, tên, địa chỉ các nơi, giờ đến, phương tiện và quãng đường, cùng tên và ảnh đại diện của bạn. Không gồm chi phí và người đi cùng.'**
   String get recapExportNote;
 
   /// RD-15 · Ghi công dưới ảnh polaroid; credit là tác giả, kèm giấy phép nếu có · TASK-223.
@@ -5883,6 +5883,42 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'© Vietmap · © OpenStreetMap contributors'**
   String get recapMapCredit;
+
+  /// RD-15 · Số ngày ở dòng ngày của bìa · TASK-224.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} ngày'**
+  String recapDays(int n);
+
+  /// RD-15 · Tiêu đề thẻ kết · TASK-224.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hẹn gặp lại ở chuyến đi sau!'**
+  String get recapFarewell;
+
+  /// RD-15 · Nhãn số ngày ở thẻ kết · TASK-224.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày'**
+  String get recapStatDays;
+
+  /// RD-15 · Nhãn số địa điểm ở thẻ kết · TASK-224.
+  ///
+  /// In vi, this message translates to:
+  /// **'Địa điểm'**
+  String get recapStatPlaces;
+
+  /// RD-15 · Nhãn tổng quãng đường ở thẻ kết · TASK-224.
+  ///
+  /// In vi, this message translates to:
+  /// **'Km'**
+  String get recapStatKm;
+
+  /// RD-15 · Dòng cuối thẻ kết · TASK-224.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo bằng Travel Connect'**
+  String get recapMadeWith;
 
   /// RD-06 · Dòng mở tấm Lịch trình công khai, ở đầu trang (TASK-185).
   ///

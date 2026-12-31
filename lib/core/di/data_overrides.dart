@@ -296,6 +296,9 @@ final displayNameOverride = accountDisplayNameProvider.overrideWith((ref) => ref
 /// Ảnh của mình ở Trang chủ và ô viết bình luận, cùng nguồn với tên chào (TASK-170).
 final avatarOverride = accountAvatarProvider.overrideWith((ref) => ref.watch(profileAvatarProvider));
 
+/// Tên người dùng ở phim nhìn lại (TASK-224), cùng nguồn với hai cổng trên.
+final usernameOverride = accountUsernameProvider.overrideWith((ref) => ref.watch(profileUsernameProvider));
+
 /// Hồ sơ du lịch RD-73 đọc và lưu qua `travel-backend` ở mọi bản (TASK-014, account-api v1.2).
 final _travelProfileOverride = travelProfileRepositoryProvider.overrideWith(
   (ref) => RemoteTravelProfileRepository(api: TravelProfileApi(ref.watch(apiClientProvider))),
@@ -464,6 +467,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _notificationInboxOverride,
       displayNameOverride,
       avatarOverride,
+      usernameOverride,
       _travelProfileOverride,
       ..._communityOverrides,
       _savedOverride,
@@ -509,6 +513,7 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _notificationInboxOverride,
       displayNameOverride,
       avatarOverride,
+      usernameOverride,
       _travelProfileOverride,
       ..._communityOverrides,
       _savedOverride,

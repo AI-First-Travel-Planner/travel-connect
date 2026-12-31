@@ -3,7 +3,6 @@
 // TASK-223 · TC-T223-11, 12: tải ảnh trước khi dựng, câu nói đúng video gồm gì.
 
 import 'dart:async';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -266,7 +265,9 @@ void main() {
 
     await _tap(tester, find.widgetWithText(AppChip, 'Ngày 2'));
     expect(find.text('Tốc độ'), findsNothing);
-    expect(find.text('0:00 / 0:02'), findsOneWidget);
+    expect(find.text('0:00 / 0:09'), findsOneWidget);
+    tester.widget<Slider>(find.byType(Slider)).onChanged!(3);
+    await tester.pump();
     expect(find.text('Nơi c'), findsOneWidget);
     expect(_button('Phát'), findsOneWidget);
   });
@@ -278,25 +279,25 @@ void main() {
     await _tap(tester, find.text('1.5x'));
     Navigator.of(tester.element(find.text('Tốc độ'))).pop();
     await tester.pumpAndSettle();
-    expect(find.text('0:02 / 0:11'), findsOneWidget);
+    expect(find.text('0:02 / 0:18'), findsOneWidget);
 
     await tester.tap(_label('Phát'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));
     // 2 + 2 × 1,5 = 5.
-    expect(find.text('0:05 / 0:11'), findsOneWidget);
+    expect(find.text('0:05 / 0:18'), findsOneWidget);
   });
 
   testWidgets('TC-07, TC-T223-12 · tấm Xuất video', (tester) async {
     await _open(tester);
     await _tap(tester, find.text('Xuất video'));
     expect(_button('Phát'), findsOneWidget);
-    expect(find.text('0:11 · Cả chuyến'), findsOneWidget);
+    expect(find.text('0:18 · Cả chuyến'), findsOneWidget);
     expect((_selected(tester, 'Dọc 9:16'), _selected(tester, 'Vuông 1:1')), (true, false));
     expect(
       find.text(
-        'Video gồm bản đồ, ảnh, tên, địa chỉ các nơi, giờ đến, phương tiện và quãng đường. '
-        'Không gồm chi phí và người đi cùng.',
+        'Video gồm bản đồ, ảnh, tên, địa chỉ các nơi, giờ đến, phương tiện và quãng đường, cùng tên và ảnh đại '
+        'diện của bạn. Không gồm chi phí và người đi cùng.',
       ),
       findsOneWidget,
     );
@@ -310,7 +311,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text(_making), findsOneWidget);
-    expect(find.text('Giữ ứng dụng mở trong lúc tạo, khoảng 0:11.'), findsOneWidget);
+    expect(find.text('Giữ ứng dụng mở trong lúc tạo, khoảng 0:18.'), findsOneWidget);
     expect(_label('Tiến độ tạo video'), findsOneWidget);
     expect(find.textContaining(RegExp(r'^\d+%$')), findsOneWidget);
 
@@ -478,7 +479,9 @@ void main() {
     final rig = await _open(tester, film: film, realFrames: true);
     await tester.pump(const Duration(seconds: 2));
     final before = rig.map.controller.moves.length;
+    // Bìa che kín nên không chụp; thẻ kết chụp thêm một lần bằng bản đồ tối.
     final capture = _WhiteMap();
+    final darkCapture = _WhiteMap();
     await tester.runAsync(() async {
       await tester.tap(find.text('Xuất video'));
       await tester.pump();
@@ -487,15 +490,16 @@ void main() {
       for (var i = 0; i < 400 && find.text(_made).evaluate().isEmpty; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 10));
         await tester.pump(const Duration(milliseconds: 20));
-        if (rig.map.mounted.length == 2 && !capture.attached) {
+        if (rig.map.mounted.length == 3 && !capture.attached) {
           capture.attached = true;
-          rig.map.mounted.last.onStyleLoaded(capture);
+          rig.map.mounted[1].onStyleLoaded(capture);
+          rig.map.mounted[2].onStyleLoaded(darkCapture);
         }
       }
     });
     await tester.pumpAndSettle();
     expect(find.text(_made), findsOneWidget);
-    expect(capture.count, 1);
+    expect((capture.count, darkCapture.count), (1, 1));
     expect(rig.map.controller.moves, hasLength(before));
   });
 

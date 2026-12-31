@@ -384,8 +384,8 @@ void main() {
   testWidgets('TC-12, TC-18 · khung 720×1280, mốc trên nền rơi đúng chỗ của toạ độ', (tester) async {
     await tester.runAsync(() async {
       final timeline = buildFilmTimeline(_film);
-      // 3,5 giây: giữa đoạn đi, camera khác lúc chụp nền.
-      const index = 84;
+      // 6,5 giây: giữa đoạn đi, camera khác lúc chụp nền.
+      const index = 156;
       final frame = timeline.frameAt(index / 24);
       const spec = VideoSpec(shape: VideoShape.portrait, speed: FilmSpeed.normal, filmSeconds: 10);
       final view = frameViewport(timeline, spec, index);
@@ -449,7 +449,8 @@ void main() {
       final map = _MarkedMap();
       final source = _source(tester, map);
       await source.prepare();
-      for (var i = 0; i < 33; i++) {
+      // Đứng ở nơi đầu, sau bìa.
+      for (var i = 72; i < 105; i++) {
         await source.frame(i);
       }
       expect(map.captured, hasLength(1));
@@ -631,8 +632,8 @@ void main() {
         photos: (_) async => FilmPictures(photos: FilmPhotos(videoReady: {url}), images: {url: image}),
       );
       await source.prepare();
-      // Khung 28: 1,17 giây, ảnh đang hiện hẳn.
-      final bytes = (await source.frame(28) as Ok<Uint8List>).value;
+      // Khung 100: 4,17 giây, ảnh đang hiện hẳn.
+      final bytes = (await source.frame(100) as Ok<Uint8List>).value;
       var reds = 0;
       for (var p = 0; p < bytes.length; p += 4) {
         if (bytes[p] > 180 && bytes[p + 1] < 40 && bytes[p + 2] < 40) reds++;
@@ -679,7 +680,8 @@ void main() {
             child: videoFrameScope(
               theme: AppTheme.light(),
               size: shape.size,
-              child: VideoFrameView(timeline: timeline, frame: timeline.frameAt(0), city: 'Đà Nẵng'),
+              // Giây 3: nơi đầu, sau bìa.
+              child: VideoFrameView(timeline: timeline, frame: timeline.frameAt(3), city: 'Đà Nẵng'),
             ),
           ),
         ),
@@ -734,7 +736,7 @@ void main() {
         ),
       ),
     );
-    await show(0);
+    await show(3);
     expect(find.text('© Vietmap · © OpenStreetMap contributors'), findsOneWidget);
     expect(find.text('Cầu Rồng'), findsOneWidget);
     expect(find.text('08:00'), findsOneWidget);
@@ -745,7 +747,7 @@ void main() {
     expect(find.byType(IconButton), findsNothing);
 
     // Đang đi: cùng nội dung với phim trên màn (TASK-223 đổi AC-8).
-    await show(2.4);
+    await show(5.4);
     expect(find.text('Đang đến'), findsOneWidget);
     expect(find.text('Mỹ Khê'), findsOneWidget);
     expect(find.text('Taxi, xe công nghệ · 5.0 km'), findsOneWidget);

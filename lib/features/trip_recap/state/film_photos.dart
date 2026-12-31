@@ -79,6 +79,7 @@ class FilmPhotosController extends Notifier<FilmPhotos> {
     Iterable<RecapStop> stops, {
     required FilmImageLoader loadImage,
     Future<void>? cancelled,
+    List<Future<RecapPhoto?>> extras = const [],
   }) async {
     final places = <String, List<RecapStop>>{};
     for (final stop in stops) {
@@ -108,6 +109,15 @@ class FilmPhotosController extends Notifier<FilmPhotos> {
       if (!stopped()) await load(state.large[stop.placeId]);
     }
 
+    /// Ảnh bìa, ảnh đại diện: chung lượt, chung hạn với ảnh nơi.
+    Future<void> loadExtra(Future<RecapPhoto?> extra) async {
+      try {
+        await load(await extra);
+      } catch (_) {
+        // Không có danh mục ảnh thì bìa dùng nền màu.
+      }
+    }
+
     Future<void> worker() async {
       while (!stopped() && queue.isNotEmpty) {
         final visits = queue.removeFirst();
@@ -120,7 +130,12 @@ class FilmPhotosController extends Notifier<FilmPhotos> {
     final timer = Timer(filmPhotoWait, finish);
     unawaited(cancelled?.then((_) => finish(abandoned: true)));
     unawaited(_gone.future.then((_) => finish(abandoned: true)));
-    unawaited(Future.wait([for (var i = 0; i < _parallelPlaces; i++) worker()]).then((_) => finish()));
+    unawaited(
+      Future.wait([
+        ...extras.map(loadExtra),
+        for (var i = 0; i < _parallelPlaces; i++) worker(),
+      ]).then((_) => finish()),
+    );
     final abandoned = await done.future;
     timer.cancel();
     if (abandoned || !ref.mounted) return null;
