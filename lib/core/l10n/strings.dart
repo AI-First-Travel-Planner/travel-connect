@@ -183,7 +183,7 @@ abstract final class L10n {
   static const optionsSub = '3 phương án cho';
   static const optionsEstimate = 'Ước tính';
   static const optionsChoose = 'Chọn';
-  static const optionsViewDay = 'Xem và chỉnh';
+  static const optionsViewDay = 'Xem chi tiết';
   static const optionsRedo = 'Chưa ưng? Lên lịch lại';
   static const optionsPickTitle = 'Chọn phương án này?';
   static const optionsPickBody = 'Phương án này sẽ thành lịch trình của chuyến đi. Hai phương án còn lại sẽ không được lưu.';
@@ -253,6 +253,7 @@ abstract final class L10n {
   static const eatNearby = 'Quán ăn quanh';
   static const eatNearbySub = 'Gần các nơi trong ngày của bạn';
   static const chooseThisPlan = 'Chọn lịch này';
+  static const choosePlanToEdit = 'Chọn lịch này rồi chỉnh.';
   static const tabsItinerary = 'Lịch trình';
   static const tabsSpend = 'Chi tiêu';
   static const tabsMemory = 'Kỷ niệm';

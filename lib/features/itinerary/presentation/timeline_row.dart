@@ -169,7 +169,9 @@ class TimelineCard extends StatelessWidget {
 
   /// Đã qua [cardAddress].
   final String address;
-  final VoidCallback onTap;
+
+  /// `null` thì thẻ chỉ để xem.
+  final VoidCallback? onTap;
   final bool pinned;
 
   /// `null` thì không có nhãn giá.

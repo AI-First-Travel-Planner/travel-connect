@@ -18,6 +18,7 @@ import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/map/map_types.dart';
+import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/shared/stay_choices/domain/stay_choices.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format.dart';
@@ -63,7 +64,6 @@ class DayPlanView extends StatefulWidget {
     this.coverKey,
     this.onChoose,
     this.choosing = false,
-    this.onRedo,
     this.tripId,
     this.serverBacked = false,
     this.title,
@@ -93,9 +93,8 @@ class DayPlanView extends StatefulWidget {
   final Map<String, String> cityNames;
   final String? coverKey;
 
-  /// Chọn lịch này / lên lịch lại từ màn đang xem phương án.
+  /// Chọn lịch này từ màn đang xem phương án.
   final VoidCallback? onChoose;
-  final VoidCallback? onRedo;
 
   /// Đang gửi lựa chọn: khoá nút "Chọn lịch này", có vòng chờ.
   final bool choosing;
@@ -138,6 +137,9 @@ class DayPlanViewState extends State<DayPlanView> {
 
   /// Lịch đã lưu trên máy chủ: thêm nơi ghi thật.
   bool get _canAdd => widget.saved && widget.serverBacked && widget.tripId != null;
+
+  /// RD-63e: phương án của máy chủ chỉ để xem, chọn rồi mới chỉnh (BUG-051).
+  bool get _viewOnly => widget.serverBacked && !widget.saved;
 
   @override
   void initState() {
@@ -490,6 +492,16 @@ class DayPlanViewState extends State<DayPlanView> {
       for (final c in clash) '${L10n.clash} $c',
       if (s.time + s.length > 22 * 60) 'Hoạt động kết thúc sau 22:00',
     ];
+  }
+
+  /// RD-63e chạm một nơi mở RD-06; nơi tự thêm không có trang địa điểm nên chỉ xem (BUG-051).
+  VoidCallback? _openPlace(Stop s) {
+    final placeId = s.placeId;
+    if (placeId == null) return null;
+    return () => ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(communityNavigatorProvider).openPlace(context, placeId: placeId, name: s.name);
   }
 
   void _editStop(Stop s) {
@@ -1023,14 +1035,13 @@ class DayPlanViewState extends State<DayPlanView> {
                           ),
                         ),
                       ),
-                    if (!widget.saved && _days.isNotEmpty) SliverToBoxAdapter(child: _planFooter()),
                     if (_canAdd) SliverList.list(children: [_suggestions(day)]),
                     // Chừa chỗ cho nút cộng nổi để không che dòng cuối.
                     const SliverToBoxAdapter(child: SizedBox(height: 96)),
                   ],
                 ],
               ),
-              if (tabBody == null)
+              if (tabBody == null && !_viewOnly)
                 Positioned(
                   right: AppSpace.s4,
                   bottom: AppSpace.s4,
@@ -1056,23 +1067,22 @@ class DayPlanViewState extends State<DayPlanView> {
                 color: AppColors.surface,
                 boxShadow: AppShadows.sheet,
               ),
-              child: Row(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: AppButton(
-                      label: L10n.redo,
-                      icon: Icons.auto_awesome,
-                      variant: AppButtonVariant.tonal,
-                      onPressed: widget.onRedo ?? () => Navigator.of(context).pop('redo'),
+                  if (_viewOnly) ...[
+                    Text(
+                      L10n.choosePlanToEdit,
+                      textAlign: TextAlign.center,
+                      style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: AppButton(
-                      label: L10n.chooseThisPlan,
-                      busy: widget.choosing,
-                      onPressed: widget.onChoose ?? () => Navigator.of(context).pop('choose'),
-                    ),
+                    const SizedBox(height: AppSpace.s2),
+                  ],
+                  AppButton(
+                    label: L10n.chooseThisPlan,
+                    busy: widget.choosing,
+                    onPressed: widget.onChoose ?? () => Navigator.of(context).pop('choose'),
                   ),
                 ],
               ),
@@ -1111,7 +1121,7 @@ class DayPlanViewState extends State<DayPlanView> {
         children: [
           for (var i = 0; i < _days.length; i++) ...[
             Center(child: chip(i)),
-            if (i == _day)
+            if (i == _day && !_viewOnly)
               IconButton(
                 onPressed: _dayMenu,
                 tooltip: context.l10n.itineraryDayOptions(_dayName(i)),
@@ -1120,17 +1130,18 @@ class DayPlanViewState extends State<DayPlanView> {
             else
               const SizedBox(width: AppSpace.s2),
           ],
-          Center(
-            child: ActionChip(
-              avatar: Icon(Icons.add, size: 18, color: AppColors.textSecondary),
-              label: const Text(L10n.addDay),
-              labelStyle: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w600, color: AppColors.textSecondary),
-              onPressed: _addDay,
-              backgroundColor: AppColors.surfaceVariant,
-              side: BorderSide.none,
-              shape: const StadiumBorder(),
+          if (!_viewOnly)
+            Center(
+              child: ActionChip(
+                avatar: Icon(Icons.add, size: 18, color: AppColors.textSecondary),
+                label: const Text(L10n.addDay),
+                labelStyle: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                onPressed: _addDay,
+                backgroundColor: AppColors.surfaceVariant,
+                side: BorderSide.none,
+                shape: const StadiumBorder(),
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -1208,8 +1219,8 @@ class DayPlanViewState extends State<DayPlanView> {
               : () => onOpenLeg(activityId),
           address: _addressOf(day)(stop.address),
           warnings: _warnings(stop, stops),
-          onTap: () => _editStop(stop),
-          onSwap: stop.kind == StopKind.eat ? () => _swapStop(stop) : null,
+          onTap: _viewOnly ? _openPlace(stop) : () => _editStop(stop),
+          onSwap: stop.kind == StopKind.eat && !_viewOnly ? () => _swapStop(stop) : null,
         ),
       );
       previous = stop.position;
@@ -1224,34 +1235,19 @@ class DayPlanViewState extends State<DayPlanView> {
             Icon(Icons.event_available_outlined, size: 48, color: AppColors.textSecondary),
             const SizedBox(height: 8),
             Text(L10n.emptyDay, style: AppTypography.titleMd),
-            const SizedBox(height: 12),
-            AppButton(
-              label: '${L10n.addActivity} ${_day + 1}',
-              variant: AppButtonVariant.tonal,
-              onPressed: _addActivity,
-            ),
+            if (!_viewOnly) ...[
+              const SizedBox(height: 12),
+              AppButton(
+                label: '${L10n.addActivity} ${_day + 1}',
+                variant: AppButtonVariant.tonal,
+                onPressed: _addActivity,
+              ),
+            ],
             if (widget.saved)
               TextButton(
                 onPressed: _days.length < 2 ? null : _removeDay,
                 child: const Text(L10n.removeDay),
               ),
-          ],
-        ),
-      );
-
-  /// Chân danh sách của phương án đang xem: giữ như trước TASK-052 (§1 ngoài phạm vi).
-  Widget _planFooter() => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-        child: Row(
-          children: [
-            Expanded(
-              child: AppButton(
-                label: L10n.redo,
-                icon: Icons.auto_awesome,
-                variant: AppButtonVariant.tonal,
-                onPressed: widget.onRedo ?? () => Navigator.of(context).pop('redo'),
-              ),
-            ),
           ],
         ),
       );
@@ -1683,7 +1679,7 @@ class _StopRow extends StatelessWidget {
   final TimelineLeg? leg;
   final String address;
   final List<String> warnings;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final VoidCallback? onLeg;
   final VoidCallback? onSwap;
 

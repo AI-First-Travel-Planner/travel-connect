@@ -140,6 +140,24 @@ Map<String, dynamic> _stayOption({bool withExtras = true}) {
 PlanOption _map(Map<String, dynamic> json) => PlanOptionDto.fromJson(json).toPlanOption();
 
 void main() {
+  test('BUG-051: nơi trong kho địa điểm giữ `placeId`; nơi tự thêm, thiếu hoặc lạ `origin` thì không', () {
+    PlanOption option(Map<String, Object?> origin) {
+      final json = _option();
+      final activity = _activity('a1', '08:30', '10:30', 'attraction', 'Bán đảo Sơn Trà');
+      activity['place'] = <String, dynamic>{...activity['place'] as Map<String, dynamic>, ...origin};
+      (json['days'] as List)[0]['activities'] = [activity];
+      return PlanOptionDto.fromJson(json).toPlanOption();
+    }
+
+    String? placeId(Map<String, Object?> origin) => option(origin).days.first.stops.single.placeId;
+
+    expect(placeId({'origin': 'catalog'}), 'p-a1');
+    for (final origin in ['user_manual', 'user_pinned', 'lạ', null]) {
+      expect(placeId({'origin': origin}), isNull, reason: '$origin');
+    }
+    expect(placeId({}), isNull);
+  });
+
   test('TC-05: ví dụ §3.8 → tổng 6.237.000, cho 3 người, chưa gồm vé tham quan; tên theo rank', () {
     final option = _map(_option(rank: 2, cost: {'isIncomplete': true, 'notIncluded': ['attraction_tickets']}));
 
