@@ -17,6 +17,8 @@ import 'package:travel_connect/core/shared/destinations/state/destination_photos
 import 'package:travel_connect/core/shared/trip_list/data/remote_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
+import 'package:travel_connect/core/shared/trip_members/data/remote_trip_members_repository.dart';
+import 'package:travel_connect/core/shared/trip_members/state/trip_members_providers.dart';
 import 'package:travel_connect/features/auth/data/unconfigured_identity_client.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_extras_lookup.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
@@ -177,6 +179,16 @@ void main() {
 
       expect(dev.read(tripCreateRepositoryProvider), isA<RemoteTripCreateRepository>());
       expect(remote.read(tripCreateRepositoryProvider), isA<RemoteTripCreateRepository>());
+    });
+
+    test('TASK-037 · cả hai bản đều đọc thành viên qua RemoteTripMembersRepository', () {
+      final dev = ProviderContainer(overrides: devOverrides);
+      final remote = ProviderContainer(overrides: remoteOverrides);
+      addTearDown(dev.dispose);
+      addTearDown(remote.dispose);
+
+      expect(dev.read(tripMembersRepositoryProvider), isA<RemoteTripMembersRepository>());
+      expect(remote.read(tripMembersRepositoryProvider), isA<RemoteTripMembersRepository>());
     });
 
     // TASK-026 · TC-20: đọc và sửa chuyến qua `GET`, `PATCH /trip/trips/{id}` ở cả hai bản.

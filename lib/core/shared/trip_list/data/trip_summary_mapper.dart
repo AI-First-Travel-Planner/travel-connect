@@ -1,14 +1,15 @@
+import '../../trip_members/domain/trip_access.dart';
 import '../domain/trip_manage.dart';
 import 'dto/staging_trip_dto.dart';
 
-/// Staging `TripSummary` chỉ có 10 field; phần app cần thêm được suy ra ở đây, một chỗ (TASK-019).
+/// Phần app cần thêm được suy ra ở đây, một chỗ (TASK-019).
 /// [now] là giờ Việt Nam (UTC+7), mặc định `vietnamTime()`, tiêm được để test không phụ thuộc đồng hồ máy.
 extension StagingTripSummaryMapper on StagingTripSummaryDto {
   TripSummary toDomain({DateTime? now}) {
     final stops = [...destinations]..sort((a, b) => a.order.compareTo(b.order));
     return TripSummary(
       id: id,
-      title: _title(stops.map((s) => s.name).toList()),
+      title: tripTitleOf(stops.map((s) => s.name).toList()),
       destinations: [
         for (final s in stops) TripDestinationRef(destinationId: s.destinationId, name: s.name, order: s.order),
       ],
@@ -18,10 +19,10 @@ extension StagingTripSummaryMapper on StagingTripSummaryDto {
       phase: _phase(startDate, endDate, now ?? vietnamTime()),
       scheduleStatus: _status(this),
       itineraryMismatch: itineraryMismatch,
-      // `trip-api` §2.3 chỉ trả chuyến của người gọi, nên người gọi là chủ chuyến.
-      myRole: TripRole.owner,
+      memberCount: memberCount,
+      myRole: tripRoleOf(myRole),
       membership: const TripMembership(status: MembershipStatus.active),
-      // Chưa có nguồn cho ảnh bìa, số người, việc kế tiếp: để trống, màn hiện nhãn thiếu hoặc ẩn (rule 04).
+      // Chưa có nguồn cho ảnh bìa, việc kế tiếp: để trống, màn hiện nhãn thiếu hoặc ẩn (rule 04).
       nextActivityKnown: false,
       updatedAt: updatedAt,
       hasItinerary: hasItinerary,
@@ -30,7 +31,7 @@ extension StagingTripSummaryMapper on StagingTripSummaryDto {
 }
 
 /// Design RD-11: hai điểm đến đầu nối dấu phẩy, từ ba nơi thêm "và {n} nơi".
-String? _title(List<String> names) => switch (names.length) {
+String? tripTitleOf(List<String> names) => switch (names.length) {
   0 => null,
   1 || 2 => names.join(', '),
   _ => '${names[0]}, ${names[1]} và ${names.length - 2} nơi',

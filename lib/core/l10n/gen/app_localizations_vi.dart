@@ -116,10 +116,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get tripsLeaveAction => 'Rời chuyến đi';
 
   @override
-  String get tripsLeavePlaceholder =>
-      'Rời chuyến sẽ làm ở màn Đi cùng nhau (RD-13)';
-
-  @override
   String get tripsTellAi => 'Kể cho AI';
 
   @override
@@ -127,9 +123,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get tripsJoinByCode => 'Nhập mã tham gia';
-
-  @override
-  String get tripsJoinByCodeSubtitle => 'Sẽ làm ở màn Đi cùng nhau (RD-13)';
 
   @override
   String tripsPendingTitle(String name) {
@@ -3114,6 +3107,23 @@ class AppLocalizationsVi extends AppLocalizations {
       'Không có nơi nào trong 2 km quanh bạn. Hãy tìm theo tên nơi.';
 
   @override
+  String get checkinYourLocation => 'Vị trí của bạn';
+
+  @override
+  String checkinLocationAccuracy(String accuracy) {
+    return ', sai số khoảng $accuracy';
+  }
+
+  @override
+  String get checkinLocating => 'Đang tìm vị trí của bạn';
+
+  @override
+  String get checkinRereadLocation => 'Đọc lại vị trí';
+
+  @override
+  String get checkinMapLabel => 'Bản đồ quanh vị trí của bạn';
+
+  @override
   String checkinNoResults(String query) {
     return 'Không tìm thấy nơi nào tên “$query”.';
   }
@@ -3137,7 +3147,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get checkinLocationBody =>
-      'Travel Connect dùng vị trí để gợi ý nơi gần bạn và xác nhận bạn đang ở đó. Vị trí gửi lên máy chủ lúc bạn chọn nơi và đăng bài, không được lưu lại.';
+      'Travel Connect dùng vị trí để gợi ý nơi gần bạn và xác nhận bạn đang ở đó. Vị trí gửi lên máy chủ lúc bạn chọn nơi và đăng bài, không được lưu lại. Bản đồ do Vietmap cung cấp nên Vietmap biết khu vực bạn đang đứng.';
 
   @override
   String get checkinHere => 'Bạn đang ở đây';
@@ -3510,6 +3520,338 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get homeSharedTrips => 'Lịch trình mọi người đã đi';
+
+  @override
+  String get chatDeletedUser => 'Người dùng đã xoá';
+
+  @override
+  String get chatHiddenByBlock => 'Tin nhắn từ người bạn đã chặn';
+
+  @override
+  String get collabMembers => 'Thành viên';
+
+  @override
+  String get collabMe => 'Bạn';
+
+  @override
+  String get collabRoleOwner => 'Trưởng nhóm';
+
+  @override
+  String get collabRoleEditor => 'Người sửa';
+
+  @override
+  String get collabRoleViewer => 'Người xem';
+
+  @override
+  String collabRoleAndHandle(String role, String username) {
+    return '$role, @$username';
+  }
+
+  @override
+  String get collabNoAccount => 'Chưa có tài khoản';
+
+  @override
+  String get collabAdd => 'Thêm người';
+
+  @override
+  String get collabAddNamed => 'Người chưa có tài khoản';
+
+  @override
+  String get collabInviteByUsername => 'Mời bằng tên người dùng';
+
+  @override
+  String get collabInviteByCode => 'Mời bằng mã';
+
+  @override
+  String get collabAlone => 'Rủ thêm người đi cùng';
+
+  @override
+  String get collabAloneBody =>
+      'Mọi người cùng sửa lịch, bình chọn và chia tiền.';
+
+  @override
+  String collabWantsToJoin(String name) {
+    return '$name muốn tham gia chuyến đi';
+  }
+
+  @override
+  String collabJoined(String name) {
+    return '$name đã vào chuyến';
+  }
+
+  @override
+  String collabRejected(String name) {
+    return 'Đã từ chối $name';
+  }
+
+  @override
+  String get collabViewProfile => 'Xem trang cá nhân';
+
+  @override
+  String get collabRoleTitle => 'Vai trò';
+
+  @override
+  String get collabEditorHint => 'Sửa được lịch trình';
+
+  @override
+  String get collabViewerHint => 'Chỉ xem lịch trình';
+
+  @override
+  String collabRoleChanged(String name, String role) {
+    return '$name giờ là $role';
+  }
+
+  @override
+  String get collabTransfer => 'Chuyển quyền trưởng nhóm';
+
+  @override
+  String collabTransferTitle(String name) {
+    return 'Chuyển quyền trưởng nhóm cho $name?';
+  }
+
+  @override
+  String collabTransferBody(String name) {
+    return '$name sẽ quyết định ai được vào và sửa chuyến. Bạn thành Người sửa. Bài chia sẻ của chuyến chuyển về Riêng tư.';
+  }
+
+  @override
+  String get collabTransferConfirm => 'Chuyển quyền';
+
+  @override
+  String get collabRemove => 'Đưa ra khỏi chuyến';
+
+  @override
+  String collabRemoveTitle(String name) {
+    return 'Đưa $name ra khỏi chuyến?';
+  }
+
+  @override
+  String collabRemoveBody(String name) {
+    return '$name sẽ không xem và sửa được lịch trình nữa.';
+  }
+
+  @override
+  String get collabRemoveConfirm => 'Đưa ra';
+
+  @override
+  String get collabRemoveNamed => 'Bỏ khỏi chuyến';
+
+  @override
+  String collabRemoveNamedTitle(String name) {
+    return 'Bỏ $name?';
+  }
+
+  @override
+  String get collabRemoveNamedBody => 'Tên này sẽ không còn trong chuyến đi.';
+
+  @override
+  String get collabRemoveNamedConfirm => 'Bỏ';
+
+  @override
+  String collabRemoved(String name) {
+    return 'Đã bỏ $name khỏi chuyến';
+  }
+
+  @override
+  String get collabInviteNamed => 'Mời vào chuyến đi';
+
+  @override
+  String get collabAddNamedTitle => 'Thêm người chưa có tài khoản';
+
+  @override
+  String get collabAddNamedBody =>
+      'Để chia tiền và tính số người. Người này không xem được chuyến đi.';
+
+  @override
+  String get collabNameLabel => 'Tên';
+
+  @override
+  String get collabAddConfirm => 'Thêm';
+
+  @override
+  String collabAdded(String name) {
+    return 'Đã thêm $name';
+  }
+
+  @override
+  String get collabInviteTitle => 'Mời ai đi cùng?';
+
+  @override
+  String get collabInviteField => 'Tên hoặc tên người dùng';
+
+  @override
+  String get collabInviteStart => 'Gõ đúng tên người dùng để tìm.';
+
+  @override
+  String get collabInviteAction => 'Mời';
+
+  @override
+  String collabInviteLabel(String name) {
+    return 'Mời $name';
+  }
+
+  @override
+  String get collabAlreadyIn => 'Đã tham gia';
+
+  @override
+  String get collabInvited => 'Đã mời';
+
+  @override
+  String get collabInviteNotFoundBody =>
+      'Kiểm tra lại tên người dùng, hoặc mời bằng mã.';
+
+  @override
+  String get collabInvitedHint => 'Chưa nhận lời thì chưa xem được lịch trình';
+
+  @override
+  String get collabStatusPending => 'Chờ trả lời';
+
+  @override
+  String get collabStatusDeclined => 'Đã từ chối';
+
+  @override
+  String get collabStatusExpired => 'Lời mời đã hết hạn';
+
+  @override
+  String get collabRemind => 'Nhắc lại';
+
+  @override
+  String collabReminded(String name) {
+    return 'Đã gia hạn lời mời của $name';
+  }
+
+  @override
+  String get collabInviteAgain => 'Mời lại';
+
+  @override
+  String collabInvitedName(String name) {
+    return 'Đã mời $name';
+  }
+
+  @override
+  String get collabRevoke => 'Thu hồi lời mời';
+
+  @override
+  String get collabRevoked => 'Đã thu hồi lời mời';
+
+  @override
+  String get collabForget => 'Xoá khỏi danh sách';
+
+  @override
+  String get collabForgotten => 'Đã xoá';
+
+  @override
+  String get collabCodeBody =>
+      'Ai nhập mã này cũng cần bạn đồng ý mới vào được';
+
+  @override
+  String collabCodeDays(int days) {
+    return 'Dùng được trong $days ngày';
+  }
+
+  @override
+  String get collabCodeCopy => 'Sao chép';
+
+  @override
+  String get collabCodeCopied => 'Đã sao chép mã';
+
+  @override
+  String get collabCodeSend => 'Gửi mã';
+
+  @override
+  String collabCodeMessage(String code, String url) {
+    return 'Mời bạn vào chuyến đi của mình. Mã tham gia: $code\n$url';
+  }
+
+  @override
+  String get collabCodeRenew => 'Đổi mã khác';
+
+  @override
+  String get collabCodeRenewed => 'Mã cũ không dùng được nữa';
+
+  @override
+  String collabCostNow(int count) {
+    return 'Chi phí đang tính cho $count người';
+  }
+
+  @override
+  String collabCostFor(int count) {
+    return 'Tính cho $count người';
+  }
+
+  @override
+  String collabCostDone(int count) {
+    return 'Chi phí tính cho $count người';
+  }
+
+  @override
+  String collabCostAskTitle(int count) {
+    return 'Tính lại cho $count người?';
+  }
+
+  @override
+  String get collabCostAskBody =>
+      'Phương án đang tạo hoặc đang chờ chọn sẽ bị bỏ.';
+
+  @override
+  String get collabCostAskConfirm => 'Tính lại';
+
+  @override
+  String collabLeaveTitle(String title) {
+    return 'Rời chuyến $title?';
+  }
+
+  @override
+  String get collabLeaveBody =>
+      'Bạn sẽ không xem và sửa được lịch trình nữa. Muốn vào lại thì cần được mời.';
+
+  @override
+  String get collabLeaveConfirm => 'Rời chuyến';
+
+  @override
+  String get collabLeft => 'Đã rời chuyến đi.';
+
+  @override
+  String get collabWaitBody =>
+      'Được đồng ý thì chuyến đi hiện ở Chuyến đi của tôi';
+
+  @override
+  String collabInvitationAccepted(String title) {
+    return 'Bạn đã vào chuyến $title';
+  }
+
+  @override
+  String collabInvitationDeclined(String name) {
+    return 'Đã từ chối lời mời của $name';
+  }
+
+  @override
+  String get joinTripTitle => 'Tham gia chuyến đi';
+
+  @override
+  String get joinTripBody => 'Nhập mã do người tạo chuyến gửi cho bạn.';
+
+  @override
+  String get joinTripHint => 'Mã 6 ký tự';
+
+  @override
+  String get joinTripPaste => 'Dán mã';
+
+  @override
+  String get joinTripAlreadyIn => 'Bạn đã ở trong chuyến này.';
+
+  @override
+  String joinTripWaiting(String name) {
+    return 'Bạn đã gửi yêu cầu, đang chờ $name.';
+  }
+
+  @override
+  String joinTripSent(String name) {
+    return 'Đã gửi yêu cầu tới $name';
+  }
+
+  @override
+  String get tripManageChat => 'Trò chuyện';
 
   @override
   String get ticketStartDate => 'Ngày đi';

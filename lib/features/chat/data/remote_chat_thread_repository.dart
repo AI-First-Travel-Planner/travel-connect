@@ -1,4 +1,5 @@
 import '../../../core/result/result.dart';
+import '../../../core/shared/community/data/community_mapper.dart';
 import '../domain/chat_thread.dart';
 import '../domain/chat_thread_repository.dart';
 import 'chat_api.dart';
@@ -14,6 +15,12 @@ class RemoteChatThreadRepository implements ChatThreadRepository {
   @override
   Future<Result<ChatThread>> openDirect(String accountId) async =>
       mapResult(await _api.openDirect(accountId), (dto) => toConversation(dto).thread);
+
+  @override
+  Future<Result<ChatThread>> openTripGroup(String tripId) async => mapResult(
+        await _api.openTripGroup(tripId),
+        (dto) => ChatThread(id: dto.id, title: toConversation(dto).title, canSend: dto.canSend, isGroup: true),
+      );
 
   @override
   Future<Result<ThreadPage>> messages(String conversationId, {int? before, int? since}) async => mapResult(
@@ -52,5 +59,7 @@ ThreadMessage _toMessage(ChatMessageDto dto) => ThreadMessage(
       text: dto.text,
       placeName: dto.place?.name,
       recalled: dto.recalled,
+      sender: switch (dto.sender) { final sender? => toAuthor(sender), null => null },
+      hiddenByBlock: dto.hiddenByBlock,
       createdAt: dto.createdAt,
     );

@@ -5,7 +5,7 @@ import '../../../../core/shared/community/data/dto/community_dto.dart';
 part 'chat_dto.freezed.dart';
 part 'chat_dto.g.dart';
 
-// DTO của `chat-api.md` v0.1. Chỉ khai field app dùng; field khác json_serializable bỏ qua (rule 04).
+// DTO của `chat-api.md` v0.1; người gửi và tin bị ẩn của nhóm chuyến theo v0.3. Chỉ khai field app dùng; field khác json_serializable bỏ qua (rule 04).
 // Có chữ của tin thì không sinh `toString`, để nội dung không vào nhật ký (§1.4).
 
 /// `Conversation` §3.1. `kind` giữ chuỗi để loại lạ không làm hỏng cả danh sách.
@@ -80,6 +80,9 @@ abstract class ChatMessageDto with _$ChatMessageDto {
     ChatPlaceDto? place,
     required bool recalled,
     required DateTime createdAt,
+    // Vắng ở máy chủ v0.1.
+    ProfileSummaryDto? sender,
+    @Default(false) bool hiddenByBlock,
   }) = _ChatMessageDto;
   factory ChatMessageDto.fromJson(Map<String, dynamic> json) => _$ChatMessageDtoFromJson(json);
 }

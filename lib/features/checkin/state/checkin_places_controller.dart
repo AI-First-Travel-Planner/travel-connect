@@ -14,14 +14,16 @@ final checkinRepositoryProvider = Provider<CheckinRepository>(
 /// Giờ hiện tại; test ghi đè.
 final checkinClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
-/// [unreadable]: có quyền mà không đọc được toạ độ.
-enum CheckinLocationStatus { checking, off, unreadable, approximate, precise }
+/// [unknown]: chưa biết app có được dùng vị trí không. [checking]: được dùng, đang đọc. [unreadable]: có quyền mà không
+/// đọc được toạ độ.
+enum CheckinLocationStatus { unknown, checking, off, unreadable, approximate, precise }
 
 class CheckinPlacesState {
   const CheckinPlacesState({
     this.query = '',
-    this.locationStatus = CheckinLocationStatus.checking,
+    this.locationStatus = CheckinLocationStatus.unknown,
     this.location,
+    this.isRefreshing = false,
     this.needsSettings = false,
     this.pickingId,
     this.suggestions = const AsyncLoading(),
@@ -34,6 +36,9 @@ class CheckinPlacesState {
 
   /// Toạ độ vừa đọc, chỉ ở bộ nhớ (AC-T191-6).
   final GeoPoint? location;
+
+  /// Người dùng đã bấm "Đọc lại vị trí" và đang đợi. App tự đọc lại thì không bật.
+  final bool isRefreshing;
 
   /// Đã xin nâng mức mà vẫn gần đúng: Android có thể không hỏi nữa, phải vào Cài đặt.
   final bool needsSettings;
@@ -48,6 +53,7 @@ class CheckinPlacesState {
   CheckinPlacesState _with({
     CheckinLocationStatus? locationStatus,
     GeoPoint? Function()? location,
+    bool? isRefreshing,
     bool? needsSettings,
     String? Function()? pickingId,
     AsyncValue<CheckinSuggestions>? suggestions,
@@ -56,6 +62,7 @@ class CheckinPlacesState {
     query: query,
     locationStatus: locationStatus ?? this.locationStatus,
     location: location == null ? this.location : location(),
+    isRefreshing: isRefreshing ?? this.isRefreshing,
     needsSettings: needsSettings ?? this.needsSettings,
     pickingId: pickingId == null ? this.pickingId : pickingId(),
     suggestions: suggestions ?? this.suggestions,
@@ -177,6 +184,14 @@ class CheckinPlacesController extends Notifier<CheckinPlacesState> {
     return access == LocationAccess.granted ? null : access;
   }
 
+  /// Nút "Đọc lại vị trí" trên bản đồ: đọc một lần, giữ những gì đang hiện tới khi có kết quả. Trả như [requestLocation].
+  Future<LocationAccess?> refreshLocation() async {
+    if (state.isRefreshing) return null;
+    state = state._with(isRefreshing: true);
+    final access = await _syncLocation(refresh: true);
+    return access == LocationAccess.granted ? null : access;
+  }
+
   /// Nơi vừa bấm, kèm khoảng cách và toạ độ mới nhất: còn đang đọc vị trí thì đợi, kẻo bài mất phần xác thực vị trí.
   /// `null` khi trong lúc đợi người dùng đã bấm nơi khác hoặc sửa chữ.
   Future<({CheckinPlace place, GeoPoint? location})?> pick(CheckinPlace place) async {
@@ -220,6 +235,7 @@ class CheckinPlacesController extends Notifier<CheckinPlacesState> {
       query: query,
       locationStatus: state.locationStatus,
       location: state.location,
+      isRefreshing: state.isRefreshing,
       needsSettings: state.needsSettings,
       suggestions: state.suggestions,
       results: canSearch ? const AsyncLoading() : null,
@@ -228,8 +244,8 @@ class CheckinPlacesController extends Notifier<CheckinPlacesState> {
   }
 
   /// Đọc quyền và mức, chỉ tải lại khi có gì đổi: hộp quyền đóng, cờ "cho dùng vị trí" bật và app hiện lại thường đến
-  /// cùng lúc.
-  Future<LocationAccess> _syncLocation({bool force = false}) async {
+  /// cùng lúc. [refresh]: đọc lại dù không có gì đổi, vẫn giữ những gì đang hiện.
+  Future<LocationAccess> _syncLocation({bool force = false, bool refresh = false}) async {
     final access = await _location.check();
     final level = access != LocationAccess.granted
         ? CheckinLocationStatus.off
@@ -240,7 +256,7 @@ class CheckinPlacesController extends Notifier<CheckinPlacesState> {
     if (level != _level || force) {
       _level = level;
       unawaited(_readLocation(level));
-    } else if (level != CheckinLocationStatus.off && _isOutdated) {
+    } else if (level != CheckinLocationStatus.off && (refresh || _isOutdated)) {
       unawaited(_readLocation(level, quiet: true));
     }
     return access;
@@ -267,6 +283,7 @@ class CheckinPlacesController extends Notifier<CheckinPlacesState> {
     state = state._with(
       locationStatus: point == null && !isOff ? CheckinLocationStatus.unreadable : level,
       location: () => point,
+      isRefreshing: false,
     );
     final hasMoved = (point?.lat, point?.lng) != (before?.lat, before?.lng);
     if (hasMoved) _dropDistances();

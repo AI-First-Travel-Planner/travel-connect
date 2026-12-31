@@ -12,7 +12,7 @@ import '../../core/theme/app_spacing.dart';
 enum QuickAction { checkIn, addExpense, joinTrip, createTrip }
 
 /// Mục đã có màn. Mục còn lại hiện mờ kèm "Sắp có"; làm xong màn nào thì thêm vào đây (B-32).
-const _ready = {QuickAction.checkIn, QuickAction.createTrip};
+const _ready = {QuickAction.checkIn, QuickAction.joinTrip, QuickAction.createTrip};
 
 /// Phủ nền tối và bung các mục phía trên nút giữa. Trả về mục đã chọn, `null` khi đóng.
 ///

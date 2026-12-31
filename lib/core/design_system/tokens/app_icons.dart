@@ -117,6 +117,7 @@ abstract final class AppIcons {
   static const IconData play = IconData(0xe3d0, fontFamily: _regular);
   static const IconData pause = IconData(0xe39e, fontFamily: _regular);
   static const IconData arrowCounterClockwise = IconData(0xe038, fontFamily: _regular);
+  static const IconData crosshair = IconData(0xe1d6, fontFamily: _regular);
   static const IconData sunFill = IconData(0xe472, fontFamily: _fill);
   static const IconData mapPinFill = IconData(0xe316, fontFamily: _fill);
   static const IconData slidersHorizontal = IconData(0xe434, fontFamily: _regular);
