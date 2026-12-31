@@ -8,6 +8,7 @@ import '../../../app/shell/ask_la_ca_button.dart';
 import '../../../core/di/account_display_name.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/l10n/l10n_context.dart';
+import '../../../core/network/uuid_v7.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -21,6 +22,7 @@ import '../../../core/shared/trip_list/domain/trip_manage.dart';
 import '../../../core/shared/notifications/state/unread_count_controller.dart';
 import '../../../core/shared/trip_list/state/trip_list_controller.dart';
 import '../../assistant/presentation/assistant_screen.dart';
+import '../../assistant/state/assistant_chat_controller.dart' show assistantMaxLength;
 import '../../explore/presentation/explore_screen.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
@@ -77,6 +79,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   /// RD-28 mở từ câu kể còn trong ngăn: chặn mở màn thứ hai (phím Enter lặp).
   bool _asking = false;
+
+  /// Câu gửi La Cà lần gần nhất và `Idempotency-Key` của nó, giữ tới khi máy chủ nhận hoặc từ chối. Quay lại sớm rồi
+  /// bấm lại cùng câu thì cùng key: không gửi trùng, không mất thêm lượt (BUG-049).
+  ({String text, String key})? _asked;
 
   /// App trở lại màn hình thì hỏi lại số chưa đọc (TASK-150 FR-T150-5, contract §2.4). Trang chủ nằm dưới mọi màn
   /// trong phiên nên chỉ nghe ở đây, không thêm vào `app.dart` để khỏi gọi trùng.
@@ -159,15 +165,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final prompt = _text.text.trim();
     if (prompt.isEmpty || _asking) return;
     _asking = true;
+    final question = _question(prompt);
+    final asked = _asked?.text == question ? _asked! : (text: question, key: generateUuidV7());
+    _asked = asked;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => AssistantScreen(firstMessage: _question(prompt), onFirstMessageSent: _clearComposer),
+        builder: (_) => AssistantScreen(
+          firstMessage: asked.text,
+          firstMessageKey: asked.key,
+          onFirstMessageSent: _clearComposer,
+          onFirstMessageRejected: () => _asked = null,
+        ),
       ),
     );
     _asking = false;
   }
 
   void _clearComposer() {
+    _asked = null;
     if (!mounted) return;
     setState(() {
       _text.clear();
@@ -314,6 +329,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
 }
+
+/// Độ dài tối đa của câu kể: chừa 50 ký tự cho lời nhờ và ba lựa chọn được ghép thêm khi gửi.
+const int _promptMaxLength = assistantMaxLength - 50;
 
 /// Phần thẻ nhập đè lên nền xanh đầu trang (RD-01).
 const double _composerOverlap = 72;
@@ -511,6 +529,12 @@ class _Composer extends StatelessWidget {
             focusNode: focusNode,
             minLines: 2,
             maxLines: 3,
+            maxLength: _promptMaxLength,
+            // Chỉ hiện khi chạm giới hạn, để thấy là phần dán thêm đã bị cắt.
+            buildCounter: (_, {required currentLength, required isFocused, required maxLength}) =>
+                currentLength < _promptMaxLength
+                ? null
+                : Text('$currentLength/$maxLength', style: AppTypography.caption.copyWith(color: AppColors.textMuted)),
             onChanged: (_) => onChanged(),
             decoration: InputDecoration(
               hintText: L10n.homeComposerHint,
