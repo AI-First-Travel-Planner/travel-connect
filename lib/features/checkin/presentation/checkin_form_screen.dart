@@ -15,6 +15,7 @@ import '../../../core/result/failure.dart';
 import '../../../core/shared/community/domain/community_models.dart' show PostVisibility;
 import '../../../core/shared/community/presentation/story_text.dart' show parseStory;
 import '../../../core/shared/community/state/community_providers.dart';
+import '../../../core/shared/destinations/presentation/destination_photo_loader.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../domain/checkin_photo.dart';
@@ -23,6 +24,7 @@ import '../state/checkin_form_controller.dart';
 import '../state/checkin_photos_controller.dart';
 import '../state/checkin_places_controller.dart';
 import 'widgets/checkin_photo_strip.dart';
+import 'widgets/checkin_place_thumb.dart';
 
 const _verifiedMeters = 1000;
 const _storyMax = 2000;
@@ -471,12 +473,11 @@ class _PlaceCard extends StatelessWidget {
               padding: const EdgeInsets.all(AppSpace.s3),
               child: Row(
                 children: [
-                  Icon(switch (place.type) {
-                    CheckinPlaceType.attraction => AppIcons.mapTrifold,
-                    CheckinPlaceType.dining => AppIcons.forkKnife,
-                    CheckinPlaceType.lodging => AppIcons.bed,
-                    CheckinPlaceType.other => AppIcons.mapPin,
-                  }, color: AppColors.primary),
+                  ServerPhotoLoader(
+                    photo: place.photo,
+                    frame: CheckinPlaceThumb.frame,
+                    builder: (_, loaded) => CheckinPlaceThumb(type: place.type, loaded: loaded),
+                  ),
                   const SizedBox(width: AppSpace.s3),
                   Expanded(
                     child: Column(

@@ -14,6 +14,7 @@ _CheckinPlaceDto _$CheckinPlaceDtoFromJson(Map<String, dynamic> json) =>
       destinationName: json['destinationName'] as String,
       address: json['address'] as String?,
       distanceMeters: (json['distanceMeters'] as num?)?.toInt(),
+      coverPhoto: photoFromJson(json['coverPhoto']),
     );
 
 Map<String, dynamic> _$CheckinPlaceDtoToJson(_CheckinPlaceDto instance) =>
