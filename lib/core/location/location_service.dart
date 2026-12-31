@@ -8,10 +8,13 @@ enum LocationPrecision { low, high }
 
 /// Toạ độ vừa đọc. Chỉ giữ trong bộ nhớ lúc dùng, không lưu, không log (NFR-02).
 class GeoPoint {
-  const GeoPoint(this.lat, this.lng);
+  const GeoPoint(this.lat, this.lng, {this.accuracyMeters});
 
   final double lat;
   final double lng;
+
+  /// Bán kính vùng có thể lệch do máy báo, chỉ để hiện, không gửi đi đâu (TASK-225). `null` khi máy không báo.
+  final double? accuracyMeters;
 
   @override
   String toString() => 'GeoPoint(…)';

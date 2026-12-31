@@ -5266,6 +5266,36 @@ abstract class AppLocalizations {
   /// **'Không có nơi nào trong 2 km quanh bạn. Hãy tìm theo tên nơi.'**
   String get checkinNothingNearby;
 
+  /// RD-50 bước 2 · Dòng dưới bản đồ nhỏ · TASK-225.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vị trí của bạn'**
+  String get checkinYourLocation;
+
+  /// RD-50 bước 2 · Nối ngay sau checkinYourLocation · TASK-225.
+  ///
+  /// In vi, this message translates to:
+  /// **', sai số khoảng {accuracy}'**
+  String checkinLocationAccuracy(String accuracy);
+
+  /// RD-50 bước 2 · Đang đọc vị trí · TASK-225.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tìm vị trí của bạn'**
+  String get checkinLocating;
+
+  /// RD-50 bước 2 · Nút trên bản đồ nhỏ · TASK-225.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đọc lại vị trí'**
+  String get checkinRereadLocation;
+
+  /// RD-50 bước 2 · Nhãn bản đồ nhỏ cho trình đọc màn hình · TASK-225.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản đồ quanh vị trí của bạn'**
+  String get checkinMapLabel;
+
   /// RD-50 bước 2 · Tìm không ra · TASK-191.
   ///
   /// In vi, this message translates to:
@@ -5299,7 +5329,7 @@ abstract class AppLocalizations {
   /// RD-50 bước 2 · Nội dung tấm giải thích · TASK-191.
   ///
   /// In vi, this message translates to:
-  /// **'Travel Connect dùng vị trí để gợi ý nơi gần bạn và xác nhận bạn đang ở đó. Vị trí gửi lên máy chủ lúc bạn chọn nơi và đăng bài, không được lưu lại.'**
+  /// **'Travel Connect dùng vị trí để gợi ý nơi gần bạn và xác nhận bạn đang ở đó. Vị trí gửi lên máy chủ lúc bạn chọn nơi và đăng bài, không được lưu lại. Bản đồ do Vietmap cung cấp nên Vietmap biết khu vực bạn đang đứng.'**
   String get checkinLocationBody;
 
   /// RD-50i · Dòng vị trí, cách tới 1 km và check-in hôm nay · TASK-192.

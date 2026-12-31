@@ -129,6 +129,7 @@ class AppMap extends ConsumerStatefulWidget {
     this.reloadCount = 0,
     this.dark = false,
     this.interactive = true,
+    this.semanticsLabel,
   });
 
   final List<MapPin> pins;
@@ -136,6 +137,9 @@ class AppMap extends ConsumerStatefulWidget {
   final MapInsets insets;
   final ValueChanged<String> onPinTap;
   final ValueChanged<AppMapController> onReady;
+
+  /// Nhãn cho trình đọc màn hình; không truyền thì đọc là bản đồ kéo được.
+  final String? semanticsLabel;
 
   /// Màn tăng số này để yêu cầu nạp lại. Chỉ có tác dụng khi đang lỗi có thể thử lại.
   final int reloadCount;
@@ -247,7 +251,7 @@ class _AppMapState extends ConsumerState<AppMap> {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: context.l10n.mapSemanticsLabel,
+      label: widget.semanticsLabel ?? context.l10n.mapSemanticsLabel,
       container: true,
       child: Stack(
         fit: StackFit.expand,
