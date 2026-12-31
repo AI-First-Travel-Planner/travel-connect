@@ -410,15 +410,21 @@ class AssistantChatController extends Notifier<AssistantChatState> {
     if (!ref.mounted || turn != _rereads || state.isSending) return;
     if (result case Ok(value: final page)) {
       final inPage = {for (final m in page.messages) m.id};
-      _showNewest(
-        page,
-        sentSince: [
-          for (final e in state.entries)
-            if (e.id != null && !before.contains(e.id) && !inPage.contains(e.id)) e,
-        ],
-      );
+      final sentSince = [
+        for (final e in state.entries)
+          if (e.id != null && !before.contains(e.id) && !inPage.contains(e.id)) e,
+      ];
+      // Mỗi cuộc chỉ một câu được chờ (contract §2.1): đã gửi được câu mới thì câu còn chờ ở trang này đã xong, trang
+      // đã cũ. Ghép vào là ba chấm kẹt giữa cuộc (BUG-057).
+      if (sentSince.isNotEmpty && _endsPending(page)) return _reread();
+      _showNewest(page, sentSince: sentSince);
     }
   }
+
+  bool _endsPending(AssistantHistory page) => switch (page.messages.lastOrNull) {
+    AssistantReply(:final id, status: AssistantReplyStatus.pending) => !_answered.containsKey(id),
+    _ => false,
+  };
 
   /// Gửi một câu gõ tay hoặc gợi ý. Câu rỗng, đang chờ, đang hết lượt thì bỏ qua. [key] khi câu này có thể đã gửi từ
   /// lần mở màn trước (BUG-049).
