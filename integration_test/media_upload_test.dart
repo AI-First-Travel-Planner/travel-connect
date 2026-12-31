@@ -165,4 +165,7 @@ class _TimedSanitizer implements ImageSanitizer {
     elapsed = watch.elapsed;
     return result;
   }
+
+  @override
+  Future<ImageSanitizeOutcome> encode(Uint8List image) => const DeviceImageSanitizer().encode(image);
 }

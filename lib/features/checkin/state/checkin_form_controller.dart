@@ -13,6 +13,7 @@ import '../../../core/shared/community/state/request_keys.dart';
 import '../../../core/shared/community/state/shared_post_revision.dart';
 import '../domain/checkin_photo.dart';
 import '../domain/checkin_repository.dart';
+import '../domain/photo_look.dart';
 import 'checkin_photos_controller.dart';
 import 'checkin_places_controller.dart';
 
@@ -31,6 +32,7 @@ class CheckinEditSession extends CheckinPhotoSession {
             if (photo case CommunityPhoto(:final mediaId?, :final url?))
               CheckinPhoto.onServer(mediaId: mediaId, url: url),
         ],
+        caption: (place: post.place.name, day: _visitedOn(post)),
       );
 
   final CheckinPost post;
@@ -38,6 +40,11 @@ class CheckinEditSession extends CheckinPhotoSession {
   /// Lời kể của bài, như ô chữ đọc ra ngay sau khi nạp. Mốc để biết người dùng đã đổi chưa.
   final String story;
 }
+
+DateTime _visitedOn(CheckinPost post) => switch (post.visitedOn) {
+  final day? => DateTime.utc(day.year, day.month, day.day),
+  null => vietnamToday(post.publishedAt),
+};
 
 enum CheckinPostPhase { idle, waitingPhotos, posting }
 
@@ -156,8 +163,8 @@ class CheckinFormController extends Notifier<CheckinFormState> {
   late CheckinRepository _repository;
   late RequestKeys _keys;
 
-  /// Ảnh của những lần gửi không nhận được trả lời: có thể đã nằm trong bài.
-  late Set<String> _unanswered;
+  /// Ảnh của từng lần gửi không nhận được trả lời: có thể đã nằm trong bài.
+  late List<Set<String>> _unanswered;
 
   /// Có lần lưu bài đang sửa không nhận được trả lời: máy chủ có thể đã nhận.
   late bool _maybeSaved;
@@ -174,7 +181,7 @@ class CheckinFormController extends Notifier<CheckinFormState> {
     _repository = ref.watch(checkinRepositoryProvider);
     _run++;
     _keys = RequestKeys();
-    _unanswered = {};
+    _unanswered = [];
     _maybeSaved = false;
     ref
       ..listen(checkinPhotosControllerProvider(_session), (_, photos) {
@@ -219,6 +226,13 @@ class CheckinFormController extends Notifier<CheckinFormState> {
       costVnd: state.costVnd,
       visibility: state.visibility,
     );
+    _tellPhotos();
+  }
+
+  /// Khung ảnh in tên nơi và ngày của bài (TASK-194).
+  void _tellPhotos() {
+    final PhotoCaption caption = (place: state.place?.name, day: state.visitedOn);
+    _photosController.setCaption(caption);
   }
 
   void setStory(String story) {
@@ -231,7 +245,11 @@ class CheckinFormController extends Notifier<CheckinFormState> {
     state = state._with(ratings: {...ratings, aspect: ?value});
   }
 
-  void setVisitedOn(DateTime day) => state = state._with(visitedOn: day);
+  void setVisitedOn(DateTime day) {
+    state = state._with(visitedOn: day);
+    _tellPhotos();
+  }
+
   void setCost(int? costVnd) => state = state._with(costVnd: () => costVnd);
   void setVisibility(PostVisibility visibility) => state = state._with(visibility: visibility);
 
@@ -265,6 +283,10 @@ class CheckinFormController extends Notifier<CheckinFormState> {
     state = state._with(phase: CheckinPostPhase.posting);
     if (_editing case final editing?) return _save(run, editing);
     final draft = _draft();
+    // Đổi bộ lọc, nơi hoặc ngày làm mọi ảnh có mã mới thì máy chủ không nhận ra bài lần trước nữa: báo một lần rồi mới gửi.
+    final before = _unanswered.length;
+    _unanswered.removeWhere((sent) => !draft.mediaIds.any(sent.contains));
+    if (_unanswered.length < before) return const CheckinNotPosted(CheckinPostIssue.maybePosted);
     final sent = await _send(run, () => _repository.createPost(draft, idempotencyKey: _keys.of(draft)));
     return switch (sent) {
       null => null,
@@ -336,7 +358,7 @@ class CheckinFormController extends Notifier<CheckinFormState> {
     final message = failure.displayMessage;
     switch (failure) {
       case OfflineFailure() || NetworkFailure() || ServerFailure():
-        _unanswered.addAll(draft?.mediaIds ?? const []);
+        if (draft != null) _unanswered.add({...draft.mediaIds});
         return CheckinNotPosted(
           failure is OfflineFailure ? CheckinPostIssue.offline : CheckinPostIssue.other,
           message,
@@ -344,11 +366,15 @@ class CheckinFormController extends Notifier<CheckinFormState> {
       case ApiFailure(code: 'COMMON_IDEMPOTENCY_KEY_MISMATCH'):
         if (draft != null) _keys.done(draft);
       case ApiFailure(code: 'MEDIA_NOT_FOUND'):
+        // Ảnh đã nằm trong bài thì còn trên máy chủ, nên lần gửi có đủ các ảnh này chưa thành bài.
+        if (draft != null) _unanswered.removeWhere((sent) => sent.containsAll(draft.mediaIds));
         _photosController.uploadAgain();
         return const CheckinNotPosted(CheckinPostIssue.photosReloading);
       case ApiFailure(code: 'MEDIA_IN_USE'):
         return CheckinNotPosted(
-          (draft?.mediaIds ?? const []).any(_unanswered.contains) ? CheckinPostIssue.maybePosted : CheckinPostIssue.photoInOtherPost,
+          _unanswered.any((sent) => (draft?.mediaIds ?? const []).any(sent.contains))
+              ? CheckinPostIssue.maybePosted
+              : CheckinPostIssue.photoInOtherPost,
         );
       case ApiFailure(code: 'MEDIA_KIND_MISMATCH' || 'MEDIA_REJECTED'):
         return CheckinNotPosted(CheckinPostIssue.photoRefused, message);
@@ -414,9 +440,8 @@ class CheckinFormController extends Notifier<CheckinFormState> {
       _ => CheckinPlaceType.other,
     };
     final ratings = post.ratings;
-    final day = post.visitedOn;
     return CheckinFormState(
-      visitedOn: day == null ? vietnamToday(post.publishedAt) : DateTime.utc(day.year, day.month, day.day),
+      visitedOn: _visitedOn(post),
       place: CheckinPlace(
         id: place.placeId,
         name: place.name,

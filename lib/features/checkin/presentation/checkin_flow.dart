@@ -29,7 +29,9 @@ class CheckinFlow extends ConsumerStatefulWidget {
 }
 
 class _CheckinFlowState extends ConsumerState<CheckinFlow> {
-  final _session = CheckinPhotoSession();
+  late final _session = CheckinPhotoSession(
+    caption: (place: null, day: vietnamToday(ref.read(checkinClockProvider)())),
+  );
   final _story = StoryEditingController();
   late final _form = checkinFormControllerProvider(_session);
   late final _navigator = Navigator.of(context);

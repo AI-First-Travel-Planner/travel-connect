@@ -4984,6 +4984,162 @@ abstract class AppLocalizations {
   /// **'đang xem'**
   String get checkinPhotoViewing;
 
+  /// RD-50 bước 1 · Nút mở tấm chọn khung, và tên tấm · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khung ảnh'**
+  String get checkinFrame;
+
+  /// RD-50 bước 1 · Mẫu khung · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không khung'**
+  String get checkinFrameNone;
+
+  /// RD-50 bước 1 · Mẫu khung · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh lấy liền'**
+  String get checkinFrameInstant;
+
+  /// RD-50 bước 1 · Mẫu khung · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thẻ địa điểm'**
+  String get checkinFramePlaceCard;
+
+  /// RD-50 bước 1 · Mẫu khung · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cuộn phim'**
+  String get checkinFrameFilm;
+
+  /// RD-50 bước 1 · Chữ trên khung xem trước khi chưa chọn nơi · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên nơi'**
+  String get checkinFramePlace;
+
+  /// RD-50 bước 1 · Nhóm bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Du lịch'**
+  String get checkinFilterTravel;
+
+  /// RD-50 bước 1 · Nhóm bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tông màu'**
+  String get checkinFilterTone;
+
+  /// RD-50 bước 1 · Nhóm bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phim'**
+  String get checkinFilterFilm;
+
+  /// RD-50 bước 1 · Nhóm bộ lọc, và bộ lọc đầu của nhóm · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đen trắng'**
+  String get checkinFilterMono;
+
+  /// RD-50 bước 1 · Không dùng bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gốc'**
+  String get checkinFilterOriginal;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Biển'**
+  String get checkinFilterSea;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đà Lạt'**
+  String get checkinFilterDalat;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phố cổ'**
+  String get checkinFilterOldTown;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Món ngon'**
+  String get checkinFilterFood;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ấm'**
+  String get checkinFilterWarm;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lạnh'**
+  String get checkinFilterCool;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tươi'**
+  String get checkinFilterVivid;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trong'**
+  String get checkinFilterClear;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phim cũ'**
+  String get checkinFilterOldFilm;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phai màu'**
+  String get checkinFilterFaded;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đêm'**
+  String get checkinFilterNight;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tương phản'**
+  String get checkinFilterHighContrast;
+
+  /// RD-50 bước 1 · Bộ lọc · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nâu xưa'**
+  String get checkinFilterSepia;
+
+  /// RD-50 bước 1 · Dựng ảnh trên máy bị lỗi · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không áp được bộ lọc hoặc khung cho ảnh này.'**
+  String get checkinLookFailed;
+
+  /// RD-50 bước 1 · Nút bỏ bộ lọc và khung sau lỗi · TASK-194.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng ảnh gốc'**
+  String get checkinUseOriginal;
+
   /// RD-50 · Lỗi MEDIA_UPLOAD_MISSING · TASK-190.
   ///
   /// In vi, this message translates to:

@@ -136,6 +136,10 @@ abstract final class AppIcons {
   static const IconData moonFill = IconData(0xe330, fontFamily: _fill);
   static const IconData notePencil = IconData(0xe34c, fontFamily: _regular);
 
+  /// Bộ lọc ảnh check-in Biển, Đà Lạt (RD-50).
+  static const IconData waves = IconData(0xe6de, fontFamily: _regular);
+  static const IconData mountains = IconData(0xe7ae, fontFamily: _regular);
+
   static const _regular = 'PhosphorRegular';
   static const _fill = 'PhosphorFill';
 
