@@ -348,6 +348,23 @@ class DayPlanViewState extends State<DayPlanView> {
     }
   }
 
+  /// Nút đổi quán trên thẻ quán có giờ: đổi sang quán gần đó (journal 2026-12-31-rd-63-doi-quan).
+  Future<void> _changeEatery(String activityId) async {
+    final (itinerary, day) = _savedDay() ?? (null, null);
+    final place = itinerary?.find(activityId)?.activity.place;
+    if (itinerary == null || day == null || place == null) return;
+    final pick = await showChangeMealSheet(
+      context,
+      day: day,
+      eatery: place,
+      taken: plannedPlaceIds(itinerary),
+      addressOf: _addressOf(_current),
+    );
+    if (pick?.to case final to? when mounted) {
+      await _replace((activityId: activityId, meal: null, placeId: place.id, name: place.name, when: ''), to: to);
+    }
+  }
+
   /// Hỏi rồi xoá mọi quán của [meal] trong ngày: gửi hai danh sách rỗng (`itinerary-api.md` §2.8). Chừa quán dự phòng
   /// lại thì quán đó hiện thay chỗ [current].
   Future<void> _removeMeal(DiningMeal meal, StayChoice current) async {
@@ -607,8 +624,8 @@ class DayPlanViewState extends State<DayPlanView> {
     });
   }
 
+  /// Tấm quán mẫu của chuyến cục bộ; lịch máy chủ đi [_changeEatery].
   void _swapStop(Stop s) {
-    if (s.kind != StopKind.eat || _blockedEdit()) return;
     final alternatives = ['Cao lầu Cô Sáu', 'Cơm gà Bà Lành', 'Mì Quảng Chú Năm', 'Bánh khọt Dì Tư']
         .where((n) => n != s.name)
         .toList();
@@ -1322,7 +1339,13 @@ class DayPlanViewState extends State<DayPlanView> {
           address: _addressOf(day)(stop.address),
           warnings: _warnings(stop, stops),
           onTap: _viewOnly && !_onServer ? _openPlace(stop) : () => _editStop(stop),
-          onSwap: stop.kind == StopKind.eat && !_viewOnly ? () => _swapStop(stop) : null,
+          onSwap: stop.kind != StopKind.eat
+              ? null
+              : !widget.serverBacked
+              ? () => _swapStop(stop)
+              : _canAdd && activityId != null
+              ? () => _changeEatery(activityId)
+              : null,
         ),
       );
       previous = stop.position;
