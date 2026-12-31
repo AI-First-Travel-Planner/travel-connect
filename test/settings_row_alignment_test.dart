@@ -40,7 +40,7 @@ void main() {
 
   double rightOf(WidgetTester tester, Finder f) => tester.getRect(f).right;
 
-  testWidgets('mọi hàng có cùng lề phải cho công tắc, mũi tên và nhãn "Sắp có"', (tester) async {
+  testWidgets('mọi hàng có cùng lề phải cho công tắc và mũi tên', (tester) async {
     for (final size in [const Size(360, 800), const Size(393, 852), const Size(400, 650), const Size(430, 932)]) {
       for (final dark in [false, true]) {
         for (final scale in [1.0, 1.3]) {
@@ -49,8 +49,6 @@ void main() {
           final edges = [
             rightOf(tester, find.byType(Switch)),
             rightOf(tester, find.byIcon(Icons.chevron_right).first),
-            for (final pill in find.byKey(const ValueKey('setting-soon')).evaluate())
-              rightOf(tester, find.byElementPredicate((e) => e == pill)),
           ];
           for (final e in edges) {
             expect(e, closeTo(edges.first, 0.5), reason: reason);

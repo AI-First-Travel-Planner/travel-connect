@@ -136,12 +136,6 @@ abstract class AppLocalizations {
   /// **'Tạo lịch trình'**
   String get quickCreateTrip;
 
-  /// Menu nút giữa thanh dưới: dòng phụ của mục chưa có màn.
-  ///
-  /// In vi, this message translates to:
-  /// **'Sắp có'**
-  String get quickSoon;
-
   /// Menu nút giữa thanh dưới: nhãn trình đọc màn hình của dấu X và nền tối.
   ///
   /// In vi, this message translates to:
@@ -4563,6 +4557,36 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Quán khác gần đây'**
   String get mealNearby;
+
+  /// RD-63 · Nhãn đọc của nút Xoá ở quán đang chọn trong tấm đổi quán.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá {place}'**
+  String mealRemoveThis(String place);
+
+  /// RD-63 · Hộp hỏi trước khi xoá quán của một bữa.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá {place} khỏi lịch?'**
+  String mealRemoveTitle(String place);
+
+  /// RD-63 · Nội dung hộp hỏi xoá quán bữa trưa.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày này sẽ không còn quán gợi ý cho bữa trưa. Các nơi khác giữ nguyên giờ.'**
+  String get mealRemoveLunch;
+
+  /// RD-63 · Nội dung hộp hỏi xoá quán bữa tối.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày này sẽ không còn quán gợi ý cho bữa tối. Các nơi khác giữ nguyên giờ.'**
+  String get mealRemoveDinner;
+
+  /// RD-63 · Nội dung hộp hỏi xoá quán cà phê.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày này sẽ không còn quán cà phê gợi ý. Các nơi khác giữ nguyên giờ.'**
+  String get mealRemoveCafe;
 
   /// RD-63 · Tấm đổi quán không có quán nào khác.
   ///

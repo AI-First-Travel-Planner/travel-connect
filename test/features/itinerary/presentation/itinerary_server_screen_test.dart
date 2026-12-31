@@ -663,7 +663,7 @@ void main() {
       await _settle(tester);
       expectTabs(tab);
       expect(find.text(title), findsOneWidget);
-      expect(find.text(_vi.quickSoon), findsOneWidget);
+      expect(find.text('Sắp có'), findsNothing);
       // Không nhận dữ liệu chưa lưu được; không còn phần của lịch.
       expect(find.byType(TextField), findsNothing);
       expect(find.byType(FloatingActionButton), findsNothing);
@@ -692,7 +692,7 @@ void main() {
     await tester.tap(find.text(L10n.tabsSpend));
     await _settle(tester);
     expect(find.text('Chưa có chi tiêu nào'), findsOneWidget);
-    expect(find.text(_vi.quickSoon), findsNothing);
+    expect(find.text('Sắp có'), findsNothing);
     expect(find.byTooltip(L10n.expenseAdd), findsOneWidget);
     expect(tester.getRect(find.byType(FloatingActionButton)), addPlace);
 
@@ -844,7 +844,7 @@ void main() {
     expect(find.byKey(const Key('expense-group-2026-12-01')), findsOneWidget);
   });
 
-  testWidgets('Bốn tab: chữ 130% ở khung 360dp, thân "Sắp có" không tràn', (tester) async {
+  testWidgets('Bốn tab: chữ 130% ở khung 360dp, thân rỗng không tràn', (tester) async {
     tester.view.physicalSize = const Size(1080, 1920);
     tester.view.devicePixelRatio = 3;
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;
@@ -855,7 +855,7 @@ void main() {
     for (final tab in [L10n.tabsMemory, L10n.tabsNotes]) {
       await tester.tap(find.text(tab));
       await _settle(tester);
-      expect(find.text(_vi.quickSoon), findsOneWidget);
+      expect(find.text('Sắp có'), findsNothing);
       expect(tester.takeException(), isNull);
     }
   });

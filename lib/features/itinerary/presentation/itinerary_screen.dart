@@ -341,7 +341,7 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
             canSetBudget: role.canManageTrip,
             onDenied: rereadTrip,
           ),
-          _ => _TabSoon(tab: _tab),
+          _ => _EmptyTab(tab: _tab),
         },
         onTabs: (tab) => setState(() => _tab = tab),
         onManageTrip: openManage,
@@ -407,8 +407,8 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
 }
 
 /// Tab chưa có API trên máy chủ (B-35): trạng thái rỗng theo RD-11, không nhận dữ liệu chưa lưu được.
-class _TabSoon extends StatelessWidget {
-  const _TabSoon({required this.tab});
+class _EmptyTab extends StatelessWidget {
+  const _EmptyTab({required this.tab});
 
   final String tab;
 
@@ -433,15 +433,6 @@ class _TabSoon extends StatelessWidget {
               message,
               style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
               textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AppSpace.s3),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s3, vertical: AppSpace.s1),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceVariant,
-                borderRadius: BorderRadius.circular(AppMetrics.pill),
-              ),
-              child: Text(l10n.quickSoon, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
             ),
           ],
         ),

@@ -7,7 +7,6 @@ import '../../../app/launch_store.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
-import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/shared/push_device/state/push_permission_controller.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -27,7 +26,7 @@ import 'widgets/me_avatar.dart';
 /// Cài đặt (RD-39): tài khoản và xác minh email, hồ sơ du lịch, giao diện tối,
 /// loại thông báo, lời mời và yêu cầu (mở thẻ ở RD-05), quyền riêng tư, văn bản pháp lý, đăng xuất. Xoá tài khoản nằm ở
 /// Quyền riêng tư (RD-47).
-/// Danh sách phẳng kiểu Zalo, việc chưa có gom một nhóm ghi "Sắp có" (Sang chốt 31/12/2026); làm xong việc nào
+/// Danh sách phẳng kiểu Zalo, việc chưa có gom một nhóm hiện mờ (Sang chốt 31/12/2026); làm xong việc nào
 /// thì đổi [_SoonRow] thành [_Row] và đưa lên nhóm trên. Không có mục Ngôn ngữ (AC-TK-11.3). Prototype: `spikes/design/man-39.js` (`SCREEN.settings`).
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -515,7 +514,7 @@ class _SwitchRow extends StatelessWidget {
   }
 }
 
-/// Việc chưa có: hiện mờ kèm "Sắp có", không bấm được.
+/// Việc chưa có: hiện mờ, không bấm được.
 class _SoonRow extends StatelessWidget {
   const _SoonRow({required this.icon, required this.title});
 
@@ -524,24 +523,17 @@ class _SoonRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final soon = context.l10n.quickSoon;
     return Semantics(
       button: true,
       enabled: false,
-      label: '$title, $soon',
+      label: title,
       excludeSemantics: true,
       child: _Tile(
         icon: icon,
         iconColor: AppColors.textMuted,
         title: title,
         titleColor: AppColors.textMuted,
-        trailing: [
-          Text(
-            soon,
-            key: const ValueKey('setting-soon'),
-            style: AppTypography.caption.copyWith(color: AppColors.textMuted),
-          ),
-        ],
+        trailing: const [],
       ),
     );
   }
