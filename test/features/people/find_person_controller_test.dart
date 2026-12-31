@@ -259,6 +259,22 @@ void main() {
       expect(repo.offsets, [0, 20, 20]);
     });
 
+    test('TC-T187-32: ẩn bài, ẩn người thì không tìm lại, giữ các trang đã tải', () async {
+      final repo = FindRepo(people: [for (var i = 0; i < 25; i++) person('an_$i')]);
+      final c = _container(repo);
+      _controller(c)
+        ..setText('an_')
+        ..submit();
+      await pumpEventQueue();
+      await _controller(c).loadMore();
+      final interactions = c.read(communityInteractionsProvider.notifier);
+      expect(await interactions.setPostHidden('p-1', true), isNull);
+      expect(await interactions.setAuthorHidden('u-an_1', true), isNull);
+      await pumpEventQueue();
+      expect(repo.offsets, [0, 20]);
+      expect(_found(c), hasLength(25));
+    });
+
     test('TC-T187-24: đổi chữ lúc trang sau đang về thì bỏ trang đó', () async {
       final (repo, c) = await searched([...many(30), person('binh_2')]);
       final slow = repo.hold['an_'] = Completer<void>();

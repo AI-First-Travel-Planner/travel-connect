@@ -80,7 +80,7 @@ abstract interface class CommunityNavigator {
   /// Danh sách trò chuyện (RD-03); bản prod mở màn chờ.
   Future<void> openChats(BuildContext context);
 
-  /// Tìm bạn bè theo tên người dùng (RD-03o).
+  /// Tìm bạn bè theo tên hoặc tên người dùng (RD-03o).
   Future<void> openFindPerson(BuildContext context);
 
   /// Trợ lý La Cà hỏi chung (RD-28).

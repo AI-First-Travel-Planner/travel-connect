@@ -18,16 +18,22 @@
 ## Chọn cách làm
 
 - RD-03 bỏ `by-username`: `search` đã trả hồ sơ riêng tư khi gõ đúng cả tên người dùng. Giữ hàm và route đó cho tấm mời của RD-13 (TASK-232), RD-13 không đổi.
-- Chữ chưa có ở design, chờ Sang xem: tên ô "Tên hoặc tên người dùng"; câu hướng dẫn "Gõ tên hoặc tên người dùng của bạn mình, như hoai_an. Tài khoản riêng tư thì phải gõ đủ tên người dùng."; "Cần ít nhất 2 ký tự" (câu cũ ghi 3). Bỏ câu báo ký tự sai vì tên hiển thị có dấu, có khoảng trắng.
+- Chữ chưa có ở design, chờ Sang xem: tên ô "Tên hoặc tên người dùng"; câu hướng dẫn "Gõ tên hoặc tên người dùng của bạn mình, như hoai_an. Tài khoản riêng tư thì phải gõ đủ tên người dùng."; "Cần ít nhất 2 ký tự" (câu cũ ghi 3). Bỏ câu báo ký tự sai vì tên hiển thị có dấu, có khoảng trắng. Câu khi không thấy vẫn là "Kiểm tra lại tên người dùng rồi tìm lại.", chưa hợp khi gõ tên hiển thị: cần Sang chốt chữ.
 - Ô bỏ dấu "@" ở đầu, thay bằng kính lúp như ô tìm nơi. Bỏ cờ tắt gợi ý bàn phím: cờ này làm vài bàn phím Android không gõ được Telex.
 - Không có "Đây là bạn", "Đang theo dõi bạn" ở dòng kết quả: `ProfileSummary` không có `isMe`, `isFollowedBy`, và máy chủ không trả chính mình.
 - Quá 60 lượt mỗi phút: hiện trạng thái Lỗi có "Thử lại", không tự chờ theo `Retry-After`.
+- Chỉ chặn, bỏ chặn mới tìm lại từ đầu (`blockRevision`); ẩn bài, ẩn người thì giữ chỗ đang xem.
+- Giới hạn chấp nhận: theo dõi hoặc bỏ theo dõi rồi cuộn tiếp có thể sót hoặc trùng một người, vì máy chủ đổi thứ tự giữa hai trang.
 
 ## Test
 
-- Thêm TC-T187-28 (che nhật ký), TC-T187-29 đến 31 (tầng dữ liệu của `search`). TC-T187-1 đến 3 giữ nguyên, vẫn kiểm `by-username`.
+- Thêm TC-T187-28 (che nhật ký), TC-T187-29 đến 31 (tầng dữ liệu của `search`), TC-T187-32 (ẩn thì không tìm lại). TC-T187-1 đến 3 giữ nguyên, vẫn kiểm `by-username`.
 - Kỳ vọng đổi vì contract v0.5: TC-T187-12 ("Bình", "hoai an" là chữ tìm hợp lệ; ngưỡng 3 thành 2 ký tự); TC-T187-14, 15 (không còn dòng của chính mình, người chỉ theo dõi mình không có dòng quan hệ); TC-T187-16, 19, 20 (dùng "Đang theo dõi", ô đọc "Tên hoặc tên người dùng"); TC-T187-10 (câu hướng dẫn mới); TC-T187-22 (tìm tên của chính mình thì không ra ai).
-- Chưa chạy test (rule 05).
+- Chưa chạy test (rule 05). `flutter analyze` sạch, `flutter build apk --flavor dev --debug` đạt.
+
+## Review
+
+Review: APPROVE, không có lỗi chặn, 6 điểm mức thấp. Đã sửa: ẩn bài làm tìm lại từ đầu, hai chú thích sai. Điểm chữ khi không thấy và thứ tự đổi giữa hai trang ghi ở trên.
 
 ## Còn lại
 

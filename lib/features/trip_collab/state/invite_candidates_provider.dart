@@ -20,7 +20,7 @@ final inviteFollowingProvider = FutureProvider.autoDispose.family<List<AuthorRef
   retry: (_, _) => null,
 );
 
-/// Người có đúng tên người dùng này; `null` là không có. Máy chủ chỉ tìm đúng tên (RD-03o).
+/// Người có đúng tên người dùng này; `null` là không có. Route `by-username` chỉ khớp đúng tên.
 final invitePersonProvider = FutureProvider.autoDispose.family<AuthorRef?, String>(
   (ref, username) async {
     ref.watch(communitySessionProvider);
