@@ -42,5 +42,7 @@ Ghi nhận: Sang chốt "duyệt, tạo hai issue trên travel-backend đi" → 
 
 Ghi nhận: Sang chốt "giữ ghi chú, bỏ tên người viết, ghi vào #209 đi" → người viết xoá tài khoản mà chuyến còn thì ghi chú giữ lại với `createdBy = null`; ảnh tải thẳng vẫn xoá theo BR-04. Đã ghi ở bình luận của #209.
 
+Ghi nhận: Sang chốt "có, ghi thêm vào B-45 trong #356" → đọc `/legal/privacy.html` trên staging (v2, hiệu lực 31/12) rồi sửa B-45: tin La Cà theo chuyến đã có trong chính sách (TASK-206), còn mục 5 ghi xoá ngay toàn bộ dữ liệu khi xoá tài khoản nên trái BR-04. Danh sách Data safety ở `RELEASE-GOOGLE-PLAY.md` chưa có tin La Cà và dữ liệu được giữ.
+
 ## Còn lại
-- PRD BR-04 cần thêm ngoại lệ cho ghi chú, việc cần làm của chuyến; chưa sửa PRD trong PR này.
+- PRD BR-04 sửa ở PR #364: thêm ngoại lệ cho ghi chú, việc cần làm và khoản chi của chuyến.
