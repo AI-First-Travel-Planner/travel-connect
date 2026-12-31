@@ -9,6 +9,8 @@ import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/location/location_service.dart';
+import '../../../core/shared/destinations/presentation/destination_photo_loader.dart';
+import '../../../core/shared/photos/photo_info_sheet.dart';
 import '../../../core/theme/app_spacing.dart' show AppShadows;
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/state_view.dart';
@@ -17,6 +19,7 @@ import '../state/checkin_photos_controller.dart';
 import '../state/checkin_places_controller.dart';
 import 'widgets/checkin_here_map.dart';
 import 'widgets/checkin_photo_strip.dart';
+import 'widgets/checkin_place_thumb.dart';
 
 const _queryMax = 100;
 
@@ -393,7 +396,7 @@ class _LocationLine extends StatelessWidget {
   );
 }
 
-/// Một nơi: icon loại, tên, địa chỉ, khoảng cách. Thiếu địa chỉ thì ghi tên thành phố.
+/// Một nơi: ảnh hoặc icon loại, tên, địa chỉ, khoảng cách. Thiếu địa chỉ thì ghi tên thành phố.
 class _PlaceRow extends StatelessWidget {
   const _PlaceRow({required this.place, required this.isWaiting, required this.onTap});
 
@@ -404,7 +407,25 @@ class _PlaceRow extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ServerPhotoLoader(
+    photo: place.photo,
+    frame: CheckinPlaceThumb.frame,
+    // Nút ghi công đứng ngoài phần chạm của dòng để bấm vào không chọn nơi.
+    builder: (context, loaded) => Row(
+      children: [
+        Expanded(child: _tile(context, loaded)),
+        // Chừa sẵn chỗ từ lúc ảnh chưa về, để dòng không nhảy khi đang bấm.
+        if (place.photo != null) ...[
+          loaded == null
+              ? const SizedBox.square(dimension: AppSize.touchMin)
+              : PhotoInfoButton.plain(photo: loaded.photo, placeName: place.name),
+          const SizedBox(width: AppSpace.s2),
+        ],
+      ],
+    ),
+  );
+
+  Widget _tile(BuildContext context, LoadedDestinationPhoto? loaded) {
     final address = place.address ?? place.destinationName;
     final distance = switch (place.distanceMeters) {
       final meters? => formatCheckinDistance(meters),
@@ -423,18 +444,15 @@ class _PlaceRow extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: AppSize.touchMin),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSize.layoutGutter, vertical: AppSpace.s3),
+            padding: EdgeInsets.fromLTRB(
+              AppSize.layoutGutter,
+              AppSpace.s3,
+              place.photo == null ? AppSize.layoutGutter : 0,
+              AppSpace.s3,
+            ),
             child: Row(
               children: [
-                Icon(
-                  switch (place.type) {
-                    CheckinPlaceType.attraction => AppIcons.mapTrifold,
-                    CheckinPlaceType.dining => AppIcons.forkKnife,
-                    CheckinPlaceType.lodging => AppIcons.bed,
-                    CheckinPlaceType.other => AppIcons.mapPin,
-                  },
-                  color: AppColors.primary,
-                ),
+                CheckinPlaceThumb(type: place.type, loaded: loaded),
                 const SizedBox(width: AppSpace.s3),
                 Expanded(
                   child: Column(
