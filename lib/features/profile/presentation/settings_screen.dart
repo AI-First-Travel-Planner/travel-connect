@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/account_scope.dart';
@@ -6,26 +7,26 @@ import '../../../app/launch_store.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
+import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/shared/push_device/state/push_permission_controller.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/verify_email_banner.dart';
 import '../../onboarding/presentation/intro_screen.dart';
 import '../domain/my_profile.dart';
 import '../state/legal_documents.dart';
 import '../state/my_profile_controller.dart';
-import 'account_delete_screen.dart';
 import 'blocked_people_screen.dart';
 import 'notifications_settings_screen.dart';
-import 'offline_screen.dart';
 import 'privacy_screen.dart';
 import 'profile_screen.dart';
-import 'sheets/settings_sheets.dart';
 import 'widgets/me_avatar.dart';
 
-/// Cài đặt (RD-39): tài khoản và xác minh email, hồ sơ du lịch, ngôn ngữ, tiền
-/// tệ, giao diện tối, loại thông báo, dùng khi mất mạng, văn bản pháp lý, đăng xuất.
-/// Dòng chưa có máy chủ thì không hiện (TASK-103). Prototype: `spikes/design/man-39.js` (`SCREEN.settings`).
+/// Cài đặt (RD-39): tài khoản và xác minh email, hồ sơ du lịch, giao diện tối,
+/// loại thông báo, quyền riêng tư, văn bản pháp lý, đăng xuất. Xoá tài khoản nằm ở Quyền riêng tư (RD-47).
+/// Danh sách phẳng kiểu Zalo, việc chưa có gom một nhóm ghi "Sắp có" (Sang chốt 31/12/2026); làm xong việc nào
+/// thì đổi [_SoonRow] thành [_Row] và đưa lên nhóm trên. Không có mục Ngôn ngữ (AC-TK-11.3). Prototype: `spikes/design/man-39.js` (`SCREEN.settings`).
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
@@ -35,7 +36,6 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> with LegalDocumentLinks {
   LaunchStore? _launch;
-  String _open = '';
 
   @override
   void didChangeDependencies() {
@@ -72,28 +72,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with LegalDocum
     ));
   }
 
-  void _toggleOpen(String key) => setState(() => _open = _open == key ? '' : key);
-
-  void _pickLanguage(String code) {
-    final store = _launch;
-    if (store == null || store.language == code) return;
-    store.language = code;
-    _open = '';
-    _save();
-    _refresh();
-    _notice(L10n.settingsLanguageSavedToast);
-  }
-
-  void _pickCurrency(String code) {
-    final store = _launch;
-    if (store == null || store.currency == code) return;
-    store.currency = code;
-    _open = '';
-    _save();
-    _refresh();
-    _notice(code == 'VND' ? L10n.settingsCurrencyVndSaved : L10n.settingsCurrencySaved(currencyLabel(code)));
-  }
-
   void _toggleDark(bool value) {
     final store = _launch;
     if (store == null) return;
@@ -101,15 +79,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with LegalDocum
     _save();
     _refresh();
     _notice(L10n.settingsDarkSaved);
-  }
-
-  void _toggleAutoTranslate(bool value) {
-    final store = _launch;
-    if (store == null) return;
-    store.autoTranslate = value;
-    _save();
-    _refresh();
-    _notice(value ? L10n.settingsAutoTranslateOn : L10n.settingsAutoTranslateOff);
   }
 
   Future<void> _openNotifications() async {
@@ -146,22 +115,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with LegalDocum
     // Có tài khoản từ GET /me thì thẻ và dải nhắc theo backend; chưa có thì thẻ đọc bản lưu trên máy (TASK-018).
     final account = AccountScope.maybeOf(context);
     final verified = account?.verified ?? launch?.verified ?? false;
-    final offline = launch?.offline;
 
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) leaveLegal();
       },
-      child: Scaffold(
-        backgroundColor: AppColors.background,
-        body: SafeArea(
-          bottom: false,
-          child: Column(
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: _lightStatusBar,
+        child: Scaffold(
+          backgroundColor: AppColors.background,
+          body: Column(
             children: [
-              AppHeader(title: L10n.settingsTitle, onBack: () => Navigator.of(context).maybePop()),
+              _Header(onBack: () => Navigator.of(context).maybePop()),
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.only(bottom: AppSpace.s6),
+                  padding: EdgeInsets.only(bottom: AppSpace.s4 + MediaQuery.viewPaddingOf(context).bottom),
                   children: [
                     // Tên lấy từ hồ sơ của Trang cá nhân (TASK-027); đang tải hoặc lỗi thì ẩn dòng tên.
                     Consumer(
@@ -179,63 +147,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with LegalDocum
                     ),
                     if (account != null && account.showVerifyBanner)
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s3, AppSize.layoutGutter, 0),
+                        padding: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s2, AppSize.layoutGutter, 0),
                         child: VerifyEmailBanner(busy: account.busy, onResend: () => account.resend(context)),
                       ),
                     _Group(children: [
                       _Row(
                         icon: Icons.luggage_outlined,
                         title: L10n.settingsTravelProfile,
-                        subtitle: L10n.settingsTravelProfileSub,
                         onTap: () => _openScreen(const ProfileScreen()),
-                      ),
-                    ]),
-                    const AppSection(title: L10n.settingsPreferences),
-                    _Group(spaced: true, children: [
-                      _Row(
-                        icon: Icons.translate,
-                        title: L10n.settingsLanguage,
-                        value: launch == null ? null : languageLabel(launch.language),
-                        caret: _open == 'lang' ? Icons.expand_less : Icons.expand_more,
-                        onTap: () => _toggleOpen('lang'),
-                      ),
-                      if (_open == 'lang')
-                        _PickOptions(
-                          options: [
-                            for (final code in L10n.languageCodes) (code, languageLabel(code)),
-                          ],
-                          current: launch?.language ?? 'vi',
-                          onPick: _pickLanguage,
-                        ),
-                      _SwitchRow(
-                        icon: Icons.translate,
-                        title: L10n.settingsAutoTranslate,
-                        value: launch?.autoTranslate ?? false,
-                        onChanged: _toggleAutoTranslate,
-                      ),
-                      _Row(
-                        icon: Icons.paid_outlined,
-                        title: L10n.settingsCurrency,
-                        value: launch?.currency,
-                        caret: _open == 'cur' ? Icons.expand_less : Icons.expand_more,
-                        onTap: () => _toggleOpen('cur'),
-                      ),
-                      if (_open == 'cur')
-                        _PickOptions(
-                          options: [
-                            for (var i = 0; i < L10n.currencyCodes.length; i++)
-                              (L10n.currencyCodes[i], '${L10n.currencySymbols[i]}  ${L10n.currencyNames[i]}'),
-                          ],
-                          current: launch?.currency ?? 'VND',
-                          note: L10n.settingsCurrencyNote,
-                          onPick: _pickCurrency,
-                        ),
-                      _SwitchRow(
-                        key: const ValueKey('setting-dark'),
-                        icon: Icons.dark_mode_outlined,
-                        title: L10n.settingsDark,
-                        value: launch?.darkMode ?? false,
-                        onChanged: _toggleDark,
                       ),
                       _Row(
                         icon: Icons.notifications_none,
@@ -246,20 +165,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with LegalDocum
                             : null,
                         onTap: _openNotifications,
                       ),
-                      _Row(
-                        icon: Icons.wifi_off,
-                        title: L10n.settingsOffline,
-                        value: offline?.on == true ? L10n.settingsOfflineOn : null,
-                        onTap: () => _openScreen(const OfflineScreen()),
+                      _SwitchRow(
+                        key: const ValueKey('setting-dark'),
+                        icon: Icons.dark_mode_outlined,
+                        title: L10n.settingsDark,
+                        value: launch?.darkMode ?? false,
+                        onChanged: _toggleDark,
                       ),
                     ]),
-                    const AppSection(title: L10n.settingsSupport),
                     _Group(children: [
-                      _Row(
-                        icon: Icons.explore_outlined,
-                        title: L10n.settingsReplayGuide,
-                        onTap: _replayGuide,
-                      ),
                       _Row(
                         icon: Icons.lock_outline,
                         title: L10n.settingsPrivacy,
@@ -270,51 +184,90 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with LegalDocum
                         title: L10n.settingsBlockedPeople,
                         onTap: () => _openScreen(const BlockedPeopleScreen()),
                       ),
-                    ]),
-                    const AppSection(title: L10n.settingsAccount),
-                    _Group(children: [
                       _Row(
-                        icon: Icons.logout,
-                        title: L10n.settingsSignOut,
-                        showCaret: false,
-                        onTap: _signOut,
-                      ),
-                      _Row(
-                        icon: Icons.delete_outline,
-                        title: L10n.settingsDeleteAccount,
-                        destructive: true,
-                        onTap: () => _openScreen(const AccountDeleteScreen()),
+                        icon: Icons.explore_outlined,
+                        title: L10n.settingsReplayGuide,
+                        onTap: _replayGuide,
                       ),
                     ]),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s5, AppSize.layoutGutter, 0),
-                      child: Column(
-                        children: [
-                          Wrap(
-                            alignment: WrapAlignment.center,
-                            spacing: AppSpace.s3,
-                            children: [
-                              _FooterLink(
-                                label: L10n.settingsPrivacyPolicy,
-                                busy: openingLegal == LegalDocument.privacyPolicy,
-                                onTap: () => openLegal(LegalDocument.privacyPolicy),
-                              ),
-                              _FooterLink(
-                                label: L10n.settingsTerms,
-                                busy: openingLegal == LegalDocument.terms,
-                                onTap: () => openLegal(LegalDocument.terms),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: AppSpace.s1),
-                          Text(
-                            L10n.settingsVersion,
-                            style: AppTypography.caption.copyWith(color: AppColors.textMuted),
-                          ),
-                        ],
-                      ),
+                    const _Group(children: [
+                      _SoonRow(icon: Icons.paid_outlined, title: L10n.settingsCurrency),
+                      _SoonRow(icon: Icons.translate, title: L10n.settingsAutoTranslate),
+                      _SoonRow(icon: Icons.wifi_off, title: L10n.settingsOffline),
+                      _SoonRow(icon: Icons.group_add_outlined, title: L10n.settingsInvitesAndRequests),
+                      _SoonRow(icon: Icons.add_location_alt_outlined, title: L10n.settingsContributePlace),
+                      _SoonRow(icon: Icons.feedback_outlined, title: L10n.settingsFeedback),
+                    ]),
+                    _Group(children: [_SignOutButton(onTap: _signOut)]),
+                    const SizedBox(height: AppSpace.s2),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: AppSpace.s4,
+                      children: [
+                        _FooterLink(
+                          label: L10n.settingsPrivacyPolicy,
+                          busy: openingLegal == LegalDocument.privacyPolicy,
+                          onTap: () => openLegal(LegalDocument.privacyPolicy),
+                        ),
+                        _FooterLink(
+                          label: L10n.settingsTerms,
+                          busy: openingLegal == LegalDocument.terms,
+                          onTap: () => openLegal(LegalDocument.terms),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      L10n.settingsVersion,
+                      textAlign: TextAlign.center,
+                      style: AppTypography.captionSm.copyWith(color: AppColors.textMuted),
                     ),
                   ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Thanh trên luôn sẫm màu nên chữ thanh trạng thái luôn sáng.
+  static const _lightStatusBar = SystemUiOverlayStyle(
+    statusBarIconBrightness: Brightness.light,
+    statusBarBrightness: Brightness.dark,
+  );
+}
+
+/// Thanh trên nền xanh; giao diện tối dùng nền thẻ vì màu chính bản tối quá sáng cho cả thanh.
+class _Header extends StatelessWidget {
+  const _Header({required this.onBack});
+
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return ColoredBox(
+      color: dark ? AppColors.surface : AppColors.primary,
+      child: SafeArea(
+        bottom: false,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppMetrics.field),
+          child: Row(
+            children: [
+              const SizedBox(width: AppSpace.s1),
+              AppIconButton(icon: Icons.arrow_back, label: L10n.back, onPressed: onBack, onSurface: !dark),
+              const SizedBox(width: AppSpace.s1),
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    L10n.settingsTitle,
+                    style: AppTypography.subtitle.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: dark ? AppColors.textPrimary : AppColors.onPrimary,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -348,16 +301,12 @@ class _AccountCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s3, AppSize.layoutGutter, 0),
-      padding: const EdgeInsets.all(AppSpace.s4),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: AppSize.layoutGutter, vertical: AppSpace.s3),
+      color: AppColors.surface,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          MeAvatar(imageUrl: photoUrl, size: 56, showCamera: false),
+          MeAvatar(imageUrl: photoUrl, size: 52, showCamera: false),
           const SizedBox(width: AppSpace.s3),
           Expanded(
             child: Column(
@@ -420,67 +369,79 @@ class _AccountCard extends StatelessWidget {
   }
 }
 
-class _PickOptions extends StatelessWidget {
-  const _PickOptions({required this.options, required this.current, required this.onPick, this.note});
+/// Một nhóm hàng tràn hai mép; dải nền phía trên ngăn với nhóm trước.
+class _Group extends StatelessWidget {
+  const _Group({required this.children});
 
-  final List<(String, String)> options;
-  final String current;
-  final ValueChanged<String> onPick;
-  final String? note;
+  final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpace.s4, 0, AppSpace.s4, AppSpace.s3),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            spacing: AppSpace.s2,
-            runSpacing: AppSpace.s2,
-            children: [
-              for (final (value, label) in options)
-                AppChip(
-                  label: label,
-                  selected: value == current,
-                  onPressed: () => onPick(value),
+      padding: const EdgeInsets.only(top: AppSpace.s2),
+      child: Material(
+        color: AppColors.surface,
+        child: Column(
+          children: [
+            for (final (i, child) in children.indexed) ...[
+              if (i > 0)
+                Divider(
+                  height: 1,
+                  thickness: 1,
+                  // Thẳng mép trái của chữ.
+                  indent: AppSize.layoutGutter + AppMetrics.icon + AppSpace.s4,
+                  color: AppColors.border.withValues(alpha: 0.16),
                 ),
+              child,
             ],
-          ),
-          if (note != null)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpace.s2),
-              child: Text(note!, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
-class _Group extends StatelessWidget {
-  const _Group({required this.children, this.spaced = false});
+/// Khung một hàng cao 48dp: icon, chữ, phần bên phải.
+class _Tile extends StatelessWidget {
+  const _Tile({
+    required this.icon,
+    required this.iconColor,
+    required this.title,
+    required this.titleColor,
+    required this.trailing,
+    this.onTap,
+  });
 
-  final List<Widget> children;
-  final bool spaced;
+  final IconData icon;
+  final Color iconColor;
+  final String title;
+  final Color titleColor;
+  final List<Widget> trailing;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: AppSize.layoutGutter),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0 && (!spaced || children[i] is! _PickOptions))
-              Divider(height: 1, thickness: 1, color: AppColors.border.withValues(alpha: 0.16)),
-            children[i],
-          ],
-        ],
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppSize.touchMin),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSize.layoutGutter),
+          child: Row(
+            children: [
+              Icon(icon, size: AppMetrics.icon, color: iconColor),
+              const SizedBox(width: AppSpace.s4),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpace.s1),
+                  child: Text(title, style: AppTypography.bodyMd.copyWith(color: titleColor)),
+                ),
+              ),
+              const SizedBox(width: AppSpace.s2),
+              ...trailing,
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -490,82 +451,30 @@ class _Row extends StatelessWidget {
   const _Row({
     required this.icon,
     required this.title,
-    this.subtitle,
+    required this.onTap,
     this.value,
-    this.onTap,
-    this.destructive = false,
-    this.showCaret = true,
-    this.caret,
   });
 
   final IconData icon;
   final String title;
-  final String? subtitle;
   final String? value;
-  final VoidCallback? onTap;
-  final bool destructive;
-  final bool showCaret;
-  final IconData? caret;
-
-  @override
-  Widget build(BuildContext context) {
-    final fg = destructive ? AppColors.error : AppColors.textPrimary;
-    return AppRowLayout(
-      icon: icon,
-      iconColor: destructive ? AppColors.error : AppColors.textSecondary,
-      onTap: onTap,
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(title, style: AppTypography.bodyMd.copyWith(color: fg)),
-          if (subtitle != null)
-            Text(subtitle!, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
-        ],
-      ),
-      trailing: [
-        if (value != null)
-          Text(
-            value!,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.end,
-            style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
-          ),
-        if (showCaret) Icon(caret ?? Icons.chevron_right, size: 20, color: AppColors.textMuted),
-      ],
-    );
-  }
-}
-
-class _FooterLink extends StatelessWidget {
-  const _FooterLink({required this.label, required this.busy, required this.onTap});
-
-  final String label;
-
-  /// Đang lấy địa chỉ trang: vòng chờ chồng lên chữ để chân trang không xê dịch.
-  final bool busy;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return _Tile(
+      icon: icon,
+      iconColor: AppColors.primary,
+      title: title,
+      titleColor: AppColors.textPrimary,
       onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: AppSize.touchMin),
-        child: Center(
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Opacity(
-                opacity: busy ? 0.4 : 1,
-                child: Text(label, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
-              ),
-              if (busy) const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-            ],
-          ),
-        ),
-      ),
+      trailing: [
+        if (value case final value?) ...[
+          Text(value, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
+          const SizedBox(width: AppSpace.s1),
+        ],
+        Icon(Icons.chevron_right, size: 20, color: AppColors.textMuted),
+      ],
     );
   }
 }
@@ -586,11 +495,116 @@ class _SwitchRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppRowLayout(
+    return _Tile(
       icon: icon,
+      iconColor: AppColors.primary,
+      title: title,
+      titleColor: AppColors.textPrimary,
       onTap: () => onChanged(!value),
-      title: Text(title, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
-      trailing: [Switch(value: value, onChanged: onChanged)],
+      // Cả hàng đã là vùng chạm 48dp nên công tắc không cần chừa thêm.
+      trailing: [
+        Switch(value: value, onChanged: onChanged, materialTapTargetSize: MaterialTapTargetSize.shrinkWrap),
+      ],
+    );
+  }
+}
+
+/// Việc chưa có: hiện mờ kèm "Sắp có", không bấm được.
+class _SoonRow extends StatelessWidget {
+  const _SoonRow({required this.icon, required this.title});
+
+  final IconData icon;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final soon = context.l10n.quickSoon;
+    return Semantics(
+      button: true,
+      enabled: false,
+      label: '$title, $soon',
+      excludeSemantics: true,
+      child: _Tile(
+        icon: icon,
+        iconColor: AppColors.textMuted,
+        title: title,
+        titleColor: AppColors.textMuted,
+        trailing: [
+          Text(
+            soon,
+            key: const ValueKey('setting-soon'),
+            style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Nút xám dài cuối danh sách.
+class _SignOutButton extends StatelessWidget {
+  const _SignOutButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSize.layoutGutter, vertical: AppSpace.s3),
+        child: Material(
+          color: AppColors.surfaceVariant,
+          shape: const StadiumBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: AppSize.touchMin, minWidth: double.infinity),
+              child: Center(
+                heightFactor: 1,
+                child: Text(
+                  L10n.settingsSignOut,
+                  style: AppTypography.label.copyWith(color: AppColors.textPrimary),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FooterLink extends StatelessWidget {
+  const _FooterLink({required this.label, required this.busy, required this.onTap});
+
+  final String label;
+
+  /// Đang lấy địa chỉ trang: vòng chờ chồng lên chữ để chân trang không xê dịch.
+  final bool busy;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppSize.touchMin),
+        child: Center(
+          widthFactor: 1,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Opacity(
+                opacity: busy ? 0.4 : 1,
+                child: Text(label, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
+              ),
+              if (busy) const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

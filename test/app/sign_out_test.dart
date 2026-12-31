@@ -15,6 +15,7 @@ import 'package:travel_connect/app/launch_store.dart';
 import 'package:travel_connect/app/offline_state.dart';
 import 'package:travel_connect/core/di/data_overrides.dart' show avatarOverride;
 import 'package:travel_connect/core/l10n/strings.dart';
+import 'package:travel_connect/core/location/location_service.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
@@ -49,6 +50,7 @@ import 'package:travel_connect/features/notifications/presentation/notifications
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
 
 import '../support/auth_mocks.dart';
+import '../support/fake_location_service.dart';
 import '../support/fake_notification_repository.dart';
 import '../support/fake_push_client.dart';
 
@@ -165,6 +167,7 @@ Future<void> _open(WidgetTester tester, {LaunchPersistence? persistence, Size? s
       legacyTripOverride,
       profileRepositoryProvider.overrideWithValue(_profiles),
       avatarOverride,
+      locationServiceProvider.overrideWith(FakeLocationService.new),
       travelProfileRepositoryProvider.overrideWithValue(FakeTravelProfileRepository()),
       plannerRepositoryProvider.overrideWithValue(_planner),
       itineraryRepositoryProvider.overrideWithValue(_itineraries),
@@ -207,7 +210,10 @@ Future<void> _signOut(WidgetTester tester) async {
   await _beat(tester);
 }
 
+/// Xoá tài khoản nằm ở Quyền riêng tư, không còn ở Cài đặt.
 Future<void> _openDelete(WidgetTester tester) async {
+  await tester.tap(find.text(L10n.settingsPrivacy));
+  await tester.pumpAndSettle();
   final row = find.text(L10n.settingsDeleteAccount);
   await tester.scrollUntilVisible(row, 200, scrollable: find.byType(Scrollable).last);
   await tester.pumpAndSettle();
