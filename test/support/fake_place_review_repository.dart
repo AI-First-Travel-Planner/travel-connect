@@ -14,6 +14,30 @@ PlaceReview placeReview({int stars = 4, String? content = 'Cảnh đẹp', DateT
   createdAt: createdAt ?? DateTime.utc(2027, 1, 4, 3),
 );
 
+PlaceReviewEntry reviewEntry(
+  String id, {
+  String? accountId,
+  String name = 'Thu Hà',
+  int stars = 4,
+  String? content = 'Đáng đi',
+  bool isMine = false,
+  DateTime? createdAt,
+}) => PlaceReviewEntry(
+  id: id,
+  isMine: isMine,
+  review: PlaceReview(
+    author: AuthorRef(accountId: accountId ?? 'a-$id', displayName: name),
+    stars: stars,
+    content: content,
+    createdAt: createdAt ?? DateTime.utc(2026, 12, 20, 3),
+  ),
+);
+
+/// [count] đánh giá `r0`, `r1`… của `u0` "Người 0", `u1` "Người 1"…
+List<PlaceReviewEntry> reviewEntries(int count, {String? content = 'Đáng đi'}) => [
+  for (var i = 0; i < count; i++) reviewEntry('r$i', accountId: 'u$i', name: 'Người $i', content: content),
+];
+
 /// Đánh giá địa điểm giả cho test: máy chủ trong bộ nhớ của một nơi, ghi lại từng lời gọi.
 class FakePlaceReviewRepository implements PlaceReviewRepository {
   FakePlaceReviewRepository({int count = 0, double? averageStars, PlaceReview? mine})
@@ -24,6 +48,18 @@ class FakePlaceReviewRepository implements PlaceReviewRepository {
 
   /// Có thì trả lời thay [summary]; tham số là số thứ tự lời gọi, tính từ 1.
   Future<Result<PlaceReviewSummary>> Function(int call)? onSummary;
+
+  /// Danh sách đánh giá của mọi người, mới trước; mặc định rỗng.
+  List<PlaceReviewEntry> entries = const [];
+
+  /// Có thì trả lời thay [entries]; nhận `offset` và số thứ tự lời gọi, tính từ 1.
+  Future<Result<CommunityPage<PlaceReviewEntry>>> Function(int offset, int call)? onReviews;
+
+  /// `offset` của từng lời gọi danh sách.
+  final reviewOffsets = <int>[];
+
+  CommunityPage<PlaceReviewEntry> page(int offset, {int limit = 20}) =>
+      CommunityPage(items: entries.skip(offset).take(limit).toList(), total: entries.length);
 
   /// Mỗi lời gọi, vd `summary:p1`, `put:p1:4:Cảnh đẹp`, `put:p1:5:`, `delete:p1`.
   final calls = <String>[];
@@ -49,6 +85,17 @@ class FakePlaceReviewRepository implements PlaceReviewRepository {
     calls.add('summary:$placeId');
     if (onSummary case final answer?) return answer(summaryCalls);
     return Ok(summary);
+  }
+
+  @override
+  Future<Result<CommunityPage<PlaceReviewEntry>>> fetchReviews(
+    String placeId, {
+    required int limit,
+    required int offset,
+  }) async {
+    reviewOffsets.add(offset);
+    if (onReviews case final answer?) return answer(offset, reviewOffsets.length);
+    return Ok(page(offset, limit: limit));
   }
 
   @override
