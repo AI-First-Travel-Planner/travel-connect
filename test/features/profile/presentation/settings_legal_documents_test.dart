@@ -94,7 +94,7 @@ Future<void> _tapLink(WidgetTester tester, String label) async {
   await tester.pump();
 }
 
-/// Won't (F-14). Dòng chờ máy chủ thì hiện "Sắp có" từ 31/12, kiểm ở `test/settings_screen_test.dart`.
+/// Won't (F-14). Dòng chờ máy chủ thì hiện mờ từ 31/12, kiểm ở `test/settings_screen_test.dart`.
 const _goneFromSettings = ['Nhập mã giới thiệu', 'Đã nhập mã giới thiệu'];
 
 const _goneFromPrivacy = ['La Cà nhớ sở thích', 'La Cà đang nhớ', 'Hiện trang cá nhân trên Google'];

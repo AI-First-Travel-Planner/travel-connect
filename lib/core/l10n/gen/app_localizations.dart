@@ -136,12 +136,6 @@ abstract class AppLocalizations {
   /// **'Tạo lịch trình'**
   String get quickCreateTrip;
 
-  /// Menu nút giữa thanh dưới: dòng phụ của mục chưa có màn.
-  ///
-  /// In vi, this message translates to:
-  /// **'Sắp có'**
-  String get quickSoon;
-
   /// Menu nút giữa thanh dưới: nhãn trình đọc màn hình của dấu X và nền tối.
   ///
   /// In vi, this message translates to:

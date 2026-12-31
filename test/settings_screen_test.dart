@@ -1,4 +1,4 @@
-// Widget test Cài đặt (RD-39): khung chính a, dòng "Sắp có", giao diện
+// Widget test Cài đặt (RD-39): khung chính a, dòng chưa có, giao diện
 // tối d, loại thông báo e, dùng khi mất mạng f/g/h/i/k, chưa xác minh email l,
 // đăng xuất o/p, cùng lối vào Hồ sơ du lịch và các
 // màn Quyền riêng tư, Người đã chặn; Xoá tài khoản đi qua Quyền riêng tư.
@@ -108,7 +108,7 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
-/// Dòng "Dùng khi mất mạng" ở Cài đặt đang ghi "Sắp có" nên không mở được: test màn con tự mở màn.
+/// Dòng "Dùng khi mất mạng" ở Cài đặt đang hiện mờ nên không mở được: test màn con tự mở màn.
 Future<void> _openOffline(WidgetTester tester) async {
   tester
       .state<NavigatorState>(find.byType(Navigator).first)
@@ -310,7 +310,7 @@ void main() {
 
   Finder rowOf(String title) => find.ancestor(of: find.text(title), matching: find.byType(InkWell)).first;
 
-  // Sang chốt 31/12: dòng chưa có thì hiện "Sắp có" thay vì ẩn hay bấm được mà không có tác dụng.
+  // Sang chốt 31/12: dòng chưa có vẫn hiện, mờ và không bấm được, không kèm chữ "Sắp có".
   const soonRows = [
     'Tiền tệ',
     'Tự động dịch bài viết',
@@ -319,11 +319,10 @@ void main() {
     'Góp ý và báo lỗi',
   ];
 
-  _test('dòng chưa có hiện mờ kèm "Sắp có", chạm không mở gì', (tester, _, store) async {
-    expect(find.text('Sắp có'), findsNWidgets(soonRows.length));
+  _test('dòng chưa có hiện mờ, không ghi "Sắp có", chạm không mở gì', (tester, _, store) async {
+    expect(find.textContaining('Sắp có', skipOffstage: false), findsNothing);
     for (final title in soonRows) {
       final row = rowOf(title);
-      expect(find.descendant(of: row, matching: find.text('Sắp có')), findsOneWidget, reason: title);
       expect(find.descendant(of: row, matching: find.byIcon(Icons.chevron_right)), findsNothing, reason: title);
       expect(find.descendant(of: row, matching: find.byType(Switch)), findsNothing, reason: title);
       expect(tester.widget<Text>(find.text(title)).style?.color, AppColors.textMuted, reason: title);
@@ -340,15 +339,15 @@ void main() {
     final semantics = tester.ensureSemantics();
     for (final title in soonRows) {
       expect(
-        tester.getSemantics(find.bySemanticsLabel('$title, Sắp có')),
-        isSemantics(label: '$title, Sắp có', isButton: true, hasEnabledState: true, isEnabled: false, hasTapAction: false),
+        tester.getSemantics(find.bySemanticsLabel(title)),
+        isSemantics(label: title, isButton: true, hasEnabledState: true, isEnabled: false, hasTapAction: false),
         reason: title,
       );
     }
     semantics.dispose();
   });
 
-  _test('dòng dùng được đứng trước mọi dòng "Sắp có"', (tester, _, _) async {
+  _test('dòng dùng được đứng trước mọi dòng chưa có', (tester, _, _) async {
     double y(String text) => tester.getTopLeft(find.text(text)).dy;
     final firstSoon = soonRows.map(y).reduce((a, b) => a < b ? a : b);
     for (final title in [
