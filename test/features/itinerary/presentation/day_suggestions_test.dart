@@ -466,7 +466,7 @@ void main() {
     await tester.pumpAndSettle();
     final detail = tester.widget<TourDetailScreen>(find.byType(TourDetailScreen));
     expect((detail.tourId, detail.destinationName), ('t0', 'Đà Nẵng'));
-    await tester.tap(find.byTooltip(L10n.back));
+    await tester.tap(find.bySemanticsLabel(L10n.back));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Xem tất cả Tour'));

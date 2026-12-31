@@ -3368,4 +3368,57 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get homeSharedTrips => 'Lịch trình mọi người đã đi';
+
+  @override
+  String tourListTitle(String city) {
+    return 'Tour quanh $city';
+  }
+
+  @override
+  String tourStripTitle(String city) {
+    return 'Hoạt động quanh $city';
+  }
+
+  @override
+  String get tourSeeAll => 'Xem tất cả Tour';
+
+  @override
+  String get tourSearchHint => 'Nhập tên tour';
+
+  @override
+  String tourEmpty(String city) {
+    return 'Chưa có tour quanh $city.';
+  }
+
+  @override
+  String tourSearchEmpty(String city) {
+    return 'Không tìm thấy tour phù hợp quanh $city.';
+  }
+
+  @override
+  String get tourPerGuest => 'mỗi khách';
+
+  @override
+  String get tourEstimatePerGuest => 'Ước tính mỗi khách';
+
+  @override
+  String get tourDurationUnknown => 'Thời lượng: chưa xác định';
+
+  @override
+  String get tourProviderUnknown => 'Nhà cung cấp: chưa xác định';
+
+  @override
+  String get tourSample => 'Dữ liệu mẫu';
+
+  @override
+  String get tourIncludesTitle => 'Giá gồm những gì?';
+
+  @override
+  String get tourIncluded => 'Đã gồm';
+
+  @override
+  String get tourExcluded => 'Chưa gồm';
+
+  @override
+  String get tourOpeningProvider => 'Đang mở trang nhà cung cấp';
 }

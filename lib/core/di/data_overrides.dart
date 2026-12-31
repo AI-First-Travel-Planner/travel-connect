@@ -60,6 +60,9 @@ import '../../features/profile/state/my_profile_controller.dart';
 import '../../features/profile/state/notification_settings_controller.dart';
 import '../../features/profile/state/profile_display_name.dart';
 import '../../features/profile/state/travel_profile_controller.dart';
+import '../../features/tour/data/remote_tour_repository.dart';
+import '../../features/tour/data/tour_api.dart';
+import '../../features/tour/state/tour_controllers.dart';
 import '../../features/trip_create/data/destination_order_api.dart';
 import '../../features/trip_create/data/remote_destination_order_repository.dart';
 import '../../features/trip_create/data/remote_trip_create_repository.dart';
@@ -258,6 +261,11 @@ final _placeSharedTripOverride = placeSharedTripRepositoryProvider.overrideWith(
   (ref) => RemotePlaceSharedTripRepository(api: PlaceSharedTripApi(ref.watch(apiClientProvider))),
 );
 
+/// Tour quanh điểm đến (RD-19) đọc qua `travel-backend` ở mọi bản (TASK-034, tour-api v0.1).
+final _tourOverride = tourRepositoryProvider.overrideWith(
+  (ref) => RemoteTourRepository(api: TourApi(ref.watch(apiClientProvider))),
+);
+
 /// Nơi trên bản đồ khám phá (RD-02) đọc qua `travel-backend` ở mọi bản (TASK-133, place-api v0.6).
 final _exploreMapOverride = exploreMapRepositoryProvider.overrideWith(
   (ref) => RemoteExploreMapRepository(api: ExploreMapApi(ref.watch(apiClientProvider))),
@@ -432,6 +440,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _placeOverride,
       _placeReviewOverride,
       _placeSharedTripOverride,
+      _tourOverride,
       _exploreMapOverride,
       _assistantOverride,
       _notificationSettingsOverride,
@@ -474,6 +483,7 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _placeOverride,
       _placeReviewOverride,
       _placeSharedTripOverride,
+      _tourOverride,
       _exploreMapOverride,
       _assistantOverride,
       _notificationSettingsOverride,

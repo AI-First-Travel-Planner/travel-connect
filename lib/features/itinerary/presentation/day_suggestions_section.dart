@@ -12,6 +12,8 @@ import '../../../core/shared/community/presentation/community_widgets.dart';
 import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/place_image.dart';
+import '../../tour/presentation/tour_list_screen.dart';
+import '../../tour/presentation/widgets/tour_strip.dart';
 import '../domain/itinerary.dart';
 import '../domain/place_suggestions.dart';
 import '../state/day_suggestions_controller.dart';
@@ -26,14 +28,15 @@ const _tripPhotoHeight = 116.0;
 /// Giữ chỗ khi dải đang tải, để phần dưới không nhảy.
 const _pendingHeight = 240.0;
 
-/// Các dải gợi ý dưới lịch của một ngày ở RD-63: nơi tham quan, quán ăn quanh nơi cuối ngày và chuyến công khai tới
-/// cùng điểm đến (journal 2026-12-29-rd-63-dai-goi-y). Chỉ lịch đã lưu trên máy chủ.
+/// Các dải gợi ý dưới lịch của một ngày ở RD-63: nơi tham quan, quán ăn quanh nơi cuối ngày, tour và chuyến công khai
+/// tới cùng điểm đến (journal 2026-12-29-rd-63-dai-goi-y). Chỉ lịch đã lưu trên máy chủ.
 class DaySuggestionsSection extends ConsumerStatefulWidget {
   const DaySuggestionsSection({
     super.key,
     required this.itinerary,
     required this.dayIndex,
     required this.city,
+    required this.destinations,
     required this.addressOf,
     required this.onPick,
     required this.onSeeAll,
@@ -46,6 +49,9 @@ class DaySuggestionsSection extends ConsumerStatefulWidget {
 
   /// Tên điểm đến của ngày.
   final String city;
+
+  /// Các điểm đến của chuyến theo thứ tự ngày, để chọn ở RD-19; tên `null` khi chưa biết.
+  final List<({String id, String? name})> destinations;
 
   /// Địa chỉ gọn trên thẻ.
   final String Function(String? address) addressOf;
@@ -121,6 +127,22 @@ class _DaySuggestionsSectionState extends ConsumerState<DaySuggestionsSection> w
           all: l10n.suggestDiningAll,
           near: l10n.suggestDiningNear,
         ),
+        TourStrip(
+          destinationId: day.destinationId,
+          destinationName: widget.destinations.where((d) => d.id == day.destinationId).firstOrNull?.name,
+          builder: (cards) => cards == null
+              ? const SizedBox(height: _pendingHeight)
+              : _Strip(
+                  title: l10n.tourStripTitle(city),
+                  seeAllLabel: l10n.tourSeeAll,
+                  onSeeAll: () => openTourList(
+                    context,
+                    destinations: widget.destinations,
+                    initialDestinationId: day.destinationId,
+                  ),
+                  children: cards,
+                ),
+        ),
         _Strip(
           title: l10n.suggestTripsTitle(city),
           subtitle: l10n.suggestTripsHint,
@@ -133,14 +155,19 @@ class _DaySuggestionsSectionState extends ConsumerState<DaySuggestionsSection> w
 
 /// Tiêu đề, dòng phụ và các thẻ trượt ngang. Không có thẻ thì ẩn cả dải.
 class _Strip extends StatelessWidget {
-  const _Strip({required this.title, required this.subtitle, required this.children, this.onSeeAll});
+  const _Strip({required this.title, this.subtitle, required this.children, this.onSeeAll, this.seeAllLabel});
 
   final String title;
-  final String subtitle;
+
+  /// `null` thì không có dòng phụ.
+  final String? subtitle;
   final List<Widget> children;
 
   /// `null` thì không có mũi tên.
   final VoidCallback? onSeeAll;
+
+  /// Nhãn của mũi tên; bỏ trống thì theo [title].
+  final String? seeAllLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -157,14 +184,15 @@ class _Strip extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Semantics(header: true, child: Text(title, style: AppTypography.titleSm)),
-                    Text(subtitle, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+                    if (subtitle case final subtitle?)
+                      Text(subtitle, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
                   ],
                 ),
               ),
               if (onSeeAll != null)
                 IconButton(
                   onPressed: onSeeAll,
-                  tooltip: context.l10n.suggestSeeAll(title),
+                  tooltip: seeAllLabel ?? context.l10n.suggestSeeAll(title),
                   icon: Icon(AppIcons.arrowRight, color: AppColors.textPrimary),
                 ),
             ],

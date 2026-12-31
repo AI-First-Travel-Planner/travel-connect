@@ -8,10 +8,14 @@ import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/destinations/domain/destination_catalog_repository.dart';
 import 'package:travel_connect/core/shared/destinations/state/destination_catalog_provider.dart';
+import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/tour/state/tour_controllers.dart';
 
 import '../../../support/fake_place_repository.dart' show FakeLinkOpener;
 import '../../../support/fake_tour_repository.dart';
+
+/// Nút quay lại ở đầu màn: `AppIconButton` có nhãn đọc, không có tooltip.
+final backButton = find.byWidgetPredicate((w) => w is AppIconButton && w.label == 'Quay lại');
 
 class FakeTourCatalog implements DestinationCatalogRepository {
   var calls = 0;
@@ -40,6 +44,8 @@ Future<void> pumpTour(
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
   addTearDown(tester.view.reset);
+  // Một ca có thể dựng nhiều lần: bỏ cây cũ để không giữ màn và provider của lần trước.
+  await tester.pumpWidget(const SizedBox());
   await tester.pumpWidget(
     ProviderScope(
       overrides: [

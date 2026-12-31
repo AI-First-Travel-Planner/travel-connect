@@ -1157,6 +1157,19 @@ class DayPlanViewState extends State<DayPlanView> {
             : context.l10n.notDetermined);
   }
 
+  /// Các điểm đến của chuyến theo thứ tự ngày, mỗi nơi một lần.
+  List<({String id, String? name})> _destinations() {
+    final seen = <String>{};
+    return [
+      for (final day in _days)
+        if (day.destinationId case final id? when seen.add(id))
+          (id: id, name: switch (_cityOf(day)) {
+            final city when city == context.l10n.notDetermined => null,
+            final city => city,
+          }),
+    ];
+  }
+
   String Function(String?) _addressOf(PlanDay day) =>
       (address) => cardAddress(address, coverCity: widget.city, dayCity: _cityOf(day));
 
@@ -1285,6 +1298,7 @@ class DayPlanViewState extends State<DayPlanView> {
             itinerary: itinerary,
             dayIndex: index,
             city: city == context.l10n.notDetermined ? context.l10n.suggestThisPlace : city,
+            destinations: _destinations(),
             addressOf: _addressOf(day),
             onPick: _pickSuggestion,
             onSeeAll: _openAddSheet,

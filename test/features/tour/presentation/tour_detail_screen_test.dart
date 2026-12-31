@@ -173,7 +173,7 @@ void main() {
     await pumpTour(tester, _screen, repo: repo, links: slow);
     await tester.tap(find.text('Xem trên trang nhà cung cấp'));
     await tester.pump();
-    await tester.tap(find.byTooltip('Quay lại'));
+    await tester.tap(backButton);
     await tester.pumpAndSettle();
     slow.done.complete(false);
     await tester.pumpAndSettle();
@@ -190,7 +190,7 @@ void main() {
     final repo = FakeTourRepository(details: {'a': tourDetail('a')})..gate = Completer();
     await pumpTour(tester, _screen, repo: repo, settle: false);
     expect(find.byType(Skeleton), findsOneWidget);
-    expect(find.byTooltip('Quay lại'), findsOneWidget);
+    expect(backButton, findsOneWidget);
     repo.gate!.complete();
     await tester.pumpAndSettle();
     expect(find.text('Tour a'), findsOneWidget);
@@ -220,7 +220,10 @@ void main() {
 
   testWidgets('mở không kèm tên điểm đến: lấy ở danh mục; danh mục không có thì bỏ chip', (tester) async {
     final repo = FakeTourRepository(
-      details: {'a': tourDetail('a', destinationId: 'ha'), 'b': tourDetail('b', destinationId: 'khac')},
+      details: {
+        'a': tourDetail('a', destinationId: 'ha'),
+        'b': tourDetail('b', destinationId: 'khac'),
+      },
     );
     await pumpTour(tester, const TourDetailScreen(tourId: 'a'), repo: repo);
     expect(find.text('Hội An'), findsOneWidget);
@@ -253,7 +256,7 @@ void main() {
       scale: 1.3,
     );
     expect(tester.takeException(), isNull);
-    expect(tester.getSize(find.byTooltip('Quay lại')).shortestSide, greaterThanOrEqualTo(48));
+    expect(tester.getSize(backButton).shortestSide, greaterThanOrEqualTo(48));
 
     await tester.scrollUntilVisible(
       find.text('Xem trên trang nhà cung cấp'),
@@ -262,7 +265,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.byTooltip('Quay lại').hitTestable(), findsOneWidget, reason: 'nút quay lại còn khi cuộn');
+    expect(backButton.hitTestable(), findsOneWidget, reason: 'nút quay lại còn khi cuộn');
     expect(find.text('12.500.000 đ').hitTestable(), findsOneWidget, reason: 'giá luôn ở chân màn');
   });
 

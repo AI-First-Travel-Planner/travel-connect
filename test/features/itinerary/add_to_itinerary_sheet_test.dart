@@ -706,7 +706,7 @@ void main() {
       await _tap(tester, row);
       expect(tester.widget<TourDetailScreen>(find.byType(TourDetailScreen)).tourId, 't1');
       expect(find.text('Đà Nẵng'), findsOneWidget);
-      await _tap(tester, find.byTooltip(L10n.back));
+      await _tap(tester, find.bySemanticsLabel(L10n.back));
       expect(row, findsOneWidget);
       expect(tester.widget<AppChip>(find.widgetWithText(AppChip, _vi.placeChipTour)).selected, isTrue);
       expect(server.calls.length, before, reason: 'chạm tour không ghi vào lịch');
@@ -738,7 +738,7 @@ void main() {
 
       await _tap(tester, row);
       expect(find.byType(TourDetailScreen), findsOneWidget);
-      await _tap(tester, find.byTooltip(L10n.back));
+      await _tap(tester, find.bySemanticsLabel(L10n.back));
       expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'biển');
       expect(row, findsOneWidget);
     });

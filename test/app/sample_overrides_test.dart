@@ -149,7 +149,6 @@ void main() {
 
   testWidgets('TASK-034: openTour mở RD-19b của tour đó', (tester) async {
     await _open(tester, [
-      ...remoteOverrides,
       tourRepositoryProvider.overrideWithValue(FakeTourRepository(details: {'tour-1': tourDetail('tour-1')})),
     ], (c) => navigator.openTour(c, 'tour-1'));
     expect(tester.widget<TourDetailScreen>(find.byType(TourDetailScreen)).tourId, 'tour-1');

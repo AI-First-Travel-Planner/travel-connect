@@ -68,7 +68,9 @@ void main() {
     }
   });
 
-  testWidgets('AC-2: cuộn tới cuối thì tải trang sau; lỗi thì giữ thẻ đã có, Thử lại tải đúng trang đó', (tester) async {
+  testWidgets('AC-2: cuộn tới cuối thì tải trang sau; lỗi thì giữ thẻ đã có, Thử lại tải đúng trang đó', (
+    tester,
+  ) async {
     final repo = FakeTourRepository(tours: [for (var i = 0; i < 25; i++) tourSummary('$i')])
       ..failuresAt[20] = const OfflineFailure();
     await pumpTour(tester, _one, repo: repo, size: const Size(400, 800));
@@ -90,7 +92,9 @@ void main() {
     expect(find.text('Thử lại'), findsNothing);
   });
 
-  testWidgets('AC-3: đổi điểm đến bằng chip, chữ đang tìm còn nguyên; chuyến một điểm đến không có chip', (tester) async {
+  testWidgets('AC-3: đổi điểm đến bằng chip, chữ đang tìm còn nguyên; chuyến một điểm đến không có chip', (
+    tester,
+  ) async {
     final repo = FakeTourRepository(
       tours: [
         tourSummary('a', name: 'Đảo Sơn Trà'),
@@ -118,7 +122,12 @@ void main() {
   testWidgets('AC-4: gửi chữ tìm sau 300 ms, bỏ khoảng trắng; ô trống hoặc toàn khoảng trắng thì không gửi `q`', (
     tester,
   ) async {
-    final repo = FakeTourRepository(tours: [tourSummary('a', name: 'Thác Datanla'), tourSummary('b', name: 'Hồ')]);
+    final repo = FakeTourRepository(
+      tours: [
+        tourSummary('a', name: 'Thác Datanla'),
+        tourSummary('b', name: 'Hồ'),
+      ],
+    );
     await pumpTour(tester, _one, repo: repo);
 
     await tester.enterText(find.byType(TextField), 'th');
@@ -195,7 +204,7 @@ void main() {
     expect(find.text('Đà Nẵng'), findsOneWidget);
     expect(catalog.calls, 0, reason: 'đã biết tên điểm đến thì không đọc danh mục');
 
-    await tester.tap(find.byTooltip('Quay lại'));
+    await tester.tap(backButton);
     await tester.pumpAndSettle();
     expect(find.byType(TourDetailScreen), findsNothing);
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'thác');
@@ -216,7 +225,12 @@ void main() {
     await pumpTour(
       tester,
       _one,
-      repo: FakeTourRepository(tours: [tourSummary('a', cover: tourPhoto('Nguyễn A')), tourSummary('b')]),
+      repo: FakeTourRepository(
+        tours: [
+          tourSummary('a', cover: tourPhoto('Nguyễn A')),
+          tourSummary('b'),
+        ],
+      ),
     );
     expect(find.byTooltip('Thông tin ảnh Tour b'), findsNothing);
 

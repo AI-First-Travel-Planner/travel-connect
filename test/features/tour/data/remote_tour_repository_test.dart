@@ -187,8 +187,14 @@ void main() {
   test('ảnh không ghi công được hoặc không phải https thì bỏ ảnh, tour vẫn còn', () async {
     final (repo, _) = _repo(
       (_) => _page([
-        _summary(id: 'a', coverImage: _photo(author: ' ')),
-        _summary(id: 'b', coverImage: _photo(url: 'http://media.example.com/a.jpg')),
+        _summary(
+          id: 'a',
+          coverImage: _photo(author: ' '),
+        ),
+        _summary(
+          id: 'b',
+          coverImage: _photo(url: 'http://media.example.com/a.jpg'),
+        ),
         _summary(id: 'c', coverImage: {'url': 'https://media.example.com/a.jpg'}),
       ]),
     );
@@ -238,7 +244,11 @@ void main() {
       (_) => _json({
         'success': true,
         'data': _detail(
-          images: [_photo(), _photo(author: 'B'), 'hỏng'],
+          images: [
+            _photo(),
+            _photo(author: 'B'),
+            'hỏng',
+          ],
           providerUrl: 'https://tour.example.com/a?b=1',
           includes: ['Xe đưa đón', ' '],
         ),
