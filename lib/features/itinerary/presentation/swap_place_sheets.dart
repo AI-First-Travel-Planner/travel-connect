@@ -17,7 +17,7 @@ import '../domain/place_suggestions.dart';
 import '../state/day_suggestions_controller.dart';
 
 // Hai tấm thay nơi của RD-63 (journal 2026-12-29-rd-63-dai-goi-y AC-11, AC-12; xoá quán: journal
-// 2026-12-31-rd-63-xoa-quan). Chỉ trả lựa chọn; RD-63 lưu.
+// 2026-12-31-rd-63-xoa-quan; quán có giờ: 2026-12-31-rd-63-doi-quan). Chỉ trả lựa chọn; RD-63 lưu.
 
 /// Một dòng trong ngày thay được. Đúng một trong [activityId] (hoạt động có giờ), [meal] (quán của bữa).
 typedef SwapTarget = ({String? activityId, DiningMeal? meal, String placeId, String name, String when});
@@ -87,31 +87,52 @@ Future<SuggestionPick?> showSuggestionSheet(
 }
 
 /// Tấm đổi quán của [meal]: quán đang chọn kèm nút xoá, quán gợi ý khác của bữa, rồi quán gần quán đang chọn. [taken]
-/// là các nơi đã có trong lịch, không đưa ra nữa.
+/// là các nơi đã có trong lịch, không đưa ra nữa. Quán có giờ thì truyền [eatery] thay cho [meal]: không có gợi ý của
+/// bữa, xoá ở RD-57.
 Future<MealPick?> showChangeMealSheet(
   BuildContext context, {
   required ItineraryDay day,
-  required DiningMeal meal,
+  DiningMeal? meal,
+  ActivityPlace? eatery,
   required Set<String> taken,
   required String Function(String? address) addressOf,
 }) => showAppSheet<MealPick>(
   context: context,
-  child: _ChangeMeal(day: day, meal: meal, taken: taken, addressOf: addressOf),
+  child: _ChangeMeal(day: day, meal: meal, eatery: eatery, taken: taken, addressOf: addressOf),
 );
 
 class _ChangeMeal extends ConsumerWidget {
-  const _ChangeMeal({required this.day, required this.meal, required this.taken, required this.addressOf});
+  const _ChangeMeal({
+    required this.day,
+    required this.meal,
+    required this.eatery,
+    required this.taken,
+    required this.addressOf,
+  });
 
   final ItineraryDay day;
-  final DiningMeal meal;
+  final DiningMeal? meal;
+  final ActivityPlace? eatery;
   final Set<String> taken;
   final String Function(String? address) addressOf;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final choices = [for (final c in day.diningOptions) if (c.meal == meal) c];
-    final current = choices.shown.first;
+    final eatery = this.eatery;
+    final choices = [
+      if (eatery == null)
+        for (final c in day.diningOptions)
+          if (c.meal == meal) c,
+    ];
+    final current = eatery == null
+        ? choices.shown.first
+        : StayChoice(id: eatery.id, name: eatery.name, address: eatery.address);
+    // Nơi tự nhập, tự ghim không có trong danh mục: máy chủ không tìm quanh được, không có trang chi tiết.
+    final anchorId = switch (eatery?.origin) {
+      PlaceOrigin.userManual || PlaceOrigin.userPinned => null,
+      _ => current.id,
+    };
     final scheduled = {for (final a in day.activities) a.place.id};
     // Cà phê có hai quán đang chọn: quán thứ hai vẫn đưa ra để đổi chỗ, trừ khi đã là hoạt động trong ngày.
     final others = [
@@ -121,7 +142,7 @@ class _ChangeMeal extends ConsumerWidget {
           c,
     ];
     final around = ref.watch(
-      placeSuggestionsProvider((destinationId: day.destinationId, anchorId: current.id, type: ActivityKind.dining)),
+      placeSuggestionsProvider((destinationId: day.destinationId, anchorId: anchorId, type: ActivityKind.dining)),
     );
     final listed = {...taken, for (final c in choices) c.id};
     final nearby = [
@@ -145,6 +166,7 @@ class _ChangeMeal extends ConsumerWidget {
         DiningMeal.lunch => l10n.mealChangeLunch,
         DiningMeal.dinner => l10n.mealChangeDinner,
         DiningMeal.cafe => l10n.mealChangeCafe,
+        null => l10n.mealChange,
       },
       children: [
         _Row(
@@ -152,10 +174,10 @@ class _ChangeMeal extends ConsumerWidget {
           name: current.name,
           detail: addressOf(current.address),
           badge: l10n.mealCurrent,
-          action: L10n.delete,
+          action: eatery == null ? L10n.delete : null,
           actionLabel: l10n.mealRemoveThis(current.name),
           onAction: () => Navigator.of(context).pop((to: null)),
-          onTap: () => _openPlace(context, current.id, current.name),
+          onTap: anchorId == null ? null : () => _openPlace(context, current.id, current.name),
         ),
         if (others.isNotEmpty) _heading(l10n.mealOthers),
         for (final c in others)
