@@ -189,6 +189,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
       }
     },
     refresh: () => _refresh(verify: true),
+    onRenewed: _verifyOnceRenewed,
     now: widget.now,
   );
 
@@ -363,6 +364,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     if (_refreshing || _ending) return;
     // Đang đổi email liên hệ thì phiên có thể đã bị huỷ: làm mới token lúc này là mất phiên (TASK-175 §6 mục 3).
     if (_contactEmail.holdsRefresh) return _refreshAfterRenew(verify: verify);
+    if (read == _Read.again) _verifyAfterRenew = false;
     final session = _session;
     setState(() => _refreshing = true);
     final reading = _reading = Completer<void>();
@@ -414,7 +416,9 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
       if (!mounted || session != _session) return;
     } while (result is RenewPreempted);
     final readAgain = result == null || (_verifyAfterRenew && (_account?.contactEmailUnverified ?? false));
-    _renewing = _verifyAfterRenew = false;
+    _renewing = false;
+    // Lượt này lỗi thì giữ yêu cầu: phía sau lấy lại được phiên thì [_verifyOnceRenewed] đọc.
+    if (result is! RenewFailed) _verifyAfterRenew = false;
     switch (result) {
       case RenewFailed(:final failure):
         _answerReadWaiters(failure);
@@ -425,6 +429,13 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
       case _:
         _answerReadWaiters();
     }
+  }
+
+  /// Lần quay lại app trước đó chưa đọc được vì chưa lấy lại được phiên: giờ có phiên mới thì đọc một lần.
+  void _verifyOnceRenewed() {
+    if (_renewing || !_verifyAfterRenew) return;
+    _verifyAfterRenew = false;
+    if (_account?.contactEmailUnverified ?? false) _refresh();
   }
 
   /// Tài khoản trong phản hồi của email liên hệ. `false`: là tài khoản khác, đóng phiên.

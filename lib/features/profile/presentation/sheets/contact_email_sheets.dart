@@ -86,6 +86,9 @@ abstract class _ContactState<T extends StatefulWidget> extends State<T> {
   bool _submitted = false;
   late int _renewals = contact.renewals;
 
+  /// Xong trong lúc màn khác (thông báo, link chia sẻ) đè lên: đóng khi tấm trở về trên cùng.
+  VoidCallback? _closeLater;
+
   /// Việc vừa bấm đã đúng như người dùng muốn chưa, theo tài khoản hiện có.
   bool get satisfied;
 
@@ -99,6 +102,17 @@ abstract class _ContactState<T extends StatefulWidget> extends State<T> {
   void initState() {
     super.initState();
     contact.addListener(_changed);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Nghe cả lúc tấm trở về trên cùng.
+    final onTop = ModalRoute.of(context)?.isCurrent ?? false;
+    if (!onTop || _closeLater == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _closeLater?.call();
+    });
   }
 
   @override
@@ -137,9 +151,16 @@ abstract class _ContactState<T extends StatefulWidget> extends State<T> {
     }
   }
 
-  /// Đóng đúng tấm này. Đã bị đóng, hoặc đang có hộp thoại ở trên, thì thôi, kẻo đóng nhầm màn khác.
+  /// Đóng đúng tấm này. Đang có màn khác ở trên thì chờ, kẻo đóng nhầm màn đó.
   void close([_Next? next]) {
-    if (ModalRoute.of(context)?.isCurrent ?? false) Navigator.of(context).pop(next);
+    final route = ModalRoute.of(context);
+    if (route == null || !route.isActive) return;
+    if (!route.isCurrent) {
+      _closeLater = () => close(next);
+      return;
+    }
+    _closeLater = null;
+    Navigator.of(context).pop(next);
   }
 
   String failureText(Failure failure) => switch (failure) {

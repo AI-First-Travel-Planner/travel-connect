@@ -48,6 +48,7 @@ class ContactEmailSession extends ChangeNotifier implements ContactEmailActions 
     required this._onRejected,
     required this._readsDone,
     required this._refresh,
+    required this._onRenewed,
     this._now = DateTime.now,
   });
 
@@ -67,6 +68,9 @@ class ContactEmailSession extends ChangeNotifier implements ContactEmailActions 
 
   /// Đọc lại tài khoản như lúc quay lại app.
   final Future<void> Function() _refresh;
+
+  /// Phía sau vừa có phiên mới.
+  final void Function() _onRenewed;
   final DateTime Function() _now;
 
   /// Đủ để lần `PUT` chưa rõ kết quả kịp xong ở máy chủ (§11 A2).
@@ -317,6 +321,7 @@ class ContactEmailSession extends ChangeNotifier implements ContactEmailActions 
       if (identical(_turn, turn)) _turn = null;
       if (session != _session) return const RenewEnded();
       if (result is RenewFailed) _scheduleRetry();
+      if (result is RenewDone) _onRenewed();
       return result;
     });
     return _turn = turn;
@@ -363,9 +368,12 @@ class ContactEmailSession extends ChangeNotifier implements ContactEmailActions 
     while (true) {
       if (session != _session) return const RenewEnded();
       if (changing) return const RenewPreempted();
-      final sentAt = _unclearSentAt;
+      var sentAt = _unclearSentAt;
       if (sentAt == null) return null;
-      final left = settleWait - _now().difference(sentAt);
+      final now = _now();
+      // Đồng hồ máy vừa lùi lại: tính từ bây giờ, không chờ theo mốc ở tương lai.
+      if (sentAt.isAfter(now)) sentAt = _unclearSentAt = now;
+      final left = settleWait - now.difference(sentAt);
       if (left <= Duration.zero) return null;
       final pause = _pause = Completer<void>();
       final timer = Timer(left, _wake);
@@ -464,12 +472,16 @@ class ContactEmailSession extends ChangeNotifier implements ContactEmailActions 
     if (call == _calls) {
       if (_held == null) return;
       _clearNeed();
-      if (!changing && _turn == null) _renewals++;
+      if (changing || _turn != null) return;
+      _renewals++;
       notifyListeners();
+      _onRenewed();
       return;
     }
     // Đã có email mới hơn và phiên của nó đã mở: phiên cũ vừa thay mất phiên đó, mở lại bằng token mới nhất.
     if (_suspended || needsSession || _reopenable == null) return;
+    // Đang gọi §2.14 lần nữa thì token đó đã bỏ: chờ kết quả lần gọi này, bị từ chối thì lấy lại phiên từ đầu.
+    if (_callingSince != null) return _need();
     _held = _reopenable;
     _need();
     _renewBehind();
@@ -481,7 +493,7 @@ class ContactEmailSession extends ChangeNotifier implements ContactEmailActions 
   void _need() {
     _needsSince = _now();
     _limit?.cancel();
-    _limit = Timer(needLimit, _dropExpiredNeed);
+    _limit = Timer(needLimit, _dropNeed);
     notifyListeners();
   }
 
@@ -498,7 +510,11 @@ class ContactEmailSession extends ChangeNotifier implements ContactEmailActions 
 
   /// Quá 65 phút: token cũ đã hết hạn, làm mới không còn gì để mất.
   void _dropExpiredNeed() {
-    if (_disposed || _needsSince == null || needsSession) return;
+    if (_needsSince != null && !needsSession) _dropNeed();
+  }
+
+  void _dropNeed() {
+    if (_disposed) return;
     _clearNeed();
     _reopenable = null;
     _renewals++;
