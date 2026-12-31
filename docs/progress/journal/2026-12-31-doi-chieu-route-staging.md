@@ -40,5 +40,7 @@ Kiểm lại staging lúc 10:42 cùng ngày: vẫn 153 đường, chưa có ghi 
 
 Ghi nhận: Sang chốt "duyệt, tạo hai issue trên travel-backend đi" → đã tạo #209 (B-35) và #210 (B-41). Không treo luật nào.
 
+Ghi nhận: Sang chốt "giữ ghi chú, bỏ tên người viết, ghi vào #209 đi" → người viết xoá tài khoản mà chuyến còn thì ghi chú giữ lại với `createdBy = null`; ảnh tải thẳng vẫn xoá theo BR-04. Đã ghi ở bình luận của #209.
+
 ## Còn lại
-- #209 đề xuất giữ ghi chú của người đã xoá tài khoản trong chuyến chung, bỏ tên người viết. BR-04 chỉ chừa tin trong nhóm, nên cần Sang chốt trước khi ký contract.
+- PRD BR-04 cần thêm ngoại lệ cho ghi chú, việc cần làm của chuyến; chưa sửa PRD trong PR này.

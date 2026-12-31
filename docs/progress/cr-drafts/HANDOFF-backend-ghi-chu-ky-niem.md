@@ -1,6 +1,6 @@
 # HANDOFF backend · Ghi chú, việc cần làm và Kỷ niệm của chuyến (RD-11, RD-63)
 
-> Trạng thái: Sang duyệt 31/12/2026, đã gửi ở travel-backend #209. B-35. Phần dưới đường kẻ là nguyên văn issue lúc gửi.
+> Trạng thái: Sang duyệt 31/12/2026, đã gửi ở travel-backend #209. B-35. Phần dưới đường kẻ là nguyên văn issue lúc gửi. Câu 3 đã chốt 31/12: giữ ghi chú, bỏ tên người viết (bình luận ở #209).
 > Tiêu đề: `(backend) Chuyến đi RD-11: ghi chú, việc cần làm; thêm ảnh, tiêu đề, lời kể ở Kỷ niệm` · nhãn `enhancement`
 
 ---
