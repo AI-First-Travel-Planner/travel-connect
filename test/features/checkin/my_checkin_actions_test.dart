@@ -24,6 +24,7 @@ import 'package:travel_connect/features/checkin/domain/checkin_repository.dart';
 import 'package:travel_connect/features/checkin/presentation/checkin_form_screen.dart';
 import 'package:travel_connect/features/checkin/presentation/checkin_photos_screen.dart';
 import 'package:travel_connect/features/checkin/presentation/my_checkin_actions.dart';
+import 'package:travel_connect/features/checkin/presentation/widgets/photo_look_bar.dart';
 import 'package:travel_connect/features/checkin/state/checkin_places_controller.dart';
 import 'package:travel_connect/features/post/presentation/post_screen.dart';
 import 'package:travel_connect/features/share/state/trip_share_controller.dart';
@@ -255,6 +256,19 @@ void main() {
       expect(_form, findsNothing);
       expect(find.text(_saved), findsOneWidget);
       expect((rig.repo.edits.single.edit.version, rig.reloads), (3, 1));
+    });
+
+    testWidgets('AC-T194-3: khung của ảnh thêm lúc sửa in nơi và ngày của bài', (tester) async {
+      final rig = _Rig();
+      await rig.openEditor(tester);
+      await _tap(tester, find.text('Sửa ảnh'));
+      rig.source.many = ['/cache/moi.jpg'];
+      await _tap(tester, find.bySemanticsLabel('Thêm ảnh'));
+      await _tap(tester, find.text('Chọn ảnh có sẵn'));
+      expect(
+        tester.widget<PhotoLookView>(find.byType(PhotoLookView)).caption,
+        (place: 'Mì Quảng Bà Mua', day: DateTime.utc(2026, 12, 30)),
+      );
     });
 
     for (final (name, failure, text) in [

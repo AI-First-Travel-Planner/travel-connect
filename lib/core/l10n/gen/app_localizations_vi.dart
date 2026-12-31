@@ -2975,6 +2975,85 @@ class AppLocalizationsVi extends AppLocalizations {
   String get checkinPhotoViewing => 'đang xem';
 
   @override
+  String get checkinFrame => 'Khung ảnh';
+
+  @override
+  String get checkinFrameNone => 'Không khung';
+
+  @override
+  String get checkinFrameInstant => 'Ảnh lấy liền';
+
+  @override
+  String get checkinFramePlaceCard => 'Thẻ địa điểm';
+
+  @override
+  String get checkinFrameFilm => 'Cuộn phim';
+
+  @override
+  String get checkinFramePlace => 'Tên nơi';
+
+  @override
+  String get checkinFilterTravel => 'Du lịch';
+
+  @override
+  String get checkinFilterTone => 'Tông màu';
+
+  @override
+  String get checkinFilterFilm => 'Phim';
+
+  @override
+  String get checkinFilterMono => 'Đen trắng';
+
+  @override
+  String get checkinFilterOriginal => 'Gốc';
+
+  @override
+  String get checkinFilterSea => 'Biển';
+
+  @override
+  String get checkinFilterDalat => 'Đà Lạt';
+
+  @override
+  String get checkinFilterOldTown => 'Phố cổ';
+
+  @override
+  String get checkinFilterFood => 'Món ngon';
+
+  @override
+  String get checkinFilterWarm => 'Ấm';
+
+  @override
+  String get checkinFilterCool => 'Lạnh';
+
+  @override
+  String get checkinFilterVivid => 'Tươi';
+
+  @override
+  String get checkinFilterClear => 'Trong';
+
+  @override
+  String get checkinFilterOldFilm => 'Phim cũ';
+
+  @override
+  String get checkinFilterFaded => 'Phai màu';
+
+  @override
+  String get checkinFilterNight => 'Đêm';
+
+  @override
+  String get checkinFilterHighContrast => 'Tương phản';
+
+  @override
+  String get checkinFilterSepia => 'Nâu xưa';
+
+  @override
+  String get checkinLookFailed =>
+      'Không áp được bộ lọc hoặc khung cho ảnh này.';
+
+  @override
+  String get checkinUseOriginal => 'Dùng ảnh gốc';
+
+  @override
   String get checkinUploadNotReceived => 'Chưa nhận được ảnh. Hãy tải lại.';
 
   @override

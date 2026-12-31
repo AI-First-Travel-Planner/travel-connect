@@ -14,9 +14,11 @@ import '../../../core/location/location_service.dart';
 import '../../../core/media/image_source_client.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../domain/checkin_photo.dart';
+import '../domain/photo_look.dart';
 import '../state/checkin_photos_controller.dart';
 import 'checkin_photo_sources.dart';
 import 'widgets/checkin_photo_strip.dart';
+import 'widgets/photo_look_bar.dart';
 
 enum _AddFrom { camera, library }
 
@@ -153,6 +155,18 @@ class _CheckinPhotosScreenState extends ConsumerState<CheckinPhotosScreen> {
     }
   }
 
+  Future<void> _chooseFrame(CheckinPhoto photo) async {
+    final frame = await showAppSheet<PhotoFrame>(
+      context: context,
+      child: PhotoFrameSheet(
+        image: checkinPhotoImage(photo)!,
+        look: photo.look,
+        caption: _shownCaption(context.l10n, photo),
+      ),
+    );
+    if (frame != null && mounted) _controller.setLook(photo.id, (filter: photo.look.filter, frame: frame));
+  }
+
   void _next() {
     ScaffoldMessenger.of(context).removeCurrentSnackBar();
     _controller.uploadAll();
@@ -212,6 +226,12 @@ class _CheckinPhotosScreenState extends ConsumerState<CheckinPhotosScreen> {
                             notice: _cameraNotice(),
                             onView: (photo) => setState(() => _viewingId = photo.id),
                             onRetry: () => _controller.retry(photos[viewing].id),
+                            onUseOriginal: () => _controller.useOriginal(photos[viewing].id),
+                            onFilter: (filter) => _controller.setLook(photos[viewing].id, (
+                              filter: filter,
+                              frame: photos[viewing].look.frame,
+                            )),
+                            onOpenFrames: () => _chooseFrame(photos[viewing]),
                             onAdd: photos.length < maxCheckinPhotos ? _openAddSheet : null,
                           ),
                   ),
@@ -236,7 +256,9 @@ class _CheckinPhotosScreenState extends ConsumerState<CheckinPhotosScreen> {
       ? _Notice(
           text: context.l10n.cameraDenied,
           // Trang cài đặt chung của app, không riêng vị trí.
-          action: (context.l10n.permissionOpenSettings, () => ref.read(locationServiceProvider).openAppSettings()),
+          actions: [
+            (context.l10n.permissionOpenSettings, () => ref.read(locationServiceProvider).openAppSettings()),
+          ],
         )
       : null;
 }
@@ -249,8 +271,13 @@ String _issueText(AppLocalizations l10n, CheckinPhotoIssue issue) => switch (iss
   CheckinPhotoIssue.notReceived => l10n.checkinUploadNotReceived,
   CheckinPhotoIssue.uploadFailed => l10n.checkinUploadFailed,
   CheckinPhotoIssue.checkTimeout => l10n.checkinCheckTimeout,
+  CheckinPhotoIssue.lookFailed => l10n.checkinLookFailed,
   CheckinPhotoIssue.offline => l10n.checkinUploadOffline,
 };
+
+/// Chữ trên khung của bản xem trước: chưa chọn nơi thì ghi "Tên nơi".
+PhotoCaption _shownCaption(AppLocalizations l10n, CheckinPhoto photo) =>
+    (place: photo.caption.place ?? l10n.checkinFramePlace, day: photo.caption.day);
 
 /// Chữ lớn thì hai nút xếp dọc (§4).
 bool _stacksButtons(BuildContext context) => MediaQuery.textScalerOf(context).scale(10) >= 13;
@@ -331,7 +358,7 @@ class _Empty extends StatelessWidget {
   }
 }
 
-/// Ảnh đang xem, vị trí trong bài, câu lỗi và dải ảnh nhỏ. Cuộn được khi màn thấp hoặc chữ lớn.
+/// Ảnh đang xem, vị trí trong bài, câu lỗi, dải ảnh nhỏ, bộ lọc. Cuộn được khi màn thấp hoặc chữ lớn.
 class _Viewer extends StatelessWidget {
   const _Viewer({
     required this.photos,
@@ -339,6 +366,9 @@ class _Viewer extends StatelessWidget {
     required this.notice,
     required this.onView,
     required this.onRetry,
+    required this.onUseOriginal,
+    required this.onFilter,
+    required this.onOpenFrames,
     required this.onAdd,
   });
 
@@ -347,6 +377,9 @@ class _Viewer extends StatelessWidget {
   final Widget? notice;
   final ValueChanged<CheckinPhoto> onView;
   final VoidCallback onRetry;
+  final VoidCallback onUseOriginal;
+  final ValueChanged<PhotoFilter> onFilter;
+  final VoidCallback onOpenFrames;
   final VoidCallback? onAdd;
 
   @override
@@ -355,6 +388,8 @@ class _Viewer extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final photo = photos[viewing];
     final image = checkinPhotoImage(photo);
+    // Ảnh đã có trên máy chủ thì không có ảnh gốc để dựng lại (TASK-194 §6.9).
+    final canStyle = photo.bytes != null;
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: AppSize.layoutGutter, vertical: AppSpace.s2),
@@ -362,11 +397,13 @@ class _Viewer extends StatelessWidget {
           children: [
             Container(
               width: double.infinity,
-              height: max(160, constraints.maxHeight - 160),
+              height: max(160, constraints.maxHeight - (canStyle ? 276 : 160)),
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(color: colors.surface, borderRadius: BorderRadius.circular(AppRadius.lg)),
               child: image == null
                   ? Icon(AppIcons.image, size: 48, color: colors.onSurfaceVariant)
+                  : canStyle
+                  ? PhotoLookView(image: image, look: photo.look, caption: _shownCaption(l10n, photo))
                   : Image(
                       image: image,
                       fit: BoxFit.contain,
@@ -384,11 +421,18 @@ class _Viewer extends StatelessWidget {
             if (photo.issue case final issue?)
               _Notice(
                 text: photo.serverMessage ?? _issueText(l10n, issue),
-                action: photo.canRetry ? (l10n.stateRetry, onRetry) : null,
+                actions: [
+                  if (photo.canRetry) (l10n.stateRetry, onRetry),
+                  if (issue == CheckinPhotoIssue.lookFailed) (l10n.checkinUseOriginal, onUseOriginal),
+                ],
               ),
             ?notice,
             const SizedBox(height: AppSpace.s3),
             CheckinPhotoStrip(photos: photos, viewingId: photo.id, onTap: onView, onAdd: onAdd),
+            if (canStyle) ...[
+              const SizedBox(height: AppSpace.s3),
+              PhotoLookBar(photoId: photo.id, look: photo.look, onFilter: onFilter, onOpenFrames: onOpenFrames),
+            ],
           ],
         ),
       ),
@@ -396,17 +440,28 @@ class _Viewer extends StatelessWidget {
   }
 }
 
-/// Câu lỗi kèm nút, đọc lên khi hiện.
+/// Câu lỗi kèm nút, đọc lên khi hiện. Từ hai nút thì xuống dòng dưới.
 class _Notice extends StatelessWidget {
-  const _Notice({required this.text, this.action});
+  const _Notice({required this.text, required this.actions});
 
   final String text;
-  final (String, VoidCallback)? action;
+  final List<(String, VoidCallback)> actions;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Row(
+    final buttons = [
+      for (final (label, onPressed) in actions)
+        TextButton(
+          onPressed: onPressed,
+          style: TextButton.styleFrom(
+            minimumSize: const Size(AppSize.touchMin, AppSize.touchMin),
+            textStyle: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w700),
+          ),
+          child: Text(label),
+        ),
+    ];
+    final message = Row(
       children: [
         ExcludeSemantics(child: Icon(AppIcons.warning, size: 20, color: colors.error)),
         const SizedBox(width: AppSpace.s2),
@@ -422,15 +477,14 @@ class _Notice extends StatelessWidget {
             ),
           ),
         ),
-        if (action case (final label, final onPressed))
-          TextButton(
-            onPressed: onPressed,
-            style: TextButton.styleFrom(
-              minimumSize: const Size(AppSize.touchMin, AppSize.touchMin),
-              textStyle: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w700),
-            ),
-            child: Text(label),
-          ),
+        if (buttons.length == 1) buttons.single,
+      ],
+    );
+    if (buttons.length < 2) return message;
+    return Column(
+      children: [
+        message,
+        Wrap(alignment: WrapAlignment.center, children: buttons),
       ],
     );
   }

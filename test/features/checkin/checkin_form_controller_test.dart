@@ -21,8 +21,10 @@ import 'package:travel_connect/core/shared/community/state/community_providers.d
 import 'package:travel_connect/core/shared/community/state/shared_post_revision.dart';
 import 'package:travel_connect/core/shared/media/domain/media_object.dart';
 import 'package:travel_connect/core/shared/media/state/media_upload_controller.dart';
+import 'package:travel_connect/features/checkin/data/photo_renderer.dart';
 import 'package:travel_connect/features/checkin/domain/checkin_photo.dart';
 import 'package:travel_connect/features/checkin/domain/checkin_repository.dart';
+import 'package:travel_connect/features/checkin/domain/photo_look.dart';
 import 'package:travel_connect/features/checkin/presentation/checkin_form_screen.dart';
 import 'package:travel_connect/features/checkin/state/checkin_form_controller.dart';
 import 'package:travel_connect/features/checkin/state/checkin_photos_controller.dart';
@@ -95,6 +97,7 @@ class _Rig {
         checkinRepositoryProvider.overrideWithValue(repo),
         feedRepositoryProvider.overrideWithValue(feed),
         checkinClockProvider.overrideWithValue(() => this.now),
+        photoRendererProvider.overrideWithValue(FakePhotoRenderer()),
       ],
       retry: (_, _) => null,
     );
@@ -297,6 +300,46 @@ void main() {
       expect(_issue(await rig.form.submit()), CheckinPostIssue.maybePosted);
     });
 
+    for (final failure in const [NetworkFailure(), ServerFailure(), OfflineFailure()]) {
+      test('TASK-194 · ${failure.runtimeType} rồi đổi ngày, ảnh có khung nên có mã mới: hỏi một lần rồi mới gửi', () async {
+        final rig = _Rig();
+        await rig.fill(['a']);
+        rig.photos.setLook(rig.photoList.single.id, (filter: PhotoFilter.original, frame: PhotoFrame.placeCard));
+        rig.repo.postReplies.add(Err(failure));
+        await rig.form.submit();
+        rig.form.setVisitedOn(_today.subtract(const Duration(days: 1)));
+        expect(_issue(await rig.form.submit()), CheckinPostIssue.maybePosted);
+        expect(rig.repo.posts, hasLength(1), reason: 'máy chủ không nhận ra ảnh mới, gửi luôn thì có thể trùng bài');
+        expect(await rig.form.submit(), isA<CheckinPosted>());
+        expect([for (final post in rig.repo.posts) post.draft.mediaIds], [['m1'], ['m2']]);
+      });
+    }
+
+    test('TASK-194 · hai lần gửi mất trả lời, lần sau thêm ảnh: đổi ngày vẫn hỏi vì lần đầu có thể đã lên', () async {
+      final rig = _Rig();
+      await rig.fill(['a']);
+      rig.photos.setLook(rig.photoList.single.id, (filter: PhotoFilter.original, frame: PhotoFrame.placeCard));
+      rig.repo.postReplies.addAll(const [Err(NetworkFailure()), Err(OfflineFailure())]);
+      await rig.form.submit();
+      await rig.photos.add(['b']);
+      await rig.form.submit();
+      rig.form.setVisitedOn(_today.subtract(const Duration(days: 1)));
+      expect(_issue(await rig.form.submit()), CheckinPostIssue.maybePosted);
+      expect([for (final post in rig.repo.posts) post.draft.mediaIds], [['m1'], ['m1', 'm2']]);
+      rig.repo.postReplies.add(_api('MEDIA_IN_USE'));
+      expect(_issue(await rig.form.submit()), CheckinPostIssue.maybePosted, reason: 'm2 nằm trong lần gửi thứ hai');
+    });
+
+    test('TASK-194 · mất trả lời rồi máy chủ báo không còn ảnh: bài chưa lên, tải lại xong thì đăng luôn', () async {
+      final rig = _Rig();
+      await rig.fill(['a']);
+      rig.repo.postReplies.addAll([const Err(NetworkFailure()), _api('MEDIA_NOT_FOUND')]);
+      await rig.form.submit();
+      expect(_issue(await rig.form.submit()), CheckinPostIssue.photosReloading);
+      expect(await rig.form.submit(), isA<CheckinPosted>());
+      expect(rig.lastDraft.mediaIds, ['m2']);
+    });
+
     test('ngay lần đầu: ảnh nằm trong bài khác', () async {
       final rig = _Rig();
       await rig.fill();
@@ -426,6 +469,7 @@ void main() {
         checkinRepositoryProvider.overrideWithValue(FakeCheckinRepository()),
         feedRepositoryProvider.overrideWithValue(rig.feed),
         checkinClockProvider.overrideWithValue(() => rig.now),
+        photoRendererProvider.overrideWithValue(FakePhotoRenderer()),
       ]);
       expect((rig.state.story, rig.state.place, rig.state.phase), ('', null, CheckinPostPhase.idle));
       gate.complete();
