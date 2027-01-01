@@ -33,6 +33,10 @@ class RemoteItineraryRepository
   Future<Result<Itinerary>> saveActivities(String tripId, ItinerarySaveDraft draft) =>
       _api.putActivities(tripId, draft.toJson());
 
+  @override
+  Future<Result<Itinerary>> removeSuggestion(String tripId, String suggestionId, int version) =>
+      _api.deleteUnscheduledSuggestion(tripId, suggestionId, version: version);
+
   /// Xem trước tối ưu (TASK-123 FR-T123-2, §2.10).
   @override
   Future<Result<ItineraryOptimization>> preview(String tripId, int version) =>

@@ -384,6 +384,11 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String unscheduledRemoveTitle(String name) {
+    return 'Xoá $name khỏi Chưa xếp giờ?';
+  }
+
+  @override
   String get placeRecent => 'Tìm gần đây';
 
   @override

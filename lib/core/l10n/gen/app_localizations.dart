@@ -766,6 +766,12 @@ abstract class AppLocalizations {
   /// **'Đưa {name} vào lịch'**
   String unscheduledActionFor(String name);
 
+  /// RD-63 · Hộp hỏi sau khi vuốt một nơi chưa xếp giờ để xoá (TASK-241).
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá {name} khỏi Chưa xếp giờ?'**
+  String unscheduledRemoveTitle(String name);
+
   /// RD-18 · Tiêu đề chữ đã tìm.
   ///
   /// In vi, this message translates to:

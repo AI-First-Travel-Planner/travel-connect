@@ -533,6 +533,9 @@ class UnclearSave {
 /// Lưu cả lịch kèm `version`. Phiếu sửa sau (xoá, đổi giờ, chuyển ngày) đi cùng đường này.
 abstract interface class ItinerarySaveRepository {
   Future<Result<Itinerary>> saveActivities(String tripId, ItinerarySaveDraft draft);
+
+  /// Bỏ một dòng "Chưa xếp giờ" (`itinerary-api.md` v0.20 §2.12).
+  Future<Result<Itinerary>> removeSuggestion(String tripId, String suggestionId, int version);
 }
 
 /// Thêm một nơi tự nhập bằng `POST` (TASK-033). Tách khỏi [ItinerarySaveRepository] vì `POST` có `Idempotency-Key`

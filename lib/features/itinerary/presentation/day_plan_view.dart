@@ -287,6 +287,47 @@ class DayPlanViewState extends State<DayPlanView> {
     _afterAdd(outcome);
   }
 
+  /// Vuốt một dòng "Chưa xếp giờ": hỏi rồi xoá trên máy chủ (TASK-241). Không có Hoàn tác vì không route nào đưa gợi ý
+  /// về đúng như cũ.
+  Future<void> _removeSuggestion(UnscheduledSuggestion suggestion) async {
+    final id = suggestion.id;
+    if (!_canAdd || id == null) return;
+    final l10n = context.l10n;
+    final ok = await showAppDialog(
+      context: context,
+      title: l10n.unscheduledRemoveTitle(suggestion.place.name),
+      cancel: L10n.cancel,
+      confirm: L10n.delete,
+      destructive: true,
+    );
+    if (ok != true || !mounted) return;
+    final container = ProviderScope.containerOf(context, listen: false);
+    final provider = savedItineraryProvider(widget.tripId!);
+    // Lịch có thể đã đọc lại trong lúc hộp hỏi còn mở.
+    final itinerary = container.read(provider).value;
+    if (itinerary == null || !itinerary.unscheduledSuggestions.any((s) => s.id == id)) return _say(l10n.suggestStale);
+
+    final messenger = ScaffoldMessenger.of(context);
+    // Giữ lịch sống suốt thao tác, kể cả khi RD-63 đã đóng.
+    final keep = container.listen(provider, (_, _) {});
+    try {
+      _say(l10n.suggestSaving, duration: const Duration(minutes: 1));
+      final result = await container.read(provider.notifier).removeSuggestion(id, itinerary.version);
+      if (!messenger.mounted) return;
+      messenger.clearSnackBars();
+      switch (result) {
+        case null:
+          messenger.showSnackBar(SnackBar(content: Text(l10n.assistantProposalBusy)));
+        case Ok():
+          messenger.showSnackBar(const SnackBar(content: Text(L10n.activityDeleted)));
+        case Err(:final failure):
+          showUndoFailure(messenger, l10n, failure, reload: () => container.read(provider.notifier).reload());
+      }
+    } finally {
+      keep.close();
+    }
+  }
+
   /// Lịch đang giữ và ngày đang xem trong đó; `null` khi lịch vừa đọc lại không còn ngày này.
   (Itinerary, ItineraryDay)? _savedDay() {
     final itinerary = ProviderScope.containerOf(context, listen: false).read(savedItineraryProvider(widget.tripId!)).value;
@@ -1132,6 +1173,7 @@ class DayPlanViewState extends State<DayPlanView> {
                                 const [],
                             variant: UnscheduledVariant.page,
                             onPick: _addSuggestion,
+                            onRemove: _removeSuggestion,
                           ),
                         ),
                       ),
