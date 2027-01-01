@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_icons.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/l10n_context.dart';
+import '../../../core/l10n/strings.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../domain/itinerary.dart';
 import '../domain/itinerary_save.dart' show isSameDate;
@@ -16,11 +18,20 @@ enum UnscheduledVariant { page, sheet }
 /// Mục "Chưa xếp giờ" (TASK-088 FR-T088-2): các nơi máy chủ để riêng vì thiếu thời lượng hoặc khung giờ. Không có
 /// gợi ý thì ẩn. Mục chỉ vẽ lại theo lịch máy chủ trả, không tự bỏ dòng (§6 luật 2).
 class UnscheduledSection extends StatelessWidget {
-  const UnscheduledSection({super.key, required this.suggestions, required this.variant, required this.onPick});
+  const UnscheduledSection({
+    super.key,
+    required this.suggestions,
+    required this.variant,
+    required this.onPick,
+    this.onRemove,
+  });
 
   final List<UnscheduledSuggestion> suggestions;
   final UnscheduledVariant variant;
   final ValueChanged<UnscheduledSuggestion> onPick;
+
+  /// Vuốt một dòng của RD-63 sang trái để xoá (TASK-241); `null`, hoặc dòng không có `id`, thì không vuốt được.
+  final Future<void> Function(UnscheduledSuggestion)? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +52,12 @@ class UnscheduledSection extends StatelessWidget {
         ),
         for (final s in suggestions)
           page
-              ? _PageRow(key: ValueKey('unscheduled-page-${s.place.id}'), suggestion: s, onPick: onPick)
+              ? _PageRow(
+                  key: ValueKey('unscheduled-page-${s.place.id}'),
+                  suggestion: s,
+                  onPick: onPick,
+                  onRemove: s.id == null ? null : onRemove,
+                )
               : _SheetRow(key: ValueKey('unscheduled-sheet-${s.place.id}'), suggestion: s, onPick: onPick),
       ],
     );
@@ -90,17 +106,19 @@ class _Texts extends StatelessWidget {
   );
 }
 
-/// RD-63: tên, câu hướng dẫn và nút "Đưa vào lịch".
+/// RD-63: tên, câu hướng dẫn và nút "Đưa vào lịch"; vuốt sang trái để xoá.
 class _PageRow extends StatelessWidget {
-  const _PageRow({super.key, required this.suggestion, required this.onPick});
+  const _PageRow({super.key, required this.suggestion, required this.onPick, this.onRemove});
 
   final UnscheduledSuggestion suggestion;
   final ValueChanged<UnscheduledSuggestion> onPick;
+  final Future<void> Function(UnscheduledSuggestion)? onRemove;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return ConstrainedBox(
+    final remove = onRemove;
+    final row = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: AppSize.touchMin),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4, vertical: AppSpace.s2),
@@ -108,7 +126,19 @@ class _PageRow extends StatelessWidget {
           children: [
             const _Icon(),
             const SizedBox(width: AppSpace.s3),
-            Expanded(child: _Texts(suggestion)),
+            Expanded(
+              child: remove == null
+                  ? _Texts(suggestion)
+                  // Trình đọc màn hình không vuốt dòng được nên có thao tác "Xoá" riêng.
+                  : MergeSemantics(
+                      child: Semantics(
+                        customSemanticsActions: {
+                          const CustomSemanticsAction(label: L10n.delete): () => remove(suggestion),
+                        },
+                        child: _Texts(suggestion),
+                      ),
+                    ),
+            ),
             const SizedBox(width: AppSpace.s2),
             // Nhãn đọc có tên nơi; chữ "Đưa vào lịch" trên nút giữ nguyên cho người nhìn.
             Semantics(
@@ -127,7 +157,41 @@ class _PageRow extends StatelessWidget {
         ),
       ),
     );
+    if (remove == null) return row;
+    return Dismissible(
+      key: ValueKey('unscheduled-swipe-${suggestion.id}'),
+      direction: DismissDirection.endToStart,
+      background: const _RemoveBackground(),
+      // Luôn trả `false`: dòng chỉ mất khi lịch máy chủ trả về không còn nó, huỷ hoặc lỗi thì trượt lại chỗ cũ.
+      confirmDismiss: (_) async {
+        await remove(suggestion);
+        return false;
+      },
+      child: row,
+    );
   }
+}
+
+/// Nền đỏ lộ ra khi vuốt dòng sang trái.
+class _RemoveBackground extends StatelessWidget {
+  const _RemoveBackground();
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Container(
+      color: AppColors.error,
+      alignment: Alignment.centerRight,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(AppIcons.trash, size: 24, color: AppColors.onPrimary),
+          const SizedBox(width: AppSpace.s2),
+          Text(L10n.delete, style: AppTypography.label.copyWith(color: AppColors.onPrimary)),
+        ],
+      ),
+    ),
+  );
 }
 
 /// RD-18: chạm cả dòng.

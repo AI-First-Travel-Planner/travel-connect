@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RD-09f Gửi cho bạn bè</title>
+<link rel="stylesheet" href="design-system/tokens.css">
+<link rel="stylesheet" href="design-system/components.css">
+<link rel="stylesheet" href="design-system/motion.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="design-system/nav.css">
+<link rel="stylesheet" href="man-28.css">
+<link rel="stylesheet" href="man-71.css">
+<style>
+/* Bảng trình bày */
+body{padding:40px}
+.pg h1{margin:0 0 8px;font-size:32px;line-height:1.2;letter-spacing:-.02em}
+.pg>p{margin:0;max-width:66ch;font-size:16px;line-height:1.5;color:var(--color-text-secondary)}
+.pg h2{margin:48px 0 20px;font-size:22px;line-height:1.3}
+#board>section>div{display:flex;flex-wrap:wrap;gap:40px 32px}
+.pg figcaption{min-height:64px;margin-bottom:12px}
+.pg figcaption b{display:block;font-size:16px;line-height:24px;color:var(--color-text-primary)}
+.pg .view{box-shadow:0 20px 48px rgba(13,48,100,.14)}
+@media(max-width:480px){body{padding:24px 0}.pg>:not(section),.pg h2,.pg figcaption{margin-inline:16px}}
+
+/* Tấm "Gửi cho ai?" */
+.ui .to09 small{font-size:14px;line-height:20px}
+.ui .to09 .no240{color:var(--color-error);font-weight:600}
+.ui .to09 .ok240{color:var(--color-text-secondary)}
+.ui .to09 button[disabled]{cursor:default}
+.ui .to09 button[disabled] u{box-shadow:none;color:var(--color-primary)}
+.ui .msg240{display:block;margin:10px 12px 0 0;padding:12px 16px;border-radius:16px;background:var(--color-background)}
+.ui .msg240 input{width:100%;border:0;outline:0;background:none;font-family:inherit;font-size:16px;line-height:24px;color:var(--color-text-primary)}
+.ui .msg240:focus-within{box-shadow:inset 0 0 0 2px var(--color-primary)}
+.ui .note240{margin:12px 12px 0 0;font-size:14px;line-height:20px;color:var(--color-text-secondary)}
+.ui .s240>.btn{width:calc(100% - 12px);min-height:52px;margin:12px 12px 0 0;border-radius:16px;font-size:16px!important}
+</style>
+</head>
+<body>
+<main class="pg">
+<h1>Gửi cho bạn bè</h1>
+<p>Tấm "Gửi cho ai?" mở từ bài ở bảng tin, bài đầy đủ, chuyến được chia sẻ và địa điểm. Máy nào cũng bấm được. Trong bản mẫu này, gửi cho Thu Hà luôn không tới, để xem cách báo.</p>
+<div id="board"></div>
+</main>
+<script src="brand/mascot/mascots.js"></script>
+<script src="design-system/la-ca.js"></script>
+<script src="icons.js"></script>
+<script src="app.js"></script>
+<script src="design-system/nav.js"></script>
+<script>
+/* Nạp đủ các màn của bộ prototype để thanh đáy, trang người khác, trợ lý mở được thật */
+for (const n of '01 61 62 63 57 56 18 58 19 64 11 31 22 54 65 13 14 10 09 06 50 36 08 03 05 66 39 73 47 74 71 72 70 16 15 04 02 25 42 28 60'.split(' ')) document.write(`<script src="man-${n}.js"><\/script>`);
+</script>
+<script>
+/* Chỉ còn người: máy chủ chưa gửi được cho nhóm, chưa có link để chép */
+STATE.w240 = () => ({ on: new Set(), ok: new Set(), no: new Set(), txt: '', saved: true });
+const US240 = { 'Minh Anh': 'minhanh', 'Quốc Huy': 'quochuy', 'Thu Hà': 'thuha', 'Nam Phong': 'namphong' };
+OVER.send09 = S => {
+  const w = S.w240, n = w.on.size, lock = S.it09?.place && !w.saved;
+  const rows = PAL09.map(p => { const k = p[2], ok = w.ok.has(k), no = w.no.has(k), on = w.on.has(k);
+    return `<button type="button" role="checkbox" aria-checked="${on}" ${ok ? 'disabled' : ''} ${a('pick240', k)}>${ava(p[0], p[1])}<span><b>${k}</b><small class="${no ? 'no240' : ok ? 'ok240' : ''}">${ok ? 'Đã gửi' : no ? 'Chưa gửi được' : '@' + US240[k]}</small></span><u>${on || ok ? I('check') : ''}</u></button>`; }).join('');
+  return sheet63('Gửi cho ai?', S.it09?.place || '', `<div class="to09" data-k="to09">${rows}</div><label class="msg240"><input maxlength="500" aria-label="Lời nhắn" placeholder="Thêm lời nhắn" value="${esc(w.txt)}"></label>${lock ? '<p class="note240">Cần lưu nơi này trước khi gửi. Nơi này sẽ nằm trong Đã lưu của bạn.</p>' : ''}<button type="button" class="btn primary" ${n ? '' : 'disabled'} ${a('go240')}>${I('paper-plane-tilt')}${lock ? 'Lưu và gửi' : 'Gửi'}${n > 1 ? ` cho ${n} người` : ''}</button>`, 's13 s240');
+};
+const keep240 = app => { const i = app.el.querySelector('.msg240 input'); if (i) app.S.w240.txt = i.value; };
+Object.assign(ACT, {
+  send09(app, id) { const { S } = app; S.it09 = typeof id === 'string' ? { post: id } : app.top().n === 'place' ? { place: S.pl.n } : { post: S.sh.id }; S.w240 = STATE.w240(); app.open('send09'); },
+  pick240(app, k) { keep240(app); flip(app.S.w240.on, k); app.S.w240.no.delete(k); still58(app, 'send09'); },
+  go240(app) {
+    keep240(app); const w = app.S.w240, all = [...w.on], bad = all.filter(k => k === 'Thu Hà'), good = all.filter(k => k !== 'Thu Hà');
+    w.saved = true; w.on = new Set(); good.forEach(k => w.ok.add(k)); w.no = new Set(bad);
+    if (!bad.length) { app.close(); return app.toast(all.length > 1 ? `Đã gửi cho ${all.length} người` : `Đã gửi cho ${all[0]}`); }
+    still58(app, 'send09'); app.toast(`${good.length ? `Đã gửi cho ${good.length} người. ` : ''}Chưa gửi được cho ${bad.join(', ')}.`);
+  },
+});
+const post240 = f => app => { ACT.post09(app, 'p2'); ACT.send09(app, 'p2'); f?.(app.S.w240, app); still58(app, 'send09'); };
+const place240 = f => app => { PLACE240(app); f?.(app); };
+const PLACE240 = app => MAN.find(m => m[0] === '06')[3].find(x => x[0] === '')[2](app);
+const BOARD = [
+  ['Từ một bài', [
+    ['Vừa mở', 'Chỉ có người, chưa có nhóm. Nút Gửi khoá khi chưa chọn ai.', post240()],
+    ['Chọn hai người, kèm lời nhắn', 'Lời nhắn không bắt buộc, tối đa 500 ký tự. Mỗi lần gửi tới 10 người.', post240(w => { w.on.add('Minh Anh').add('Thu Hà'); w.txt = 'Cuối tuần này đi chỗ này nhé'; })],
+    ['Có người chưa nhận được', 'Tấm ở lại, ghi rõ ở từng người. Người đã nhận thì khoá để không gửi trùng.', post240((w, app) => { w.on.add('Minh Anh').add('Thu Hà'); w.txt = 'Cuối tuần này đi chỗ này nhé'; still58(app, 'send09'); ACT.go240(app); })]]],
+  ['Từ một địa điểm', [
+    ['Nút gửi ở thanh trên', 'Cạnh nút chỉ đường, như thiết kế RD-06.', place240()],
+    ['Nơi đã lưu', 'Dòng phụ là tên nơi.', place240(app => { ACT.send09(app); app.S.w240.on.add('Minh Anh'); still58(app, 'send09'); })],
+    ['Nơi chưa lưu', 'Máy chủ chỉ cho gửi nơi đã lưu. Nút nói rõ là sẽ lưu rồi mới gửi.', place240(app => { ACT.send09(app); app.S.w240.saved = false; app.S.w240.on.add('Minh Anh'); still58(app, 'send09'); })]]]];
+document.fonts.ready.then(() => {
+  const board = document.getElementById('board');
+  board.innerHTML = BOARD.map(([t, l]) => `<section><h2>${t}</h2><div>${l.map(([n, d]) => `<figure><figcaption><b>${n}</b>${d}</figcaption><div class="view ui"></div></figure>`).join('')}</div></section>`).join('');
+  const els = board.querySelectorAll('.view');
+  BOARD.flatMap(x => x[1]).forEach(([, , f], i) => { const app = App(els[i], 'home'); f(app); app.quiet = false; });
+  scrollTo(0, 0);
+});
+</script>
+</body>
+</html>

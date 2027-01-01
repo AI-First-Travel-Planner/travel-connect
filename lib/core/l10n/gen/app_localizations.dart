@@ -574,7 +574,7 @@ abstract class AppLocalizations {
   /// **'Thêm khoản chi đầu tiên nhé.'**
   String get tripSpendEmptyHint;
 
-  /// RD-63 · Tab Kỷ niệm khi máy chủ chưa có API kỷ niệm (B-35).
+  /// RD-63 · Tab Kỷ niệm khi chuyến chưa có ảnh nào.
   ///
   /// In vi, this message translates to:
   /// **'Chưa có kỷ niệm nào'**
@@ -583,8 +583,26 @@ abstract class AppLocalizations {
   /// RD-63 · Dòng phụ của tab Kỷ niệm chưa có dữ liệu.
   ///
   /// In vi, this message translates to:
-  /// **'Ảnh và lời kể của chuyến đi sẽ nằm ở đây.'**
+  /// **'Ảnh từ bài check-in gắn với chuyến đi này sẽ nằm ở đây.'**
   String get tripMemoryEmptyHint;
+
+  /// RD-63 · Nút tải trang ảnh kế ở tab Kỷ niệm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem thêm ảnh'**
+  String get tripMemoryMore;
+
+  /// RD-63 · Nút ở tấm Kỷ niệm, mở bài check-in có ảnh này.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem bài check-in'**
+  String get tripMemoryOpenPost;
+
+  /// RD-63 · Nhãn đọc màn hình của một ảnh ở tab Kỷ niệm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh, {place}, {date}'**
+  String tripMemoryPhoto(String place, String date);
 
   /// RD-63 · Tab Ghi chú khi máy chủ chưa có API ghi chú (B-35).
   ///
@@ -765,6 +783,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đưa {name} vào lịch'**
   String unscheduledActionFor(String name);
+
+  /// RD-63 · Hộp hỏi sau khi vuốt một nơi chưa xếp giờ để xoá (TASK-241).
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá {name} khỏi Chưa xếp giờ?'**
+  String unscheduledRemoveTitle(String name);
 
   /// RD-18 · Tiêu đề chữ đã tìm.
   ///
@@ -1651,32 +1675,8 @@ abstract class AppLocalizations {
   /// RD-09 · TASK-091.
   ///
   /// In vi, this message translates to:
-  /// **'Nhóm {count} người'**
-  String postSendGroup(int count);
-
-  /// RD-09 · TASK-091.
-  ///
-  /// In vi, this message translates to:
-  /// **'Bạn bè'**
-  String get postSendFriend;
-
-  /// RD-09 · TASK-091.
-  ///
-  /// In vi, this message translates to:
   /// **'Chưa có ai để gửi.'**
   String get postSendEmpty;
-
-  /// RD-09 · TASK-091.
-  ///
-  /// In vi, this message translates to:
-  /// **'Chép link'**
-  String get postCopyLink;
-
-  /// RD-09 · TASK-091.
-  ///
-  /// In vi, this message translates to:
-  /// **'Gửi cách khác'**
-  String get postSendOther;
 
   /// RD-09 · TASK-091.
   ///
@@ -1687,20 +1687,74 @@ abstract class AppLocalizations {
   /// RD-09 · TASK-091.
   ///
   /// In vi, this message translates to:
-  /// **'Gửi {count} nơi'**
-  String postSendMany(int count);
-
-  /// RD-09 · TASK-091.
-  ///
-  /// In vi, this message translates to:
   /// **'Đã gửi cho {name}'**
   String postSentOne(String name);
 
-  /// RD-09 · TASK-091.
+  /// RD-09f · TASK-240.
   ///
   /// In vi, this message translates to:
-  /// **'Đã gửi tới {count} nơi'**
-  String postSentMany(int count);
+  /// **'Gửi cho {count} người'**
+  String postSendCount(int count);
+
+  /// RD-09f · TASK-240.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu và gửi'**
+  String get postSendSave;
+
+  /// RD-09f · TASK-240.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu và gửi cho {count} người'**
+  String postSendSaveCount(int count);
+
+  /// RD-09f · TASK-240.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần lưu nơi này trước khi gửi. Nơi này sẽ nằm trong Đã lưu của bạn.'**
+  String get postSendSaveNote;
+
+  /// RD-09f · TASK-240.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm lời nhắn'**
+  String get postSendMessage;
+
+  /// RD-09f · TASK-240.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mỗi lần gửi được tối đa {count} người.'**
+  String postSendLimit(int count);
+
+  /// RD-09f · TASK-240.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gửi cho {count} người'**
+  String postSentCount(int count);
+
+  /// RD-09f · TASK-240.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gửi'**
+  String get postSentRow;
+
+  /// RD-09f · TASK-240.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa gửi được'**
+  String get postNotSentRow;
+
+  /// RD-09f · TASK-240.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa gửi được cho {names}.'**
+  String postNotSent(String names);
+
+  /// RD-09f · TASK-240.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gửi cho {count} người. Chưa gửi được cho {names}.'**
+  String postSentSome(int count, String names);
 
   /// RD-09 · TASK-091.
   ///

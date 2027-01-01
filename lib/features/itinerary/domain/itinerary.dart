@@ -80,7 +80,10 @@ class Itinerary {
 
 /// Một nơi chưa xếp được giờ (`UnscheduledSuggestion` §3.5). `reason` không đọc: app không đổi cách hiện theo lý do.
 class UnscheduledSuggestion {
-  const UnscheduledSuggestion({required this.place, this.date});
+  const UnscheduledSuggestion({this.id, required this.place, this.date});
+
+  /// Mã dòng để xoá (§2.12, từ v0.20); `null` thì không xoá được, không lấy `place.id` thay.
+  final String? id;
 
   final ActivityPlace place;
 

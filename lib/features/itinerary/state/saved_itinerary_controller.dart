@@ -217,6 +217,22 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
   Future<Result<Itinerary>?> swapBackup(String activityId, int version) =>
       _write(() async => _saved(await ref.read(itineraryRepositoryProvider).swapBackup(tripId, activityId, version)), null);
 
+  /// Bỏ gợi ý chưa xếp giờ [suggestionId] (§2.12), cùng chốt "đang lưu". Lỗi không phải xung đột thì đọc lại: gợi ý
+  /// không còn là đã xoá (mất mạng sau khi máy chủ nhận, hoặc `404 ITINERARY_SUGGESTION_NOT_FOUND`).
+  Future<Result<Itinerary>?> removeSuggestion(String suggestionId, int version) async {
+    final result = await _write(
+      () => ref.read(itinerarySaveRepositoryProvider).removeSuggestion(tripId, suggestionId, version),
+      null,
+    );
+    if (result case Err(:final failure) when !(failure is ApiFailure && failure.code == _versionConflict)) {
+      if (!ref.mounted) return result;
+      if (await reloadFresh() case Ok(:final value) when !value.unscheduledSuggestions.any((s) => s.id == suggestionId)) {
+        return Ok(value);
+      }
+    }
+    return result;
+  }
+
   static Result<Itinerary> _saved(Result<ItineraryEdit> result) => switch (result) {
     Ok(:final value) => Ok(value.itinerary),
     Err(:final failure) => Err(failure),

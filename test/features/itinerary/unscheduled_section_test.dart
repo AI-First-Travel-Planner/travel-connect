@@ -1,4 +1,5 @@
 // TASK-088 · TC-16, TC-25, TC-37 → TC-39: mục "Chưa xếp giờ" ở RD-63 và tấm RD-18, đưa một nơi vào ngày bằng tấm RD-63m.
+// TASK-241: vuốt một dòng ở RD-63 để xoá.
 // Kho giả chỉ ở test; nó bỏ gợi ý khi nhận nơi đó trong `PUT`, như `ItineraryEditService` của backend.
 
 import 'dart:async';
@@ -47,7 +48,7 @@ ActivityPlace _place(String id, String name, {int? visit = 60, ActivityKind type
     );
 
 UnscheduledSuggestion _idea(String id, String name, {DateTime? date, int? visit = 60}) =>
-    UnscheduledSuggestion(place: _place(id, name, visit: visit), date: date);
+    UnscheduledSuggestion(id: 's-$id', place: _place(id, name, visit: visit), date: date);
 
 final _linhUng = _place('p-lu', 'Chùa Linh Ứng');
 
@@ -90,6 +91,8 @@ class _Server implements ItineraryRepository, ItinerarySaveRepository, PlaceSear
   final sent = <ItinerarySaveDraft>[];
   final puts = <FutureOr<Result<Itinerary>> Function(ItinerarySaveDraft)>[];
   final loads = <FutureOr<Result<Itinerary>> Function()>[];
+  final removals = <({String id, int version})>[];
+  final removeReplies = <Result<Itinerary>>[];
   var _next = 0;
 
   Result<Itinerary> apply(ItinerarySaveDraft draft) {
@@ -127,6 +130,18 @@ class _Server implements ItineraryRepository, ItinerarySaveRepository, PlaceSear
   Future<Result<Itinerary>> saveActivities(String tripId, ItinerarySaveDraft draft) async {
     sent.add(draft);
     return puts.isEmpty ? apply(draft) : puts.removeAt(0)(draft);
+  }
+
+  @override
+  Future<Result<Itinerary>> removeSuggestion(String tripId, String suggestionId, int version) async {
+    removals.add((id: suggestionId, version: version));
+    if (removeReplies.isNotEmpty) return removeReplies.removeAt(0);
+    return Ok(
+      current = current.copyWith(
+        version: current.version + 1,
+        unscheduledSuggestions: [for (final s in current.unscheduledSuggestions) if (s.id != suggestionId) s],
+      ),
+    );
   }
 
   @override
@@ -567,6 +582,65 @@ void main() {
       expect(find.text(_vi.itineraryAddUnclear('Cầu Rồng')), findsNothing);
       expect(_pageAction('p-cr'), findsOneWidget);
       expect(server.sent, hasLength(1));
+    });
+  });
+
+  group('TASK-241 · vuốt để xoá gợi ý', () {
+    Future<void> swipe(WidgetTester tester, String placeId) async {
+      final row = find.byKey(ValueKey('unscheduled-page-$placeId'));
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      await tester.drag(row, const Offset(-600, 0));
+      await tester.pumpAndSettle();
+      expect(find.text(_vi.unscheduledRemoveTitle('Cầu Rồng')), findsOneWidget);
+    }
+
+    _test('Huỷ thì không gửi; Xoá thì gửi mã dòng kèm `version`, chỉ dòng đó mất', (tester) async {
+      final server = await _open(tester, [_idea('p-cr', 'Cầu Rồng'), _idea('p-bn', 'Bà Nà')]);
+
+      await swipe(tester, 'p-cr');
+      await _tap(tester, find.text(L10n.cancel));
+      expect(server.removals, isEmpty);
+      expect(_pageAction('p-cr'), findsOneWidget);
+
+      await swipe(tester, 'p-cr');
+      await _tap(tester, find.text(L10n.delete).last);
+
+      expect(server.removals, [(id: 's-p-cr', version: 5)]);
+      expect(_pageAction('p-cr'), findsNothing);
+      expect(_pageAction('p-bn'), findsOneWidget);
+      expect(find.text(L10n.activityDeleted), findsOneWidget);
+    });
+
+    _test('máy chủ lỗi, đọc lại vẫn còn gợi ý: báo lỗi, giữ dòng', (tester) async {
+      final server = await _open(tester, [_idea('p-cr', 'Cầu Rồng')]);
+      server.removeReplies.add(const Err<Itinerary>(ServerFailure()));
+
+      await swipe(tester, 'p-cr');
+      await _tap(tester, find.text(L10n.delete).last);
+
+      expect(server.removals, hasLength(1));
+      expect(find.text(_vi.stateErrorMessage), findsOneWidget);
+      expect(_pageAction('p-cr'), findsOneWidget);
+    });
+
+    _test('409: giữ dòng, không gửi lại, "Tải lại" đọc lịch mới', (tester) async {
+      final server = await _open(tester, [_idea('p-cr', 'Cầu Rồng')]);
+      server.removeReplies.add(
+        const Err<Itinerary>(
+          ApiFailure(code: 'ITINERARY_VERSION_CONFLICT', messageVi: 'Lịch vừa được sửa ở thiết bị khác.'),
+        ),
+      );
+
+      await swipe(tester, 'p-cr');
+      await _tap(tester, find.text(L10n.delete).last);
+      expect(find.text('Lịch vừa được sửa ở thiết bị khác.'), findsOneWidget);
+      expect(_pageAction('p-cr'), findsOneWidget);
+
+      server.current = server.current.copyWith(version: 6, unscheduledSuggestions: const []);
+      await _tap(tester, find.text(L10n.activityReload));
+      expect(server.removals, hasLength(1));
+      expect(_page, findsNothing);
     });
   });
 }
