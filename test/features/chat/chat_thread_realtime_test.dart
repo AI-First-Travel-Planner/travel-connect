@@ -60,7 +60,8 @@ void main() {
     repo.put(message(4));
     push(5);
     await pumpEventQueue();
-    expect((seqs(), repo.logOf('since')), ([1, 2, 3, 4, 5], ['since 3']));
+    expect(seqs(), [1, 2, 3, 4, 5]);
+    expect(repo.logOf('since'), ['since 3']);
 
     server.last.drop(null);
     await pumpEventQueue();
@@ -75,9 +76,22 @@ void main() {
       ..onMessages = (_, _) async => const Err(OfflineFailure());
     server.last.emit('resync', {'scope': 'all'});
     await pumpEventQueue();
-    expect((seqs(), polls.isPending), ([1, 2, 3], true));
+    expect(seqs(), [1, 2, 3]);
+    expect(polls.isPending, isTrue);
     repo.onMessages = null;
     await polls.fire();
-    expect((seqs(), polls.isPending), ([1, 2, 3, 4], false));
+    expect(seqs(), [1, 2, 3, 4]);
+    expect(polls.isPending, isFalse);
+  });
+
+  test('báo đã đọc hỏng lúc đang nhận tức thì thì vẫn báo lại', () async {
+    push(4);
+    repo.onRead = (_) async => const Err(OfflineFailure());
+    container.read(chatThreadControllerProvider(_target).notifier).newestVisible(4);
+    await pumpEventQueue();
+    repo.onRead = null;
+    await polls.fire();
+    expect(repo.logOf('read'), ['read 4', 'read 4']);
+    expect(polls.isPending, isFalse);
   });
 }

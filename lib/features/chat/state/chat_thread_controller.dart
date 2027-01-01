@@ -777,8 +777,9 @@ class ChatThreadController extends Notifier<ChatThreadState> {
     if (!_isCurrent(epoch)) return;
     if (result case Err(:final failure)) {
       if (_isGone(failure)) return _becomeUnavailable(failure);
-      // Im lặng, lượt hỏi sau báo lại.
+      // Im lặng, lượt hỏi sau báo lại. Đang nhận tức thì thì không có lượt hỏi nào đang chờ nên phải hẹn.
       if (_readUpTo == last.seq) _readUpTo = before;
+      if (_live && !_syncing && !_isSignedOut(failure)) _schedule(_retryDelays.first);
     }
   }
 }

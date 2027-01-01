@@ -18,3 +18,9 @@ Ghi nhận: Sang chốt 01/01/2027, nguyên văn: "duyet ADR-AP-06, code TASK-19
 - Kết nối chỉ mở khi đang ở màn cuộc trò chuyện, không giữ suốt lúc app mở: chưa màn nào khác dùng khung. Vẫn tối đa một kết nối như ADR-E14 mục 4.
 - Danh sách cuộc RD-03 chưa nhận tức thì, vẫn tải lại khi quay lại màn.
 - Chưa chạy test (rule 05). SP-60 cần hai máy thật, chưa chạy.
+
+## Review
+
+REQUEST CHANGES ở `6b744ae7`, hai lỗi, đã sửa, chưa review lại:
+- Test so record có chứa danh sách nên luôn đỏ: tách thành từng phép so, giữ nguyên giá trị mong đợi.
+- Báo đã đọc hỏng lúc đang nhận tức thì thì không được báo lại: hẹn một lượt bù sau 4 giây, kèm một ca test.
