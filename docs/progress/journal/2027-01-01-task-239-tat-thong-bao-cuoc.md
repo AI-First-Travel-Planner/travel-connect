@@ -20,3 +20,10 @@ Ghi nhận: Sang chốt ngày 01/01/2027 (chuyển lời từ phiên điều ph�
 - Rời màn khi lời gọi đang chạy thì ý mới nhất vẫn được gửi.
 - Biết trước: quay về danh sách trước khi lời gọi xong thì icon trăng có thể còn cũ tới lần danh sách lấy lại kế tiếp.
 
+## Kiểm
+
+- `flutter analyze` cả dự án ở `f2dc7afc`: No issues found. Sau phần sửa theo review (`f242d339`): chưa có kết quả lúc mở PR.
+- `flutter build apk --flavor dev --debug`: chưa có kết quả lúc mở PR (máy kín tải). Sang chốt ngày 01/01/2027: "mở PR luôn đi, khỏi chờ build lại".
+- `node scripts/dashboard/build.mjs --check`: thoát mã 0, sau khi gộp `main`.
+- `flutter test`: chưa chạy (rule 05). Coverage: chưa đo. Ba ca ở `test/features/chat/chat_mute_test.dart`; AC4 chưa có ca.
+- Review: lượt một REQUEST CHANGES, bốn điểm đã sửa; lượt hai APPROVE ở `f242d339`.
