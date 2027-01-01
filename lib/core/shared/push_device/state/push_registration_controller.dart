@@ -2,13 +2,11 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../network/uuid_v7.dart';
 import '../../../platform/app_version.dart';
 import '../../../result/result.dart';
 import '../../../security/secure_key_value_store.dart';
 import '../domain/push_device.dart';
-
-const _deviceIdKey = 'push.deviceId';
+import 'device_id.dart';
 
 /// App đã từng mở hộp xin quyền; [PushPermissionController] cũng đọc cờ này (TASK-155).
 const pushPermissionAskedKey = 'push.permissionAsked';
@@ -131,7 +129,7 @@ class PushRegistrationController extends Notifier<bool?> {
     try {
       // `PUT` đang chạy phải xong trước, không thì nó ghi lại máy sau `DELETE`.
       await _sending;
-      final deviceId = await _store.read(_deviceIdKey);
+      final deviceId = await _store.read(deviceIdKey);
       // Đã sang phiên khác thì không gỡ máy của phiên đó.
       if (deviceId == null || session != _session || !ref.mounted) return;
       final deleting = ref.read(pushDeviceRepositoryProvider).unregister(deviceId);
@@ -176,7 +174,7 @@ class PushRegistrationController extends Notifier<bool?> {
       if (permission == null || !ref.mounted) return;
       final version = await ref.read(appVersionProvider)();
       if (version == null || !ref.mounted) return;
-      final deviceId = await _deviceId();
+      final deviceId = await readOrCreateDeviceId(_store);
       if (session != _session || !ref.mounted) return;
       final result = await ref
           .read(pushDeviceRepositoryProvider)
@@ -198,13 +196,5 @@ class PushRegistrationController extends Notifier<bool?> {
       // Đọc lỗi thì coi như chưa từng xin.
     }
     return pushPermissionFor(authorization, asked: asked);
-  }
-
-  Future<String> _deviceId() async {
-    final stored = await _store.read(_deviceIdKey);
-    if (stored != null && stored.isNotEmpty) return stored;
-    final id = generateUuidV7();
-    await _store.write(_deviceIdKey, id);
-    return id;
   }
 }

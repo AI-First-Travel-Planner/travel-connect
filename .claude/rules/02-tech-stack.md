@@ -16,7 +16,7 @@
 - Routing: **`go_router`**. **Không** dùng App Links: liên kết trong email, link mời và link chia sẻ mở trang web chờ của Backend, có nút Mở app và Tải từ Google Play (PRD OQ-23). Nút Mở app của link chia sẻ chuyến mở app bằng đường dẫn riêng `travelconnect://s/{linkToken}` (TASK-195), app nhận ở `lib/core/links/incoming_link_source.dart`
 - Gọi API: một client typed theo contract bằng **`dio`**; interceptor gắn `Authorization`, `X-Correlation-Id`, `Accept-Language`, `Idempotency-Key`; chuẩn hoá lỗi envelope. Model JSON sinh bằng `freezed` + `json_serializable`
 - **Không gọi API trong widget/view** — qua repository → state
-- Thao tác chạy lâu (tạo lịch trình): gửi → `202` + `jobId` → hỏi trạng thái định kỳ (2 giây một lần, ADR-E03 Decision 5). Thông báo đẩy FCM (F-77, F-90) đã duyệt (ADR-E12, ADR-AP-02, Sang chốt 28/12/2026), xem bảng dịch vụ bên dưới. Đồng bộ tức thì bằng WebSocket (F-89) nằm trong phạm vi nhưng chờ ADR-AP; chưa dùng cho tới khi duyệt. Mở lại chuyến đi đọc trạng thái job từ máy chủ (AC-F14.8)
+- Thao tác chạy lâu (tạo lịch trình): gửi → `202` + `jobId` → hỏi trạng thái định kỳ (2 giây một lần, ADR-E03 Decision 5). Thông báo đẩy FCM (F-77, F-90) đã duyệt (ADR-E12, ADR-AP-02, Sang chốt 28/12/2026), xem bảng dịch vụ bên dưới. Tin nhắn tức thì bằng WebSocket (F-89): ADR-AP-06, Sang duyệt 01/01/2027, TASK-199; qua `lib/core/realtime/`, `web_socket_channel` `3.0.3`. Mở lại chuyến đi đọc trạng thái job từ máy chủ (AC-F14.8)
 
 ## Lưu trữ và bảo mật
 - Token chỉ ở kho bảo mật của hệ điều hành: `flutter_secure_storage` (Keystore-backed). **Cấm** lưu token ở preferences thường; `shared_preferences` chỉ cho cờ không nhạy cảm (vd đã xem hướng dẫn, F-GD1-35)
@@ -42,4 +42,4 @@
 - Danh sách duyệt, pin, license: `docs/tech-stack-deps.md`. Package ngoài danh sách: không thêm (hard rule #5).
 - Chọn ảnh, chụp qua ứng dụng máy ảnh: `image_picker` + `flutter_image_compress` (ADR-AP-03, TASK-151), chỉ qua `lib/core/media/`; tải lên bằng `mediaUploadControllerProvider`. Chụp cần quyền `CAMERA` (TASK-177): gọi `hasCameraPermission()` trước, chưa có thì mở `showCameraPermissionSheet` rồi mới `pick(camera)`.
 - Lưới ảnh trong app: `photo_manager` (ADR-AP-03 sửa 30/12/2026, TASK-178), chỉ import ở `lib/core/media/photo_library.dart`. Đọc `PhotoLibrary.access()` trước: chưa hỏi thì `showPhotosPermissionSheet`, bị từ chối thì `pick(gallery)`, được phép thì `showPhotoGridSheet`; ảnh chọn được đưa cho `uploadFile`. Bản có quyền ảnh chỉ lên Play sau khi khai lý do (B-40).
-- Hạng mục cần package/kiến trúc mới (WebSocket, kho mã hoá, Word/video, camera trong app): chờ ADR-AP, xem cuối file đó.
+- Hạng mục cần package/kiến trúc mới (kho mã hoá, Word/video, camera trong app): chờ ADR-AP, xem cuối file đó.

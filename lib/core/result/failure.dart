@@ -27,6 +27,7 @@ final class ApiFailure extends Failure {
     this.fieldErrors = const [],
     this.reason,
     this.correlationId,
+    this.retryAfter,
   });
 
   final String code;
@@ -39,6 +40,9 @@ final class ApiFailure extends Failure {
 
   /// Giữ để gửi kèm góp ý sau này; không hiện, không log (NFR-02).
   final String? correlationId;
+
+  /// Máy chủ bảo chờ chừng này rồi mới gọi lại (header `Retry-After`).
+  final Duration? retryAfter;
 
   @override
   String? get displayMessage => _firstNonBlank(messageVi, messageEn);

@@ -30,4 +30,7 @@ abstract interface class ChatThreadRepository {
   Future<Result<ThreadMessage>> recall(String conversationId, String messageId);
 
   Future<Result<void>> markRead(String conversationId, int upToSeq);
+
+  /// Đọc tin trong khung tức thì (`realtime-api.md` §3); `null` khi không đọc được.
+  ThreadMessage? messageFromFrame(Object? json);
 }

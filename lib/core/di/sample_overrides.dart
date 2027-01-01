@@ -12,9 +12,15 @@ import '../../features/explore_map/data/sample_explore_layers.dart';
 import '../../features/explore_map/state/explore_map_controller.dart';
 import '../../features/search/data/sample_search_repository.dart';
 import '../../features/search/state/search_controller.dart';
+import '../realtime/realtime_session_controller.dart';
+import '../realtime/realtime_ticket_api.dart';
+import '../result/failure.dart';
+import '../result/result.dart';
 import '../shared/community/data/community_mock_data.dart';
 import '../shared/community/state/community_interactions.dart';
 import '../shared/community/state/community_providers.dart';
+import '../shared/push_device/state/device_id.dart';
+import '../shared/push_device/state/push_registration_controller.dart';
 import 'data_overrides.dart' show apiClientProvider;
 
 /// Dữ liệu mẫu của màn chưa có API (Sang chốt 27/12/2026, kế hoạch 6 màn). Chỉ `main_dev.dart` và `main_staging.dart`
@@ -34,6 +40,21 @@ final List<Override> sampleOverrides = [
   // Đã nối máy chủ. Đặt ở đây vì bản prod chờ chính sách quyền riêng tư có mục tin nhắn (chat-api §3.5, TASK-136).
   chatRepositoryProvider.overrideWith((ref) => RemoteChatRepository(ChatApi(ref.watch(apiClientProvider)))),
   chatThreadRepositoryProvider.overrideWith((ref) => RemoteChatThreadRepository(ChatApi(ref.watch(apiClientProvider)))),
+  // Tin tức thì; cùng điều kiện với trò chuyện ở trên (TASK-199).
+  realtimeTicketSourceProvider.overrideWith((ref) {
+    final api = RealtimeTicketApi(ref.watch(apiClientProvider));
+    final store = ref.watch(secureKeyValueStoreProvider);
+    return () async {
+      final String deviceId;
+      try {
+        deviceId = await readOrCreateDeviceId(store);
+      } catch (_) {
+        // Kho bảo mật lỗi: chưa nối được, trò chuyện vẫn hỏi tin định kỳ.
+        return const Err(ServerFailure());
+      }
+      return api.issue(deviceId);
+    };
+  }),
   tripAssistantRepositoryProvider.overrideWith(
     (ref) => RemoteTripAssistantRepository(TripAssistantApi(ref.watch(apiClientProvider))),
   ),
