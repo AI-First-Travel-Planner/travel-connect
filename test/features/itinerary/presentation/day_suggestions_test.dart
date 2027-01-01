@@ -855,6 +855,38 @@ void main() {
     expect(find.text(_vi.suggestStale), findsOneWidget);
   });
 
+  _test('TASK-034 AC-1: Người xem chỉ có dải tour, Trưởng nhóm có đủ dải', (tester) async {
+    for (final (role, shown) in [(TripRole.viewer, findsNothing), (TripRole.owner, findsOneWidget)]) {
+      final places = _Places();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _host(
+          Scaffold(
+            body: DayPlanView(
+              days: itineraryPlanDays(_itinerary()),
+              city: 'Đà Nẵng',
+              planName: '',
+              start: _d1,
+              people: 1,
+              saved: true,
+              serverBacked: true,
+              tripId: _tripId,
+              role: role,
+            ),
+          ),
+          places: places,
+          tours: FakeTourRepository(tours: [tourSummary('t0')]),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(_vi.suggestAttractionTitle('Đà Nẵng')), shown, reason: role.name);
+      expect(find.text(_vi.suggestDiningTitle('Đà Nẵng')), shown, reason: role.name);
+      expect(find.text('Bãi biển Mỹ Khê'), shown, reason: role.name);
+      expect(places.calls, role == TripRole.viewer ? isEmpty : isNotEmpty, reason: role.name);
+      expect(find.byKey(const ValueKey('rd63-tour-t0')), findsOneWidget, reason: role.name);
+    }
+  });
+
   _test('Đổi quán có giờ: Người xem không có nút, Trưởng nhóm có', (tester) async {
     for (final (role, shown) in [(TripRole.viewer, findsNothing), (TripRole.owner, findsOneWidget)]) {
       await tester.pumpWidget(const SizedBox());

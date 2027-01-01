@@ -948,7 +948,7 @@ void main() {
 
     testWidgets('điểm đến không còn ở máy chủ: hiện câu của máy chủ, Thử lại đọc lại cả danh mục', (tester) async {
       final env = _Env(
-        tours: FakeTourRepository()
+        tours: FakeTourRepository(tours: [tourSummary('c', destinationId: 'd2', name: 'Phố cổ lên đèn')])
           ..failure = const ApiFailure(code: 'TRIP_DESTINATION_NOT_FOUND', messageVi: 'Không tìm thấy điểm đến.'),
       );
       await _open(tester, env);
@@ -960,6 +960,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(env.catalog.calls, catalogCalls + 1);
       expect(env.tours!.calls.length, tourCalls + 1);
+
+      // Danh mục mới không còn Đà Nẵng: lớp chuyển sang tour của thành phố còn lại.
+      env.catalog.reply = const Ok([Destination(id: 'd2', name: 'Hội An', province: '')]);
+      env.tours!.failure = null;
+      await tester.tap(find.text('Thử lại'));
+      await tester.pumpAndSettle();
+      expect(find.text('Không tìm thấy điểm đến.'), findsNothing);
+      expect(find.text('Tour & vé tại Hội An'), findsOneWidget);
+      expect(find.text('Phố cổ lên đèn'), findsOneWidget);
     });
 
     testWidgets('bản prod không có lớp này', (tester) async {

@@ -190,11 +190,10 @@ void main() {
     expect(find.text(_vi.itineraryMenuShare), findsNothing);
   });
 
-  testWidgets('TASK-034 AC-1: Người xem vẫn thấy dải tour và mở được tour, không có dải để thêm nơi', (tester) async {
+  // Các dải để thêm nơi ẩn với Người xem: `day_suggestions_test.dart`.
+  testWidgets('TASK-034 AC-1: Người xem vẫn thấy dải tour và mở được tour', (tester) async {
     await _open(tester, TripRole.viewer);
 
-    expect(find.text(_vi.suggestAttractionTitle('Đà Nẵng')), findsNothing);
-    expect(find.text(_vi.suggestDiningTitle('Đà Nẵng')), findsNothing);
     await _tap(tester, find.byKey(const ValueKey('rd63-tour-t0')));
     expect(tester.widget<TourDetailScreen>(find.byType(TourDetailScreen)).tourId, 't0');
   });
