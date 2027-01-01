@@ -100,7 +100,7 @@ class FakeThreadRepository implements ChatThreadRepository {
   late int latestSyncSeq;
 
   /// Lời gọi theo thứ tự: `open a1`, `load`, `before 101`, `since 45`, `send A`, `read 42`, `heart m5`, `unheart m5`,
-  /// `recall m5`.
+  /// `recall m5`, `mute`, `unmute`.
   final log = <String>[];
 
   /// `(clientMessageId, Idempotency-Key)` của từng lần gửi.
@@ -115,6 +115,7 @@ class FakeThreadRepository implements ChatThreadRepository {
   Future<Result<void>> Function(int upToSeq)? onRead;
   Future<Result<void>> Function(String messageId, bool on)? onHeart;
   Future<Result<ThreadMessage>> Function(String messageId)? onRecall;
+  Future<Result<void>> Function(bool muted)? onMute;
 
   List<String> logOf(String prefix) => [...log.where((l) => l.startsWith(prefix))];
 
@@ -242,6 +243,12 @@ class FakeThreadRepository implements ChatThreadRepository {
   Future<Result<void>> markRead(String conversationId, int upToSeq) {
     log.add('read $upToSeq');
     return onRead?.call(upToSeq) ?? Future.value(const Ok(null));
+  }
+
+  @override
+  Future<Result<void>> setMuted(String conversationId, bool muted) {
+    log.add(muted ? 'mute' : 'unmute');
+    return onMute?.call(muted) ?? Future.value(const Ok(null));
   }
 }
 
