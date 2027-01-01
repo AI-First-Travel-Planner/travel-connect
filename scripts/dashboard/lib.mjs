@@ -26,17 +26,19 @@ export function parseApiDocs(doc) {
 const CONST_RE = /static\s+const\s+(\w+)\s*=\s*'([^']*)'\s*;/g;
 // Hằng trỏ sang hằng khác: `static const list = _base;`.
 const ALIAS_RE = /static\s+const\s+(\w+)\s*=\s*([A-Za-z_]\w*)\s*;/g;
-const FN_RE = /static\s+String\s+(\w+)\s*\([^)]*\)\s*=>\s*'([^']*)'\s*;/g;
-// Lời gọi `_client.get(...)`, `_client.getEnvelope(...)`, `_client.postWithoutIdempotency(...)`…; bắt đối số đầu.
-const CALL_RE = /_client\s*\.\s*(get|getEnvelope|post\w*|put|patch|delete)\s*(?:<[^>(]*>)?\s*\(\s*([A-Za-z_][\w.]*)/g;
-// Method nhận sẵn đường dẫn: `set(String path, bool on)`; đường dẫn thật nằm ở nơi gọi, thường là repository.
-const PATH_ARG_RE = /(\w+)\s*\(\s*String\s+path\b[^)]*\)/g;
-const LOCAL_RE = /final\s+(\w+)\s*=\s*([A-Za-z_][\w.]*)\s*(?:\(|;)/g;
+const FN_RE = /static\s+String\s+(\w+)\s*\(([^)]*)\)\s*=>\s*'([^']*)'\s*;/g;
+// Lời gọi `_client.get(...)`, `_client.getEnvelope(...)`, `_client.postWithoutIdempotency(...)`…; bắt đối số đầu:
+// chuỗi viết thẳng, hoặc tên kèm đối số của nó.
+const CALL_RE = /_client\s*\.\s*(get|getEnvelope|post\w*|put|patch|delete)\s*(?:<[^>(]*>)?\s*\(\s*(?:'([^']*)'|([A-Za-z_][\w.]*)(?:\(([^()]*)\))?)/g;
+// Method nhận sẵn đường dẫn: `set(String path, bool on)`, `_page<T>(String path, …)`; đường dẫn thật nằm ở nơi gọi,
+// trong cùng file hoặc ở repository.
+const PATH_ARG_RE = /(\w+)\s*(?:<[^>(]*>)?\s*\(\s*String\s+path\b/g;
+const LOCAL_RE = /final\s+(\w+)\s*=\s*([A-Za-z_][\w.]*)\s*(?:\(([^()]*)\)|\(|;)/g;
 
 function templatesOf(src) {
   const t = new Map();
   for (const m of src.matchAll(CONST_RE)) t.set(m[1], m[2]);
-  for (const m of src.matchAll(FN_RE)) t.set(m[1], m[2]);
+  for (const m of src.matchAll(FN_RE)) t.set(m[1], m[3]);
   for (const m of src.matchAll(ALIAS_RE)) if (t.has(m[2])) t.set(m[1], `$${m[2]}`);
   return t;
 }
@@ -57,33 +59,54 @@ function methodOf(call) {
   return call.toUpperCase();
 }
 
+/** Điền đối số là chuỗi cố định (`'accept'`) vào mẫu; đối số khác để nguyên cho `resolveTemplate`. */
+function fillLiterals(tpl, params, args) {
+  params.forEach((param, i) => {
+    const literal = args[i]?.trim().match(/^'([^'$]*)'$/);
+    if (literal) tpl = tpl.replace(new RegExp(`\\$${param}\\b`, 'g'), () => literal[1]);
+  });
+  return tpl;
+}
+
 /**
  * Route app gọi trong một file `*_api.dart`: `[{m, p, file}]`, `p` đã bỏ tiền tố, tham số là `{}`.
- * Đối số đầu là hằng của lớp Paths (`FeedPaths.like`), hằng cùng lớp (`path`) hoặc biến cục bộ `final path = …`.
- * Method nhận tham số `String path` thì tìm `.method(XxxPaths.name` trong `callers` (mã repository).
+ * Đối số đầu là hằng của lớp Paths (`FeedPaths.like`), hằng cùng lớp (`path`), chuỗi viết thẳng (`'$_posts/$id'`)
+ * hoặc biến cục bộ `final path = …`.
+ * Method nhận tham số `String path` thì tìm `method(XxxPaths.name` trong chính file và trong `callers` (mã repository).
  */
 export function scanDartApi(src, file = '', callers = '') {
   const names = templatesOf(src);
-  const locals = new Map([...src.matchAll(LOCAL_RE)].map((m) => [m[1], m[2]]));
+  const params = new Map([...src.matchAll(FN_RE)].map((m) => [m[1], m[2].split(',').map((a) => a.trim().split(/\s+/).pop())]));
+  const locals = [...src.matchAll(LOCAL_RE)];
+  const pathArgs = [...src.matchAll(PATH_ARG_RE)];
   const out = [];
-  const add = (method, name) => {
-    if (!names.has(name)) return;
-    const full = resolveTemplate(names.get(name), names);
+  const addTemplate = (method, tpl) => {
+    const full = resolveTemplate(tpl, names);
     if (full.startsWith('/api/')) out.push({ m: methodOf(method), p: normPath(shortPath(full)), file });
   };
-  const pathArgs = [...src.matchAll(PATH_ARG_RE)];
+  const add = (method, ref, args = '') => {
+    const name = ref.split('.').pop();
+    if (names.has(name)) addTemplate(method, fillLiterals(names.get(name), params.get(name) ?? [], args.split(',')));
+  };
   for (const m of src.matchAll(CALL_RE)) {
-    let id = m[2];
-    if (id === 'path' && !names.has(id) && !locals.has(id)) {
-      const owner = pathArgs.filter((a) => a.index < m.index).pop();
-      if (!owner) continue;
-      for (const c of callers.matchAll(new RegExp(`\\.${owner[1]}\\(\\s*(\\w+Paths)\\.(\\w+)`, 'g'))) {
-        if (new RegExp(`class\\s+${c[1]}\\b`).test(src)) add(m[1], c[2]);
-      }
+    const [, method, literal, id, args] = m;
+    if (literal != null) {
+      addTemplate(method, literal);
       continue;
     }
-    if (locals.has(id) && !names.has(id)) id = locals.get(id);
-    add(m[1], id.split('.').pop());
+    // Khai báo gần nhất phía trên lời gọi: biến cục bộ hay tham số `String path`.
+    const local = names.has(id) ? undefined : locals.filter((l) => l[1] === id && l.index < m.index).pop();
+    const owner = id === 'path' && !names.has(id) ? pathArgs.filter((a) => a.index < m.index).pop() : undefined;
+    if (owner && (!local || owner.index > local.index)) {
+      const call = new RegExp(`\\b${owner[1]}(?:<[^>(]*>)?\\(\\s*(\\w+Paths)\\.(\\w+)(?:\\(([^()]*)\\))?`, 'g');
+      for (const c of `${src}\n${callers}`.matchAll(call)) {
+        if (new RegExp(`class\\s+${c[1]}\\b`).test(src)) add(method, c[2], c[3]);
+      }
+    } else if (local) {
+      add(method, local[2], local[3]);
+    } else {
+      add(method, id, args);
+    }
   }
   return out;
 }
