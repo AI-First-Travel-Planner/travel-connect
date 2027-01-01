@@ -47,8 +47,9 @@ Khi sinh trang, bộ sinh in cảnh báo (và hiện ở trang Tổng quan) nế
 Trong mỗi file `*_api.dart`:
 
 - hằng `static const name = '...'` và hàm `static String name(...) => '...'`, kể cả ghép `$_base`, `${itinerary(tripId)}`;
-- lời gọi `_client.get`, `getEnvelope`, `post`, `postWithoutIdempotency`, `put`, `patch`, `delete` có đối số đầu là hằng của lớp Paths, hằng cùng file, hoặc biến `final path = Paths.x(...)`.
+- lời gọi `_client.get`, `getEnvelope`, `post`, `postWithoutIdempotency`, `put`, `patch`, `delete` có đối số đầu là hằng của lớp Paths, hằng cùng file, chuỗi viết thẳng (`'$_posts/$postId'`), hoặc biến `final path = Paths.x(...)`;
+- đối số là chuỗi cố định, như `Paths.invitation(id, 'accept')`: điền vào đường dẫn, không để `{}`;
 - hằng trỏ sang hằng khác (`static const list = _base;`);
-- method nhận `String path`: lấy đường dẫn từ lời gọi `.method(XxxPaths.name` trong `lib/**/*_repository.dart`.
+- method nhận `String path` làm tham số đầu, kể cả `_page<T>(String path, ...)`: lấy đường dẫn từ lời gọi `method(XxxPaths.name` trong chính file đó và trong `lib/**/*_repository.dart`.
 
-Đường dẫn dựng kiểu khác (ghép chuỗi trong hàm, lấy từ biến truyền vào) sẽ không được nhận. Khi đó route hiện "Chưa gọi". Thêm ca vào `lib.test.mjs` rồi sửa `lib.mjs`.
+Đường dẫn dựng kiểu khác (ghép chuỗi trong hàm, chọn bằng `? :`) sẽ không được nhận. Khi đó route hiện "Chưa gọi". Thêm ca vào `lib.test.mjs` rồi sửa `lib.mjs`.

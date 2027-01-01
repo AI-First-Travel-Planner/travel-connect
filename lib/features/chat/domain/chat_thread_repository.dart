@@ -30,4 +30,7 @@ abstract interface class ChatThreadRepository {
   Future<Result<ThreadMessage>> recall(String conversationId, String messageId);
 
   Future<Result<void>> markRead(String conversationId, int upToSeq);
+
+  /// Tắt hoặc bật lại thông báo, chỉ cho mình; số chưa đọc vẫn tăng. Gọi lặp ra như nhau.
+  Future<Result<void>> setMuted(String conversationId, bool muted);
 }
