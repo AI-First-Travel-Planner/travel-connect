@@ -55,7 +55,7 @@
 - [x] **F-33** Chi phí ước tính · Must · TASK-095, 097 · chi tiết từng khoản chờ backend (B-18)
 - [x] **F-34** Tối ưu lịch trình · Should · TASK-123 (Sắp lại điểm dừng, Hoàn tác) · Gần hơn, Rẻ hơn chờ backend (B-25)
 - [x] **F-35** Bản đồ chuyến đi · Must · TASK-031, 086 đã vào `main` (#114); thẻ nổi gọn, dải ảnh, chuyển động, địa chỉ thật ở tấm dưới và che URL ảnh ký đã vào `main` (TASK-143, 145, 146, 147; #184); danh sách chặng, nơi không định vị được xong (TASK-087); kiểm trên máy thật, Data safety chờ B-26; mở từ chuyến được chia sẻ xong mã, chưa có tuyến, chờ SP-66 (TASK-221)
-- [ ] **F-36** Tour: danh sách, chi tiết, thêm vào lịch · Could · danh sách, chi tiết nối staging xong mã (TASK-034), đang là tour mẫu, chưa chạy test, chưa thử staging; thêm vào lịch chờ backend
+- [ ] **F-36** Tour: danh sách, chi tiết, thêm vào lịch · Could · danh sách, chi tiết nối staging xong mã (TASK-034), đang là tour mẫu, hiện cả ở prod (B-48), test phần thay đổi đạt 01/01, chưa thử staging; thêm vào lịch chờ backend
 - [ ] **F-37** Trợ lý La Cà · Should · hỏi đáp (TASK-121), đề xuất sửa lịch Đồng ý, Giữ nguyên (TASK-122), Hoàn tác (TASK-124), lên lịch qua chat rồi mở màn tạo chuyến điền sẵn (TASK-210), thanh Tạo chuyến (TASK-211), mở lại tin cũ theo chuyến (TASK-208), các dòng La Cà theo chuyến ở Trò chuyện (TASK-209, dev và staging) xong; gửi ảnh, xoá riêng một cuộc chờ backend (B-24); chính sách quyền riêng tư phải ghi tin theo chuyến trước khi phát hành (B-45)
 - [ ] **F-38** Ghi nhớ sở thích của La Cà · Could · Chưa có phiếu
 
