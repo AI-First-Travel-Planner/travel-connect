@@ -386,6 +386,8 @@
   "@unscheduledAction": {"description": "RD-63 · Nút ở mỗi dòng nơi chưa xếp giờ."},
   "unscheduledActionFor": "Đưa {name} vào lịch",
   "@unscheduledActionFor": {"description": "RD-63 · Nhãn đọc của nút \"Đưa vào lịch\".", "placeholders": {"name": {"type": "String"}}},
+  "unscheduledRemoveTitle": "Xoá {name} khỏi Chưa xếp giờ?",
+  "@unscheduledRemoveTitle": {"description": "RD-63 · Hộp hỏi sau khi vuốt một nơi chưa xếp giờ để xoá (TASK-241).", "placeholders": {"name": {"type": "String"}}},
   "placeRecent": "Tìm gần đây",
   "@placeRecent": {"description": "RD-18 · Tiêu đề chữ đã tìm."},
   "placeRecentClear": "Xoá hết",

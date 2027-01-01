@@ -92,7 +92,14 @@ UnscheduledSuggestion? _suggestion(Object? raw) {
   final name = place['name'];
   if (id is! String || id.isEmpty || name is! String || name.trim().isEmpty) return null;
   try {
-    return UnscheduledSuggestion(place: PlaceDto.fromJson(place).toDomain(), date: _optionalDate(raw['date']));
+    return UnscheduledSuggestion(
+      id: switch (raw['id']) {
+        final String id when id.isNotEmpty => id,
+        _ => null,
+      },
+      place: PlaceDto.fromJson(place).toDomain(),
+      date: _optionalDate(raw['date']),
+    );
   } on TypeError {
     // Field của `place` sai kiểu: phép ép kiểu trong mã sinh ném TypeError.
     return null;

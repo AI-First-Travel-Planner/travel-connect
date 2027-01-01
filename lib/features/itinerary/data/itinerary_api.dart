@@ -17,6 +17,10 @@ abstract final class ItineraryApiPaths {
   /// v0.21 §2.13.
   static String backupSwap(String tripId, String activityId) => '${activity(tripId, activityId)}/backup-swap';
 
+  /// v0.20 §2.12.
+  static String unscheduledSuggestion(String tripId, String suggestionId) =>
+      '${itinerary(tripId)}/unscheduled-suggestions/${Uri.encodeComponent(suggestionId)}';
+
   /// v0.13 §2.10: xem trước tối ưu.
   static String optimizations(String tripId) => '${itinerary(tripId)}/optimizations';
 
@@ -49,6 +53,14 @@ class ItineraryApi {
       _client.postWithoutIdempotency(
         ItineraryApiPaths.backupSwap(tripId, activityId),
         body: {'version': version},
+        parse: _itinerary,
+      );
+
+  /// §2.12: `version` đi ở query, không có `Idempotency-Key`.
+  Future<Result<Itinerary>> deleteUnscheduledSuggestion(String tripId, String suggestionId, {required int version}) =>
+      _client.delete(
+        ItineraryApiPaths.unscheduledSuggestion(tripId, suggestionId),
+        query: {'version': version},
         parse: _itinerary,
       );
 
