@@ -145,6 +145,7 @@ class ChatThreadState {
   bool get canSend => !recipientGone && (thread?.canSend ?? false);
 
   ChatThreadState _copy({
+    ChatThread? thread,
     List<ThreadMessage>? messages,
     List<PendingMessage>? pending,
     bool? hasMore,
@@ -157,7 +158,7 @@ class ChatThreadState {
   }) =>
       ChatThreadState(
         phase: phase,
-        thread: thread,
+        thread: thread ?? this.thread,
         messages: messages ?? this.messages,
         pending: pending ?? this.pending,
         hasMore: hasMore ?? this.hasMore,
@@ -205,6 +206,9 @@ class ChatThreadController extends Notifier<ChatThreadState> {
 
   /// Id các tin đang có một lời gọi tim: không gọi chồng (TASK-197 quy tắc 2).
   final _hearting = <String>{};
+
+  /// Đang có một lời gọi tắt, bật thông báo: không gọi chồng.
+  bool _muting = false;
 
   final _queue = Queue<String>();
   Future<void>? _sending;
@@ -364,6 +368,37 @@ class ChatThreadController extends Notifier<ChatThreadState> {
     }
   }
 
+  /// Tắt, bật lại thông báo của cuộc (TASK-239): đổi trên màn ngay, hỏng thì trả về giá trị máy chủ đang giữ và trả lỗi
+  /// cho màn báo.
+  Future<Failure?> setMuted(bool muted) async {
+    var saved = state.thread?.muted;
+    if (state.phase != ThreadPhase.ready || saved == null) return null;
+    state = state._copy(thread: state.thread!.withMuted(muted));
+    // Lượt đang chạy về rồi sẽ gửi ý mới nhất.
+    if (_muting) return null;
+    _muting = true;
+    // Rời màn giữa chừng thì ý mới nhất vẫn được gửi.
+    final link = ref.keepAlive();
+    final epoch = _epoch;
+    try {
+      while (true) {
+        final wanted = state.thread!.muted!;
+        final result = await _repository.setMuted(state.thread!.id, wanted);
+        if (!_isCurrent(epoch)) return null;
+        final failure = switch (result) { Err(:final failure) => failure, Ok() => null };
+        final gone = failure != null && _isGone(failure);
+        if (failure == null) saved = wanted;
+        if (!gone && state.thread!.muted != wanted) continue;
+        _muting = false;
+        state = state._copy(thread: state.thread!.withMuted(saved!));
+        if (gone) _becomeUnavailable(failure);
+        return failure;
+      }
+    } finally {
+      link.close();
+    }
+  }
+
   /// `inactive` là kéo thanh thông báo, app vẫn ở trước mặt (quy tắc 5).
   void onLifecycle(AppLifecycleState lifecycle) => _setActive(
         foreground: lifecycle == AppLifecycleState.resumed || lifecycle == AppLifecycleState.inactive,
@@ -421,6 +456,7 @@ class ChatThreadController extends Notifier<ChatThreadState> {
     _held.clear();
     _recalled.clear();
     _hearting.clear();
+    _muting = false;
     _queue.clear();
     _sending = null;
     _visibleSeq = null;

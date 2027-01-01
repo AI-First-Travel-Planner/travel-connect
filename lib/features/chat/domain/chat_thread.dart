@@ -19,6 +19,7 @@ class ChatThread {
     this.canSend = true,
     this.isGroup = false,
     this.members = const [],
+    this.muted,
   });
 
   final String id;
@@ -35,6 +36,19 @@ class ChatThread {
 
   /// Các thành viên khác của nhóm lúc mở cuộc; cuộc riêng thì rỗng.
   final List<AuthorRef> members;
+
+  /// Mình đã tắt thông báo của cuộc này; `null` là chưa biết.
+  final bool? muted;
+
+  ChatThread withMuted(bool muted) => ChatThread(
+        id: id,
+        title: title,
+        other: other,
+        canSend: canSend,
+        isGroup: isGroup,
+        members: members,
+        muted: muted,
+      );
 }
 
 /// Mở cuộc bằng người ([accountId], máy chủ tìm hoặc tạo cuộc), bằng cuộc đã có ([thread]), hoặc nhóm của chuyến

@@ -63,7 +63,9 @@ class Conversation {
   /// `null` là chưa có tin.
   final LastMessage? lastMessage;
   final int unreadCount;
-  final bool muted;
+
+  /// `null` là chưa biết: máy chủ không trả ở tin tìm được.
+  final bool? muted;
   final bool canSend;
 
   /// Người kia của cuộc nhắn riêng.
@@ -71,7 +73,7 @@ class Conversation {
       participants.where((p) => p.displayName == title).firstOrNull ?? participants.firstOrNull;
 
   /// Phần màn cuộc trò chuyện riêng cần.
-  ChatThread get thread => ChatThread(id: id, title: title, other: other, canSend: canSend);
+  ChatThread get thread => ChatThread(id: id, title: title, other: other, canSend: canSend, muted: muted);
 }
 
 class ConversationPage {

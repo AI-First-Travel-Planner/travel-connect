@@ -282,7 +282,19 @@ class AppLocalizationsVi extends AppLocalizations {
   String get tripMemoryEmpty => 'Chưa có kỷ niệm nào';
 
   @override
-  String get tripMemoryEmptyHint => 'Ảnh và lời kể của chuyến đi sẽ nằm ở đây.';
+  String get tripMemoryEmptyHint =>
+      'Ảnh từ bài check-in gắn với chuyến đi này sẽ nằm ở đây.';
+
+  @override
+  String get tripMemoryMore => 'Xem thêm ảnh';
+
+  @override
+  String get tripMemoryOpenPost => 'Xem bài check-in';
+
+  @override
+  String tripMemoryPhoto(String place, String date) {
+    return 'Ảnh, $place, $date';
+  }
 
   @override
   String get tripNotesEmpty => 'Chưa có ghi chú nào';
@@ -2087,6 +2099,15 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get chatMuted => 'Đã tắt thông báo';
+
+  @override
+  String get chatInfo => 'Thông tin';
+
+  @override
+  String get chatMute => 'Tắt thông báo';
+
+  @override
+  String get chatMuteHint => 'Tin mới vẫn vào, không rung máy';
 
   @override
   String get chatMoreFailed => 'Chưa tải được thêm cuộc trò chuyện.';

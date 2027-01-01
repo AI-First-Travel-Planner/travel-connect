@@ -574,7 +574,7 @@ abstract class AppLocalizations {
   /// **'Thêm khoản chi đầu tiên nhé.'**
   String get tripSpendEmptyHint;
 
-  /// RD-63 · Tab Kỷ niệm khi máy chủ chưa có API kỷ niệm (B-35).
+  /// RD-63 · Tab Kỷ niệm khi chuyến chưa có ảnh nào.
   ///
   /// In vi, this message translates to:
   /// **'Chưa có kỷ niệm nào'**
@@ -583,8 +583,26 @@ abstract class AppLocalizations {
   /// RD-63 · Dòng phụ của tab Kỷ niệm chưa có dữ liệu.
   ///
   /// In vi, this message translates to:
-  /// **'Ảnh và lời kể của chuyến đi sẽ nằm ở đây.'**
+  /// **'Ảnh từ bài check-in gắn với chuyến đi này sẽ nằm ở đây.'**
   String get tripMemoryEmptyHint;
+
+  /// RD-63 · Nút tải trang ảnh kế ở tab Kỷ niệm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem thêm ảnh'**
+  String get tripMemoryMore;
+
+  /// RD-63 · Nút ở tấm Kỷ niệm, mở bài check-in có ảnh này.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem bài check-in'**
+  String get tripMemoryOpenPost;
+
+  /// RD-63 · Nhãn đọc màn hình của một ảnh ở tab Kỷ niệm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh, {place}, {date}'**
+  String tripMemoryPhoto(String place, String date);
 
   /// RD-63 · Tab Ghi chú khi máy chủ chưa có API ghi chú (B-35).
   ///
@@ -3519,6 +3537,24 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đã tắt thông báo'**
   String get chatMuted;
+
+  /// RD-03 · Nút mở tấm Thông tin của cuộc trò chuyện · TASK-239.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thông tin'**
+  String get chatInfo;
+
+  /// RD-03 · Công tắc ở tấm Thông tin · TASK-239.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tắt thông báo'**
+  String get chatMute;
+
+  /// RD-03 · Câu phụ của công tắc Tắt thông báo · TASK-239.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tin mới vẫn vào, không rung máy'**
+  String get chatMuteHint;
 
   /// RD-03 · Trang tiếp tải lỗi.
   ///
