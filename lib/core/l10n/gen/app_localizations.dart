@@ -4492,12 +4492,6 @@ abstract class AppLocalizations {
   /// **'Giờ chưa xác định'**
   String get exploreMapEventTimeUnknown;
 
-  /// RD-02 · Thẻ tour (TASK-164).
-  ///
-  /// In vi, this message translates to:
-  /// **'Giá: chưa xác định'**
-  String get exploreMapPriceUnknown;
-
   /// RD-63 · Nút dưới hàng ngày, mở RD-28 theo chuyến.
   ///
   /// In vi, this message translates to:
@@ -7071,6 +7065,96 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'{day}, hôm nay'**
   String expenseToday(String day);
+
+  /// RD-19 · Tiêu đề danh sách tour.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tour quanh {city}'**
+  String tourListTitle(String city);
+
+  /// RD-63 · Tiêu đề dải tour.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hoạt động quanh {city}'**
+  String tourStripTitle(String city);
+
+  /// RD-63 · Nhãn nút mũi tên của dải tour.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem tất cả Tour'**
+  String get tourSeeAll;
+
+  /// RD-19 · Gợi ý trong ô tìm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập tên tour'**
+  String get tourSearchHint;
+
+  /// RD-19 · Trạng thái rỗng.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có tour quanh {city}.'**
+  String tourEmpty(String city);
+
+  /// RD-19 · Tìm tên không ra tour nào.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy tour phù hợp quanh {city}.'**
+  String tourSearchEmpty(String city);
+
+  /// RD-19 · Đứng sau giá tour.
+  ///
+  /// In vi, this message translates to:
+  /// **'mỗi khách'**
+  String get tourPerGuest;
+
+  /// RD-19b · Dòng dưới giá ở chân màn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ước tính mỗi khách'**
+  String get tourEstimatePerGuest;
+
+  /// RD-19, RD-18 · Tour thiếu thời lượng.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thời lượng: chưa xác định'**
+  String get tourDurationUnknown;
+
+  /// RD-19 · Tour thiếu tên nhà cung cấp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhà cung cấp: chưa xác định'**
+  String get tourProviderUnknown;
+
+  /// RD-19, RD-63, RD-18 · Nhãn cạnh nhà cung cấp khi tour là dữ liệu mẫu.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dữ liệu mẫu'**
+  String get tourSample;
+
+  /// RD-19b · Tiêu đề khối Đã gồm, Chưa gồm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giá gồm những gì?'**
+  String get tourIncludesTitle;
+
+  /// RD-19b · Nhãn mục.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gồm'**
+  String get tourIncluded;
+
+  /// RD-19b · Nhãn mục.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa gồm'**
+  String get tourExcluded;
+
+  /// RD-19b · Snackbar khi mở trang nhà cung cấp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang mở trang nhà cung cấp'**
+  String get tourOpeningProvider;
 }
 
 class _AppLocalizationsDelegate

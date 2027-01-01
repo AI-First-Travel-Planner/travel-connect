@@ -2656,9 +2656,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get exploreMapEventTimeUnknown => 'Giờ chưa xác định';
 
   @override
-  String get exploreMapPriceUnknown => 'Giá: chưa xác định';
-
-  @override
   String get itineraryAskRearrange => 'Nhờ La Cà xếp lại';
 
   @override
@@ -4197,4 +4194,57 @@ class AppLocalizationsVi extends AppLocalizations {
   String expenseToday(String day) {
     return '$day, hôm nay';
   }
+
+  @override
+  String tourListTitle(String city) {
+    return 'Tour quanh $city';
+  }
+
+  @override
+  String tourStripTitle(String city) {
+    return 'Hoạt động quanh $city';
+  }
+
+  @override
+  String get tourSeeAll => 'Xem tất cả Tour';
+
+  @override
+  String get tourSearchHint => 'Nhập tên tour';
+
+  @override
+  String tourEmpty(String city) {
+    return 'Chưa có tour quanh $city.';
+  }
+
+  @override
+  String tourSearchEmpty(String city) {
+    return 'Không tìm thấy tour phù hợp quanh $city.';
+  }
+
+  @override
+  String get tourPerGuest => 'mỗi khách';
+
+  @override
+  String get tourEstimatePerGuest => 'Ước tính mỗi khách';
+
+  @override
+  String get tourDurationUnknown => 'Thời lượng: chưa xác định';
+
+  @override
+  String get tourProviderUnknown => 'Nhà cung cấp: chưa xác định';
+
+  @override
+  String get tourSample => 'Dữ liệu mẫu';
+
+  @override
+  String get tourIncludesTitle => 'Giá gồm những gì?';
+
+  @override
+  String get tourIncluded => 'Đã gồm';
+
+  @override
+  String get tourExcluded => 'Chưa gồm';
+
+  @override
+  String get tourOpeningProvider => 'Đang mở trang nhà cung cấp';
 }

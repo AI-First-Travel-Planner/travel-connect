@@ -29,7 +29,7 @@ final List<Override> sampleOverrides = [
     );
   }),
   searchMyAccountIdProvider.overrideWithValue(mockMeId),
-  // Lớp Sự kiện, Tour & vé của bản đồ khám phá (TASK-164).
+  // Lớp Sự kiện của bản đồ khám phá; cũng là cổng hiện lớp Tour & vé (TASK-164).
   exploreSampleLayersProvider.overrideWith((ref) => SampleExploreLayers(ref.watch(exploreClockProvider))),
   // Đã nối máy chủ. Đặt ở đây vì bản prod chờ chính sách quyền riêng tư có mục tin nhắn (chat-api §3.5, TASK-136).
   chatRepositoryProvider.overrideWith((ref) => RemoteChatRepository(ChatApi(ref.watch(apiClientProvider)))),

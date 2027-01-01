@@ -35,8 +35,12 @@ import 'package:travel_connect/features/itinerary/presentation/itinerary_plan_da
 import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
 import 'package:travel_connect/features/itinerary/state/itinerary_optimize_controller.dart';
 import 'package:travel_connect/features/itinerary/state/saved_itinerary_controller.dart';
+import 'package:travel_connect/features/tour/presentation/tour_detail_screen.dart';
+import 'package:travel_connect/features/tour/presentation/tour_list_screen.dart';
+import 'package:travel_connect/features/tour/state/tour_controllers.dart';
 
 import '../../../support/fake_community_navigator.dart';
+import '../../../support/fake_tour_repository.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
 
@@ -228,6 +232,7 @@ class _Feed implements FeedRepository {
 Widget _host(
   Widget home, {
   required _Places places,
+  FakeTourRepository? tours,
   _Feed? feed,
   FakeCommunityNavigator? navigator,
   double textScale = 1,
@@ -244,6 +249,7 @@ Widget _host(
     placeSuggestionRepositoryProvider.overrideWithValue(places),
     feedRepositoryProvider.overrideWithValue(feed ?? _Feed(const Ok([]))),
     communityNavigatorProvider.overrideWithValue(navigator ?? FakeCommunityNavigator()),
+    tourRepositoryProvider.overrideWithValue(tours ?? FakeTourRepository()),
   ],
   child: AppScope(
     state: AppState(),
@@ -401,6 +407,89 @@ void main() {
   }
 
   Finder inSheet(Finder finder) => find.descendant(of: find.byType(BottomSheet), matching: finder);
+
+  _test('TASK-034 AC-1: dải tour nằm giữa dải quán và dải chuyến, tối đa 10 thẻ, không có nút cộng', (tester) async {
+    final tours = FakeTourRepository(
+      tours: [
+        tourSummary('t0', name: 'Bán đảo Sơn Trà', priceVnd: 455000),
+        tourSummary('t1', priceVnd: null, isSample: false),
+        for (var i = 2; i < 14; i++) tourSummary('t$i'),
+        tourSummary('hn', destinationId: 'hn'),
+      ],
+    );
+    await tester.pumpWidget(_host(_screen, places: _Places(), tours: tours, feed: _Feed(Ok([_trip('t1')]))));
+    await tester.pumpAndSettle();
+
+    expect(tours.calls, [(destinationId: 'dn', q: null, limit: 20, offset: 0)]);
+    final title = find.text('Hoạt động quanh Đà Nẵng');
+    expect(title, findsOneWidget);
+    double top(Finder finder) => tester.getTopLeft(finder).dy;
+    expect(top(title), greaterThan(top(find.text(_vi.suggestDiningTitle('Đà Nẵng')))));
+    expect(top(title), lessThan(top(find.text(_vi.suggestTripsTitle('Đà Nẵng')))));
+
+    final card = find.byKey(const ValueKey('rd63-tour-t0'));
+    Finder inCard(Finder card, String text) => find.descendant(of: card, matching: find.text(text));
+    expect(inCard(card, 'Bán đảo Sơn Trà'), findsOneWidget);
+    expect(inCard(card, '455.000 đ'), findsOneWidget);
+    expect(inCard(card, 'Dữ liệu mẫu'), findsOneWidget);
+    expect(find.descendant(of: card, matching: find.byIcon(AppIcons.plus)), findsNothing);
+    final unknown = find.byKey(const ValueKey('rd63-tour-t1'));
+    expect(inCard(unknown, 'Giá: chưa xác định'), findsOneWidget);
+    expect(inCard(unknown, 'Dữ liệu mẫu'), findsNothing);
+    expect(find.byKey(const ValueKey('rd63-tour-t9')), findsOneWidget);
+    expect(find.byKey(const ValueKey('rd63-tour-t10')), findsNothing);
+  });
+
+  _test('TASK-034 AC-1: chạm thẻ mở RD-19b, chạm mũi tên mở RD-19 với các điểm đến của chuyến', (tester) async {
+    final base = _itinerary();
+    final itinerary = Itinerary(
+      tripId: base.tripId,
+      version: 1,
+      days: [
+        base.days.first,
+        ItineraryDay(date: _d2, dayIndex: 2, destinationId: 'ha', activities: const [], legs: const []),
+      ],
+    );
+    final tours = FakeTourRepository(
+      tours: [tourSummary('t0')],
+      details: {'t0': tourDetail('t0')},
+    );
+    const screen = ItineraryScreen.server(
+      tripId: _tripId,
+      title: 'Đà Nẵng, Hội An',
+      city: 'Đà Nẵng',
+      cityNames: {'dn': 'Đà Nẵng', 'ha': 'Hội An'},
+    );
+    await tester.pumpWidget(_host(screen, places: _Places(), tours: tours, itinerary: itinerary));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('rd63-tour-t0')));
+    await tester.pumpAndSettle();
+    final detail = tester.widget<TourDetailScreen>(find.byType(TourDetailScreen));
+    expect((detail.tourId, detail.destinationName), ('t0', 'Đà Nẵng'));
+    await tester.tap(find.bySemanticsLabel(L10n.back));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Xem tất cả Tour'));
+    await tester.pumpAndSettle();
+    final list = tester.widget<TourListScreen>(find.byType(TourListScreen));
+    expect(list.initialDestinationId, 'dn');
+    expect(list.destinations, [(id: 'dn', name: 'Đà Nẵng'), (id: 'ha', name: 'Hội An')]);
+  });
+
+  _test('TASK-034 AC-1: không có tour hoặc đọc lỗi thì ẩn dải, các dải khác còn nguyên', (tester) async {
+    await tester.pumpWidget(_host(_screen, places: _Places()));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Hoạt động quanh'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    final broken = FakeTourRepository(tours: [tourSummary('t0')])..failure = const ServerFailure();
+    await tester.pumpWidget(_host(_screen, places: _Places(), tours: broken));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Hoạt động quanh'), findsNothing);
+    expect(find.text('Thử lại'), findsNothing);
+    expect(find.text(_vi.suggestDiningTitle('Đà Nẵng')), findsOneWidget);
+  });
 
   _test('AC-4: mũi tên mở danh sách để thêm', (tester) async {
     await tester.pumpWidget(_host(_screen, places: _Places()));
@@ -766,6 +855,38 @@ void main() {
     expect(find.text(_vi.suggestStale), findsOneWidget);
   });
 
+  _test('TASK-034 AC-1: Người xem chỉ có dải tour, Trưởng nhóm có đủ dải', (tester) async {
+    for (final (role, shown) in [(TripRole.viewer, findsNothing), (TripRole.owner, findsOneWidget)]) {
+      final places = _Places();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _host(
+          Scaffold(
+            body: DayPlanView(
+              days: itineraryPlanDays(_itinerary()),
+              city: 'Đà Nẵng',
+              planName: '',
+              start: _d1,
+              people: 1,
+              saved: true,
+              serverBacked: true,
+              tripId: _tripId,
+              role: role,
+            ),
+          ),
+          places: places,
+          tours: FakeTourRepository(tours: [tourSummary('t0')]),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(_vi.suggestAttractionTitle('Đà Nẵng')), shown, reason: role.name);
+      expect(find.text(_vi.suggestDiningTitle('Đà Nẵng')), shown, reason: role.name);
+      expect(find.text('Bãi biển Mỹ Khê'), shown, reason: role.name);
+      expect(places.calls, role == TripRole.viewer ? isEmpty : isNotEmpty, reason: role.name);
+      expect(find.byKey(const ValueKey('rd63-tour-t0')), findsOneWidget, reason: role.name);
+    }
+  });
+
   _test('Đổi quán có giờ: Người xem không có nút, Trưởng nhóm có', (tester) async {
     for (final (role, shown) in [(TripRole.viewer, findsNothing), (TripRole.owner, findsOneWidget)]) {
       await tester.pumpWidget(const SizedBox());
@@ -1038,7 +1159,15 @@ void main() {
 
   _test('Máy 360dp, chữ 130% không tràn', size: const Size(360, 3600), (tester) async {
     await tester.pumpWidget(
-      _host(_screen, places: _Places(), feed: _Feed(Ok([_trip('t1')])), textScale: 1.3),
+      _host(
+        _screen,
+        places: _Places(),
+        feed: _Feed(Ok([_trip('t1')])),
+        tours: FakeTourRepository(
+          tours: [tourSummary('t0', name: 'Tham quan thác Datanla, hồ Tuyền Lâm và thiền viện Trúc Lâm trọn một ngày')],
+        ),
+        textScale: 1.3,
+      ),
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);

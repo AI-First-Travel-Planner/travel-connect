@@ -1135,7 +1135,7 @@ class DayPlanViewState extends State<DayPlanView> {
                           ),
                         ),
                       ),
-                    if (_canAdd) SliverList.list(children: [_suggestions(day)]),
+                    if (_onServer) SliverList.list(children: [_suggestions(day)]),
                     // Chừa chỗ cho nút cộng nổi để không che dòng cuối.
                     const SliverToBoxAdapter(child: SizedBox(height: 96)),
                   ],
@@ -1255,6 +1255,19 @@ class DayPlanViewState extends State<DayPlanView> {
         (id == null || id == _days.map((d) => d.destinationId).nonNulls.first
             ? widget.city
             : context.l10n.notDetermined);
+  }
+
+  /// Các điểm đến của chuyến theo thứ tự ngày, mỗi nơi một lần.
+  List<({String id, String? name})> _destinations() {
+    final seen = <String>{};
+    return [
+      for (final day in _days)
+        if (day.destinationId case final id? when seen.add(id))
+          (id: id, name: switch (_cityOf(day)) {
+            final city when city == context.l10n.notDetermined => null,
+            final city => city,
+          }),
+    ];
   }
 
   String Function(String?) _addressOf(PlanDay day) =>
@@ -1410,6 +1423,8 @@ class DayPlanViewState extends State<DayPlanView> {
             itinerary: itinerary,
             dayIndex: index,
             city: city == context.l10n.notDetermined ? context.l10n.suggestThisPlace : city,
+            destinations: _destinations(),
+            canAdd: _canAdd,
             addressOf: _addressOf(day),
             onPick: _pickSuggestion,
             onSeeAll: _openAddSheet,
