@@ -18,7 +18,7 @@
 ## Chọn cách làm
 
 - RD-03 bỏ `by-username`: `search` đã trả hồ sơ riêng tư khi gõ đúng cả tên người dùng. Giữ hàm và route đó cho tấm mời của RD-13 (TASK-232), RD-13 không đổi.
-- Chữ chưa có ở design, chờ Sang xem: tên ô "Tên hoặc tên người dùng"; câu hướng dẫn "Gõ tên hoặc tên người dùng của bạn mình, như hoai_an. Tài khoản riêng tư thì phải gõ đủ tên người dùng."; "Cần ít nhất 2 ký tự" (câu cũ ghi 3). Bỏ câu báo ký tự sai vì tên hiển thị có dấu, có khoảng trắng. Câu khi không thấy vẫn là "Kiểm tra lại tên người dùng rồi tìm lại.", chưa hợp khi gõ tên hiển thị: cần Sang chốt chữ.
+- Chữ chưa có ở design, chờ Sang xem: tên ô "Tên hoặc tên người dùng"; câu hướng dẫn "Gõ tên hoặc tên người dùng của bạn mình, như hoai_an. Tài khoản riêng tư thì phải gõ đủ tên người dùng."; "Cần ít nhất 2 ký tự" (câu cũ ghi 3). Bỏ câu báo ký tự sai vì tên hiển thị có dấu, có khoảng trắng. Câu khi không thấy vẫn là "Kiểm tra lại tên người dùng rồi tìm lại.", chưa hợp khi gõ tên hiển thị. Ghi nhận: Sang chốt 01/01/2027 "Giữ câu cũ", không đổi chữ này.
 - Ô bỏ dấu "@" ở đầu, thay bằng kính lúp như ô tìm nơi. Bỏ cờ tắt gợi ý bàn phím: cờ này làm vài bàn phím Android không gõ được Telex.
 - Không có "Đây là bạn", "Đang theo dõi bạn" ở dòng kết quả: `ProfileSummary` không có `isMe`, `isFollowedBy`, và máy chủ không trả chính mình.
 - Quá 60 lượt mỗi phút: hiện trạng thái Lỗi có "Thử lại", không tự chờ theo `Retry-After`.
@@ -27,15 +27,22 @@
 
 ## Test
 
-- Thêm TC-T187-28 (che nhật ký), TC-T187-29 đến 31 (tầng dữ liệu của `search`), TC-T187-32 (ẩn thì không tìm lại). TC-T187-1 đến 3 giữ nguyên, vẫn kiểm `by-username`.
-- Kỳ vọng đổi vì contract v0.5: TC-T187-12 ("Bình", "hoai an" là chữ tìm hợp lệ; ngưỡng 3 thành 2 ký tự); TC-T187-14, 15 (không còn dòng của chính mình, người chỉ theo dõi mình không có dòng quan hệ); TC-T187-16, 19, 20 (dùng "Đang theo dõi", ô đọc "Tên hoặc tên người dùng"); TC-T187-10 (câu hướng dẫn mới); TC-T187-22 (tìm tên của chính mình thì không ra ai).
-- Chưa chạy test (rule 05). `flutter analyze` sạch, `flutter build apk --flavor dev --debug` đạt.
+- Thêm TC-T187-28 (che nhật ký), TC-T187-29 đến 31 (tầng dữ liệu của `search`), TC-T187-23 đến 27 (chữ gửi đi, trang sau, cuối danh sách), TC-T187-32 (ẩn thì không tìm lại), TC-T187-33 (đã tải hai trang rồi chặn, bỏ chặn thì mỗi lần tìm lại từ đầu). TC-T187-1 đến 3 giữ nguyên, vẫn kiểm `by-username`.
+- Kỳ vọng đổi vì contract v0.5: TC-T187-12 ("Bình", "hoai an" là chữ tìm hợp lệ; ngưỡng 3 thành 2 ký tự); TC-T187-14, 15 (không còn dòng của chính mình, người chỉ theo dõi mình không có dòng quan hệ); TC-T187-16, 19, 20 (dùng "Đang theo dõi", ô đọc "Tên hoặc tên người dùng"); TC-T187-10 (câu hướng dẫn mới); TC-T187-11 (tối đa 30 thành 50 ký tự); TC-T187-21 (gọi `search` thay `by-username`); TC-T187-22 (tìm tên của chính mình thì không ra ai).
+- Chưa chạy test ở nhánh này (rule 05).
+- Trên `1ef50a9e` (đã gộp `main` có TASK-175, `specs` ghim `06bc739`): `flutter analyze` cả dự án không có cảnh báo; `flutter build apk --flavor dev --debug` đạt; `node scripts/dashboard/build.mjs --check` mã 0. Sau đó chỉ sửa journal này.
 
 ## Review
 
-Review: APPROVE, không có lỗi chặn, 6 điểm mức thấp. Đã sửa: ẩn bài làm tìm lại từ đầu, hai chú thích sai. Điểm chữ khi không thấy và thứ tự đổi giữa hai trang ghi ở trên.
+Lượt 1: APPROVE, không có lỗi chặn, 6 điểm mức thấp. Đã sửa: ẩn bài làm tìm lại từ đầu, hai chú thích sai. Điểm chữ khi không thấy và thứ tự đổi giữa hai trang ghi ở trên.
+
+Lượt 2, phần sửa sau lượt 1 (`266998f8`): APPROVE, 4 điểm mức thấp. Đã sửa: thêm TC-T187-33, viết lại chú thích `blockRevision`, journal ghi đúng phạm vi kiểm.
+
+Lượt 3, phần sửa sau lượt 2 và lần gộp `main` (`6b2eca2a`): APPROVE, không có lỗi mã. Hai lần gộp `main` sau đó không có xung đột.
 
 ## Còn lại
 
-- travel-spec cần sửa: `rd-03-tro-chuyen.md` (đi ra, đoạn màn Tìm bạn bè, trạng thái "chưa tìm", "gõ sai", bảng Dữ liệu), `TASK-187.md` (FR 3, 4, §4, §5, §10), `TEST_PLAN.md` SP-50 (tên của A không còn ghi "Đây là bạn"; thêm gõ một phần tên của người công khai). Mockup `spikes/design/rd-03-tim-ban-be.html` còn ô "@" cũ.
-- Ảnh nơi khi check-in (RD-50) tách khỏi việc này, còn ở nhánh máy `app/feat/noi-tim-nguoi-rd-03`.
+- travel-spec PR #319 sửa `rd-03-tro-chuyen.md`, `TASK-187.md`, SP-50; review APPROVE ở `e8d2098`. Merge xong thì ghim `specs/`.
+- Mockup `spikes/design/rd-03-tim-ban-be.html` còn ô "@" cũ.
+- Sang thử SP-50 bản mới trên staging, có bước chặn rồi bỏ chặn từ kết quả tìm.
+- Ảnh nơi khi check-in (RD-50) tách khỏi việc này, đã vào `main` ở #397.
