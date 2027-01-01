@@ -58,6 +58,8 @@ dependencies:
   vietmap_flutter_gl: 4.1.3
   # Mở liên kết ngoài app (TASK-138). Chỉ import ở lib/core/links/external_link_opener.dart. Ghim bản cụ thể, không dùng ^.
   url_launcher: 6.3.3
+  # Tin nhắn tức thì (TASK-199, ADR-AP-06). Chỉ import ở lib/core/realtime/realtime_socket.dart. Ghim bản cụ thể, không dùng ^.
+  web_socket_channel: 3.0.3
   # Vị trí lúc dùng app (TASK-160, ADR-AP-04). Chỉ import ở lib/core/location/geolocator_location_service.dart. Ghim bản cụ thể, không dùng ^.
   geolocator: 14.2.0
   # Thông báo đẩy (TASK-153, ADR-E12). Chỉ import ở lib/core/firebase/firebase_push_client.dart. Ghim bản cụ thể, không dùng ^.

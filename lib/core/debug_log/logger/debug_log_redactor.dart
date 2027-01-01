@@ -91,6 +91,8 @@ class DebugLogRedactor {
     'ownername',
     'triptitle',
     'joinurl',
+    // Vé nối WebSocket, ai có vé thì nhận được tin nhắn (realtime-api §1, TASK-199).
+    'ticket',
   };
 
   /// Địa chỉ, tên, lời viết, tin nhắn (và mật khẩu) không có nháy thì có thể chứa dấu cách, dấu phẩy: che tới hết dòng.

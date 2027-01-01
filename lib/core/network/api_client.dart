@@ -131,7 +131,7 @@ class ApiClient {
       if (body is! Map<String, dynamic> || body['success'] != true) return const Err(ServerFailure());
       return _parsed(parse, envelope ? body : body['data']);
     }
-    return Err(_failureFromError(status, body));
+    return Err(_failureFromError(status, body, retryAfter: response.headers.value('retry-after')));
   }
 
   Result<T> _parsed<T>(T Function(Object? data) parse, Object? data) {
@@ -144,7 +144,8 @@ class ApiClient {
   }
 
   /// Bảng đổi lỗi ở TASK-002 §7: nơi duy nhất quyết một phản hồi lỗi thành nhánh nào của [Failure].
-  Failure _failureFromError(int status, Object? body) {
+  Failure _failureFromError(int status, Object? body, {String? retryAfter}) {
+    final retrySeconds = int.tryParse(retryAfter ?? '');
     final envelope = _errorEnvelope(body);
     if (envelope == null) return const ServerFailure();
 
@@ -166,6 +167,7 @@ class ApiClient {
       ],
       reason: error.details?.reason,
       correlationId: correlationId,
+      retryAfter: retrySeconds == null ? null : Duration(seconds: retrySeconds),
     );
   }
 

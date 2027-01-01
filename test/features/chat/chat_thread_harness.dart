@@ -245,6 +245,11 @@ class FakeThreadRepository implements ChatThreadRepository {
     return onRead?.call(upToSeq) ?? Future.value(const Ok(null));
   }
 
+  /// Khung giả chỉ mang `seq`; tin lấy từ [stored].
+  @override
+  ThreadMessage? messageFromFrame(Object? json) =>
+      stored.where((m) => m.seq == (json as Map<String, dynamic>)['seq']).firstOrNull;
+
   @override
   Future<Result<void>> setMuted(String conversationId, bool muted) {
     log.add(muted ? 'mute' : 'unmute');

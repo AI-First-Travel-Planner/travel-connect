@@ -74,6 +74,15 @@ class RemoteChatThreadRepository implements ChatThreadRepository {
   Future<Result<void>> markRead(String conversationId, int upToSeq) => _api.markRead(conversationId, upToSeq);
 
   @override
+  ThreadMessage? messageFromFrame(Object? json) {
+    try {
+      return _toMessage(ChatMessageDto.fromJson(json as Map<String, dynamic>));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
   Future<Result<void>> setMuted(String conversationId, bool muted) => _api.setMuted(conversationId, muted);
 }
 

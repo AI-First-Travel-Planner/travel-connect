@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:collection';
+import 'dart:math';
 
 import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/jobs/job_poller.dart' show PollTimerFactory;
 import '../../../core/network/uuid_v7.dart';
+import '../../../core/realtime/realtime_session_controller.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
 import '../../../core/shared/community/state/community_interactions.dart';
@@ -20,7 +22,7 @@ final chatThreadRepositoryProvider = Provider<ChatThreadRepository?>((ref) => nu
 /// Bộ hẹn giờ của lượt hỏi tin mới; test thay bằng bản bấm tay.
 final chatPollTimerProvider = Provider<PollTimerFactory>((ref) => Timer.new);
 
-/// Nhịp hỏi tin mới, dùng tạm tới khi có WebSocket (TASK-199). Lỗi thì giãn dần theo [_retryDelays].
+/// Nhịp hỏi tin mới khi kết nối tức thì chưa dùng được (TASK-199). Lỗi thì giãn dần theo [_retryDelays].
 const _pollDelay = Duration(seconds: 2);
 const _retryDelays = [Duration(seconds: 4), Duration(seconds: 8), Duration(seconds: 16), Duration(seconds: 30)];
 
@@ -198,6 +200,9 @@ class ChatThreadController extends Notifier<ChatThreadState> {
   /// Mốc bù tin, chỉ lấy từ lần tải đầu và các lần bù (quy tắc 1).
   int _syncSeq = 0;
 
+  /// `syncSeq` liền mạch cao nhất đã nhận, tính cả khung tức thì; chỉ để biết có lỡ khung hay không.
+  int _seenSyncSeq = 0;
+
   /// Tin cũ vừa đổi mà chưa tải tới trang của nó (quy tắc 3).
   final _held = <String, ThreadMessage>{};
 
@@ -231,6 +236,9 @@ class ChatThreadController extends Notifier<ChatThreadState> {
 
   ChatThreadRepository get _repository => ref.read(chatThreadRepositoryProvider)!;
   bool get _active => _foreground && !_covered;
+
+  /// Kết nối tức thì đang dùng được.
+  bool get _live => ref.read(realtimeSessionProvider);
   bool _isCurrent(Object epoch) => ref.mounted && identical(epoch, _epoch);
 
   @override
@@ -238,6 +246,9 @@ class ChatThreadController extends Notifier<ChatThreadState> {
     ref.watch(communitySessionProvider);
     ref.watch(chatThreadRepositoryProvider);
     ref.onDispose(() => _timer?.cancel());
+    final frames = ref.watch(realtimeFramesProvider).stream.listen(_onFrame);
+    ref.onDispose(frames.cancel);
+    ref.listen(realtimeSessionProvider, (_, live) => live ? _syncSoon() : _resumePolling());
     ref.listen(
       communityInteractionsProvider.select((s) => (blocked: _isBlocked(s), revision: s.hideRevision)),
       (before, now) => _onInteractions(before!, now),
@@ -400,10 +411,11 @@ class ChatThreadController extends Notifier<ChatThreadState> {
   }
 
   /// `inactive` là kéo thanh thông báo, app vẫn ở trước mặt (quy tắc 5).
-  void onLifecycle(AppLifecycleState lifecycle) => _setActive(
-        foreground: lifecycle == AppLifecycleState.resumed || lifecycle == AppLifecycleState.inactive,
-        covered: _covered,
-      );
+  void onLifecycle(AppLifecycleState lifecycle) {
+    final foreground = lifecycle == AppLifecycleState.resumed || lifecycle == AppLifecycleState.inactive;
+    _setActive(foreground: foreground, covered: _covered);
+    ref.read(realtimeSessionProvider.notifier).setForeground(foreground);
+  }
 
   /// Có màn hoặc tấm khác nằm trên.
   void setCovered(bool covered) => _setActive(foreground: _foreground, covered: covered);
@@ -488,7 +500,8 @@ class ChatThreadController extends Notifier<ChatThreadState> {
       case Ok(value: final page):
         _awaitingUnblock = false;
         _replace(page);
-        _schedule(_pollDelay);
+        // Khung tới trong lúc tải bị bỏ qua nên phải bù một lượt.
+        _live ? unawaited(_sync()) : _schedule(_pollDelay);
     }
   }
 
@@ -522,12 +535,44 @@ class ChatThreadController extends Notifier<ChatThreadState> {
       _syncAgain = false;
       return;
     }
+    _syncSoon();
+    unawaited(_markRead());
+  }
+
+  /// Bù ngay; đang có lượt chạy thì chạy thêm một lượt sau nó.
+  void _syncSoon() {
+    if (!_active) return;
     if (_syncing) {
       _syncAgain = true;
     } else {
       unawaited(_sync());
     }
-    unawaited(_markRead());
+  }
+
+  void _resumePolling() {
+    if (state.phase == ThreadPhase.ready && !_syncing) _schedule(_pollDelay);
+  }
+
+  /// Ghép thẳng tin trong khung, không dời [_syncSeq]: mốc bù chỉ lấy từ REST (realtime-api §3). Không ở trước mặt thì
+  /// bỏ qua, lúc trở lại sẽ bù.
+  void _onFrame(RealtimeFrame frame) {
+    if (!_active || state.phase != ThreadPhase.ready) return;
+    if (frame.type == 'resync') return _syncSoon();
+    if (frame.data['conversationId'] != state.thread!.id) return;
+    switch (frame.type) {
+      case 'chat.message.created' || 'chat.message.updated':
+        final message = _repository.messageFromFrame(frame.data['message']);
+        if (message == null) return _syncSoon();
+        _merge([message]);
+        if (message.syncSeq == _seenSyncSeq + 1) {
+          _seenSyncSeq = message.syncSeq;
+        } else if (message.syncSeq > _seenSyncSeq) {
+          _syncSoon();
+        }
+      case 'chat.conversation.changed' when !const {'read', 'muted'}.contains(frame.data['reason']):
+        // Vào, rời nhóm.
+        _syncSoon();
+    }
   }
 
   void _schedule(Duration delay) {
@@ -549,6 +594,7 @@ class ChatThreadController extends Notifier<ChatThreadState> {
       switch (result) {
         case Ok(:final value):
           _syncSeq = value.latestSyncSeq;
+          _seenSyncSeq = max(_seenSyncSeq, _syncSeq);
           _merge(value.messages);
         case Err(failure: ApiFailure(code: 'CHAT_SYNC_TOO_OLD')):
           _mustReload = true;
@@ -579,6 +625,8 @@ class ChatThreadController extends Notifier<ChatThreadState> {
     if (_syncAgain) return _sync();
     // Hết phiên: ngừng hỏi, app hoặc màn trở lại trước mặt mới hỏi tiếp (§7).
     if (failure != null && _isSignedOut(failure)) return;
+    // Kết nối tức thì đang chạy và đã bù xong: thôi hỏi định kỳ. Bù lỗi thì vẫn thử lại tới khi xong.
+    if (_failures == 0 && _live) return;
     _schedule(_failures == 0 ? _pollDelay : _retryDelays[(_failures - 1).clamp(0, _retryDelays.length - 1)]);
   }
 
@@ -611,7 +659,7 @@ class ChatThreadController extends Notifier<ChatThreadState> {
   void _replace(ThreadPage page) {
     _page = Object();
     _held.clear();
-    _syncSeq = page.latestSyncSeq;
+    _syncSeq = _seenSyncSeq = page.latestSyncSeq;
     _noteRecalled(page.messages);
     final last = page.messages.lastOrNull?.seq ?? 0;
     final known = {for (final m in state.messages) m.id: m};
@@ -729,8 +777,9 @@ class ChatThreadController extends Notifier<ChatThreadState> {
     if (!_isCurrent(epoch)) return;
     if (result case Err(:final failure)) {
       if (_isGone(failure)) return _becomeUnavailable(failure);
-      // Im lặng, lượt hỏi sau báo lại.
+      // Im lặng, lượt hỏi sau báo lại. Đang nhận tức thì thì không có lượt hỏi nào đang chờ nên phải hẹn.
       if (_readUpTo == last.seq) _readUpTo = before;
+      if (_live && !_syncing && !_isSignedOut(failure)) _schedule(_retryDelays.first);
     }
   }
 }
