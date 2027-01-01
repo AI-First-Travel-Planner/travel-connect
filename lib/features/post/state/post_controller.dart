@@ -21,9 +21,6 @@ final postProvider = FutureProvider.autoDispose.family<FeedPost, String>(
 final tripsForPlaceProvider = FutureProvider.autoDispose.family<List<TripPick>, String>(
     (ref, placeId) async => _unwrap(await ref.watch(feedRepositoryProvider).fetchTripsForPlace(placeId)));
 
-final sendTargetsProvider = FutureProvider.autoDispose<List<SendTarget>>(
-    (ref) async => _unwrap(await ref.watch(feedRepositoryProvider).fetchSendTargets()));
-
 /// Thao tác ghi của màn bài; `null` là xong.
 class PostActions {
   PostActions(this._repository);
@@ -43,10 +40,6 @@ class PostActions {
 
   Future<Failure?> removePlace({required String placeId, required String tripId}) async =>
       _failureOf(await _repository.removePlaceFromTrip(placeId: placeId, tripId: tripId));
-
-  Future<Failure?> send(String postId, List<String> targetIds) => _send(
-      ('send', postId, ([...targetIds]..sort()).join(',')),
-      (key) => _repository.sendPost(postId, targetIds, idempotencyKey: key));
 }
 
 final postActionsProvider = Provider<PostActions>((ref) => PostActions(ref.watch(feedRepositoryProvider)));

@@ -59,6 +59,20 @@ abstract class ChatSearchDto with _$ChatSearchDto {
   factory ChatSearchDto.fromJson(Map<String, dynamic> json) => _$ChatSearchDtoFromJson(json);
 }
 
+/// Response §2.11.
+@freezed
+abstract class ShareResultsDto with _$ShareResultsDto {
+  const factory ShareResultsDto({required List<ShareResultDto> results}) = _ShareResultsDto;
+  factory ShareResultsDto.fromJson(Map<String, dynamic> json) => _$ShareResultsDtoFromJson(json);
+}
+
+/// Kết quả của một người nhận.
+@freezed
+abstract class ShareResultDto with _$ShareResultDto {
+  const factory ShareResultDto({required String accountId, required bool isSent}) = _ShareResultDto;
+  factory ShareResultDto.fromJson(Map<String, dynamic> json) => _$ShareResultDtoFromJson(json);
+}
+
 /// `place` của `ChatMessage`, chỉ tên.
 @freezed
 abstract class ChatPlaceDto with _$ChatPlaceDto {

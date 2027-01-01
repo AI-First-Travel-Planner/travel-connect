@@ -8,12 +8,16 @@ import '../core/shared/assistant_proposal/domain/partial_trip.dart';
 import '../core/shared/assistant_proposal/domain/planned_trip.dart';
 import '../core/shared/community/domain/community_models.dart';
 import '../core/shared/community/domain/community_navigator.dart';
+import '../core/shared/community/presentation/community_widgets.dart';
 import '../core/shared/home_prompt/home_prompt_provider.dart';
+import '../core/shared/saved/domain/saved_models.dart';
 import '../core/shared/trip_list/domain/trip_manage.dart';
 import '../core/widgets/app_widgets.dart';
 import '../features/assistant/presentation/assistant_screen.dart';
+import '../features/chat/domain/chat_repository.dart';
 import '../features/chat/presentation/chat_list_screen.dart';
 import '../features/chat/presentation/chat_thread_screen.dart';
+import '../features/chat/presentation/widgets/share_sheet.dart';
 import '../features/chat/state/chat_list_controller.dart';
 import '../features/chat/state/chat_thread_controller.dart';
 import '../features/checkin/presentation/my_checkin_actions.dart';
@@ -62,7 +66,15 @@ class AppCommunityNavigator implements CommunityNavigator {
   Future<void> openComments(BuildContext context, FeedPost post) => showCommentsSheet(context, post);
 
   @override
-  Future<void> openSend(BuildContext context, String postId) => showSendSheet(context, postId);
+  Future<void> openSend(BuildContext context, String postId) async {
+    // Bản prod chưa gắn cổng trò chuyện (TASK-135).
+    if (!canOpenTripChat(context)) return showCommunitySnack(context, context.l10n.communityUnsupported);
+    await showShareSheet(context, SharePost(postId));
+  }
+
+  @override
+  Future<void> openSendPlace(BuildContext context, SavedPlace place) =>
+      showShareSheet(context, SharePlace(place.id), place: place);
 
   @override
   Future<void> openPerson(BuildContext context, String accountId, {bool isMe = false}) =>
