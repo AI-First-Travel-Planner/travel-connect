@@ -32,8 +32,12 @@ Giữ số 8 đến 11 của lần viết đầu ngày 31/12 (1 đến 7 là ph�
 - Thêm TC-T192-23, 24 (tầng dữ liệu), 25 đến 28 (hai màn), 29 (nhật ký). Không đổi kỳ vọng của ca cũ.
 - Chưa chạy test (Sang dặn không chạy `flutter test`). Đã chạy `flutter analyze`, build debug dev, `dashboard --check`; kết quả ở PR.
 
+## Chốt sau khi merge
+
+- Ghi nhận: Sang chốt 01/01/2027 "đồng ý, giữ thẻ nơi bước 3 không có nút ghi công" → giữ nguyên mã và `rd-50-check-in.md` (travel-spec #318). Ghi công ảnh nằm ở bước 2 và RD-06. Không treo luật nào.
+
 ## Còn lại
 
 - Thử trên staging: dòng nơi có ảnh và không có ảnh, nút ⓘ, thẻ nơi ở bước 3, chữ 130%.
-- travel-spec cần sửa `rd-50-check-in.md`: dòng Backend; bảng "Khác với ảnh export" bỏ dòng "Ảnh trên thẻ nơi"; bước 2 và bước 3 ghi ảnh, thiếu thì icon; bảng Dữ liệu thêm `coverPhoto`. `TASK-192.md`: §4 đoạn thẻ nơi và quyết định A4 "Thẻ nơi không có ảnh".
+- Đã xong ở travel-spec #318 (merge 01/01/2027), chờ ghim `specs/`: `rd-50-check-in.md`: dòng Backend; bảng "Khác với ảnh export" bỏ dòng "Ảnh trên thẻ nơi"; bước 2 và bước 3 ghi ảnh, thiếu thì icon; bảng Dữ liệu thêm `coverPhoto`. `TASK-192.md`: §4 đoạn thẻ nơi và quyết định A4 "Thẻ nơi không có ảnh".
 - Khi Backend bật ảnh ngoài (`place-api.md` §3.7, chỉ cho bản demo nội bộ), `coverPhoto` là link máy chủ ảnh Google và bước 2 tự tải ảnh các nơi quanh chỗ đứng, trong khi tấm xin quyền vị trí chỉ nêu Vietmap. Chưa kiểm cờ này trên staging; phải tắt ở bản phát hành.
