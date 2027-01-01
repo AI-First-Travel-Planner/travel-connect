@@ -33,3 +33,4 @@
 - **Chưa chạy test** (rule 05), coverage chưa đo. Phiên điều phối chạy lần lượt. SP-45 trên máy thật chưa chạy.
 - Review: lượt một REQUEST CHANGES (nhịp chờ TC-T175-15, nhãn kẹt "Chưa xác minh" khi lượt lấy lại phiên lỗi, thiếu ca đã xác minh), đã sửa. Lượt hai **APPROVE** ở `1901af0c`.
 - Để lại, không chặn: tấm xem bị màn khác che lúc email mất thì có thể mất câu báo; tự bấm lưu lại sau lượt lỗi thì nhãn xác minh đợi tới lần quay lại app; đăng nhập kế tiếp chờ Firebase nếu lần mở phiên trước còn treo (§6 mục 9), cần thử ở SP-45.
+- Chạy test lần đầu ở `e1daa49a` (đã gộp main): 6 ca đỏ trong `contact_email_session_test.dart` (TC-T175-20, 22, 24). Nguyên nhân là nhịp chờ của test: chuyển màn dài 450 ms, `_beat` 500 ms chưa đủ để màn cũ được gỡ. Thêm nhịp chờ, không đổi giá trị kỳ vọng, không đổi mã app. **Chưa chạy lại** sau khi sửa.
