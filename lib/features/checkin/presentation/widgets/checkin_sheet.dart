@@ -67,7 +67,9 @@ class CheckinOptionSheet<T> extends StatelessWidget {
 
   /// Các câu dưới tên tấm.
   final List<String> notes;
-  final T selected;
+
+  /// `null` là không đánh dấu mục nào.
+  final T? selected;
   final List<(T, String, String?)> options;
 
   @override

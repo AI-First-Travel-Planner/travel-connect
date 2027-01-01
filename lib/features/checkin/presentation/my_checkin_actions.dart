@@ -44,6 +44,7 @@ Future<void> changeMyCheckinAudience(BuildContext context, CheckinPost post, {re
     context,
     selected: current,
     canPostPublicly: canPostPublicly || current == PostVisibility.public,
+    isInTrip: post.tripId != null,
   );
   if (chosen == null) return;
 

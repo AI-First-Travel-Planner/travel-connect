@@ -252,12 +252,16 @@ class CheckinFormController extends Notifier<CheckinFormState> {
     _suggestTrip();
   }
 
-  /// Gắn sẵn chuyến máy chủ gợi ý khi nơi thuộc chuyến đó (AC-KP-62.5); danh sách chuyến về sau nơi thì chạy lại.
+  /// Gắn sẵn chuyến máy chủ gợi ý khi nơi thuộc chuyến đó và ngày của bài nằm trong chuyến (AC-KP-62.5). Danh sách
+  /// chuyến về sau, đổi nơi, đổi ngày thì xét lại.
   void _suggestTrip() {
     final place = state.place;
     if (place == null || state.isTripChosen || state.isSending) return;
     final trips = ref.read(checkinTripsProvider).value ?? const <TripSummary>[];
+    final day = state.visitedOn.toIso8601String().substring(0, 10);
     final trip = trips.where((trip) {
+      final (start, end) = (trip.startDate, trip.endDate);
+      if (start == null || end == null || day.compareTo(start) < 0 || day.compareTo(end) > 0) return false;
       if (place.plannedTripId case final planned?) return trip.id == planned;
       return trip.id == place.suggestedTripId &&
           (trip.destinations ?? const []).any((stop) => stop.destinationId == place.destinationId);
@@ -287,6 +291,7 @@ class CheckinFormController extends Notifier<CheckinFormState> {
   void setVisitedOn(DateTime day) {
     state = state._with(visitedOn: day);
     _tellPhotos();
+    _suggestTrip();
   }
 
   void setCost(int? costVnd) => state = state._with(costVnd: () => costVnd);

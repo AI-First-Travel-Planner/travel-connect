@@ -10,12 +10,13 @@ import '../../state/checkin_trips.dart';
 import 'checkin_sheet.dart';
 
 /// Tấm "Gắn với chuyến nào?" (RD-50k, TASK-237). Trả chuyến đã chọn, `trip: null` là không gắn; đóng tấm thì `null`.
+/// [selected]: đọc mã chuyến đang gắn, theo dõi suốt lúc tấm mở vì app có thể gắn sẵn khi danh sách vừa về.
 /// [none]: có mục "Không gắn chuyến". [costVnd]: chi phí của bài, sẽ ghi vào Chi tiêu của chuyến.
 Future<({TripSummary? trip})?> showCheckinTripSheet(
   BuildContext context, {
   required int? costVnd,
   bool none = false,
-  String? selected,
+  String? Function(WidgetRef ref)? selected,
 }) => openCheckinSheet<({TripSummary? trip})>(context, _TripSheet(costVnd: costVnd, none: none, selected: selected));
 
 class _TripSheet extends ConsumerWidget {
@@ -23,7 +24,7 @@ class _TripSheet extends ConsumerWidget {
 
   final int? costVnd;
   final bool none;
-  final String? selected;
+  final String? Function(WidgetRef ref)? selected;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -50,11 +51,13 @@ class _TripSheet extends ConsumerWidget {
     if (trips.isEmpty) {
       return CheckinSheet(title: l10n.checkinTripTitle, children: [CheckinSheetNote(l10n.checkinTripEmpty)]);
     }
-    final chosen = trips.where((trip) => trip.id == selected).firstOrNull;
+    final chosenId = selected?.call(ref);
+    final chosen = trips.where((trip) => trip.id == chosenId).firstOrNull;
     return CheckinOptionSheet<({TripSummary? trip})>(
       title: l10n.checkinTripTitle,
       notes: [l10n.checkinTripPhotosNote, if (costVnd case final cost?) l10n.checkinTripCostNote(money(cost))],
-      selected: (trip: chosen),
+      // Chuyến đang gắn không còn trong danh sách thì không đánh dấu "Không gắn chuyến".
+      selected: chosenId != null && chosen == null ? null : (trip: chosen),
       options: [
         for (final trip in trips) ((trip: trip), trip.title ?? l10n.notDetermined, _dates(trip)),
         if (none) ((trip: null), l10n.checkinTripNone, null),

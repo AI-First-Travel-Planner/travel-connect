@@ -182,6 +182,11 @@ class _CheckinFormScreenState extends ConsumerState<CheckinFormScreen> {
     if (chosen != null && mounted) _controller.setCost(chosen.costVnd);
   }
 
+  bool get _isInTrip => switch (widget.session) {
+    CheckinEditSession(:final post) => post.tripId != null,
+    _ => _state.trip != null,
+  };
+
   /// Bài gắn chuyến thì máy chủ luôn ghi chi phí vào Chi tiêu của chuyến, không tắt được.
   String? get _tripCostNote => switch (widget.session) {
     CheckinEditSession(post: CheckinPost(tripId: _?)) => context.l10n.checkinCostTripEditNote,
@@ -191,7 +196,12 @@ class _CheckinFormScreenState extends ConsumerState<CheckinFormScreen> {
 
   Future<void> _chooseTrip() async {
     final state = _state;
-    final chosen = await showCheckinTripSheet(context, costVnd: state.costVnd, none: true, selected: state.trip?.id);
+    final chosen = await showCheckinTripSheet(
+      context,
+      costVnd: state.costVnd,
+      none: true,
+      selected: (ref) => ref.watch(checkinFormControllerProvider(widget.session).select((form) => form.trip?.id)),
+    );
     if (chosen != null && mounted) _controller.setTrip(chosen.trip);
   }
 
@@ -200,6 +210,7 @@ class _CheckinFormScreenState extends ConsumerState<CheckinFormScreen> {
       context,
       selected: _state.visibility,
       canPostPublicly: widget.canPostPublicly,
+      isInTrip: _isInTrip,
     );
     if (visibility != null && mounted) _controller.setVisibility(visibility);
   }
@@ -215,10 +226,6 @@ class _CheckinFormScreenState extends ConsumerState<CheckinFormScreen> {
     final isSending = state.isSending;
     final hasChanges = _controller.hasChanges;
     final today = _today;
-    final isInTrip = switch (widget.session) {
-      CheckinEditSession(:final post) => post.tripId != null,
-      _ => state.trip != null,
-    };
     VoidCallback? unlessSending(VoidCallback? action) => isSending ? null : action;
     return PopScope(
       canPop: !isSending && !hasChanges,
@@ -328,7 +335,7 @@ class _CheckinFormScreenState extends ConsumerState<CheckinFormScreen> {
                             ),
                         ],
                       ),
-                      if (isInTrip) ...[
+                      if (_isInTrip) ...[
                         const SizedBox(height: AppSpace.s3),
                         CheckinSheetNote(l10n.checkinTripPhotosNote),
                         if (!_isEditing && state.costVnd != null) CheckinSheetNote(l10n.checkinCostTripNote),
@@ -383,17 +390,19 @@ class _CheckinFormScreenState extends ConsumerState<CheckinFormScreen> {
   }
 }
 
-/// Tấm "Ai xem được bài này?" (RD-50l); đóng tấm thì `null`.
+/// Tấm "Ai xem được bài này?" (RD-50l); đóng tấm thì `null`. [isInTrip]: bài gắn chuyến, cả nhóm vẫn xem được ảnh.
 Future<PostVisibility?> showCheckinAudienceSheet(
   BuildContext context, {
   required PostVisibility selected,
   required bool canPostPublicly,
+  required bool isInTrip,
 }) {
   final l10n = context.l10n;
   return openCheckinSheet<PostVisibility>(
     context,
     CheckinOptionSheet(
       title: l10n.checkinAudienceTitle,
+      notes: [if (isInTrip) l10n.checkinTripPhotosNote],
       selected: selected,
       options: [
         for (final level in PostVisibility.values)
