@@ -58,6 +58,18 @@ abstract class PhoneSignInDto with _$PhoneSignInDto {
   factory PhoneSignInDto.fromJson(Map<String, dynamic> json) => _$PhoneSignInDtoFromJson(json);
 }
 
+/// Phản hồi của `PUT`, `DELETE /account/me/contact-email` (§2.14, từ v1.3).
+@freezed
+abstract class ContactEmailChangeDto with _$ContactEmailChangeDto {
+  const factory ContactEmailChangeDto({
+    required String customToken,
+    bool? verificationEmailSent,
+    required AccountDto account,
+  }) = _ContactEmailChangeDto;
+
+  factory ContactEmailChangeDto.fromJson(Map<String, dynamic> json) => _$ContactEmailChangeDtoFromJson(json);
+}
+
 @freezed
 abstract class EmailVerificationSentDto with _$EmailVerificationSentDto {
   const factory EmailVerificationSentDto({required String sentAt}) = _EmailVerificationSentDto;

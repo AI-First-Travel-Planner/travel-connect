@@ -312,7 +312,7 @@ Success metrics: nguồn chưa có chỉ tiêu nghiệm thu đo được, nên k
   - AC-TK-92.2 — Given email đúng định dạng When lưu Then hiện email với nhãn chưa xác minh và gửi thư xác minh.
   - AC-TK-92.3 — Given email đã dùng cho tài khoản khác When lưu Then báo "Email này đã được dùng cho tài khoản khác.", giữ email cũ.
   - AC-TK-92.4 — Given đã có email liên hệ When gỡ Then Cài đặt trở về trạng thái chưa có email liên hệ.
-  - AC-TK-92.5 — Given thêm, đổi hoặc gỡ email liên hệ When xong Then người dùng vẫn đang đăng nhập `[chờ xác nhận — BLOCKERS B-39]`.
+  - AC-TK-92.5 — Given thêm, đổi hoặc gỡ email liên hệ When xong Then người dùng vẫn đang đăng nhập.
 - **Phụ thuộc:** FR-TK-91; E-02.
 - **Priority:** Should · Cần CR.
 - **Nguồn:** F-92; `account-api.md` v1.2 §2.14, §2.15; Sang chốt 30/12/2026 (cùng journal).
@@ -1493,7 +1493,7 @@ Tầng ràng buộc: 92 mã F của FL v1.8. Đủ 7 nhóm:
 | F-89 | Đồng bộ tức thì | FR-NN-89 | Đã cover |
 | F-90 | Bộ lập lịch nhắc | FR-NN-90 | Đã cover |
 | F-91 | Tài khoản số điện thoại | FR-TK-91 | Đã cover |
-| F-92 | Email liên hệ | FR-TK-92 | Đã cover; AC-TK-92.5 chờ B-39 |
+| F-92 | Email liên hệ | FR-TK-92 | Đã cover |
 
 ## Mục 10 — Open Questions
 

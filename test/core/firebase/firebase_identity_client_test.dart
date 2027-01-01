@@ -486,6 +486,32 @@ void main() {
       when(() => auth.signInWithCustomToken('token-2')).thenThrow(FirebaseAuthException(code: 'network-request-failed'));
       expect(failureOf(await client.signInWithCustomToken('token-2')), isA<OfflineFailure>());
     });
+
+    test('TC-T175-30 · phân biệt token bị từ chối với lỗi tạm thời, câu lỗi giữ nguyên', () async {
+      const general = 'Không đăng nhập được. Vui lòng thử lại sau.';
+      Future<ApiFailure> thrown(Object error) async {
+        when(() => auth.signInWithCustomToken('token-3')).thenThrow(error);
+        return failureOf(await client.signInWithCustomToken('token-3')) as ApiFailure;
+      }
+
+      for (final code in ['invalid-custom-token', 'custom-token-mismatch']) {
+        final failure = await thrown(FirebaseAuthException(code: code));
+        expect(failure.code, 'AUTH_IDENTITY_CUSTOM_TOKEN_REJECTED');
+        expect(failure.messageVi, general);
+      }
+      final disabled = await thrown(FirebaseAuthException(code: 'user-disabled'));
+      expect(disabled.code, 'AUTH_IDENTITY_USER_DISABLED');
+      expect(disabled.messageVi, 'Tài khoản này đã bị khoá.');
+
+      const rejected = {'AUTH_IDENTITY_CUSTOM_TOKEN_REJECTED', 'AUTH_IDENTITY_USER_DISABLED'};
+      for (final error in [
+        FirebaseAuthException(code: 'too-many-requests'),
+        FirebaseAuthException(code: 'internal-error'),
+        StateError('lạ'),
+      ]) {
+        expect(rejected, isNot(contains((await thrown(error)).code)));
+      }
+    });
   });
 }
 

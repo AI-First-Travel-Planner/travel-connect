@@ -31,6 +31,7 @@ class AuthScreen extends StatefulWidget {
     required this.repository,
     this.sessionExpired = false,
     this.signInAgainPhone,
+    this.expiredPhone,
     this.onGoogle,
     this.onLogin,
     this.onAccount,
@@ -47,6 +48,9 @@ class AuthScreen extends StatefulWidget {
 
   /// Số `+84…` vừa đặt mật khẩu mới mà chưa vào được app: mở thẳng Đăng nhập, điền sẵn số và báo (TASK-174).
   final String? signInAgainPhone;
+
+  /// Số `+84…` của phiên vừa hết hạn: điền sẵn ô ở Đăng nhập, không kèm câu báo (TASK-175 §11 A5).
+  final String? expiredPhone;
   final VoidCallback? onGoogle;
   final VoidCallback? onLogin;
 
@@ -139,7 +143,10 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   void initState() {
     super.initState();
-    if (_expired) _page = AuthPage.login;
+    if (_expired) {
+      _page = AuthPage.login;
+      if (widget.expiredPhone case final phone?) _email.text = formatPhone(phone);
+    }
     if (widget.signInAgainPhone case final phone?) {
       _page = AuthPage.login;
       _email.text = formatPhone(phone);
