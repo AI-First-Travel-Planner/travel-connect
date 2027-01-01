@@ -13,7 +13,7 @@
 6. Tấm RD-18 giữ như cũ.
 
 ## Quyết định
-- Ghi nhận: Sang chốt 01/01/2027 (trả lời câu hỏi trong phiên): chỗ xoá là "Vuốt ngang để xoá"; xác nhận là "Hỏi lại, không có Hoàn tác". Spec RD-63 chưa có chỗ xoá gợi ý; cần thêm một dòng ở travel-spec (treo `08` luật 1 cho phần này).
+- Ghi nhận: Sang chốt 01/01/2027 (trả lời câu hỏi trong phiên): chỗ xoá là "Vuốt ngang để xoá"; xác nhận là "Hỏi lại, không có Hoàn tác". Spec RD-63 lúc code chưa có chỗ xoá gợi ý; đã thêm ở travel-spec #320 (merge `5f00dbe`), `specs/` ghim bản này.
 - Không có Hoàn tác vì contract không có route đưa gợi ý về như cũ: `POST` §2.11 bắt buộc `date`, đổi `reason` thành `user_added`, nơi tự gõ hoặc ghim thành nơi mới.
 - Trình đọc màn hình không vuốt được nên dòng có thêm thao tác "Xoá".
 - `removeSuggestion` nằm trong `ItinerarySaveRepository` và dùng chung chốt "đang lưu" của `SavedItineraryController`, nên không chạy song song với lần sửa khác.
