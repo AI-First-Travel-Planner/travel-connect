@@ -11,3 +11,4 @@
 - Kiểm sau lần sửa: `flutter test -j 3` cho `test/features/share`, `test/features/explore`, `community_navigator_test`, `post_card_test`, `me_screen_trips_test`: 273 ca đạt. APK chưa dựng lại sau lần sửa này.
 - Review lượt hai: APPROVE. Còn hai ca hiếm có từ TASK-049 ở tấm con "Người xem thấy gì" (`toggle` trong `_ViewerSheet`), cần phiếu bug riêng: 404 về sau khi tấm con đã đóng thì không báo; 404 về lúc tấm con còn trượt ra thì đóng luôn tấm Chia sẻ mà không báo.
 - Chưa làm: TC-T179-15 trên staging (cần tài khoản thử đang chia sẻ chuyến), SP-43 trên máy thật. Coverage chưa đo.
+- Ghi nhận: Sang báo "SP-43 đạt rồi" (30/12/2026) → checklist F-48, RD-14, dashboard và trang checklist HTML ghi theo. Máy, phiên bản Android và bản app dùng để thử chưa được nêu. TC-T179-15 vẫn chưa chạy, cần token staging.
