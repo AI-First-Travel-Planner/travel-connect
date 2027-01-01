@@ -90,6 +90,43 @@ class SafetyApi {
   assert.deepEqual(scanDartApi(src), []);
 });
 
+test('scanDartApi lấy đường dẫn từ nơi gọi trong cùng file, không lẫn với biến cục bộ `path`', () => {
+  const src = `
+class ChatPaths {
+  static const contacts = '/api/app/v1/chat/contacts';
+  static String heart(String id) => '$contacts/\${Uri.encodeComponent(id)}/heart';
+}
+class ChatApi {
+  Future contacts() => _page(ChatPaths.contacts, limit: 1);
+  Future _page<T>(
+    String path, {
+    required T Function(Map<String, dynamic> json) parse,
+  }) => _client.getEnvelope(path);
+  Future setHeart(String id, bool on) {
+    final path = ChatPaths.heart(id);
+    return on ? _client.put(path) : _client.delete(path);
+  }
+}`;
+  assert.deepEqual(scanDartApi(src).map((c) => `${c.m} ${c.p}`), ['GET chat/contacts', 'PUT chat/contacts/{}/heart', 'DELETE chat/contacts/{}/heart']);
+});
+
+test('scanDartApi điền đối số là chuỗi cố định và nhận đường dẫn viết thẳng ở lời gọi', () => {
+  const src = `
+class TripPaths {
+  static const _base = '/api/app/v1/trip/invitations';
+  static String invitation(String id, String action) => '$_base/\${Uri.encodeComponent(id)}/$action';
+}
+class TripApi {
+  static const _posts = '/api/app/v1/community/posts';
+  Future accept(String id) => _client.postWithoutIdempotency(TripPaths.invitation(id, 'accept'), parse: _parse);
+  Future decline(String id) => _client.postWithoutIdempotency(
+        TripPaths.invitation(id, 'decline'),
+      );
+  Future remove(String postId) => _client.delete('$_posts/$postId', parse: (_) {});
+}`;
+  assert.deepEqual(scanDartApi(src).map((c) => `${c.m} ${c.p}`), ['POST trip/invitations/{}/accept', 'POST trip/invitations/{}/decline', 'DELETE community/posts/{}']);
+});
+
 test('mergeRoutes đánh dấu đã gọi, chưa gắn màn và route staging chưa có', () => {
   const staging = [
     { m: 'GET', p: 'trip/trips/{tripId}' },
