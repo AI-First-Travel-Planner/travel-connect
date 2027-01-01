@@ -1,4 +1,5 @@
 // TASK-136 · TC-T136-1 đến 5: cuộc trò chuyện riêng qua chat-api v0.1 §2.2, §2.4, §2.5, §2.8.
+// TASK-197 · TC-T197-1 đến 5: tim, thu hồi, trả lời qua v0.3 §2.5 đến §2.7, §3.1, §3.2.
 
 import 'dart:convert';
 
@@ -229,6 +230,123 @@ void main() {
       expect(failure, isA<ServerFailure>());
       expect('$failure ${failure.displayMessage}', isNot(contains('Bí mật')));
     }
+  });
+
+  group('TASK-197', () {
+    Map<String, Object?> quote({Object? senderId = 'a1', bool isMine = false, bool recalled = false}) => {
+          'messageId': 'm2',
+          'seq': 2,
+          'preview': 'Đi không?',
+          'senderId': senderId,
+          'isMine': isMine,
+          'recalled': recalled,
+        };
+
+    test('TC-T197-1: thả tim, bỏ tim gọi đúng đường dẫn, không thân, không khoá', () async {
+      final (repo, http) = _repo((r) => _data(
+          r.method == 'PUT' ? {'heartCount': 1, 'isHeartedByMe': true} : {'heartCount': 0, 'isHeartedByMe': false}));
+
+      expect(await repo.setHeart('c1', 'm5', true), isA<Ok<void>>());
+      expect(await repo.setHeart('c1', 'm5', false), isA<Ok<void>>());
+
+      const path = '/api/app/v1/chat/conversations/c1/messages/m5/heart';
+      expect([for (final r in http.requests) (r.method, r.path)], [('PUT', path), ('DELETE', path)]);
+      for (final r in http.requests) {
+        expect(r.data, isNull);
+        expect(r.headers.keys, isNot(contains(ApiHeaderInterceptor.idempotencyKeyHeader)));
+      }
+    });
+
+    test('TC-T197-2: thu hồi; tin đã thu hồi hoặc bị ẩn vì chặn thì không tim, không trích', () async {
+      Map<String, Object?> gone(int seq, {bool recalled = false, bool hidden = false, bool isMine = false}) => {
+            ..._message(seq, text: null, recalled: recalled, isMine: isMine),
+            'hiddenByBlock': hidden,
+            'replyTo': quote(),
+            'heartCount': 2,
+            'isHeartedByMe': true,
+          };
+      final (repo, http) = _repo((r) => _data(r.method == 'DELETE'
+          ? gone(5, recalled: true, isMine: true)
+          : _page([gone(6, recalled: true), gone(7, hidden: true)])));
+
+      final mine = _ok(await repo.recall('c1', 'm5'));
+      final others = _ok(await repo.messages('c1')).messages;
+
+      final sent = http.requests.first;
+      expect((sent.method, sent.path), ('DELETE', '/api/app/v1/chat/conversations/c1/messages/m5'));
+      expect(mine.recalled, isTrue);
+      expect([for (final m in [mine, ...others]) (m.heartCount, m.isHeartedByMe, m.replyTo)],
+          List.filled(3, (0, false, null)));
+    });
+
+    test('TC-T197-3: trả lời gửi kèm tin gốc; không trả lời thì không có khoá đó', () async {
+      final (repo, http) = _repo((_) => _data(_message(46, isMine: true), status: 201));
+      await repo.send('c1', clientMessageId: 'k', text: 'Ừ', idempotencyKey: 'i', replyToMessageId: 'm2');
+      await repo.send('c1', clientMessageId: 'k', text: 'Ừ', idempotencyKey: 'i');
+      expect(http.requests.first.data, {'clientMessageId': 'k', 'text': 'Ừ', 'replyToMessageId': 'm2'});
+      expect((http.requests.last.data as Map).keys, isNot(contains('replyToMessageId')));
+    });
+
+    test('TC-T197-4: đọc tim và dòng trích; thiếu cả ba khoá thì là không có', () async {
+      final bare = _message(4)
+        ..remove('heartCount')
+        ..remove('isHeartedByMe')
+        ..remove('replyTo');
+      final (repo, _) = _repo((_) => _data(_page([
+            {..._message(1), 'heartCount': 3, 'isHeartedByMe': true, 'replyTo': quote(isMine: true, recalled: true)},
+            {..._message(2), 'replyTo': quote(senderId: null)},
+            _message(3),
+            bare,
+          ])));
+
+      final [full, unknown, plain, old] = _ok(await repo.messages('c1')).messages;
+
+      expect((full.heartCount, full.isHeartedByMe), (3, true));
+      final reply = full.replyTo!;
+      expect((reply.messageId, reply.preview, reply.senderId, reply.isMine, reply.recalled),
+          ('m2', 'Đi không?', 'a1', true, true));
+      expect((unknown.replyTo?.preview, unknown.replyTo?.senderId), ('Đi không?', null));
+      for (final m in [plain, old]) {
+        expect((m.heartCount, m.isHeartedByMe, m.replyTo), (0, false, null));
+      }
+    });
+
+    test('TC-T197-4: mở nhóm đọc ra thành viên', () async {
+      Map<String, Object?> person(String id, String name) =>
+          {'accountId': id, 'displayName': name, 'username': null, 'avatar': null, 'isFollowing': false};
+      final (repo, _) = _repo((_) => _data({
+            ..._conversation(participants: [person('a1', 'Minh Anh'), person('a2', 'Hà Trần')]),
+            'kind': 'trip_group',
+          }));
+      final thread = _ok(await repo.openTripGroup('t1'));
+      expect([for (final p in thread.members) (p.accountId, p.displayName)], [('a1', 'Minh Anh'), ('a2', 'Hà Trần')]);
+    });
+
+    test('TC-T197-5: lỗi của tim và thu hồi giữ mã và câu của máy chủ', () async {
+      for (final (status, code) in [
+        (404, 'CHAT_MESSAGE_NOT_FOUND'),
+        (409, 'CHAT_MESSAGE_RECALLED'),
+        (403, 'CHAT_NOT_MESSAGE_AUTHOR'),
+      ]) {
+        final (repo, _) = _repo((_) => _json({
+              'success': false,
+              'error': {'code': code, 'messageVi': 'Câu của máy chủ'},
+            }, status: status));
+        for (final result in <Result<Object?>>[
+          await repo.setHeart('c1', 'm5', true),
+          await repo.setHeart('c1', 'm5', false),
+          await repo.recall('c1', 'm5'),
+        ]) {
+          expect((_err(result) as ApiFailure).code, code);
+          expect(_err(result).displayMessage, 'Câu của máy chủ');
+        }
+      }
+    });
+
+    test('NFR-02: in dòng trích ra chữ thì không lộ nội dung', () {
+      final dto = ChatMessageDto.fromJson({..._message(1), 'replyTo': quote()});
+      expect('$dto ${dto.replyTo}', isNot(contains('Đi không?')));
+    });
   });
 
   test('NFR-02: in DTO và mô hình ra chữ thì không lộ nội dung tin', () {

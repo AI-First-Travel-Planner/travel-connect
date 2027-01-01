@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:travel_connect/core/location/location_service.dart';
+import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/features/checkin/domain/checkin_repository.dart';
 
@@ -10,6 +11,7 @@ CheckinPlace checkinPlace(
   CheckinPlaceType type = CheckinPlaceType.attraction,
   String? address = '1 Bạch Đằng',
   int? distanceMeters,
+  DestinationPhoto? photo,
 }) => CheckinPlace(
   id: id,
   name: name ?? 'Nơi $id',
@@ -17,6 +19,7 @@ CheckinPlace checkinPlace(
   address: address,
   destinationName: 'Đà Nẵng',
   distanceMeters: distanceMeters,
+  photo: photo,
 );
 
 /// Máy chủ check-in giả của test (TASK-191 → 193). Mặc định không có gợi ý, không tìm thấy gì.

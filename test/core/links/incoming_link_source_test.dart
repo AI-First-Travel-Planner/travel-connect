@@ -1,3 +1,4 @@
+// TASK-235 · TC-T235-1, 2: tìm link chuyến trong chữ dán vào.
 // TASK-195 · TC-T195-1, 2: đọc đường dẫn `travelconnect://s/{linkToken}` và kênh nhận từ `MainActivity`.
 
 import 'package:flutter/services.dart';
@@ -24,6 +25,44 @@ void main() {
       '',
     ]) {
       expect(tripLinkTokenOf(bad), isNull, reason: bad);
+    }
+  });
+
+  test('TC-T235-1: tìm link chuyến trong chữ, giữ hoa thường; nhiều link thì lấy link cuối', () {
+    for (final (text, link, token) in [
+      ('https://a.test/s/AbC_12-xyz', 'https://a.test/s/AbC_12-xyz', 'AbC_12-xyz'),
+      (
+        'Xem chuyến này nhé: https://a.test/s/AbC_12-xyz?fbclid=1 hay lắm',
+        'https://a.test/s/AbC_12-xyz',
+        'AbC_12-xyz',
+      ),
+      ('Link nè https://a.test/s/tok-1.', 'https://a.test/s/tok-1', 'tok-1'),
+      ('http://10.0.2.2:3000/s/tok-1', 'http://10.0.2.2:3000/s/tok-1', 'tok-1'),
+      ('travelconnect://s/tok-1', 'travelconnect://s/tok-1', 'tok-1'),
+      ('https://a.test/s/tok-1/', 'https://a.test/s/tok-1', 'tok-1'),
+      ('https://a.test/s/tok-1#x', 'https://a.test/s/tok-1', 'tok-1'),
+      ('https://a.test/s/${'a' * 128}', 'https://a.test/s/${'a' * 128}', 'a' * 128),
+      ('https://a.test/s/tok-1https://a.test/s/tok-2', 'https://a.test/s/tok-2', 'tok-2'),
+      ('https://a.test/s/tok-1https://a.test/abc', 'https://a.test/s/tok-1', 'tok-1'),
+    ]) {
+      expect(tripLinkIn(text), (link: link, token: token), reason: text);
+    }
+  });
+
+  test('TC-T235-2: không phải link chuyến', () {
+    for (final text in [
+      'https://a.test/j/K7M29Q',
+      'https://a.test/s/',
+      'https://a.test/s/${'a' * 129}',
+      'https://a.test/s/tok/khac',
+      'https://a.test/s/tok%2Fkhac',
+      'https://a.test/x?u=/s/tok-1',
+      '/s/tok-1',
+      'travel.test/s/tok-1',
+      'travelconnect://j/tok-1',
+      '',
+    ]) {
+      expect(tripLinkIn(text), isNull, reason: text);
     }
   });
 

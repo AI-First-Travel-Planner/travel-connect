@@ -13,13 +13,21 @@ abstract interface class ChatThreadRepository {
   /// tin mới hoặc đổi sau mốc đó. Không truyền cả hai.
   Future<Result<ThreadPage>> messages(String conversationId, {int? before, int? since});
 
-  /// Gửi lại thì giữ nguyên [clientMessageId] và [idempotencyKey] để không ra hai tin.
+  /// Gửi lại thì giữ nguyên [clientMessageId] và [idempotencyKey] để không ra hai tin. [replyToMessageId] là tin được
+  /// trả lời, cùng cuộc.
   Future<Result<ThreadMessage>> send(
     String conversationId, {
     required String clientMessageId,
     required String text,
     required String idempotencyKey,
+    String? replyToMessageId,
   });
+
+  /// Thả hoặc bỏ tim của mình; gọi lặp ra như nhau.
+  Future<Result<void>> setHeart(String conversationId, String messageId, bool on);
+
+  /// Xoá hẳn tin của mình ở mọi bên. Trả bản đã thu hồi; gọi lại vẫn được.
+  Future<Result<ThreadMessage>> recall(String conversationId, String messageId);
 
   Future<Result<void>> markRead(String conversationId, int upToSeq);
 }

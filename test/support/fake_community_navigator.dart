@@ -34,10 +34,18 @@ class FakeCommunityNavigator implements CommunityNavigator {
   bool deletes = true;
   VoidCallback? onDelete;
 
+  /// Màn, tấm mở từ bài chuyến đi của mình còn mở tới khi cổng này xong; `null` là đóng ngay.
+  Completer<void>? ownTripGate;
+
   /// Chờ khi đang đổi người xem bài check-in.
   Completer<void>? audienceGate;
 
   Future<void> _log(String call) async => calls.add(call);
+
+  Future<void> _own(String call) async {
+    calls.add(call);
+    await ownTripGate?.future;
+  }
 
   @override
   Future<void> openPost(BuildContext context, FeedPost post) => _log('post:${post.id}');
@@ -54,9 +62,11 @@ class FakeCommunityNavigator implements CommunityNavigator {
   @override
   bool canEditSharedTrip(BuildContext context) => canEdit;
   @override
-  Future<void> openSharedTripEditor(BuildContext context, String sharedTripId) => _log('edit-post:$sharedTripId');
+  Future<void> openSharedTripEditor(BuildContext context, String sharedTripId) => _own('edit-post:$sharedTripId');
   @override
-  Future<void> openSharedTripAudience(BuildContext context, String sharedTripId) => _log('audience:$sharedTripId');
+  Future<void> openSharedTripAudience(BuildContext context, String sharedTripId) => _own('audience:$sharedTripId');
+  @override
+  Future<void> openSharedTripItinerary(BuildContext context, String sharedTripId) => _own('itinerary:$sharedTripId');
   @override
   Future<void> openExplore(BuildContext context) => _log('explore');
   @override

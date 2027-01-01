@@ -49,6 +49,7 @@ abstract final class AppIcons {
   static const IconData suitcase = IconData(0xe5ae, fontFamily: _regular);
   static const IconData check = IconData(0xe182, fontFamily: _regular);
   static const IconData copy = IconData(0xe1ca, fontFamily: _regular);
+  static const IconData quotes = IconData(0xe660, fontFamily: _regular);
   static const IconData shareNetwork = IconData(0xe408, fontFamily: _regular);
   static const IconData x = IconData(0xe4f6, fontFamily: _regular);
   static const IconData arrowLeft = IconData(0xe058, fontFamily: _regular);

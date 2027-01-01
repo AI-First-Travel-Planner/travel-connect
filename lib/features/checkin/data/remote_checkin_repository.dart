@@ -99,5 +99,6 @@ class RemoteCheckinRepository implements CheckinRepository {
     destinationName: dto.destinationName,
     address: dto.address,
     distanceMeters: dto.distanceMeters,
+    photo: dto.coverPhoto,
   );
 }
