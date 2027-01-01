@@ -11,9 +11,10 @@ import '../../domain/chat_thread.dart';
 
 /// Chân màn cuộc trò chuyện (MASTER `Composer`): ô "Nhắn tin" và nút "Gửi". Enter xuống dòng (TASK-136 §11 A8).
 class MessageComposer extends StatelessWidget {
-  const MessageComposer({super.key, required this.controller, required this.onSend});
+  const MessageComposer({super.key, required this.controller, required this.focusNode, required this.onSend});
 
   final TextEditingController controller;
+  final FocusNode focusNode;
 
   /// Nhận chữ trong ô; ô đã được xoá trước khi gọi.
   final void Function(String text) onSend;
@@ -43,6 +44,7 @@ class MessageComposer extends StatelessWidget {
             Expanded(
               child: TextField(
                 controller: controller,
+                focusNode: focusNode,
                 minLines: 1,
                 maxLines: 4,
                 textInputAction: TextInputAction.newline,

@@ -32,12 +32,15 @@ const double _actionIcon = 25;
 /// Thẻ bài của bảng tin, dùng ở RD-60, RD-36 và RD-08: người đăng, ảnh có tên nơi đè lên, hàng nút, lời kể.
 /// Prototype: `spikes/design/man-60.js` (`card`).
 class PostCard extends ConsumerStatefulWidget {
-  const PostCard({super.key, required this.post, this.opensAuthor = true});
+  const PostCard({super.key, required this.post, this.opensAuthor = true, this.now = DateTime.now});
 
   final FeedPost post;
 
   /// `false` ở trang của chính người đăng: chạm tên không mở chồng thêm trang đó.
   final bool opensAuthor;
+
+  /// Giờ hiện tại, để test không phụ thuộc năm đang chạy.
+  final DateTime Function() now;
 
   @override
   ConsumerState<PostCard> createState() => _PostCardState();
@@ -224,7 +227,7 @@ class _PostCardState extends ConsumerState<PostCard> with AutomaticKeepAliveClie
 
   String _when(BuildContext context) {
     final at = _post.publishedAt.toLocal();
-    final date = at.year == DateTime.now().year ? dayMonth(at) : '${dayMonth(at)}, ${at.year}';
+    final date = at.year == widget.now().year ? dayMonth(at) : '${dayMonth(at)}, ${at.year}';
     return switch (_post) {
       CheckinPost() => context.l10n.postCardWhenAt(clock(at.hour * 60 + at.minute), date),
       SharedTripPost() => context.l10n.postCardSharedTrip(date),

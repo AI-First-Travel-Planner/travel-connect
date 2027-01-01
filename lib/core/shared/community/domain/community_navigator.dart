@@ -31,6 +31,9 @@ abstract interface class CommunityNavigator {
   /// Tấm Chia sẻ chuyến đi (RD-14) của bài chuyến đi của mình, tự tra ra chuyến.
   Future<void> openSharedTripAudience(BuildContext context, String sharedTripId);
 
+  /// Lịch trình của bài chuyến đi của mình, tự tra ra chuyến; chuyến không còn lịch thì mở thông tin chuyến.
+  Future<void> openSharedTripItinerary(BuildContext context, String sharedTripId);
+
   /// Về màn gốc rồi mở Khám phá (RD-60), như chạm tab ở Trang chủ.
   Future<void> openExplore(BuildContext context);
 
@@ -80,7 +83,7 @@ abstract interface class CommunityNavigator {
   /// Danh sách trò chuyện (RD-03); bản prod mở màn chờ.
   Future<void> openChats(BuildContext context);
 
-  /// Tìm bạn bè theo tên người dùng (RD-03o).
+  /// Tìm bạn bè theo tên hoặc tên người dùng (RD-03o).
   Future<void> openFindPerson(BuildContext context);
 
   /// Trợ lý La Cà hỏi chung (RD-28).

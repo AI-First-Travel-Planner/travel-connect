@@ -235,6 +235,13 @@ void main() {
       expect(redactor.text('(uri: "travelconnect://s/tok-1")'), isNot(contains('tok-1')));
     });
 
+    test('TC-T235-14: link chia sẻ trong chữ tự do ở cả ba dạng, giữ phần còn lại', () {
+      expect(redactor.text('dán https://a.test/s/tok-1?x=1 rồi'), 'dán https://a.test/s/***?x=1 rồi');
+      expect(redactor.text('mở intent://s/tok-1#Intent'), 'mở intent://s/***#Intent');
+      expect(redactor.text('mở travelconnect://s/tok-1'), 'mở travelconnect://s/***');
+      expect(redactor.url(Uri.parse('https://a.test/s/tok-1')), 'https://a.test/s/***');
+    });
+
     test('token trông như số điện thoại vẫn che hết', () {
       expect(redactor.text('travelconnect://s/ab-0912345678-cd'), 'travelconnect://s/***');
     });
@@ -387,6 +394,68 @@ void main() {
     });
   });
 
+  // Từ khoá, tên và tên người dùng không vào nhật ký (community-api §2.1 "tìm người").
+  group('TC-T187-28 tìm người', () {
+    test('URL: che từ khoá, giữ limit và offset', () {
+      final out = redactor.url(Uri.https('x.example', '/api/app/v1/community/profiles/search', {
+        'q': 'bình nguyễn',
+        'limit': '20',
+        'offset': '0',
+      }));
+      expect(out, isNot(contains('nguy')));
+      expect(out, contains('limit=20'));
+      expect(out, contains('offset=0'));
+    });
+
+    test('thân trả về: che tên, tên người dùng, ảnh; giữ mã và isFollowing', () {
+      final out = jsonDecode(redactor.body({
+        'data': [
+          {
+            'accountId': 'a1',
+            'displayName': 'Bình Nguyễn',
+            'username': 'binh_ng',
+            'avatar': {'mediaId': 'm1', 'url': 'https://x.example/l', 'thumbUrl': 'https://x.example/s'},
+            'isFollowing': true,
+          },
+        ],
+      }, isRequest: false)!);
+      expect(out, {
+        'data': [
+          {
+            'accountId': 'a1',
+            'displayName': '***',
+            'username': '***',
+            'avatar': {'mediaId': 'm1', 'url': '***', 'thumbUrl': '***'},
+            'isFollowing': true,
+          },
+        ],
+      });
+    });
+  });
+
+  test('TC-T192-29: ảnh của nơi check-in: che URL ký, giữ nguồn để ghi công', () {
+    final out = jsonDecode(redactor.body({
+      'data': {
+        'nearbyPlaces': [
+          {
+            'placeId': 'p1',
+            'coverPhoto': {'url': 'https://img.example/a?sig=1', 'author': 'An', 'sourceUrl': 'https://src.example/a'},
+          },
+        ],
+      },
+    }, isRequest: false)!);
+    expect(out, {
+      'data': {
+        'nearbyPlaces': [
+          {
+            'placeId': 'p1',
+            'coverPhoto': {'url': '***', 'author': 'An', 'sourceUrl': 'https://src.example/a'},
+          },
+        ],
+      },
+    });
+  });
+
   // TASK-208: lời chào của La Cà có tên điểm đến (assistant-api §2.5).
   group('TC-T208-27 lời chào La Cà', () {
     test('thân JSON: che lời chào, giữ conversationId và hasMore', () {
@@ -427,6 +496,37 @@ void main() {
 
     test('chữ tự do: che tới hết dòng', () {
       expect(redactor.text('note: Gọi chị Lan, phòng 302'), 'note: ***');
+    });
+  });
+
+  group('TASK-175 · email liên hệ (account-api §2.14, §3.1)', () {
+    const redactor = DebugLogRedactor();
+
+    test('TC-T175-31 · phản hồi và body PUT không còn customToken, email', () {
+      final logged = [
+        redactor.body({'email': 'an@example.com'}, isRequest: true),
+        redactor.body(
+          jsonEncode({
+            'success': true,
+            'data': {
+              'customToken': 'eyJ-khong-phai-jwt',
+              'verificationEmailSent': true,
+              'account': {'id': 'acc-1', 'contactEmail': 'an@example.com', 'contactEmailVerification': 'unverified'},
+            },
+          }),
+          isRequest: false,
+        ),
+      ].join('\n');
+      expect(logged, isNot(contains('an@example.com')));
+      expect(logged, isNot(contains('eyJ-khong-phai-jwt')));
+      expect(logged, contains('"contactEmailVerification": "unverified"'));
+    });
+
+    test('TC-T175-38 · contactEmail có dấu nháy, chữ có dấu: che cả giá trị', () {
+      for (final email in ["o'brien@example.com", 'nguyễn@example.com']) {
+        final out = jsonDecode(redactor.body({'contactEmail': email}, isRequest: false)!);
+        expect(out, {'contactEmail': '***'});
+      }
     });
   });
 }

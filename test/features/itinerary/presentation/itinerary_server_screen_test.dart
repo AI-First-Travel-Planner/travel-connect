@@ -723,7 +723,9 @@ void main() {
     (TripRole.unknown, false, false),
   ]) {
     _test('TASK-228 TC-07: tab Chi tiêu với vai trò ${role.name}', (tester) async {
+      // Chuyến mẫu có sẵn ngân sách; ca này xem nút lúc chưa đặt.
       final expenses = FakeTripExpenseRepository()
+        ..seedBudget(_tripId, null)
         ..seedExpenses(_tripId, [
           TripExpense(
             id: 'e-1',

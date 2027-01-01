@@ -18,6 +18,7 @@ import '../../../core/shared/stay_choices/domain/stay_choices.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/state_view.dart';
+import '../../tour/presentation/widgets/tour_matches.dart';
 import '../domain/itinerary.dart';
 import '../domain/itinerary_save.dart';
 import '../domain/place_suggestions.dart';
@@ -442,9 +443,8 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
           onPick: _openSuggestion,
         ),
       _heading(chips.firstWhere((c) => c.$1 == _type).$3),
-      // Máy chủ chưa có dữ liệu tour: không gọi mạng.
       if (_type == ActivityKind.tour)
-        empty
+        TourMatches(destinationId: destinationId, empty: empty)
       else
         ..._results((destinationId: destinationId, type: _type, q: null), itinerary, index, empty: empty),
     ];
@@ -458,8 +458,15 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
       return [StateView.failure(error, onRetry: () => ref.invalidate(placeSearchProvider(query)))];
     }
     final places = value.value ?? const [];
-    if (places.isEmpty) return [empty];
-    return [for (final place in places) _row(place, itinerary, index)];
+    // Gõ để tìm thì có cả tour khớp tên, xếp sau các nơi.
+    final q = query.q;
+    if (places.isEmpty) {
+      return [q == null ? empty : TourMatches(destinationId: query.destinationId, q: q, empty: empty)];
+    }
+    return [
+      for (final place in places) _row(place, itinerary, index),
+      if (q != null) TourMatches(destinationId: query.destinationId, q: q),
+    ];
   }
 
   Widget _heading(String text) => Padding(

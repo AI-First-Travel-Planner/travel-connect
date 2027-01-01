@@ -27,6 +27,8 @@ import 'package:travel_connect/features/itinerary_options/data/remote_planner_re
 import 'package:travel_connect/features/itinerary_options/state/plan_job_controller.dart';
 import 'package:travel_connect/features/share/data/remote_trip_share_repository.dart';
 import 'package:travel_connect/features/share/state/trip_share_controller.dart';
+import 'package:travel_connect/features/tour/data/remote_tour_repository.dart';
+import 'package:travel_connect/features/tour/state/tour_controllers.dart';
 import 'package:travel_connect/features/trip_create/data/remote_destination_order_repository.dart';
 import 'package:travel_connect/features/trip_create/data/remote_trip_create_repository.dart';
 import 'package:travel_connect/features/trip_create/data/remote_trip_edit_repository.dart';
@@ -270,6 +272,14 @@ void main() {
       addTearDown(container.dispose);
       expect(() => container.read(tripShareRepositoryProvider), throwsA(_unimplemented));
     });
+  });
+
+  test('TASK-034: cả hai bản đọc tour qua RemoteTourRepository', () {
+    for (final overrides in [devOverrides, remoteOverrides]) {
+      final container = ProviderContainer(overrides: overrides);
+      addTearDown(container.dispose);
+      expect(container.read(tourRepositoryProvider), isA<RemoteTourRepository>());
+    }
   });
 
   group('TC-08 · app dưới ProviderScope', () {

@@ -32,6 +32,7 @@ import '../features/search/state/search_controller.dart';
 import '../features/share/presentation/my_post_actions.dart';
 import '../features/share/state/trip_share_controller.dart';
 import '../features/shared_trip/presentation/shared_trip_screen.dart';
+import '../features/tour/presentation/tour_detail_screen.dart';
 import '../features/trip_collab/presentation/join_trip_screen.dart';
 import '../features/trip_collab/presentation/trip_members_screen.dart';
 import '../features/trip_create/domain/trip_patch_builder.dart';
@@ -86,6 +87,14 @@ class AppCommunityNavigator implements CommunityNavigator {
         context,
         source: AppTripSource.of(AppScope.read(context)),
         sharedTripId: sharedTripId,
+      );
+
+  @override
+  Future<void> openSharedTripItinerary(BuildContext context, String sharedTripId) => openMyPostTrip(
+        context,
+        source: AppTripSource.of(AppScope.read(context)),
+        sharedTripId: sharedTripId,
+        screenOf: tripSummaryScreen,
       );
 
   @override
@@ -231,8 +240,7 @@ class AppCommunityNavigator implements CommunityNavigator {
       ProviderScope.containerOf(context, listen: false).read(shareLevelsEnabledProvider);
 
   @override
-  Future<void> openTour(BuildContext context, String tourId) =>
-      _push(context, PlaceholderScreen(code: 'RD-19', title: context.l10n.searchType('tour')));
+  Future<void> openTour(BuildContext context, String tourId) => _push(context, TourDetailScreen(tourId: tourId));
 
   @override
   Future<void> openEvent(BuildContext context, String eventId) =>

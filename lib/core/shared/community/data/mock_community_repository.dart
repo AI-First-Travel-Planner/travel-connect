@@ -360,6 +360,17 @@ class MockCommunityRepository
     return id == null ? _reply(() => const Ok(null)) : fetchProfile(id);
   }
 
+  @override
+  Future<Result<CommunityPage<AuthorRef>>> searchPeople(String query, {int limit = 20, int offset = 0}) => _reply(() {
+        final text = query.toLowerCase();
+        final ids = [
+          for (final p in mockPeople)
+            if (p.id != mockMeId && !_blocked.contains(p.id))
+              if (p.name.toLowerCase().contains(text) || p.username.contains(text)) p.id,
+        ];
+        return Ok(CommunityPage(items: [for (final id in ids.skip(offset).take(limit)) _author(id)], total: ids.length));
+      });
+
   List<FeedPost> _postsOf(String accountId) =>
       _all().where((p) => p.author.accountId == accountId && !_blocked.contains(accountId)).toList();
 

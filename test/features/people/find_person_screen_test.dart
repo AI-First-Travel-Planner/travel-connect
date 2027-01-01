@@ -17,10 +17,11 @@ import 'package:travel_connect/features/people/presentation/find_person_screen.d
 import '../../support/fake_community_navigator.dart';
 import 'find_person_controller_test.dart' show FindRepo, person;
 
-const _guide = 'Gõ đủ tên người dùng của bạn mình, như hoai_an. Chưa tìm được theo tên hiển thị.';
+const _field = 'Tên hoặc tên người dùng';
+const _guide =
+    'Gõ tên hoặc tên người dùng của bạn mình, như hoai_an. Tài khoản riêng tư thì phải gõ đủ tên người dùng.';
 const _notFound = 'Không tìm thấy người này';
-const _badChars = 'Chỉ dùng chữ cái không dấu, số và dấu gạch dưới';
-const _tooShort = 'Cần ít nhất 3 ký tự';
+const _tooShort = 'Cần ít nhất 2 ký tự';
 const _skeleton = ValueKey('findPersonSkeleton');
 
 /// Mở một trang thật che màn tìm, để thử lúc quay lại.
@@ -101,21 +102,15 @@ void main() {
     expect(repo.finds, ['binh_ng']);
     expect(find.text('Bình Nguyễn'), findsOneWidget);
     expect(find.text('@binh_ng'), findsOneWidget);
-    final full = 'a' * 30;
-    await _type(tester, '@$full');
-    expect(repo.finds.last, full);
+    await _type(tester, '@${'a' * 60}');
+    expect(repo.finds.last, 'a' * 50);
   });
 
-  testWidgets('TC-T187-12: tên sai quy tắc báo dưới ô, không gọi máy chủ', (tester) async {
+  testWidgets('TC-T187-12: gõ chưa đủ 2 ký tự thì bấm Tìm mới báo dưới ô, không gọi máy chủ', (tester) async {
     final repo = FindRepo();
     await _pump(tester, repo);
-    for (final text in ['Bình', 'hoai an']) {
-      await _type(tester, text);
-      expect(find.text(_badChars), findsOneWidget, reason: text);
-      expect(find.text(_guide), findsOneWidget);
-    }
-    await _type(tester, 'ab');
-    expect(find.text(_badChars), findsNothing);
+    await _type(tester, 'b');
+    expect(find.text(_guide), findsOneWidget);
     expect(find.text(_tooShort), findsNothing);
     await _pressSearch(tester);
     expect(find.text(_tooShort), findsOneWidget);
@@ -139,46 +134,25 @@ void main() {
   });
 
   testWidgets('TC-T187-14: dòng quan hệ', (tester) async {
-    const relations = ['Đây là bạn', 'Đang theo dõi', 'Đang theo dõi bạn'];
-    await _pump(
-      tester,
-      FindRepo(people: [
-        person('nguoi_la'),
-        person('theo_minh', isFollowedBy: true),
-        person('minh_theo', isFollowing: true),
-        person('ca_hai', isFollowing: true, isFollowedBy: true),
-        person('chinh_minh', isMe: true),
-      ]),
-    );
-    for (final (username, relation) in [
-      ('nguoi_la', null),
-      ('theo_minh', 'Đang theo dõi bạn'),
-      ('minh_theo', 'Đang theo dõi'),
-      ('ca_hai', 'Đang theo dõi'),
-      ('chinh_minh', 'Đây là bạn'),
-    ]) {
+    await _pump(tester, FindRepo(people: [person('nguoi_la'), person('minh_theo', isFollowing: true)]));
+    for (final (username, relation) in [('nguoi_la', findsNothing), ('minh_theo', findsOneWidget)]) {
       await _type(tester, username);
       expect(find.text('@$username'), findsOneWidget);
-      for (final r in relations) {
-        expect(find.text(r), r == relation ? findsOneWidget : findsNothing, reason: '$username: $r');
-      }
+      expect(find.text('Đang theo dõi'), relation, reason: username);
     }
   });
 
-  testWidgets('TC-T187-15: chạm dòng mở trang người đó, dòng của mình mở Trang cá nhân', (tester) async {
-    final repo = FindRepo(people: [person('binh_ng'), person('chinh_minh', isMe: true)]);
-    final (:navigator, container: _) = await _pump(tester, repo);
-    await _type(tester, 'binh_ng');
-    await tester.tap(find.text('@binh_ng'));
-    await _type(tester, 'chinh_minh');
-    await tester.tap(find.text('@chinh_minh'));
+  testWidgets('TC-T187-15: chạm dòng mở trang người đó', (tester) async {
+    final (:navigator, container: _) = await _pump(tester, FindRepo(people: [person('binh_ng'), person('binh_an')]));
+    await _type(tester, 'binh');
+    await tester.tap(find.text('@binh_an'));
     await tester.pump();
     expect(_box(tester).focusNode.hasFocus, isFalse);
-    expect(navigator.calls, ['person:u-binh_ng', 'me']);
+    expect(navigator.calls, ['person:u-binh_an']);
   });
 
   testWidgets('TC-T187-15, 16: quay lại thì còn chữ và kết quả, không bật bàn phím, dòng khớp thao tác', (tester) async {
-    final repo = FindRepo(people: [person('binh_ng', isFollowedBy: true)]);
+    final repo = FindRepo(people: [person('binh_ng', isFollowing: true)]);
     final (:container, navigator: _) = await _pump(tester, repo, navigator: _RouteNavigator());
     await _type(tester, 'binh_ng');
     await tester.tap(find.text('@binh_ng'));
@@ -193,7 +167,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(_box(tester).controller.text, 'binh_ng');
     expect(find.text('@binh_ng'), findsOneWidget);
-    expect(find.text('Đang theo dõi bạn'), findsNothing);
+    expect(find.text('Đang theo dõi'), findsNothing);
     expect(_box(tester).focusNode.hasFocus, isFalse);
     expect(tester.testTextInput.isVisible, isFalse);
   });
@@ -212,10 +186,10 @@ void main() {
   });
 
   testWidgets('TC-T187-16: chặn rồi bỏ chặn thì tìm lại, không còn quan hệ cũ', (tester) async {
-    final repo = FindRepo(people: [person('binh_ng', isFollowedBy: true)]);
+    final repo = FindRepo(people: [person('binh_ng', isFollowing: true)]);
     final (:container, navigator: _) = await _pump(tester, repo);
     await _type(tester, 'binh_ng');
-    expect(find.text('Đang theo dõi bạn'), findsOneWidget);
+    expect(find.text('Đang theo dõi'), findsOneWidget);
     final interactions = container.read(communityInteractionsProvider.notifier);
     await interactions.setBlocked('u-binh_ng', true);
     // Máy chủ bỏ theo dõi cả hai chiều khi chặn (AC-KP-69.2).
@@ -223,7 +197,7 @@ void main() {
     await interactions.setBlocked('u-binh_ng', false);
     await tester.pumpAndSettle();
     expect(find.text('@binh_ng'), findsOneWidget);
-    expect(find.text('Đang theo dõi bạn'), findsNothing);
+    expect(find.text('Đang theo dõi'), findsNothing);
   });
 
   testWidgets('TC-T187-17: đang tìm có khung xương', (tester) async {
@@ -287,18 +261,23 @@ void main() {
 
   testWidgets('TC-T187-19: khung 360, chữ 130%, sáng và tối, mở bàn phím không tràn, vùng chạm đủ 48', (tester) async {
     final long = 'a' * 30;
+    final people = [
+      for (var i = 0; i < 25; i++)
+        person('$long$i', name: 'Nguyễn Hoàng Thị Phương Thảo ' * 4, isFollowing: true),
+    ];
     for (final brightness in Brightness.values) {
       for (final keyboard in [0.0, 300.0]) {
         await _pump(
           tester,
-          FindRepo(people: [person(long, name: 'Nguyễn Hoàng Thị Phương Thảo ' * 4, isFollowedBy: true)]),
+          FindRepo(people: people),
           width: 360,
           textScale: 1.3,
           brightness: brightness,
           keyboard: keyboard,
         );
-        for (final text in ['', 'Bình', long, 'khong_co']) {
+        for (final text in ['', 'b', long, 'khong_co']) {
           await _type(tester, text);
+          if (text == 'b') await _pressSearch(tester);
           expect(tester.takeException(), isNull, reason: '$brightness, bàn phím $keyboard, "$text"');
           await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
         }
@@ -309,17 +288,64 @@ void main() {
 
   testWidgets('TC-T187-20: trình đọc màn hình đọc ô, dòng người, câu báo, câu không thấy', (tester) async {
     final handle = tester.ensureSemantics();
-    await _pump(tester, FindRepo(people: [person('binh_ng', isFollowedBy: true)]));
+    await _pump(tester, FindRepo(people: [person('binh_ng', isFollowing: true)]));
     SemanticsNode box() => tester.getSemantics(find.byType(EditableText));
     bool live(String text) => tester.getSemantics(find.text(text)).flagsCollection.isLiveRegion;
-    expect(box().label, 'Tên người dùng');
+    expect(box().label, _field);
     await _type(tester, 'binh_ng');
-    expect(box().label, 'Tên người dùng');
-    expect(find.bySemanticsLabel('Bình Nguyễn, @binh_ng, Đang theo dõi bạn'), findsOneWidget);
+    expect(box().label, _field);
+    expect(find.bySemanticsLabel('Bình Nguyễn, @binh_ng, Đang theo dõi'), findsOneWidget);
     await _type(tester, 'khong_co');
     expect(live(_notFound), isTrue);
-    await _type(tester, 'Bình');
-    expect(live(_badChars), isTrue);
+    await _type(tester, 'b');
+    await _pressSearch(tester);
+    expect(live(_tooShort), isTrue);
     handle.dispose();
+  });
+
+  testWidgets('TC-T187-25: nhiều người thì mỗi người một dòng, đúng thứ tự; vừa chặn ai thì ẩn đúng dòng đó',
+      (tester) async {
+    final repo = FindRepo(people: [person('binh_ng'), person('an_binh'), person('binhan')]);
+    final (:container, navigator: _) = await _pump(tester, repo);
+    await _type(tester, 'binh');
+    double top(String username) => tester.getTopLeft(find.text('@$username')).dy;
+    expect(top('binh_ng'), lessThan(top('an_binh')));
+    expect(top('an_binh'), lessThan(top('binhan')));
+    await container.read(communityInteractionsProvider.notifier).setBlocked('u-an_binh', true);
+    await tester.pumpAndSettle();
+    expect(find.text('@an_binh'), findsNothing);
+    expect(find.text('@binh_ng'), findsOneWidget);
+    expect(find.text('@binhan'), findsOneWidget);
+  });
+
+  testWidgets('TC-T187-26: cuộn tới cuối thì tải tiếp; trang sau lỗi thì giữ danh sách, Thử lại', (tester) async {
+    final repo = FindRepo(people: [for (var i = 0; i < 30; i++) person('an_${100 + i}')]);
+    await _pump(tester, repo);
+    await _type(tester, 'an_');
+    expect(repo.offsets, [0]);
+    repo.fail = const OfflineFailure();
+    await tester.scrollUntilVisible(find.text('Thử lại'), 400, scrollable: find.byType(Scrollable).last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Không có kết nối mạng'), findsOneWidget);
+    expect(find.text('@an_119'), findsOneWidget);
+    // Lỗi rồi thì không tự gọi lại.
+    expect(repo.offsets, [0, 20]);
+    repo.fail = null;
+    await tester.tap(find.text('Thử lại'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('@an_129'), 400, scrollable: find.byType(Scrollable).last);
+    expect(repo.offsets, [0, 20, 20]);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
+  testWidgets('TC-T187-27: ô nhận chữ có dấu, có khoảng trắng; không tắt gợi ý của bàn phím', (tester) async {
+    final repo = FindRepo();
+    await _pump(tester, repo);
+    await _type(tester, 'Bình Nguyễn');
+    expect(_box(tester).controller.text, 'Bình Nguyễn');
+    expect(repo.finds, ['bình nguyễn']);
+    // Vài bàn phím Android không gõ được Telex khi tắt gợi ý.
+    expect(_box(tester).enableSuggestions, isTrue);
+    expect(_box(tester).autocorrect, isFalse);
   });
 }

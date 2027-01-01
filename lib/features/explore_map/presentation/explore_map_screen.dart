@@ -26,6 +26,9 @@ import '../../../core/shared/trip_list/domain/trip_manage.dart';
 import '../../../core/shared/trip_list/state/trip_list_controller.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/state_view.dart';
+import '../../tour/presentation/tour_list_screen.dart';
+import '../../tour/presentation/widgets/tour_widgets.dart';
+import '../../tour/state/tour_controllers.dart';
 import '../domain/explore_layers.dart';
 import '../domain/explore_place.dart';
 import '../state/explore_city_controller.dart';
@@ -34,9 +37,11 @@ import 'widgets/explore_city_sheet.dart';
 import 'widgets/explore_map_sheet.dart';
 import 'widgets/explore_place_card.dart';
 import 'widgets/explore_sample_layers.dart';
+import 'widgets/explore_tour_grid.dart';
 import 'widgets/explore_trip_layers.dart';
 
-const _destinationNotFound = 'PLACE_DESTINATION_NOT_FOUND';
+/// `place-api` và `tour-api` báo điểm đến không còn.
+const _destinationNotFound = {'PLACE_DESTINATION_NOT_FOUND', 'TRIP_DESTINATION_NOT_FOUND'};
 
 const double _gap = AppSpace.s2;
 const double _barHeight = AppSize.touchMin;
@@ -59,8 +64,8 @@ typedef _LayerView = ({Widget child, bool isList, bool isPending, List<({MapPin 
 _LayerView _stateView(Widget child, {bool isPending = false}) =>
     (child: child, isList: false, isPending: isPending, pins: const []);
 
-/// RD-02 · Bản đồ khám phá (FR-KP-66): ghim và nơi của một thành phố theo lớp, dữ liệu máy chủ. Riêng Sự kiện, Tour & vé
-/// là dữ liệu mẫu, chỉ có ở bản dev và staging (TASK-164).
+/// RD-02 · Bản đồ khám phá (FR-KP-66): ghim và nơi của một thành phố theo lớp, dữ liệu máy chủ. Riêng Sự kiện
+/// là dữ liệu mẫu; Sự kiện, Tour & vé chỉ có ở bản dev và staging (TASK-164).
 /// Mọi quy tắc nhà cung cấp bản đồ ở TASK-031.
 class ExploreMapScreen extends ConsumerStatefulWidget {
   const ExploreMapScreen({super.key, required this.source});
@@ -138,9 +143,13 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
     _reloadFailedSaved();
   }
 
+  /// Điểm đến không còn: danh mục đang giữ đã cũ.
+  void _dropStaleCatalog(Object error) {
+    if (error is ApiFailure && _destinationNotFound.contains(error.code)) ref.invalidate(destinationCatalogProvider);
+  }
+
   void _retryPlaces(String destinationId, Object error) {
-    // Điểm đến không còn: danh mục đang giữ đã cũ.
-    if (error is ApiFailure && error.code == _destinationNotFound) ref.invalidate(destinationCatalogProvider);
+    _dropStaleCatalog(error);
     for (final kind in ExplorePlaceKind.values) {
       final provider = explorePlacesProvider((destinationId: destinationId, kind: kind));
       if (ref.read(provider).hasError) ref.invalidate(provider);
@@ -324,7 +333,7 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
     if (content != null) return _placesView(l10n, city, content, saved, hasEvents: sample != null);
     return switch (_layer) {
       ExploreLayer.events => _eventsView(l10n, city, sample?.events(city.name) ?? const []),
-      ExploreLayer.tours => _toursView(l10n, city, sample?.tours(city.name) ?? const []),
+      ExploreLayer.tours => _toursView(l10n, city),
       _ => _tripsView(l10n, city),
     };
   }
@@ -498,23 +507,48 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
     );
   }
 
-  _LayerView _toursView(AppLocalizations l10n, Destination city, List<ExploreTour> tours) {
+  /// Tour của thành phố theo `tour-api.md` §2.1, trang đầu. Contract không có toạ độ nên không có ghim.
+  _LayerView _toursView(AppLocalizations l10n, Destination city) {
     final title = l10n.exploreMapAt(l10n.exploreMapLayerTours, city.name);
-    if (tours.isEmpty) {
+    final provider = tourListProvider((destinationId: city.id!, q: null));
+    final value = ref.watch(provider);
+    final list = value.value;
+    if (list == null) {
+      if (value.isLoading) return _stateView(const StateView.loading());
+      return _stateView(
+        tourFailure(
+          context,
+          value.error!,
+          onRetry: () {
+            _dropStaleCatalog(value.error!);
+            ref.invalidate(provider);
+            setState(() => _reloadCount++);
+          },
+        ),
+      );
+    }
+    if (list.items.isEmpty) {
       return _stateView(
         ExploreEmptyView(heading: title, title: l10n.exploreMapEmptyTours(city.name), onPlan: () => _plan(city)),
       );
     }
-    void open(ExploreTour tour) => ref.read(communityNavigatorProvider).openTour(context, tour.id);
     return (
       isList: true,
       isPending: false,
-      pins: [
-        for (final tour in tours)
-          if (tour.position case final position?)
-            (pin: _pin(tour.id, position, tour.name, AppIcons.ticket), onTap: () => open(tour)),
-      ],
-      child: ExploreTourGrid(key: ValueKey('tours-${city.id}'), title: title, tours: tours, onTour: open),
+      pins: const [],
+      child: ExploreTourGrid(
+        key: ValueKey('tours-${city.id}'),
+        title: title,
+        tours: list.items,
+        onTour: (tour) => ref.read(communityNavigatorProvider).openTour(context, tour.id),
+        onSeeAll: list.hasMore
+            ? () => openTourList(
+                context,
+                destinations: [(id: city.id!, name: city.name)],
+                initialDestinationId: city.id!,
+              )
+            : null,
+      ),
     );
   }
 }

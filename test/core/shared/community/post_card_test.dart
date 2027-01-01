@@ -94,7 +94,7 @@ Future<void> _pump(
           data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
           child: child!,
         ),
-        home: Scaffold(body: SingleChildScrollView(child: PostCard(post: post, opensAuthor: opensAuthor))),
+        home: Scaffold(body: SingleChildScrollView(child: PostCard(post: post, opensAuthor: opensAuthor, now: () => DateTime(2026, 12, 14)))),
       ),
     ),
   );

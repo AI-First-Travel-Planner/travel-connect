@@ -21,6 +21,7 @@ import 'blocked_people_screen.dart';
 import 'notifications_settings_screen.dart';
 import 'privacy_screen.dart';
 import 'profile_screen.dart';
+import 'sheets/contact_email_sheets.dart';
 import 'widgets/me_avatar.dart';
 
 /// Cài đặt (RD-39): tài khoản và xác minh email, hồ sơ du lịch, giao diện tối,
@@ -37,6 +38,15 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> with LegalDocumentLinks {
   LaunchStore? _launch;
+
+  @override
+  void initState() {
+    super.initState();
+    // Email liên hệ có thể vừa được xác minh trên trình duyệt (TASK-175).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.getInheritedWidgetOfExactType<AccountScope>()?.contactEmail?.settingsOpened();
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -80,6 +90,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with LegalDocum
     _save();
     _refresh();
     _notice(L10n.settingsDarkSaved);
+  }
+
+  Future<void> _openContactEmail(ContactEmailActions contact) async {
+    leaveLegal();
+    final message = await showContactEmail(context, contact);
+    if (message != null && mounted) _notice(message);
   }
 
   Future<void> _openNotifications() async {
@@ -157,6 +173,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with LegalDocum
                         title: L10n.settingsTravelProfile,
                         onTap: () => _openScreen(const ProfileScreen()),
                       ),
+                      // Chỉ tài khoản số điện thoại có email liên hệ (AC-TK-92.1).
+                      if (account?.contactEmail case final contact? when contact.applicable)
+                        _ContactEmailRow(
+                          email: contact.email,
+                          verified: contact.verified,
+                          onTap: () => _openContactEmail(contact),
+                        ),
                       _Row(
                         icon: Icons.notifications_none,
                         title: L10n.settingsNotifications,
@@ -414,6 +437,7 @@ class _Tile extends StatelessWidget {
     required this.title,
     required this.titleColor,
     required this.trailing,
+    this.subtitle,
     this.onTap,
   });
 
@@ -421,6 +445,9 @@ class _Tile extends StatelessWidget {
   final Color iconColor;
   final String title;
   final Color titleColor;
+
+  /// Dòng dưới tên hàng, một dòng, dài thì cắt "…".
+  final String? subtitle;
   final List<Widget> trailing;
   final VoidCallback? onTap;
 
@@ -439,7 +466,20 @@ class _Tile extends StatelessWidget {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: AppSpace.s1),
-                  child: Text(title, style: AppTypography.bodyMd.copyWith(color: titleColor)),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: AppTypography.bodyMd.copyWith(color: titleColor)),
+                      if (subtitle case final subtitle?)
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+                        ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(width: AppSpace.s2),
@@ -480,6 +520,46 @@ class _Row extends StatelessWidget {
         ],
         Icon(Icons.chevron_right, size: 20, color: AppColors.textMuted),
       ],
+    );
+  }
+}
+
+/// "Email liên hệ": chưa có thì như hàng thường, có rồi thì thêm dòng email và nhãn xác minh ở bên phải.
+class _ContactEmailRow extends StatelessWidget {
+  const _ContactEmailRow({required this.email, required this.verified, required this.onTap});
+
+  final String? email;
+  final bool verified;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final email = this.email;
+    if (email == null) {
+      return _Row(icon: Icons.mail_outline, title: L10n.contactEmail, value: L10n.contactEmailNone, onTap: onTap);
+    }
+    final status = verified ? L10n.settingsVerified : L10n.contactEmailUnverified;
+    return Semantics(
+      button: true,
+      label: L10n.contactEmailRowLabel(email, status),
+      excludeSemantics: true,
+      onTap: onTap,
+      child: _Tile(
+        icon: Icons.mail_outline,
+        iconColor: AppColors.primary,
+        title: L10n.contactEmail,
+        titleColor: AppColors.textPrimary,
+        subtitle: email,
+        onTap: onTap,
+        trailing: [
+          Text(
+            status,
+            style: AppTypography.caption.copyWith(color: verified ? AppColors.success : AppColors.warning),
+          ),
+          const SizedBox(width: AppSpace.s1),
+          Icon(Icons.chevron_right, size: 20, color: AppColors.textMuted),
+        ],
+      ),
     );
   }
 }

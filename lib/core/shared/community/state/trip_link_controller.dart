@@ -13,7 +13,7 @@ final tripLinkControllerProvider = Provider<TripLinkController>((ref) {
 
 class TripLinkController {
   TripLinkController(Stream<String> tokens) {
-    _tokens = tokens.listen(_receive);
+    _tokens = tokens.listen(open);
   }
 
   late final StreamSubscription<String> _tokens;
@@ -25,6 +25,15 @@ class TripLinkController {
 
   /// [open] do khung app cấp: đẩy màn mở chuyến.
   void bind(void Function(String linkToken) open) => _open = open;
+
+  /// Mở ngay khi ở màn chính, chưa vào được thì giữ. Dùng chung cho link mở app và link dán trong app (TASK-235).
+  void open(String linkToken) {
+    if (_home) {
+      _open?.call(linkToken);
+    } else {
+      _held = linkToken;
+    }
+  }
 
   void enterHome() {
     _home = true;
@@ -40,12 +49,4 @@ class TripLinkController {
   void giveBack(String linkToken) => _held ??= linkToken;
 
   void dispose() => unawaited(_tokens.cancel());
-
-  void _receive(String linkToken) {
-    if (_home) {
-      _open?.call(linkToken);
-    } else {
-      _held = linkToken;
-    }
-  }
 }

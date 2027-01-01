@@ -19,7 +19,16 @@ class RemoteChatThreadRepository implements ChatThreadRepository {
   @override
   Future<Result<ChatThread>> openTripGroup(String tripId) async => mapResult(
         await _api.openTripGroup(tripId),
-        (dto) => ChatThread(id: dto.id, title: toConversation(dto).title, canSend: dto.canSend, isGroup: true),
+        (dto) {
+          final conversation = toConversation(dto);
+          return ChatThread(
+            id: dto.id,
+            title: conversation.title,
+            canSend: dto.canSend,
+            isGroup: true,
+            members: conversation.participants,
+          );
+        },
       );
 
   @override
@@ -39,17 +48,35 @@ class RemoteChatThreadRepository implements ChatThreadRepository {
     required String clientMessageId,
     required String text,
     required String idempotencyKey,
+    String? replyToMessageId,
   }) async =>
       mapResult(
-        await _api.send(conversationId, clientMessageId: clientMessageId, text: text, idempotencyKey: idempotencyKey),
+        await _api.send(
+          conversationId,
+          clientMessageId: clientMessageId,
+          text: text,
+          idempotencyKey: idempotencyKey,
+          replyToMessageId: replyToMessageId,
+        ),
         _toMessage,
       );
+
+  @override
+  Future<Result<void>> setHeart(String conversationId, String messageId, bool on) =>
+      _api.setHeart(conversationId, messageId, on);
+
+  @override
+  Future<Result<ThreadMessage>> recall(String conversationId, String messageId) async =>
+      mapResult(await _api.recall(conversationId, messageId), _toMessage);
 
   @override
   Future<Result<void>> markRead(String conversationId, int upToSeq) => _api.markRead(conversationId, upToSeq);
 }
 
-ThreadMessage _toMessage(ChatMessageDto dto) => ThreadMessage(
+ThreadMessage _toMessage(ChatMessageDto dto) {
+  // Máy chủ vẫn trả tim và dòng trích của tin đã thu hồi, tin bị ẩn; app không hiện (TASK-197 §6 quy tắc 10).
+  final gone = dto.recalled || dto.hiddenByBlock;
+  return ThreadMessage(
       id: dto.id,
       clientMessageId: dto.clientMessageId,
       seq: dto.seq,
@@ -61,5 +88,19 @@ ThreadMessage _toMessage(ChatMessageDto dto) => ThreadMessage(
       recalled: dto.recalled,
       sender: switch (dto.sender) { final sender? => toAuthor(sender), null => null },
       hiddenByBlock: dto.hiddenByBlock,
+      heartCount: gone ? 0 : dto.heartCount,
+      isHeartedByMe: !gone && dto.isHeartedByMe,
+      replyTo: gone ? null : _toQuote(dto.replyTo),
       createdAt: dto.createdAt,
     );
+}
+
+ReplyQuote? _toQuote(ReplyToDto? dto) => dto == null
+    ? null
+    : ReplyQuote(
+        messageId: dto.messageId,
+        preview: dto.preview,
+        senderId: dto.senderId,
+        isMine: dto.isMine,
+        recalled: dto.recalled,
+      );
