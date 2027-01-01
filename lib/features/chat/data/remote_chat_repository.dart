@@ -62,6 +62,7 @@ class RemoteChatRepository implements ChatRepository {
           kind: ConversationKind.direct,
           title: _title(dto.conversationTitle),
           participants: const [],
+          muted: null,
         );
     return ChatSearchHit(
       conversation: conversation,

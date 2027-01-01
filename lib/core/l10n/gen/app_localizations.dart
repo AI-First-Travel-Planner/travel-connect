@@ -3520,6 +3520,24 @@ abstract class AppLocalizations {
   /// **'Đã tắt thông báo'**
   String get chatMuted;
 
+  /// RD-03 · Nút mở tấm Thông tin của cuộc trò chuyện · TASK-239.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thông tin'**
+  String get chatInfo;
+
+  /// RD-03 · Công tắc ở tấm Thông tin · TASK-239.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tắt thông báo'**
+  String get chatMute;
+
+  /// RD-03 · Câu phụ của công tắc Tắt thông báo · TASK-239.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tin mới vẫn vào, không rung máy'**
+  String get chatMuteHint;
+
   /// RD-03 · Trang tiếp tải lỗi.
   ///
   /// In vi, this message translates to:

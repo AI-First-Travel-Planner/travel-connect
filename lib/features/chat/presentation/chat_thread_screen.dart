@@ -20,6 +20,7 @@ import '../../../core/widgets/state_view.dart';
 import '../domain/chat_thread.dart';
 import '../state/chat_list_controller.dart' show chatClockProvider;
 import '../state/chat_thread_controller.dart';
+import 'widgets/chat_info_sheet.dart';
 import 'widgets/message_bubble.dart';
 import 'widgets/message_composer.dart';
 import 'widgets/message_menu.dart';
@@ -172,7 +173,12 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            _TopBar(thread: state.thread),
+            _TopBar(
+              thread: state.thread,
+              onInfo: state.phase == ThreadPhase.ready && state.thread?.muted != null
+                  ? () => showChatInfoSheet(context, _target)
+                  : null,
+            ),
             Expanded(
               child: ScaffoldMessenger(
                 key: _notices,
@@ -257,10 +263,13 @@ List<String> _lines(BuildContext context, ThreadMessage message) {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.thread});
+  const _TopBar({required this.thread, this.onInfo});
 
   /// `null` là chưa mở được cuộc nên chưa có tên.
   final ChatThread? thread;
+
+  /// `null` là chưa có gì để mở tấm Thông tin.
+  final VoidCallback? onInfo;
 
   @override
   Widget build(BuildContext context) {
@@ -276,32 +285,46 @@ class _TopBar extends StatelessWidget {
           ),
           if (thread case final thread?) ...[
             const SizedBox(width: AppSpace.s1),
-            CommunityAvatar(name: thread.title, photo: thread.other?.avatar),
-            const SizedBox(width: AppSpace.s3),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      thread.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.titleSm.copyWith(color: AppColors.textPrimary),
+              // Trình đọc màn hình đã có nút Thông tin.
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                excludeFromSemantics: true,
+                onTap: onInfo,
+                child: Row(
+                  children: [
+                    CommunityAvatar(name: thread.title, photo: thread.other?.avatar),
+                    const SizedBox(width: AppSpace.s3),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              thread.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.titleSm.copyWith(color: AppColors.textPrimary),
+                            ),
+                          ),
+                          if (username != null)
+                            Text(
+                              '@$username',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                  if (username != null)
-                    Text(
-                      '@$username',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
+            if (onInfo case final onInfo?)
+              AppIconButton(icon: AppIcons.info, label: context.l10n.chatInfo, onPressed: onInfo),
           ],
         ],
       ),

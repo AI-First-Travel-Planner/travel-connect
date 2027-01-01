@@ -33,4 +33,7 @@ abstract interface class ChatThreadRepository {
 
   /// Đọc tin trong khung tức thì (`realtime-api.md` §3); `null` khi không đọc được.
   ThreadMessage? messageFromFrame(Object? json);
+
+  /// Tắt hoặc bật lại thông báo, chỉ cho mình; số chưa đọc vẫn tăng. Gọi lặp ra như nhau.
+  Future<Result<void>> setMuted(String conversationId, bool muted);
 }
