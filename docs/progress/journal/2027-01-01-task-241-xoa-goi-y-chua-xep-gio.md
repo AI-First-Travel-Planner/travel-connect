@@ -26,3 +26,4 @@
 - Review: APPROVE, bốn góp ý nhỏ. Chưa có test cho: dòng không có `id`; lỗi nhưng đọc lại thấy đã xoá; mapper đọc `id`; đường dẫn và `version` của `DELETE`.
 - `node scripts/dashboard/build.mjs --check`: mã 0 sau khi gộp `main`.
 - Ghi nhận: Sang chốt "mở PR luôn đi, khỏi chờ build". Lúc mở PR, `flutter analyze` chưa chạy xong, build debug chưa chạy.
+- Ghi nhận: Sang chốt "merge" (01/01/2027), không chờ `flutter analyze`. Lúc merge: chưa có kết quả analyze, chưa build debug, chưa chạy test trên bản đã gộp `main`.
