@@ -73,7 +73,7 @@ extension DestinationDtoMapper on DestinationDto {
   );
 }
 
-/// Đọc và kiểm một `Photo` cho contract khác dùng cùng hình dạng (`tour-api.md`); hỏng thì `null`.
+/// `Photo` nhúng trong contract khác: thiếu, sai hình dạng hoặc trượt một luật của [_photo] thì `null`.
 DestinationPhoto? photoFromJson(Object? json) => _photo(_photoFromJson(json));
 
 /// Trần số ảnh của một nơi theo contract §3.1.

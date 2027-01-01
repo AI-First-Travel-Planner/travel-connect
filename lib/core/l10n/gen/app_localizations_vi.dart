@@ -119,7 +119,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get tripsTellAiSubtitle => 'Kể một câu, AI gợi ý lịch';
 
   @override
-  String get tripsJoinByCode => 'Nhập mã tham gia';
+  String get tripsJoinByCode => 'Nhập mã hoặc dán link';
 
   @override
   String tripsPendingTitle(String name) {
@@ -2192,6 +2192,44 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get chatHeart => 'Thả tim';
+
+  @override
+  String get chatUnheart => 'Bỏ tim';
+
+  @override
+  String get chatCopy => 'Sao chép';
+
+  @override
+  String get chatCopied => 'Đã sao chép';
+
+  @override
+  String get chatRecall => 'Thu hồi';
+
+  @override
+  String get chatRecallTitle => 'Thu hồi tin nhắn này?';
+
+  @override
+  String get chatRecallBody =>
+      'Mọi người trong cuộc trò chuyện sẽ không còn thấy tin này. Thu hồi rồi không lấy lại được.';
+
+  @override
+  String get chatRecallDone => 'Đã thu hồi tin nhắn';
+
+  @override
+  String get chatMessageHint => 'mở thao tác với tin nhắn';
+
+  @override
+  String chatReplySpoken(String quote) {
+    return 'trả lời $quote';
+  }
+
+  @override
+  String chatHeartsSpoken(String message, int count) {
+    return '$message, $count lượt thả tim';
+  }
+
+  @override
   String get assistantName => 'La Cà';
 
   @override
@@ -3971,16 +4009,30 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get joinTripTitle => 'Tham gia chuyến đi';
+  String get joinTripTitle => 'Mở bằng mã hoặc link';
 
   @override
-  String get joinTripBody => 'Nhập mã do người tạo chuyến gửi cho bạn.';
+  String get joinTripBody =>
+      'Nhập mã tham gia, hoặc dán link chuyến đi bạn được gửi.';
 
   @override
-  String get joinTripHint => 'Mã 6 ký tự';
+  String get joinTripField => 'Mã hoặc link';
 
   @override
-  String get joinTripPaste => 'Dán mã';
+  String get joinTripHint => 'Mã 6 ký tự hoặc link';
+
+  @override
+  String get joinTripPaste => 'Dán';
+
+  @override
+  String get joinTripPasteNothing =>
+      'Không thấy mã hoặc link chuyến đi trong phần vừa dán.';
+
+  @override
+  String get joinTripContinue => 'Tiếp tục';
+
+  @override
+  String get joinTripOpenLink => 'Mở chuyến';
 
   @override
   String get joinTripAlreadyIn => 'Bạn đã ở trong chuyến này.';

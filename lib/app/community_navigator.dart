@@ -90,6 +90,14 @@ class AppCommunityNavigator implements CommunityNavigator {
       );
 
   @override
+  Future<void> openSharedTripItinerary(BuildContext context, String sharedTripId) => openMyPostTrip(
+        context,
+        source: AppTripSource.of(AppScope.read(context)),
+        sharedTripId: sharedTripId,
+        screenOf: tripSummaryScreen,
+      );
+
+  @override
   Future<void> openExplore(BuildContext context) => Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute<void>(builder: (_) => const ExploreScreen()),
         (route) => route.isFirst,

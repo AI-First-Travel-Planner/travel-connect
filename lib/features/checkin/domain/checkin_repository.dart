@@ -1,4 +1,5 @@
 import '../../../core/location/location_service.dart';
+import '../../../core/models/models.dart' show DestinationPhoto;
 import '../../../core/result/result.dart';
 import '../../../core/shared/community/domain/community_models.dart' show PostVisibility;
 
@@ -14,6 +15,7 @@ class CheckinPlace {
     this.address,
     this.distanceMeters,
     this.isDistanceKnown = true,
+    this.photo,
   });
 
   final String id;
@@ -28,6 +30,9 @@ class CheckinPlace {
   /// `false`: chưa hỏi được máy chủ theo toạ độ đang có, khác với nơi thiếu toạ độ.
   final bool isDistanceKnown;
 
+  /// Ảnh nhỏ của nơi; `null` thì hiện icon loại nơi.
+  final DestinationPhoto? photo;
+
   /// Toạ độ vừa đổi: khoảng cách đã đo không còn đúng.
   CheckinPlace withoutDistance() => CheckinPlace(
     id: id,
@@ -36,6 +41,7 @@ class CheckinPlace {
     destinationName: destinationName,
     address: address,
     isDistanceKnown: false,
+    photo: photo,
   );
 }
 

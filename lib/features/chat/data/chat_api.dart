@@ -13,12 +13,15 @@ abstract final class ChatPaths {
   static const direct = '$_base/direct';
   static String tripGroup(String tripId) => '$_base/trips/${Uri.encodeComponent(tripId)}/group';
   static String messages(String conversationId) => '${_conversation(conversationId)}/messages';
+  static String message(String conversationId, String messageId) =>
+      '${messages(conversationId)}/${Uri.encodeComponent(messageId)}';
+  static String heart(String conversationId, String messageId) => '${message(conversationId, messageId)}/heart';
   static String read(String conversationId) => '${_conversation(conversationId)}/read';
   static String _conversation(String id) => '$conversations/${Uri.encodeComponent(id)}';
 }
 
 /// Client HTTP typed cho `chat-api.md` v0.1 §2.1 (danh sách), §2.2 (mở cuộc riêng), §2.3 (người để nhắn), §2.4 (lịch
-/// sử, bù tin), §2.5 (gửi), §2.8 (đã đọc), §2.10 (tìm), và v0.3 §2.12 (nhóm của chuyến).
+/// sử, bù tin), §2.5 (gửi), §2.6 (thu hồi), §2.7 (tim), §2.8 (đã đọc), §2.10 (tìm), và v0.3 §2.12 (nhóm của chuyến).
 /// Chỉ tầng `data` được gọi lớp này (rule 03 luật 2).
 class ChatApi {
   const ChatApi(this._client);
@@ -84,11 +87,23 @@ class ChatApi {
     required String clientMessageId,
     required String text,
     required String idempotencyKey,
+    String? replyToMessageId,
   }) =>
       _client.post(
         ChatPaths.messages(conversationId),
-        body: {'clientMessageId': clientMessageId, 'text': text},
+        body: {'clientMessageId': clientMessageId, 'text': text, 'replyToMessageId': ?replyToMessageId},
         idempotencyKey: idempotencyKey,
+        parse: (data) => ChatMessageDto.fromJson(data as Map<String, dynamic>),
+      );
+
+  /// Không đọc hai số trong response: lượt bù mang số đúng hơn (TASK-197 §6 quy tắc 3).
+  Future<Result<void>> setHeart(String conversationId, String messageId, bool on) {
+    final path = ChatPaths.heart(conversationId, messageId);
+    return on ? _client.put(path, parse: (_) {}) : _client.delete(path, parse: (_) {});
+  }
+
+  Future<Result<ChatMessageDto>> recall(String conversationId, String messageId) => _client.delete(
+        ChatPaths.message(conversationId, messageId),
         parse: (data) => ChatMessageDto.fromJson(data as Map<String, dynamic>),
       );
 

@@ -1,4 +1,5 @@
 // TASK-136 · TC-T136-32, 33: gọi `travel-backend` staging thật cho chat-api §2.2, §2.4, §2.5, §2.8, không mock.
+// TASK-197 · TC-T197-28: trả lời, tim, thu hồi (v0.3 §2.5 đến §2.7).
 // Bỏ qua khi không truyền API_BASE_URL. Chạy:
 //   flutter test test/staging/chat_thread_staging_test.dart --dart-define-from-file=config/staging.json
 //
@@ -13,10 +14,15 @@ import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/features/chat/data/chat_api.dart';
 import 'package:travel_connect/features/chat/data/remote_chat_thread_repository.dart';
+import 'package:travel_connect/features/chat/domain/chat_thread.dart';
 
 const _baseUrl = String.fromEnvironment('API_BASE_URL');
 const _idToken = String.fromEnvironment('STAGING_ID_TOKEN');
 const _peerId = String.fromEnvironment('STAGING_PEER_ACCOUNT_ID');
+
+final _skipSending = _baseUrl.isEmpty || _idToken.isEmpty || _peerId.isEmpty
+    ? 'chưa truyền API_BASE_URL, STAGING_ID_TOKEN hoặc STAGING_PEER_ACCOUNT_ID'
+    : null;
 
 RemoteChatThreadRepository _repository(String? token) {
   final client = ApiClient(baseUrl: _baseUrl, tokens: StaticAccessTokenSource(token));
@@ -56,8 +62,45 @@ void main() {
     final missed = _ok(await repository.messages(thread.id, since: first.latestSyncSeq), 'bù tin');
     expect([for (final m in missed.messages) m.id], contains(sent.first.id));
     expect(await repository.markRead(thread.id, sent.first.seq), isA<Ok<void>>());
-  },
-      skip: _baseUrl.isEmpty || _idToken.isEmpty || _peerId.isEmpty
-          ? 'chưa truyền API_BASE_URL, STAGING_ID_TOKEN hoặc STAGING_PEER_ACCOUNT_ID'
-          : null);
+  }, skip: _skipSending);
+
+  test('TC-T197-28: trả lời, thả tim, bỏ tim, thu hồi cả hai tin', () async {
+    final repository = _repository(_idToken);
+    final thread = _ok(await repository.openDirect(_peerId), 'mở cuộc');
+    var since = _ok(await repository.messages(thread.id), 'tải tin').latestSyncSeq;
+
+    Future<ThreadMessage> send(String text, {String? replyTo}) async => _ok(
+          await repository.send(
+            thread.id,
+            clientMessageId: generateUuidV7(),
+            text: text,
+            idempotencyKey: generateUuidV7(),
+            replyToMessageId: replyTo,
+          ),
+          'gửi',
+        );
+
+    /// Bản mới nhất của tin [id] sau lần đổi vừa rồi.
+    Future<ThreadMessage> changed(String id, String step) async {
+      final page = _ok(await repository.messages(thread.id, since: since), step);
+      since = page.latestSyncSeq;
+      return page.messages.firstWhere((m) => m.id == id, orElse: () => fail('$step: lượt bù không có tin vừa đổi'));
+    }
+
+    final first = await send('Tin thử TASK-197');
+    final reply = await send('Trả lời thử TASK-197', replyTo: first.id);
+    expect((reply.replyTo?.messageId, reply.replyTo?.isMine, reply.replyTo?.recalled), (first.id, true, false));
+
+    _ok(await repository.setHeart(thread.id, first.id, true), 'thả tim');
+    final hearted = await changed(first.id, 'bù sau thả tim');
+    expect((hearted.heartCount, hearted.isHeartedByMe), (1, true));
+    _ok(await repository.setHeart(thread.id, first.id, false), 'bỏ tim');
+    final unhearted = await changed(first.id, 'bù sau bỏ tim');
+    expect((unhearted.heartCount, unhearted.isHeartedByMe), (0, false));
+
+    expect(_ok(await repository.recall(thread.id, first.id), 'thu hồi tin đầu').recalled, isTrue);
+    expect((await changed(first.id, 'bù sau thu hồi')).recalled, isTrue);
+    final gone = _ok(await repository.recall(thread.id, reply.id), 'thu hồi tin trả lời');
+    expect((gone.recalled, gone.replyTo), (true, null));
+  }, skip: _skipSending);
 }
