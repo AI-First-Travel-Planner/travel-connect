@@ -23,3 +23,6 @@
 ## Kiểm
 - Viết 3 ca ở `unscheduled_section_test.dart` (xoá được và Huỷ, lỗi máy chủ, `409`). Chưa chạy test (rule 05). Coverage: chưa đo.
 - Chưa thử trên staging và máy thật.
+- Review: APPROVE, bốn góp ý nhỏ. Chưa có test cho: dòng không có `id`; lỗi nhưng đọc lại thấy đã xoá; mapper đọc `id`; đường dẫn và `version` của `DELETE`.
+- `node scripts/dashboard/build.mjs --check`: mã 0 sau khi gộp `main`.
+- Ghi nhận: Sang chốt "mở PR luôn đi, khỏi chờ build". Lúc mở PR, `flutter analyze` chưa chạy xong, build debug chưa chạy.
