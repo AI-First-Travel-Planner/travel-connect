@@ -118,6 +118,15 @@ class SampleChatRepository implements ChatRepository {
         return Ok(CommunityPage(items: people.skip(offset).toList(), total: people.length));
       });
 
+  /// Mọi người đều nhận được.
+  @override
+  Future<Result<Set<String>>> share(
+    ShareItem item, {
+    required List<String> accountIds,
+    String? text,
+    required String idempotencyKey,
+  }) => _reply(() => Ok(accountIds.toSet()));
+
   /// Hai bên không chặn nhau.
   bool _reachable(String accountId) => !isBlocked(accountId) && !blockedMeIds.contains(accountId);
 

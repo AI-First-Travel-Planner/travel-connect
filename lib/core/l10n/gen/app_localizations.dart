@@ -1651,32 +1651,8 @@ abstract class AppLocalizations {
   /// RD-09 · TASK-091.
   ///
   /// In vi, this message translates to:
-  /// **'Nhóm {count} người'**
-  String postSendGroup(int count);
-
-  /// RD-09 · TASK-091.
-  ///
-  /// In vi, this message translates to:
-  /// **'Bạn bè'**
-  String get postSendFriend;
-
-  /// RD-09 · TASK-091.
-  ///
-  /// In vi, this message translates to:
   /// **'Chưa có ai để gửi.'**
   String get postSendEmpty;
-
-  /// RD-09 · TASK-091.
-  ///
-  /// In vi, this message translates to:
-  /// **'Chép link'**
-  String get postCopyLink;
-
-  /// RD-09 · TASK-091.
-  ///
-  /// In vi, this message translates to:
-  /// **'Gửi cách khác'**
-  String get postSendOther;
 
   /// RD-09 · TASK-091.
   ///
@@ -1687,20 +1663,74 @@ abstract class AppLocalizations {
   /// RD-09 · TASK-091.
   ///
   /// In vi, this message translates to:
-  /// **'Gửi {count} nơi'**
-  String postSendMany(int count);
-
-  /// RD-09 · TASK-091.
-  ///
-  /// In vi, this message translates to:
   /// **'Đã gửi cho {name}'**
   String postSentOne(String name);
 
-  /// RD-09 · TASK-091.
+  /// RD-09f · TASK-240.
   ///
   /// In vi, this message translates to:
-  /// **'Đã gửi tới {count} nơi'**
-  String postSentMany(int count);
+  /// **'Gửi cho {count} người'**
+  String postSendCount(int count);
+
+  /// RD-09f · TASK-240.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu và gửi'**
+  String get postSendSave;
+
+  /// RD-09f · TASK-240.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu và gửi cho {count} người'**
+  String postSendSaveCount(int count);
+
+  /// RD-09f · TASK-240.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần lưu nơi này trước khi gửi. Nơi này sẽ nằm trong Đã lưu của bạn.'**
+  String get postSendSaveNote;
+
+  /// RD-09f · TASK-240.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm lời nhắn'**
+  String get postSendMessage;
+
+  /// RD-09f · TASK-240.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mỗi lần gửi được tối đa {count} người.'**
+  String postSendLimit(int count);
+
+  /// RD-09f · TASK-240.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gửi cho {count} người'**
+  String postSentCount(int count);
+
+  /// RD-09f · TASK-240.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gửi'**
+  String get postSentRow;
+
+  /// RD-09f · TASK-240.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa gửi được'**
+  String get postNotSentRow;
+
+  /// RD-09f · TASK-240.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa gửi được cho {names}.'**
+  String postNotSent(String names);
+
+  /// RD-09f · TASK-240.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gửi cho {count} người. Chưa gửi được cho {names}.'**
+  String postSentSome(int count, String names);
 
   /// RD-09 · TASK-091.
   ///

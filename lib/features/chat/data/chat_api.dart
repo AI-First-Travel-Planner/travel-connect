@@ -11,6 +11,7 @@ abstract final class ChatPaths {
   static const contacts = '$_base/contacts';
   static const search = '$_base/search';
   static const direct = '$_base/direct';
+  static const shares = '$_base/shares';
   static String tripGroup(String tripId) => '$_base/trips/${Uri.encodeComponent(tripId)}/group';
   static String messages(String conversationId) => '${_conversation(conversationId)}/messages';
   static String message(String conversationId, String messageId) =>
@@ -21,7 +22,7 @@ abstract final class ChatPaths {
 }
 
 /// Client HTTP typed cho `chat-api.md` v0.1 §2.1 (danh sách), §2.2 (mở cuộc riêng), §2.3 (người để nhắn), §2.4 (lịch
-/// sử, bù tin), §2.5 (gửi), §2.6 (thu hồi), §2.7 (tim), §2.8 (đã đọc), §2.10 (tìm), và v0.3 §2.12 (nhóm của chuyến).
+/// sử, bù tin), §2.5 (gửi), §2.6 (thu hồi), §2.7 (tim), §2.8 (đã đọc), §2.10 (tìm), §2.11 (gửi cho nhiều người), và v0.3 §2.12 (nhóm của chuyến).
 /// Chỉ tầng `data` được gọi lớp này (rule 03 luật 2).
 class ChatApi {
   const ChatApi(this._client);
@@ -67,6 +68,20 @@ class ChatApi {
         ChatPaths.direct,
         body: {'accountId': accountId},
         parse: (data) => ConversationDto.fromJson(data as Map<String, dynamic>),
+      );
+
+  Future<Result<ShareResultsDto>> share({
+    String? placeId,
+    String? postId,
+    required List<String> accountIds,
+    String? text,
+    required String idempotencyKey,
+  }) =>
+      _client.post(
+        ChatPaths.shares,
+        body: {'placeId': ?placeId, 'postId': ?postId, 'accountIds': accountIds, 'text': ?text},
+        idempotencyKey: idempotencyKey,
+        parse: (data) => ShareResultsDto.fromJson(data as Map<String, dynamic>),
       );
 
   /// Gọi lại nhận cùng nhóm nên không cần khoá.

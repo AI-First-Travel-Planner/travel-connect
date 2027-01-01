@@ -35,6 +35,23 @@ class RemoteChatRepository implements ChatRepository {
       mapResult(await _api.openDirect(accountId), toConversation);
 
   @override
+  Future<Result<Set<String>>> share(
+    ShareItem item, {
+    required List<String> accountIds,
+    String? text,
+    required String idempotencyKey,
+  }) async => mapResult(
+        await _api.share(
+          placeId: item is SharePlace ? item.id : null,
+          postId: item is SharePost ? item.id : null,
+          accountIds: accountIds,
+          text: text,
+          idempotencyKey: idempotencyKey,
+        ),
+        (dto) => {for (final r in dto.results) if (r.isSent) r.accountId},
+      );
+
+  @override
   Future<Result<ChatSearchResult>> search(String q) async =>
       mapResult(await _api.search(q, limit: _limitMax), (dto) {
         final conversations = _known(dto.conversations);

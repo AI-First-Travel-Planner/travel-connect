@@ -9,6 +9,7 @@ import 'package:travel_connect/core/shared/community/data/mock_community_reposit
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
 import 'package:travel_connect/core/shared/community/domain/community_navigator.dart';
 import 'package:travel_connect/core/shared/community/state/community_providers.dart';
+import 'package:travel_connect/core/shared/saved/domain/saved_models.dart';
 import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
 
 /// Ghi lại đường đi thay vì mở màn, vd `person:u-minh-anh`.
@@ -53,6 +54,8 @@ class FakeCommunityNavigator implements CommunityNavigator {
   Future<void> openComments(BuildContext context, FeedPost post) => _log('comments:${post.id}');
   @override
   Future<void> openSend(BuildContext context, String postId) => _log('send:$postId');
+  @override
+  Future<void> openSendPlace(BuildContext context, SavedPlace place) => _log('send-place:${place.id}');
   @override
   Future<void> openPerson(BuildContext context, String accountId, {bool isMe = false}) =>
       _log(isMe ? 'me' : 'person:$accountId');

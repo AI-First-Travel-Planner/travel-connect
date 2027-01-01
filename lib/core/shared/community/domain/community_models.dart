@@ -399,16 +399,6 @@ class TripPick {
   final CommunityPhoto? cover;
 }
 
-/// Nơi nhận khi gửi bài (RD-09f): bạn bè hoặc nhóm của chuyến ([memberCount] khác `null`).
-class SendTarget {
-  const SendTarget({required this.id, required this.name, this.memberCount, this.photo});
-
-  final String id;
-  final String name;
-  final int? memberCount;
-  final CommunityPhoto? photo;
-}
-
 /// Chuyến có cả hai người (RD-08b), gần đây trước.
 class TogetherTrip {
   const TogetherTrip({required this.tripId, required this.title, required this.isFinished, this.cover});
