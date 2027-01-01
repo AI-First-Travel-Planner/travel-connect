@@ -196,4 +196,136 @@ void main() {
       }
     });
   });
+
+  group('TASK-175 · hàng "Email liên hệ"', () {
+    AuthAccount account({String? contact, bool verified = false, SignInMethod method = SignInMethod.phonePassword}) {
+      final phone = method == SignInMethod.phonePassword;
+      return AuthAccount(
+        id: 'acc-1',
+        displayName: 'Bình',
+        email: phone ? null : _email,
+        phoneNumber: phone ? '+84901234567' : null,
+        signInMethods: [method],
+        emailVerification: phone ? EmailVerificationStatus.notRequired : EmailVerificationStatus.verified,
+        consent: AuthConsent(termsVersion: '2026-12', acceptedAt: DateTime.utc(2026, 12, 20)),
+        contactEmail: contact,
+        contactEmailVerification: contact == null
+            ? null
+            : verified
+                ? EmailVerificationStatus.verified
+                : EmailVerificationStatus.unverified,
+        createdAt: DateTime.utc(2026, 12, 20),
+      );
+    }
+
+    Future<void> open(WidgetTester tester, AuthAccount? account) async {
+      await _pump(
+        tester,
+        FakeProfileRepository(profile: _binh),
+        store: LaunchStore(),
+        wrap: (child) => AccountScope(
+          account: account,
+          phoneNumber: account?.phoneNumber,
+          busy: false,
+          resend: (_) {},
+          contactEmail: _ContactEmail(account),
+          child: child,
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('TC-T175-5 · chưa có email', (tester) async {
+      await open(tester, account());
+      expect(find.text('Email liên hệ'), findsOneWidget);
+      expect(find.text('Chưa có'), findsOneWidget);
+    });
+
+    for (final (verified, label) in [(false, 'Chưa xác minh'), (true, 'Đã xác minh')]) {
+      testWidgets('TC-T175-5, 28 · có email, $label', (tester) async {
+        final semantics = tester.ensureSemantics();
+        await open(tester, account(contact: 'an@example.com', verified: verified));
+        expect(find.text('an@example.com'), findsOneWidget);
+        expect(find.text(label), findsOneWidget);
+        expect(find.bySemanticsLabel('Email liên hệ, an@example.com, $label'), findsOneWidget);
+        semantics.dispose();
+      });
+    }
+
+    for (final (name, value) in [
+      ('email', account(method: SignInMethod.emailPassword)),
+      ('Google', account(method: SignInMethod.google)),
+      ('chưa đọc được', null),
+    ]) {
+      testWidgets('TC-T175-5 · tài khoản $name: không có hàng', (tester) async {
+        await open(tester, value);
+        expect(find.text('Email liên hệ'), findsNothing);
+      });
+    }
+
+    testWidgets('TC-T175-33 · 360, cỡ chữ 130%: một dòng khi chưa có; hai dòng, cắt email, đủ nhãn khi đã có', (tester) async {
+      final long = '${'a' * 242}@example.com';
+      Future<void> narrow(AuthAccount value) async {
+        await open(tester, value);
+        tester.view.physicalSize = const Size(360, 2000);
+        tester.view.devicePixelRatio = 1;
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      await narrow(account());
+      final title = tester.getRect(find.text('Email liên hệ'));
+      final none = tester.getRect(find.text('Chưa có'));
+      expect(none.left, greaterThan(title.right));
+      expect((none.center.dy - title.center.dy).abs(), lessThan(4));
+      final above = tester.getRect(find.text(L10n.settingsTravelProfile));
+      final below = tester.getRect(find.text(L10n.settingsNotifications));
+      expect(title.top, greaterThan(above.bottom));
+      expect(title.bottom, lessThan(below.top));
+
+      await narrow(account(contact: long));
+      final email = tester.getRect(find.text(long));
+      final status = tester.getRect(find.text('Chưa xác minh'));
+      expect(email.top, greaterThanOrEqualTo(tester.getRect(find.text('Email liên hệ')).bottom));
+      expect(tester.widget<Text>(find.text(long)).overflow, TextOverflow.ellipsis);
+      expect(email.height, lessThan(40), reason: 'một dòng');
+      expect(status.left, greaterThanOrEqualTo(email.right));
+      expect(status.right, lessThan(360));
+    });
+  });
+}
+
+/// Phần Cài đặt đọc của email liên hệ, lấy thẳng từ tài khoản.
+class _ContactEmail extends ChangeNotifier implements ContactEmailActions {
+  _ContactEmail(this._account);
+
+  final AuthAccount? _account;
+
+  @override
+  bool get applicable => _account?.isPhone ?? false;
+  @override
+  String? get email => _account?.contactEmail;
+  @override
+  bool get verified => _account?.contactEmailVerification == EmailVerificationStatus.verified;
+  @override
+  bool get verificationNotSent => false;
+  @override
+  bool get needsSession => false;
+  @override
+  int get renewals => 0;
+  @override
+  bool? get lastVerificationSent => null;
+  @override
+  Future<ContactEmailOutcome> save(String email) async => const ContactEmailEnded();
+  @override
+  Future<ContactEmailOutcome> remove() async => const ContactEmailEnded();
+  @override
+  Future<ContactEmailOutcome> resendVerification() async => const ContactEmailEnded();
+  @override
+  void formClosed() {}
+  @override
+  void settingsOpened() {}
 }

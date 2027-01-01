@@ -566,6 +566,31 @@ abstract final class L10n {
   static const settingsVerifyBanner = 'Email của bạn chưa được xác minh. Chưa xác minh thì không đặt lại mật khẩu được.';
   static const settingsResendEmail = 'Gửi lại email';
   static const settingsTravelProfile = 'Hồ sơ du lịch';
+
+  // Email liên hệ của tài khoản số điện thoại (RD-39, TASK-175)
+  static const contactEmail = 'Email liên hệ';
+  static const contactEmailNone = 'Chưa có';
+  static const contactEmailUnverified = 'Chưa xác minh';
+  static const contactEmailAddTitle = 'Thêm email liên hệ';
+  static const contactEmailChangeTitle = 'Đổi email liên hệ';
+  static const contactEmailPurpose = 'Email này không dùng để đăng nhập hay đặt lại mật khẩu.';
+  static const contactEmailHint = 'ten@example.com';
+  static const contactEmailOtherDevices = 'Máy khác đang đăng nhập tài khoản này sẽ phải đăng nhập lại.';
+  static const contactEmailSave = 'Lưu email';
+  static const contactEmailSaving = 'Đang lưu…';
+  static const contactEmailVerifyGuide =
+      'Bấm liên kết trong email xác minh để hoàn tất. Không thấy email thì xem trong thư rác hoặc gửi lại.';
+  static const contactEmailNotSent = 'Đã lưu email nhưng chưa gửi được email xác minh.';
+  static const contactEmailChange = 'Đổi email';
+  static const contactEmailRemove = 'Gỡ email';
+  static const contactEmailRemoveTitle = 'Gỡ email liên hệ?';
+  static String contactEmailRemoveBody(String email) => '$email sẽ không còn trong tài khoản. $contactEmailOtherDevices';
+  static const contactEmailRemoveConfirm = 'Gỡ';
+  static const contactEmailRemoving = 'Đang gỡ…';
+  static const contactEmailRemoved = 'Đã gỡ email liên hệ';
+  static const contactEmailSaved = 'Đã lưu email liên hệ';
+  static String contactEmailSentTo(String email) => '$authEmailSent $email.';
+  static String contactEmailRowLabel(String email, String status) => '$contactEmail, $email, $status';
   static const settingsLangVi = 'Tiếng Việt';
   static const settingsLangEn = 'English';
   static const settingsLanguageSaved = 'Đã lưu ngôn ngữ. Bản này chỉ có chữ tiếng Việt.';

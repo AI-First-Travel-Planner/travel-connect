@@ -28,7 +28,7 @@
 - [ ] **F-13** Dùng khi mất mạng: tải trước, hàng đợi, chọn bản khi xung đột · Should · Chờ ADR-AP (kho lưu cục bộ)
 - [ ] **F-15** Góp ý và báo lỗi · Should · Chờ staging (B-19)
 - [x] **F-91** Đăng ký, đăng nhập, đặt lại mật khẩu bằng số điện thoại · Should · đăng ký, đăng nhập (TASK-173), đặt lại mật khẩu, số ở Cài đặt (TASK-174) đã vào `main` · chưa thử SMS thật trên máy (B-38)
-- [ ] **F-92** Email liên hệ cho tài khoản số điện thoại · Should · TASK-175 đã viết phiếu, chưa được code: Backend đã có trên staging (`account-api` v1.3.1), chờ chạy lại /task-review
+- [x] **F-92** Email liên hệ cho tài khoản số điện thoại · Should · thêm, đổi, gỡ, gửi lại thư xác minh ở Cài đặt, giữ phiên sau khi đổi (TASK-175) · chưa thử máy thật (SP-45)
 
 ## 2. Lên lịch bằng AI (FL-16 đến FL-23)
 
@@ -190,7 +190,7 @@
 | RD-36 | Trang cá nhân | [x] | Một phần | Người theo dõi, đang theo dõi TASK-183, SP-46 đạt trên máy thật 30/12, ca tự động TC-T183-20 cần token chưa chạy. Thẻ Check-in: nút tạo TASK-192, bài thật TASK-189 xong, chờ SP-55. Chuyến đi, bản đồ đã tới, mức ai xem được TASK-172 (#249), SP-37 đạt trên máy thật 30/12, ca tự động TC-T172-14 phần cần token chưa chạy. TASK-016; công tắc Hồ sơ công khai TASK-167, SP-33 đạt trên máy thật 30/12; ảnh đại diện: TASK-169 đổi, bỏ, TASK-170 Trang chủ và cộng đồng, TASK-171 Thông báo (SP-34, SP-35, SP-36 đạt trên máy thật 30/12); xin quyền máy ảnh TASK-177, SP-41 đạt trên máy thật 30/12; lưới ảnh trong app TASK-178, SP-42 đạt trên máy thật 30/12, còn khai quyền ảnh trước khi lên Play (B-40) |
 | RD-73 | Hồ sơ du lịch | [x] | Đủ | TASK-014 |
 | RD-05 | Thông báo | [x] | Một phần | Danh sách, đọc một, đọc hết nối staging (TASK-149), số chưa đọc ở chuông (TASK-150), SP-34 đạt trên máy thật 30/12; thông báo đẩy (TASK-152, 153, 154), SP-27 đạt trên máy thật 30/12; Lời mời, Yêu cầu xong mã (TASK-233), chưa thử trên máy thật |
-| RD-39 | Cài đặt | [x] | Một phần | Đăng xuất, loại thông báo, chính sách nối; quyền thông báo của máy (TASK-155); lời mời và yêu cầu mở thẻ ở RD-05 (TASK-233); tiền tệ, tự dịch, dùng khi mất mạng, đóng góp, góp ý hiện mờ (31/12, B-19); số điện thoại dạng che đã nối (TASK-174), email liên hệ chờ code TASK-175 |
+| RD-39 | Cài đặt | [x] | Một phần | Đăng xuất, loại thông báo, chính sách nối; quyền thông báo của máy (TASK-155); lời mời và yêu cầu mở thẻ ở RD-05 (TASK-233); tiền tệ, tự dịch, dùng khi mất mạng, đóng góp, góp ý hiện mờ (31/12, B-19); số điện thoại dạng che đã nối (TASK-174), email liên hệ đã nối (TASK-175, chưa thử máy thật SP-45) |
 | RD-47 | Quyền riêng tư | [x] | Một phần | Người đã chặn, loại thông báo, chính sách nối; quyền vị trí thật, gỡ công tắc báo trễ nền (TASK-160); công tắc báo cáo lỗi chưa |
 | RD-74 | Xoá tài khoản | [x] | Một phần | `DELETE /account/me` qua `AuthRepository`. Số chuyến sẽ xoá đọc `GET trip/trips` (TASK-176), SP-40 đạt trên máy thật 30/12; chỉ đếm chuyến mình làm trưởng nhóm (TASK-230). "Chuyển cho người đi cùng" chờ B-41 |
 
@@ -206,4 +206,4 @@ Xem trang "Phiếu và bug" của dashboard (`node scripts/dashboard/build.mjs -
 
 ## Tổng
 
-**31 / 78 mã F đã xong** (40%). Chưa xong 47 mã, trong đó nhiều mã đã có giao diện trên dữ liệu mẫu hoặc làm một phần (ghi ở từng dòng). Mục 6 (kỹ thuật, phát hành) không tính vào số này.
+**34 / 78 mã F đã xong** (44%). Chưa xong 44 mã, trong đó nhiều mã đã có giao diện trên dữ liệu mẫu hoặc làm một phần (ghi ở từng dòng). Mục 6 (kỹ thuật, phát hành) không tính vào số này.

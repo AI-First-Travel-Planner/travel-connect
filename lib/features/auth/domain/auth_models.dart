@@ -44,6 +44,38 @@ class AuthAccount {
 
   bool get needsEmailVerification =>
       emailVerification == EmailVerificationStatus.unverified;
+
+  /// Tài khoản số điện thoại: loại duy nhất có email liên hệ (`account-api.md` §2.14).
+  bool get isPhone => signInMethods.contains(SignInMethod.phonePassword);
+
+  /// Email liên hệ còn chờ người dùng bấm liên kết trong thư.
+  bool get contactEmailUnverified =>
+      contactEmail != null && contactEmailVerification == EmailVerificationStatus.unverified;
+
+  /// Máy chủ vừa báo email liên hệ đã xác minh.
+  AuthAccount withContactEmailVerified() => AuthAccount(
+        id: id,
+        displayName: displayName,
+        email: email,
+        phoneNumber: phoneNumber,
+        signInMethods: signInMethods,
+        emailVerification: emailVerification,
+        consent: consent,
+        contactEmail: contactEmail,
+        contactEmailVerification: contactEmail == null ? null : EmailVerificationStatus.verified,
+        createdAt: createdAt,
+      );
+}
+
+/// Kết quả lưu hoặc gỡ email liên hệ (`account-api.md` §2.14). Token mở lại phiên không nằm ở đây: tầng data giữ,
+/// xem `AuthRepository.openContactEmailSession`.
+class ContactEmailChange {
+  const ContactEmailChange({required this.account, required this.verificationEmailSent});
+
+  final AuthAccount account;
+
+  /// `null`: lần gọi này không cần gửi thư. `false`: email đã lưu, chưa xác nhận gửi được thư.
+  final bool? verificationEmailSent;
 }
 
 /// Phiên bản điều khoản và đường dẫn công khai từ `GET /api/app/v1/account/legal`.

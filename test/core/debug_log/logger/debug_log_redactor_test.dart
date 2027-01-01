@@ -498,6 +498,37 @@ void main() {
       expect(redactor.text('note: Gọi chị Lan, phòng 302'), 'note: ***');
     });
   });
+
+  group('TASK-175 · email liên hệ (account-api §2.14, §3.1)', () {
+    const redactor = DebugLogRedactor();
+
+    test('TC-T175-31 · phản hồi và body PUT không còn customToken, email', () {
+      final logged = [
+        redactor.body({'email': 'an@example.com'}, isRequest: true),
+        redactor.body(
+          jsonEncode({
+            'success': true,
+            'data': {
+              'customToken': 'eyJ-khong-phai-jwt',
+              'verificationEmailSent': true,
+              'account': {'id': 'acc-1', 'contactEmail': 'an@example.com', 'contactEmailVerification': 'unverified'},
+            },
+          }),
+          isRequest: false,
+        ),
+      ].join('\n');
+      expect(logged, isNot(contains('an@example.com')));
+      expect(logged, isNot(contains('eyJ-khong-phai-jwt')));
+      expect(logged, contains('"contactEmailVerification": "unverified"'));
+    });
+
+    test('TC-T175-38 · contactEmail có dấu nháy, chữ có dấu: che cả giá trị', () {
+      for (final email in ["o'brien@example.com", 'nguyễn@example.com']) {
+        final out = jsonDecode(redactor.body({'contactEmail': email}, isRequest: false)!);
+        expect(out, {'contactEmail': '***'});
+      }
+    });
+  });
 }
 
 class _Patient {

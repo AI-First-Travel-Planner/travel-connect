@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../core/network/api_interceptors.dart';
 import '../../../core/network/uuid_v7.dart';
 import '../../../core/result/failure.dart';
@@ -18,7 +20,7 @@ class IdentityAccessTokenSource implements AccessTokenSource {
   Future<String?> token() => _identity.idToken();
 }
 
-/// Triển khai [AuthRepository] nối thật `travel-backend` (`account-api.md` v1.2) và seam [IdentityClient].
+/// Triển khai [AuthRepository] nối thật `travel-backend` (`account-api.md` v1.3.1) và seam [IdentityClient].
 class RemoteAuthRepository implements AuthRepository {
   RemoteAuthRepository({
     required this._api,
@@ -37,8 +39,29 @@ class RemoteAuthRepository implements AuthRepository {
   /// Chờ máy chủ thu hồi phiên tối đa chừng này rồi đi tiếp (TASK-015 §11 A1).
   static const _signOutWait = Duration(seconds: 5);
 
+  /// Mã của seam danh tính khi token của máy chủ không dùng được nữa (TASK-175 §6 mục 5).
+  static const _rejectedTokenCodes = {'AUTH_IDENTITY_CUSTOM_TOKEN_REJECTED', 'AUTH_IDENTITY_USER_DISABLED'};
+
   /// Phiên này đã có lần xoá tài khoản chưa rõ kết quả: máy chủ có thể đã xoá (BUG-043).
   bool _deletionUnclear = false;
+
+  /// Token của lần đổi email liên hệ gần nhất. Chỉ nằm trong bộ nhớ (TASK-175).
+  String? _contactToken;
+
+  /// Token đã mở được phiên đang dùng.
+  String? _openedToken;
+
+  /// Số thứ tự lời gọi §2.14: phản hồi của lời gọi cũ không đè token của lời gọi mới.
+  int _contactCalls = 0;
+
+  /// Tăng mỗi lần đóng phiên trên máy: kết quả của phiên trước về muộn thì bỏ.
+  int _closedSessions = 0;
+
+  /// Lần đóng phiên đang chạy.
+  Future<void>? _closing;
+
+  /// Các lần mở phiên bằng [_contactToken] chưa xong. Đăng nhập mới phải chờ hết: phiên cũ về muộn còn bị đóng ở đây.
+  final _openings = <Future<void>>{};
 
   @override
   Future<Result<LegalInfo>> fetchLegal() async {
@@ -58,6 +81,7 @@ class RemoteAuthRepository implements AuthRepository {
   }) async {
     final normalizedEmail = email.trim();
     final normalizedName = displayName.trim();
+    await _openingsDone();
     final signUp = await _identity.signUpWithEmail(normalizedEmail, password);
     if (signUp case Err(failure: final failure)) {
       return Err(failure);
@@ -80,6 +104,7 @@ class RemoteAuthRepository implements AuthRepository {
     required String email,
     required String password,
   }) async {
+    await _openingsDone();
     final signedIn = await _identity.signInWithEmail(email.trim(), password);
     return switch (signedIn) {
       Err(failure: final failure) => Err(failure),
@@ -89,6 +114,7 @@ class RemoteAuthRepository implements AuthRepository {
 
   @override
   Future<Result<SignInOutcome>> signInWithGoogle() async {
+    await _openingsDone();
     final signedIn = await _identity.signInWithGoogle();
     return switch (signedIn) {
       Err(failure: final failure) => Err(failure),
@@ -120,8 +146,10 @@ class RemoteAuthRepository implements AuthRepository {
   Future<Result<PhoneCodeTicket>> sendPhoneCode(String phoneNumber) => _identity.sendPhoneCode(phoneNumber);
 
   @override
-  Future<Result<void>> verifyPhoneCode(String phoneNumber, {String? smsCode}) =>
-      _identity.verifyPhoneCode(phoneNumber, smsCode: smsCode);
+  Future<Result<void>> verifyPhoneCode(String phoneNumber, {String? smsCode}) async {
+    await _openingsDone();
+    return _identity.verifyPhoneCode(phoneNumber, smsCode: smsCode);
+  }
 
   @override
   Future<Result<AuthAccount>> registerWithPhone({
@@ -153,6 +181,7 @@ class RemoteAuthRepository implements AuthRepository {
 
   @override
   Future<Result<AuthAccount>> signInWithPhone({required String phoneNumber, required String password}) async {
+    await _openingsDone();
     switch (await _api.signInWithPhone(phoneNumber: phoneNumber, password: password)) {
       case Err(:final failure):
         return Err(failure);
@@ -218,6 +247,80 @@ class RemoteAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<Result<ContactEmailChange>> saveContactEmail(String email) =>
+      _changeContactEmail(() => _api.putContactEmail(email.trim()));
+
+  @override
+  Future<Result<ContactEmailChange>> removeContactEmail() => _changeContactEmail(_api.deleteContactEmail);
+
+  Future<Result<ContactEmailChange>> _changeContactEmail(Future<Result<ContactEmailChangeDto>> Function() send) async {
+    // Lời gọi mới có thể làm token đang giữ mất tác dụng.
+    _contactToken = null;
+    final call = ++_contactCalls;
+    final session = _closedSessions;
+    switch (await send()) {
+      case Err(:final failure):
+        return Err(failure);
+      case Ok(value: final dto):
+        // Đã đăng xuất, hoặc đã có lời gọi mới hơn: không giữ token này.
+        if (session == _closedSessions && call == _contactCalls) _contactToken = dto.customToken;
+        return Ok(ContactEmailChange(account: dto.account.toDomain(), verificationEmailSent: dto.verificationEmailSent));
+    }
+  }
+
+  @override
+  Future<Result<void>> openContactEmailSession() async {
+    final token = _contactToken;
+    if (token == null) return const Err(ApiFailure(code: AuthRepository.contactSessionTokenMissing));
+    final session = _closedSessions;
+    final settled = Completer<void>();
+    _openings.add(settled.future);
+    try {
+      final result = await _identity.signInWithCustomToken(token);
+      if (_closing case final closing?) await closing;
+      if (session != _closedSessions) {
+        // Người dùng đã đăng xuất: không để phiên này mở lại.
+        if (result is Ok) await _signOutIdentity();
+        return const Err(NetworkFailure());
+      }
+      if (result is Ok) _openedToken = token;
+      return switch (result) {
+        Err(failure: ApiFailure(:final code, :final messageVi)) when _rejectedTokenCodes.contains(code) =>
+          Err(UnauthenticatedFailure(code: code, messageVi: messageVi)),
+        _ => result,
+      };
+    } finally {
+      _openings.remove(settled.future);
+      // Còn lần mở khác đang chạy thì giữ token: lần đó xong muộn có thể thay mất phiên mới, phải mở lại bằng token này.
+      if (_openings.isEmpty && _openedToken == _contactToken) _contactToken = _openedToken = null;
+      settled.complete();
+    }
+  }
+
+  Future<void> _openingsDone() async {
+    while (_openings.isNotEmpty) {
+      await Future.wait(_openings.toList());
+    }
+  }
+
+  Future<bool> _signOutIdentity() async {
+    try {
+      await _identity.signOut();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<Result<DateTime>> resendContactEmailVerification({required String idempotencyKey}) async {
+    return switch (await _api.resendContactEmailVerification(idempotencyKey: idempotencyKey)) {
+      Ok(value: final dto) => Ok(DateTime.parse(dto.sentAt).toUtc()),
+      Err(failure: final failure) => Err(failure),
+    };
+  }
+
+  @override
   Future<Result<bool>> requestPasswordReset(String email, {String? idempotencyKey}) async {
     return switch (await _api.requestPasswordReset(
       email: email.trim(),
@@ -242,12 +345,17 @@ class RemoteAuthRepository implements AuthRepository {
   @override
   Future<Result<void>> closeLocalSession() async {
     _deletionUnclear = false;
-    try {
-      await _identity.signOut();
-      return const Ok(null);
-    } catch (_) {
-      return const Err(ServerFailure());
+    final done = Completer<void>();
+    _closing = done.future;
+    final closed = await _signOutIdentity();
+    // Đóng lỗi thì người dùng còn ở lại: giữ token để mở lại phiên được.
+    if (closed) {
+      _closedSessions++;
+      _contactToken = _openedToken = null;
     }
+    _closing = null;
+    done.complete();
+    return closed ? const Ok(null) : const Err(ServerFailure());
   }
 
   @override

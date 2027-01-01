@@ -195,6 +195,45 @@ void main() {
     });
   });
 
+  testWidgets('TASK-175 A5 · hết phiên của tài khoản số: ô Đăng nhập điền sẵn số', (tester) async {
+    await _open(tester, launch: LaunchStore(onboarded: true));
+    await _login(tester, _account(_phone));
+    await _expire(tester);
+    expect(tester.widget<TextField>(find.byType(TextField).at(0)).controller!.text, '090 123 4567');
+  });
+
+  group('TC-T175-40 · 403 ACCOUNT_NOT_REGISTERED giữa phiên', () {
+    Future<void> notRegistered(WidgetTester tester) async {
+      when(() => _repo.fetchAccount(forceRefresh: true))
+          .thenAnswer((_) async => const Err(ApiFailure(code: 'ACCOUNT_NOT_REGISTERED')));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.text(L10n.authWelcomeTitle), findsNothing);
+      expect(find.text(L10n.authSessionExpired), findsNothing);
+      expect(find.byType(TextField), findsNWidgets(2));
+      expect(tester.widget<TextField>(find.byType(TextField).at(0)).controller!.text, isEmpty);
+    }
+
+    testWidgets('tài khoản số: mở thẳng ô đăng nhập; vào lại rồi đăng xuất thì về trang chào', (tester) async {
+      await _open(tester, launch: LaunchStore(onboarded: true));
+      await _login(tester, _account(_phone));
+      await notRegistered(tester);
+
+      await _login(tester, _account(_phone));
+      final signedOut = LaunchScope.maybeOf(tester.element(find.byType(Navigator).first))!.signOut!();
+      await tester.pumpAndSettle();
+      expect(await signedOut, isTrue);
+      expect(find.text(L10n.authWelcomeTitle), findsOneWidget);
+    });
+
+    testWidgets('tài khoản email: mở thẳng ô đăng nhập', (tester) async {
+      when(() => _repo.fetchAccount()).thenAnswer((_) async => Ok(testAccount()));
+      await _open(tester, launch: LaunchStore(onboarded: true, signedIn: true));
+      await notRegistered(tester);
+    });
+  });
+
   group('TC-T173-19 · số không ghi xuống máy, không hiện ngoài RD-71', () {
     testWidgets('kho preferences không có số', (tester) async {
       final persistence = (await tester.runAsync(LaunchPersistence.open))!;
