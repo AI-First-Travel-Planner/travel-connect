@@ -15,7 +15,6 @@ import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
-import '../../../core/design_system/tokens/app_icons.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
@@ -32,6 +31,7 @@ import '../state/saved_itinerary_controller.dart';
 import 'day_plan_view.dart';
 import 'itinerary_plan_days.dart';
 import 'leg_sheet.dart';
+import 'memory_tab.dart';
 import 'optimize_screen.dart';
 
 /// Lịch trình đã lưu của một chuyến (RD-63, trạng thái itinerary) kèm các tab
@@ -341,7 +341,8 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
             canSetBudget: role.canManageTrip,
             onDenied: rereadTrip,
           ),
-          _ => _EmptyTab(tab: _tab),
+          'memory' => MemoryTab(tripId: tripId),
+          _ => const _EmptyNotes(),
         },
         onTabs: (tab) => setState(() => _tab = tab),
         onManageTrip: openManage,
@@ -406,31 +407,25 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
   }
 }
 
-/// Tab chưa có API trên máy chủ (B-35): trạng thái rỗng theo RD-11, không nhận dữ liệu chưa lưu được.
-class _EmptyTab extends StatelessWidget {
-  const _EmptyTab({required this.tab});
-
-  final String tab;
+/// Tab Ghi chú chưa có API trên máy chủ (B-35): trạng thái rỗng theo RD-11, không nhận dữ liệu chưa lưu được.
+class _EmptyNotes extends StatelessWidget {
+  const _EmptyNotes();
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final (icon, title, message) = switch (tab) {
-      'memory' => (AppIcons.camera, l10n.tripMemoryEmpty, l10n.tripMemoryEmptyHint),
-      _ => (Icons.sticky_note_2_outlined, l10n.tripNotesEmpty, l10n.tripNotesEmptyHint),
-    };
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(AppSpace.s5),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 48, color: AppColors.textMuted),
+            Icon(Icons.sticky_note_2_outlined, size: 48, color: AppColors.textMuted),
             const SizedBox(height: AppSpace.s3),
-            Text(title, style: AppTypography.titleMd, textAlign: TextAlign.center),
+            Text(l10n.tripNotesEmpty, style: AppTypography.titleMd, textAlign: TextAlign.center),
             const SizedBox(height: AppSpace.s1),
             Text(
-              message,
+              l10n.tripNotesEmptyHint,
               style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
               textAlign: TextAlign.center,
             ),

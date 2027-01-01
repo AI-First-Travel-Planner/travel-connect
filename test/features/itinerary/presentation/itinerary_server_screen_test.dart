@@ -54,6 +54,7 @@ import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 import '../../../support/fake_community_navigator.dart';
 import '../../../support/fake_server_itinerary.dart';
 import '../../../support/fake_trip_expense_repository.dart';
+import '../../../support/fake_trip_memory_repository.dart';
 import '../../../support/optimization_fixture.dart';
 import '../../../support/sample_plan.dart';
 
@@ -250,6 +251,7 @@ Widget _host(
       if (shares != null) tripShareRepositoryProvider.overrideWithValue(shares),
       communityNavigatorProvider.overrideWithValue(navigator ?? FakeCommunityNavigator()),
       if (expenses != null) tripExpenseRepositoryProvider.overrideWithValue(expenses),
+      tripMemoryRepositoryProvider.overrideWithValue(FakeTripMemoryRepository()),
     ],
     child: AppScope(
       state: appState,
@@ -637,7 +639,7 @@ void main() {
     expect(find.bySemanticsLabel('${L10n.activityChipStart}: 10:00'), findsOneWidget);
   });
 
-  _test('Bốn tab: chuyến trên máy chủ hiện đủ; hai tab chưa có API hiện trạng thái rỗng, quay lại vẫn đúng ngày', (
+  _test('Bốn tab: chuyến trên máy chủ hiện đủ; Kỷ niệm chưa có ảnh và Ghi chú hiện trạng thái rỗng, quay lại vẫn đúng ngày', (
     tester,
   ) async {
     await tester.pumpWidget(_host(_server, repo: _Repo()..replies.add(() => Ok(_itinerary()))));

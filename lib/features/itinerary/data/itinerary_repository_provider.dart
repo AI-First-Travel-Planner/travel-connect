@@ -4,6 +4,7 @@ import '../domain/itinerary_optimization.dart';
 import '../domain/itinerary_repository.dart';
 import '../domain/itinerary_save.dart';
 import '../domain/place_suggestions.dart';
+import '../domain/trip_memory.dart';
 
 /// Repository lịch trình; `data_overrides.dart` gắn bản giả hoặc bản nối backend.
 /// Mặc định ném lỗi để quên override là biết ngay.
@@ -33,6 +34,11 @@ final customActivityRepositoryProvider = Provider<CustomActivityRepository>(
 /// Xem trước tối ưu (TASK-123), gắn ở `data_overrides.dart` cho cả bản dev lẫn staging.
 final itineraryOptimizeRepositoryProvider = Provider<ItineraryOptimizeRepository>(
   (ref) => throw UnimplementedError('itineraryOptimizeRepositoryProvider chưa được override'),
+);
+
+/// Ảnh ở tab Kỷ niệm (TASK-238), gắn ở `data_overrides.dart`.
+final tripMemoryRepositoryProvider = Provider<TripMemoryRepository>(
+  (ref) => throw UnimplementedError('tripMemoryRepositoryProvider chưa được override'),
 );
 
 /// Lịch của chuyến chưa lên máy chủ (chuyến trong `AppState`). `null` khi chỉ có chuyến mẫu.
