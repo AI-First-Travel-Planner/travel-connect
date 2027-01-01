@@ -21,7 +21,6 @@ import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/checkin/data/checkin_api.dart';
 import 'package:travel_connect/features/checkin/data/photo_renderer.dart';
 import 'package:travel_connect/features/checkin/data/remote_checkin_repository.dart';
-import 'package:travel_connect/features/checkin/domain/checkin_photo.dart';
 import 'package:travel_connect/features/checkin/domain/checkin_repository.dart';
 import 'package:travel_connect/features/checkin/presentation/my_checkin_actions.dart';
 import 'package:travel_connect/features/checkin/state/checkin_form_controller.dart';
