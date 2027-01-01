@@ -11,4 +11,5 @@
 - Đã có thiết kế RD-09f và khung mẫu từ TASK-091. Ghi nhận: Sang duyệt mockup `spikes/design/rd-09-gui-cho-ban-be.html` 01/01/2027: chỉ có người, không có nhóm chuyến (`chat/shares` không nhận nhóm); bỏ "Chép link", "Gửi cách khác"; thêm ô "Thêm lời nhắn"; người chưa nhận được thì tấm ở lại và ghi ở dòng người đó. Nơi chưa lưu: nút "Lưu và gửi", có câu nói trước là nơi sẽ nằm trong Đã lưu. Page spec RD-09, RD-06 chưa sửa theo.
 - Mã: tấm ở `features/chat`, mở qua `CommunityNavigator.openSend`, `openSendPlace`; `PostSheetFrame` chuyển sang `core` để dùng chung. Gỡ đường gửi mẫu của TASK-091 (`fetchSendTargets`, `sendPost`, `SendTarget`) cùng các ca test của tấm cũ, trong đó TC-T091-6; ca mới ở `share_sheet_test.dart`.
 - Bản prod chưa có trò chuyện: RD-06 không có nút gửi, nút ở bài vẫn báo "Tính năng này sẽ có ở bản sau." như trước.
-- Test: 4 ca đã viết, **chưa chạy** (rule 05).
+- Sửa sau review: chờ lệnh lưu đang chạy xong rồi mới gửi; đổi phiên giữa lúc lưu và gửi thì dừng, không gửi dưới tên người sau; nơi bị bỏ lưu ở máy khác thì đọc lại Đã lưu; nút không quay mãi khi có màn khác mở lên trên; máy nhỏ mở bàn phím thì ô lời nhắn còn một dòng.
+- Test: 5 ca đã viết, **chưa chạy** (rule 05). Chưa có ca cho đổi phiên giữa chừng và đóng tấm lúc đang gửi.

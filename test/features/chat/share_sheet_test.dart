@@ -1,5 +1,6 @@
 // TASK-240: tấm "Gửi cho ai?" qua chat-api §2.11: gửi đủ, gửi một phần, lỗi cả lời gọi, nơi chưa lưu.
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -212,5 +213,23 @@ void main() {
       'placeId': 'p1',
       'accountIds': ['a1'],
     });
+  });
+
+  testWidgets('đang lưu dở thì chờ máy chủ lưu xong mới gửi', (tester) async {
+    await open(tester, const SharePlace('p1'), place: _place);
+    await tap(tester, 'Minh Anh');
+    final container = ProviderScope.containerOf(tester.element(find.text('Gửi cho ai?')));
+    saved.gate = Completer<void>();
+    unawaited(container.read(savedPlacesProvider.notifier).save(_place));
+    await tester.pump();
+    await tester.tap(find.text('Gửi'));
+    await tester.pump();
+    expect(server.shares, isEmpty);
+
+    saved.gate!.complete();
+    await tester.pumpAndSettle();
+    expect(saved.calls.where((c) => c.startsWith('put:')), hasLength(1));
+    expect(server.shares, hasLength(1));
+    expect(find.text('Đã gửi cho Minh Anh'), findsOneWidget);
   });
 }

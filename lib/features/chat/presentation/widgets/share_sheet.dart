@@ -7,7 +7,6 @@ import '../../../../core/design_system/tokens/app_dimens.dart';
 import '../../../../core/design_system/tokens/app_icons.dart';
 import '../../../../core/design_system/tokens/app_typography.dart';
 import '../../../../core/l10n/l10n_context.dart';
-import '../../../../core/result/failure.dart';
 import '../../../../core/result/result.dart';
 import '../../../../core/shared/community/domain/community_models.dart';
 import '../../../../core/shared/community/presentation/community_widgets.dart';
@@ -69,33 +68,24 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
     });
   }
 
-  /// Lưu nơi nếu chưa lưu; người dùng đã thấy chữ "Lưu và gửi".
-  Future<Failure?> _ensureSaved() async {
-    final place = widget.place;
-    if (place == null) return null;
-    final notifier = ref.read(savedPlacesProvider.notifier);
-    if (ref.read(savedPlacesProvider).hasError) ref.invalidate(savedPlacesProvider);
-    try {
-      final saved = await ref.read(savedPlacesProvider.future);
-      return saved.of(place.id) == null ? await notifier.save(place) : null;
-    } on Failure catch (failure) {
-      return failure;
-    }
-  }
-
   /// [context] nằm dưới messenger của tấm.
   Future<void> _send(BuildContext context) async {
     final l10n = context.l10n;
     final route = ModalRoute.of(context);
     final caller = widget.caller;
-    final share = ref.read(chatShareProvider);
     final picked = {..._picked};
-    final note = _note.text;
     setState(() => _sending = true);
-
-    final unsaved = await _ensureSaved();
-    final result =
-        unsaved == null ? await share.send(widget.item, picked.keys.toSet(), note) : Err<Set<String>>(unsaved);
+    final result = await shareToPeople(
+      ProviderScope.containerOf(context, listen: false),
+      widget.item,
+      picked.keys.toSet(),
+      _note.text,
+      place: widget.place,
+    );
+    if (result == null) {
+      if (mounted) setState(() => _sending = false);
+      return;
+    }
 
     final sent = switch (result) { Ok(:final value) => value, Err() => const <String>{} };
     final missed = [for (final p in picked.values) if (!sent.contains(p.accountId)) p];
@@ -109,21 +99,23 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
               final names => l10n.postSentSome(got, names),
             },
         };
-    // Tấm đã đóng thì không pop nữa (sẽ đóng nhầm màn dưới), báo ở màn đó.
+    if (mounted) {
+      setState(() {
+        _sending = false;
+        if (result is Err) return;
+        _picked.clear();
+        _sent.addAll(sent);
+        _notSent
+          ..clear()
+          ..addAll(missed.map((p) => p.accountId));
+      });
+    }
+    // Tấm đã đóng hoặc nằm dưới màn khác thì không pop (sẽ đóng nhầm màn), báo ở màn đã mở tấm.
     if (!context.mounted || !(route?.isCurrent ?? false)) {
       if (caller.mounted) caller.showSnackBar(SnackBar(content: Text(text(caller.context))));
       return;
     }
     if (result is Ok && missed.isEmpty) return Navigator.of(context).pop(text(context));
-    setState(() {
-      _sending = false;
-      if (result is Err) return;
-      _picked.clear();
-      _sent.addAll(sent);
-      _notSent
-        ..clear()
-        ..addAll(missed.map((p) => p.accountId));
-    });
     showCommunitySnack(context, text(context));
   }
 
@@ -137,7 +129,8 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
             children: [
               PostSheetHeader(title: context.l10n.postSendTitle, subtitle: widget.place?.name),
               Flexible(child: _people(context)),
-              _message(context),
+              // Bàn phím mở trên máy nhỏ: ô chỉ một dòng để còn chỗ cho danh sách.
+              _message(context, maxLines: maxHeight < 400 ? 1 : 3),
             ],
           ),
         ),
@@ -229,7 +222,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
   }
 
   /// Nằm ở thân tấm chứ không ở chân: snackbar hiện trên chân nên che ô này, không che dòng của từng người.
-  Widget _message(BuildContext context) {
+  Widget _message(BuildContext context, {required int maxLines}) {
     final l10n = context.l10n;
     final style = AppTypography.body;
     return Padding(
@@ -242,7 +235,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
             controller: _note,
             enabled: !_sending,
             minLines: 1,
-            maxLines: 3,
+            maxLines: maxLines,
             keyboardType: TextInputType.multiline,
             textCapitalization: TextCapitalization.sentences,
             inputFormatters: [LengthLimitingTextInputFormatter(shareMaxText)],
