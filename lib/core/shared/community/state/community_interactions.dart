@@ -20,6 +20,7 @@ class CommunityInteractions {
     this.blocked = const {},
     this.followRevision = 0,
     this.hideRevision = 0,
+    this.blockRevision = 0,
   });
 
   final Map<String, ({bool isLiked, int likeCount})> likes;
@@ -35,6 +36,9 @@ class CommunityInteractions {
   /// Tăng khi máy chủ đã ghi xong; bảng tin nghe hai số này để không tải lại trước lệnh ghi.
   final int followRevision;
   final int hideRevision;
+
+  /// Tăng khi máy chủ đã ghi xong chặn hoặc bỏ chặn. Tìm bạn bè nghe số này: máy chủ không trả người đã chặn nhau.
+  final int blockRevision;
 
   bool isLiked(FeedPost p) => likes[p.id]?.isLiked ?? p.isLiked;
   int likeCount(FeedPost p) => likes[p.id]?.likeCount ?? p.likeCount;
@@ -58,6 +62,7 @@ class CommunityInteractions {
     Map<String, bool>? blocked,
     int? followRevision,
     int? hideRevision,
+    int? blockRevision,
   }) =>
       CommunityInteractions(
         likes: likes ?? this.likes,
@@ -69,6 +74,7 @@ class CommunityInteractions {
         blocked: blocked ?? this.blocked,
         followRevision: followRevision ?? this.followRevision,
         hideRevision: hideRevision ?? this.hideRevision,
+        blockRevision: blockRevision ?? this.blockRevision,
       );
 }
 
@@ -198,8 +204,9 @@ class CommunityInteractionsController extends Notifier<CommunityInteractions> {
 
   static CommunityInteractions _blockConfirmed(CommunityInteractions s, String accountId, bool blocked) =>
       _hideConfirmed(blocked
-          ? s.copyWith(follows: _with(s.follows, accountId, false), followRevision: s.followRevision + 1)
-          : s);
+              ? s.copyWith(follows: _with(s.follows, accountId, false), followRevision: s.followRevision + 1)
+              : s)
+          .copyWith(blockRevision: s.blockRevision + 1);
 
   static CommunityInteractions _hideConfirmed(CommunityInteractions s) => s.copyWith(hideRevision: s.hideRevision + 1);
 

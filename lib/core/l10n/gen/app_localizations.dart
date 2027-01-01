@@ -1945,20 +1945,26 @@ abstract class AppLocalizations {
   /// RD-03o · Câu phụ khi chưa tìm (TASK-187).
   ///
   /// In vi, this message translates to:
-  /// **'Gõ đủ tên người dùng của bạn mình, như hoai_an. Chưa tìm được theo tên hiển thị.'**
+  /// **'Gõ tên hoặc tên người dùng của bạn mình, như hoai_an. Tài khoản riêng tư thì phải gõ đủ tên người dùng.'**
   String get findPersonGuide;
+
+  /// RD-03o · Chữ mờ và nhãn đọc của ô tìm (TASK-187).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên hoặc tên người dùng'**
+  String get findPersonField;
+
+  /// RD-03o · Câu báo dưới ô khi bấm Tìm mà chưa đủ chữ (TASK-187).
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần ít nhất 2 ký tự'**
+  String get findPersonTooShort;
 
   /// RD-03o · Câu phụ khi không thấy (TASK-187).
   ///
   /// In vi, this message translates to:
   /// **'Kiểm tra lại tên người dùng rồi tìm lại.'**
   String get findPersonNotFoundBody;
-
-  /// RD-03o · Dòng quan hệ khi tìm ra chính mình (TASK-187).
-  ///
-  /// In vi, this message translates to:
-  /// **'Đây là bạn'**
-  String get findPersonIsMe;
 
   /// RD-08 · TASK-092.
   ///

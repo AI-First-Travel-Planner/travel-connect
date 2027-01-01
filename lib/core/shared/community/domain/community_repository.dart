@@ -51,8 +51,12 @@ abstract interface class PeopleRepository {
   Future<Result<PersonProfile>> fetchProfile(String accountId);
 
   /// `GET /profiles/by-username/{username}`: chỉ khớp đúng nguyên tên. `Ok(null)` là không thấy, gồm cả người mình đã
-  /// chặn (TASK-187 §11 A3).
+  /// chặn (TASK-187 §11 A3). RD-13 dùng khi mời vào chuyến.
   Future<Result<PersonProfile?>> findByUsername(String username);
+
+  /// `GET /profiles/search`: khớp một phần tên hiển thị hoặc tên người dùng, không phân biệt hoa thường và dấu. Hồ sơ
+  /// riêng tư chỉ ra khi [query] đúng cả tên người dùng. Không trả chính mình và người đã chặn nhau.
+  Future<Result<CommunityPage<AuthorRef>>> searchPeople(String query, {int limit = 20, int offset = 0});
 
   /// Chuyến: `GET /profiles/{accountId}/shared-trips`.
   Future<Result<List<FeedPost>>> fetchPosts(String accountId);
