@@ -369,8 +369,7 @@ void main() {
     expect(tester.widget<NotificationsScreen>(find.byType(NotificationsScreen)).initialTab, NotificationsTab.invites);
     expect(find.text('Minh Anh mời bạn đi cùng'), findsOneWidget);
 
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+    await _tap(tester, find.descendant(of: find.byType(NotificationsScreen), matching: find.byIcon(Icons.arrow_back)));
     expect(find.byType(SettingsScreen), findsOneWidget);
   });
 
