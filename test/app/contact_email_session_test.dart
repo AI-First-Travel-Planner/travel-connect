@@ -265,7 +265,9 @@ Future<void> _login(WidgetTester tester, String phone) async {
   expect(find.byType(HomeScreen), findsOneWidget);
 }
 
-void _expectExpiredLogin(WidgetTester tester) {
+/// Chuyển màn dài 450 ms và bắt đầu sau khi có kết quả: thêm một nhịp để màn cũ được gỡ hẳn.
+Future<void> _expectExpiredLogin(WidgetTester tester) async {
+  await _beat(tester);
   expect(find.byType(AuthScreen), findsOneWidget);
   expect(find.byType(SettingsScreen), findsNothing);
   expect(find.text(L10n.authSessionExpired), findsOneWidget);
@@ -477,7 +479,7 @@ void main() {
       final before = _state(tester);
       _repo.changes.add(_expired);
       await _save(tester, _a);
-      _expectExpiredLogin(tester);
+      await _expectExpiredLogin(tester);
       await _login(tester, _phone);
       expect(_state(tester), same(before));
     });
@@ -486,7 +488,7 @@ void main() {
       await _open(tester, contact: _a);
       _repo.changes.add(_expired);
       await _remove(tester);
-      _expectExpiredLogin(tester);
+      await _expectExpiredLogin(tester);
     });
 
     testWidgets('401 khi gửi lại', (tester) async {
@@ -494,7 +496,7 @@ void main() {
       _repo.resends.add(_expired);
       await _tap(tester, _row(L10n.contactEmail));
       await _tap(tester, _button(L10n.authResendVerification));
-      _expectExpiredLogin(tester);
+      await _expectExpiredLogin(tester);
     });
 
     testWidgets('401 khi lấy lại phiên ở phía sau', (tester) async {
@@ -504,14 +506,14 @@ void main() {
       await _closeSheet(tester);
       _repo.onGet = () async => _expired;
       await _wait(tester, const Duration(seconds: 31));
-      _expectExpiredLogin(tester);
+      await _expectExpiredLogin(tester);
     });
 
     testWidgets('customToken bị từ chối', (tester) async {
       await _open(tester);
       _repo.opens.add(const Err(UnauthenticatedFailure(code: 'AUTH_IDENTITY_CUSTOM_TOKEN_REJECTED')));
       await _save(tester, _a);
-      _expectExpiredLogin(tester);
+      await _expectExpiredLogin(tester);
     });
 
     testWidgets('403 ACCOUNT_NOT_REGISTERED khi lưu: ở Đăng nhập, không có dải', (tester) async {
@@ -650,14 +652,14 @@ void main() {
       // TC-T175-44: sau đó phiên bị từ chối thì về Đăng nhập, không kẹt vì tưởng đã gọi xoá.
       _repo.onGet = () async => _expired;
       await _resume(tester);
-      _expectExpiredLogin(tester);
+      await _expectExpiredLogin(tester);
     });
 
     testWidgets('401: về Đăng nhập, không coi là đã xoá', (tester) async {
       final result = await delete(tester, get: () async => _expired);
       expect((result! as Err).failure, isA<UnauthenticatedFailure>());
       expect(_repo.log, isNot(contains('DELETE-ME')));
-      _expectExpiredLogin(tester);
+      await _expectExpiredLogin(tester);
     });
   });
 
@@ -705,9 +707,13 @@ void main() {
       testWidgets('mở Cài đặt khi ${verified ? 'đã' : 'chưa'} xác minh', (tester) async {
         await _open(tester, contact: _a, verified: verified);
         await tester.binding.handlePopRoute();
+        // Đóng xong hẳn mới bấm được nút bên dưới.
         await _beat(tester);
+        await _beat(tester);
+        expect(find.byType(SettingsScreen), findsNothing);
         await tester.tap(find.byIcon(Icons.settings_outlined));
         await _beat(tester);
+        expect(find.byType(SettingsScreen), findsOneWidget);
         expect(_repo.log, verified ? isEmpty : ['GET!']);
       });
     }
@@ -771,7 +777,7 @@ void main() {
       await openLink(tester);
       _repo.onGet = () async => _expired;
       await _wait(tester, const Duration(seconds: 31));
-      _expectExpiredLogin(tester);
+      await _expectExpiredLogin(tester);
       expect(_repo.log, isNot(contains('GET!')));
     });
   });
