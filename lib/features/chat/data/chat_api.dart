@@ -18,11 +18,13 @@ abstract final class ChatPaths {
       '${messages(conversationId)}/${Uri.encodeComponent(messageId)}';
   static String heart(String conversationId, String messageId) => '${message(conversationId, messageId)}/heart';
   static String read(String conversationId) => '${_conversation(conversationId)}/read';
+  static String mute(String conversationId) => '${_conversation(conversationId)}/mute';
   static String _conversation(String id) => '$conversations/${Uri.encodeComponent(id)}';
 }
 
 /// Client HTTP typed cho `chat-api.md` v0.1 §2.1 (danh sách), §2.2 (mở cuộc riêng), §2.3 (người để nhắn), §2.4 (lịch
-/// sử, bù tin), §2.5 (gửi), §2.6 (thu hồi), §2.7 (tim), §2.8 (đã đọc), §2.10 (tìm), §2.11 (gửi cho nhiều người), và v0.3 §2.12 (nhóm của chuyến).
+/// sử, bù tin), §2.5 (gửi), §2.6 (thu hồi), §2.7 (tim), §2.8 (đã đọc), §2.9 (tắt thông báo), §2.10 (tìm), §2.11 (gửi
+/// cho nhiều người), và v0.3 §2.12 (nhóm của chuyến).
 /// Chỉ tầng `data` được gọi lớp này (rule 03 luật 2).
 class ChatApi {
   const ChatApi(this._client);
@@ -125,6 +127,12 @@ class ChatApi {
   Future<Result<void>> markRead(String conversationId, int upToSeq) => _client.postWithoutIdempotency(
         ChatPaths.read(conversationId),
         body: {'upToSeq': upToSeq},
+        parse: (_) {},
+      );
+
+  Future<Result<void>> setMuted(String conversationId, bool muted) => _client.put(
+        ChatPaths.mute(conversationId),
+        body: {'isMuted': muted},
         parse: (_) {},
       );
 }

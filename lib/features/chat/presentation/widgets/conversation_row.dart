@@ -169,7 +169,7 @@ class ConversationRow extends ConsumerWidget {
       subtitle: last == null ? '' : _subtitle(context, last),
       time: last == null ? null : _time(context, last.createdAt.toLocal(), ref.watch(chatClockProvider)()),
       unreadCount: conversation.unreadCount,
-      muted: conversation.muted,
+      muted: conversation.muted ?? false,
       onTap: onTap,
     );
   }

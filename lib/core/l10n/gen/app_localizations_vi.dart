@@ -2111,6 +2111,15 @@ class AppLocalizationsVi extends AppLocalizations {
   String get chatMuted => 'Đã tắt thông báo';
 
   @override
+  String get chatInfo => 'Thông tin';
+
+  @override
+  String get chatMute => 'Tắt thông báo';
+
+  @override
+  String get chatMuteHint => 'Tin mới vẫn vào, không rung máy';
+
+  @override
   String get chatMoreFailed => 'Chưa tải được thêm cuộc trò chuyện.';
 
   @override
