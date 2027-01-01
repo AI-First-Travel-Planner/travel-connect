@@ -79,11 +79,4 @@ class RemoteFeedRepository implements FeedRepository {
   @override
   Future<Result<void>> removePlaceFromTrip({required String placeId, required String tripId}) async =>
       const Err(UnsupportedFailure());
-
-  @override
-  Future<Result<List<SendTarget>>> fetchSendTargets() async => const Err(UnsupportedFailure());
-
-  @override
-  Future<Result<void>> sendPost(String postId, List<String> targetIds, {required String idempotencyKey}) async =>
-      const Err(UnsupportedFailure());
 }

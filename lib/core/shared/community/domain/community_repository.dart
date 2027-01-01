@@ -36,10 +36,6 @@ abstract interface class FeedRepository {
   Future<Result<List<TripPick>>> fetchTripsForPlace(String placeId);
   Future<Result<void>> addPlaceToTrip({required String placeId, required String tripId, required String idempotencyKey});
   Future<Result<void>> removePlaceFromTrip({required String placeId, required String tripId});
-
-  /// Gửi bài cho bạn bè hoặc nhóm (`chat.md`). Chưa có trên staging.
-  Future<Result<List<SendTarget>>> fetchSendTargets();
-  Future<Result<void>> sendPost(String postId, List<String> targetIds, {required String idempotencyKey});
 }
 
 /// Hai danh sách theo dõi của một tài khoản: người theo dõi họ, người họ đang theo dõi.

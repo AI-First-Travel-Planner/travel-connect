@@ -86,8 +86,8 @@ class ApiClient {
   }) =>
       _send('PATCH', path, body: body, contentType: contentType, parse: parse);
 
-  Future<Result<T>> delete<T>(String path, {required T Function(Object? data) parse}) =>
-      _send('DELETE', path, parse: parse);
+  Future<Result<T>> delete<T>(String path, {Map<String, dynamic>? query, required T Function(Object? data) parse}) =>
+      _send('DELETE', path, query: query, parse: parse);
 
   void close() => dio.close();
 

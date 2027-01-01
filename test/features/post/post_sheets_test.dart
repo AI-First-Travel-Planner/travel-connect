@@ -1,11 +1,8 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
-import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
@@ -31,20 +28,11 @@ class _Repository extends MockCommunityRepository {
   }
 
   final deleted = <String>[];
-  List<String>? sent;
-  Completer<void>? sendGate;
 
   @override
   Future<Result<void>> deleteComment(String postId, String commentId) {
     deleted.add(commentId);
     return super.deleteComment(postId, commentId);
-  }
-
-  @override
-  Future<Result<void>> sendPost(String postId, List<String> targetIds, {required String idempotencyKey}) async {
-    sent = targetIds;
-    await sendGate?.future;
-    return super.sendPost(postId, targetIds, idempotencyKey: idempotencyKey);
   }
 }
 
@@ -91,7 +79,6 @@ void main() {
   }
 
   void comments(BuildContext context, FeedPost post) => showCommentsSheet(context, post);
-  void send(BuildContext context, FeedPost post) => showSendSheet(context, post.id);
   Finder iconButton(String label) => find.byWidgetPredicate((w) => w is AppIconButton && w.label == label);
 
   testWidgets('tấm bình luận: số bình luận, thích bài, cờ báo cáo bài', (tester) async {
@@ -152,81 +139,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getBottomLeft(find.byType(TextField)).dy, inInclusiveRange(844 - 320 - 24, 844 - 320));
     expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('TC-T091-6 gửi cho 2 nơi', (tester) async {
-    await open(tester, send);
-    expect(find.text('Gửi cho ai?'), findsOneWidget);
-    expect(find.text('Nhóm 3 người'), findsOneWidget);
-    expect(find.text('Gửi cách khác'), findsOneWidget);
-
-    await tester.tap(find.text('Minh Anh'));
-    await tester.pumpAndSettle();
-    expect(find.text('Gửi'), findsOneWidget);
-    await tester.tap(find.text('Quốc Huy'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Gửi 2 nơi'));
-    await tester.pumpAndSettle();
-
-    expect(repo.sent, ['u-minh-anh', 'u-quoc-huy']);
-    expect(find.text('Gửi cho ai?'), findsNothing);
-    expect(find.text('Đã gửi tới 2 nơi'), findsOneWidget);
-  });
-
-  testWidgets('gửi một nơi thì báo tên; gửi lỗi thì giữ tấm và lựa chọn', (tester) async {
-    await open(tester, send);
-    await tester.tap(find.text('Minh Anh'));
-    await tester.pumpAndSettle();
-    repo.failWith = const OfflineFailure();
-    await tester.tap(find.text('Gửi'));
-    await tester.pumpAndSettle();
-    expect(find.text('Gửi cho ai?'), findsOneWidget);
-    expect(find.textContaining('mạng'), findsOneWidget);
-
-    repo.failWith = null;
-    await tester.pump(const Duration(seconds: 6));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Gửi'));
-    await tester.pumpAndSettle();
-    expect(find.text('Đã gửi cho Minh Anh'), findsOneWidget);
-  });
-
-  testWidgets('đóng tấm khi đang gửi thì không đóng thêm màn dưới, vẫn báo đã gửi', (tester) async {
-    await open(tester, send);
-    repo.sendGate = Completer<void>();
-    await tester.tap(find.text('Minh Anh'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Gửi'));
-    await tester.pump();
-    await tester.tap(iconButton('Đóng'));
-    await tester.pump();
-    repo.sendGate!.complete();
-    await tester.pumpAndSettle();
-
-    expect(find.text('dòng 20'), findsOneWidget);
-    expect(find.text('Đã gửi cho Minh Anh'), findsOneWidget);
-  });
-
-  testWidgets('Chép link và Gửi cách khác chưa có', (tester) async {
-    await open(tester, send);
-    await tester.tap(find.text('Chép link'));
-    await tester.pumpAndSettle();
-    expect(find.text('Tính năng này sẽ có ở bản sau.'), findsOneWidget);
-  });
-
-  testWidgets('máy chủ chưa có việc gửi thì nói rõ', (tester) async {
-    await open(tester, (context, post) {
-      repo.failWith = const UnsupportedFailure();
-      showSendSheet(context, post.id);
-    });
-    expect(find.text('Tính năng này sẽ có ở bản sau.'), findsOneWidget);
-  });
-
-  testWidgets('TC-T091-8 cỡ chữ 130%, rộng 360: các tấm không tràn', (tester) async {
-    await open(tester, send, size: const Size(360, 640), textScale: 1.3);
-    expect(tester.takeException(), isNull);
-    await tester.tap(iconButton('Đóng'));
-    await tester.pumpAndSettle();
   });
 
   testWidgets('TC-T091-8 tấm bình luận không tràn khi chữ lớn', (tester) async {

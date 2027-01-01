@@ -85,6 +85,8 @@ class _Repo implements ItineraryRepository, ItinerarySaveRepository {
   @override
   Future<Result<Itinerary>> saveActivities(String tripId, ItinerarySaveDraft draft) => _edit();
   @override
+  Future<Result<Itinerary>> removeSuggestion(String tripId, String suggestionId, int version) => _edit();
+  @override
   Future<Result<ItineraryEdit>> updateActivity(String tripId, String activityId, ActivityPatch patch) => _edit();
   @override
   Future<Result<ItineraryEdit>> reorderDay(

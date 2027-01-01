@@ -1145,6 +1145,555 @@ as List<MessageHitDto>,
 
 
 /// @nodoc
+mixin _$ShareResultsDto {
+
+ List<ShareResultDto> get results;
+/// Create a copy of ShareResultsDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ShareResultsDtoCopyWith<ShareResultsDto> get copyWith => _$ShareResultsDtoCopyWithImpl<ShareResultsDto>(this as ShareResultsDto, _$identity);
+
+  /// Serializes this ShareResultsDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as ShareResultsDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ShareResultsDto&&const DeepCollectionEquality().equals(other.results, _this.results));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as ShareResultsDto;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.results));
+}
+
+@override
+String toString() {
+  final _this = this as ShareResultsDto;
+  return 'ShareResultsDto(results: ${_this.results})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ShareResultsDtoCopyWith<$Res>  {
+  factory $ShareResultsDtoCopyWith(ShareResultsDto value, $Res Function(ShareResultsDto) _then) = _$ShareResultsDtoCopyWithImpl;
+@useResult
+$Res call({
+ List<ShareResultDto> results
+});
+
+
+
+
+}
+/// @nodoc
+class _$ShareResultsDtoCopyWithImpl<$Res>
+    implements $ShareResultsDtoCopyWith<$Res> {
+  _$ShareResultsDtoCopyWithImpl(this._self, this._then);
+
+  final ShareResultsDto _self;
+  final $Res Function(ShareResultsDto) _then;
+
+/// Create a copy of ShareResultsDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? results = null,}) {
+  return _then(ShareResultsDto(
+results: null == results ? _self.results : results // ignore: cast_nullable_to_non_nullable
+as List<ShareResultDto>,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [ShareResultsDto].
+extension ShareResultsDtoPatterns on ShareResultsDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ShareResultsDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _ShareResultsDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ShareResultsDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _ShareResultsDto():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ShareResultsDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _ShareResultsDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<ShareResultDto> results)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _ShareResultsDto() when $default != null:
+return $default(_that.results);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<ShareResultDto> results)  $default,) {final _that = this;
+switch (_that) {
+case _ShareResultsDto():
+return $default(_that.results);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<ShareResultDto> results)?  $default,) {final _that = this;
+switch (_that) {
+case _ShareResultsDto() when $default != null:
+return $default(_that.results);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _ShareResultsDto implements ShareResultsDto {
+  const _ShareResultsDto({required  List<ShareResultDto> results}): _results = results;
+  factory _ShareResultsDto.fromJson(Map<String, dynamic> json) => _$ShareResultsDtoFromJson(json);
+
+ final  List<ShareResultDto> _results;
+@override List<ShareResultDto> get results {
+  if (_results is EqualUnmodifiableListView) return _results;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_results);
+}
+
+
+/// Create a copy of ShareResultsDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ShareResultsDtoCopyWith<_ShareResultsDto> get copyWith => __$ShareResultsDtoCopyWithImpl<_ShareResultsDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$ShareResultsDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ShareResultsDto&&const DeepCollectionEquality().equals(other.results, _results));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_results));
+}
+
+@override
+String toString() {
+    return 'ShareResultsDto(results: $results)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ShareResultsDtoCopyWith<$Res> implements $ShareResultsDtoCopyWith<$Res> {
+  factory _$ShareResultsDtoCopyWith(_ShareResultsDto value, $Res Function(_ShareResultsDto) _then) = __$ShareResultsDtoCopyWithImpl;
+@override @useResult
+$Res call({
+ List<ShareResultDto> results
+});
+
+
+
+
+}
+/// @nodoc
+class __$ShareResultsDtoCopyWithImpl<$Res>
+    implements _$ShareResultsDtoCopyWith<$Res> {
+  __$ShareResultsDtoCopyWithImpl(this._self, this._then);
+
+  final _ShareResultsDto _self;
+  final $Res Function(_ShareResultsDto) _then;
+
+/// Create a copy of ShareResultsDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? results = null,}) {
+  return _then(_ShareResultsDto(
+results: null == results ? _self._results : results // ignore: cast_nullable_to_non_nullable
+as List<ShareResultDto>,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$ShareResultDto {
+
+ String get accountId; bool get isSent;
+/// Create a copy of ShareResultDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ShareResultDtoCopyWith<ShareResultDto> get copyWith => _$ShareResultDtoCopyWithImpl<ShareResultDto>(this as ShareResultDto, _$identity);
+
+  /// Serializes this ShareResultDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as ShareResultDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ShareResultDto&&(identical(other.accountId, _this.accountId) || other.accountId == _this.accountId)&&(identical(other.isSent, _this.isSent) || other.isSent == _this.isSent));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as ShareResultDto;
+  return Object.hash(runtimeType,_this.accountId,_this.isSent);
+}
+
+@override
+String toString() {
+  final _this = this as ShareResultDto;
+  return 'ShareResultDto(accountId: ${_this.accountId}, isSent: ${_this.isSent})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ShareResultDtoCopyWith<$Res>  {
+  factory $ShareResultDtoCopyWith(ShareResultDto value, $Res Function(ShareResultDto) _then) = _$ShareResultDtoCopyWithImpl;
+@useResult
+$Res call({
+ String accountId, bool isSent
+});
+
+
+
+
+}
+/// @nodoc
+class _$ShareResultDtoCopyWithImpl<$Res>
+    implements $ShareResultDtoCopyWith<$Res> {
+  _$ShareResultDtoCopyWithImpl(this._self, this._then);
+
+  final ShareResultDto _self;
+  final $Res Function(ShareResultDto) _then;
+
+/// Create a copy of ShareResultDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? accountId = null,Object? isSent = null,}) {
+  return _then(ShareResultDto(
+accountId: null == accountId ? _self.accountId : accountId // ignore: cast_nullable_to_non_nullable
+as String,isSent: null == isSent ? _self.isSent : isSent // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [ShareResultDto].
+extension ShareResultDtoPatterns on ShareResultDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ShareResultDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _ShareResultDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ShareResultDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _ShareResultDto():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ShareResultDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _ShareResultDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String accountId,  bool isSent)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _ShareResultDto() when $default != null:
+return $default(_that.accountId,_that.isSent);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String accountId,  bool isSent)  $default,) {final _that = this;
+switch (_that) {
+case _ShareResultDto():
+return $default(_that.accountId,_that.isSent);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String accountId,  bool isSent)?  $default,) {final _that = this;
+switch (_that) {
+case _ShareResultDto() when $default != null:
+return $default(_that.accountId,_that.isSent);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _ShareResultDto implements ShareResultDto {
+  const _ShareResultDto({required this.accountId, required this.isSent});
+  factory _ShareResultDto.fromJson(Map<String, dynamic> json) => _$ShareResultDtoFromJson(json);
+
+@override final  String accountId;
+@override final  bool isSent;
+
+/// Create a copy of ShareResultDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ShareResultDtoCopyWith<_ShareResultDto> get copyWith => __$ShareResultDtoCopyWithImpl<_ShareResultDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$ShareResultDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ShareResultDto&&(identical(other.accountId, accountId) || other.accountId == accountId)&&(identical(other.isSent, isSent) || other.isSent == isSent));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,accountId,isSent);
+}
+
+@override
+String toString() {
+    return 'ShareResultDto(accountId: $accountId, isSent: $isSent)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ShareResultDtoCopyWith<$Res> implements $ShareResultDtoCopyWith<$Res> {
+  factory _$ShareResultDtoCopyWith(_ShareResultDto value, $Res Function(_ShareResultDto) _then) = __$ShareResultDtoCopyWithImpl;
+@override @useResult
+$Res call({
+ String accountId, bool isSent
+});
+
+
+
+
+}
+/// @nodoc
+class __$ShareResultDtoCopyWithImpl<$Res>
+    implements _$ShareResultDtoCopyWith<$Res> {
+  __$ShareResultDtoCopyWithImpl(this._self, this._then);
+
+  final _ShareResultDto _self;
+  final $Res Function(_ShareResultDto) _then;
+
+/// Create a copy of ShareResultDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? accountId = null,Object? isSent = null,}) {
+  return _then(_ShareResultDto(
+accountId: null == accountId ? _self.accountId : accountId // ignore: cast_nullable_to_non_nullable
+as String,isSent: null == isSent ? _self.isSent : isSent // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
 mixin _$ChatPlaceDto {
 
  String get name;

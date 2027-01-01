@@ -86,6 +86,28 @@ Map<String, dynamic> _$ChatSearchDtoToJson(_ChatSearchDto instance) =>
       'messages': instance.messages,
     };
 
+_ShareResultsDto _$ShareResultsDtoFromJson(Map<String, dynamic> json) =>
+    _ShareResultsDto(
+      results: (json['results'] as List<dynamic>)
+          .map((e) => ShareResultDto.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+
+Map<String, dynamic> _$ShareResultsDtoToJson(_ShareResultsDto instance) =>
+    <String, dynamic>{'results': instance.results};
+
+_ShareResultDto _$ShareResultDtoFromJson(Map<String, dynamic> json) =>
+    _ShareResultDto(
+      accountId: json['accountId'] as String,
+      isSent: json['isSent'] as bool,
+    );
+
+Map<String, dynamic> _$ShareResultDtoToJson(_ShareResultDto instance) =>
+    <String, dynamic>{
+      'accountId': instance.accountId,
+      'isSent': instance.isSent,
+    };
+
 _ChatPlaceDto _$ChatPlaceDtoFromJson(Map<String, dynamic> json) =>
     _ChatPlaceDto(name: json['name'] as String);
 

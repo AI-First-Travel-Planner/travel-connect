@@ -151,6 +151,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
     final tripCount = ref.watch(placeSharedTripsProvider(widget.placeId).select((s) => s.list?.total ?? 0));
     // Tải danh sách đã lưu dùng chung ngay khi mở, để nút lưu và dấu trang biết trạng thái (FR-T148-1).
     final saved = ref.watch(savedPlacesProvider);
+    final navigator = ref.watch(communityNavigatorProvider);
     final title = switch (detail) {
       AsyncData(:final value) => _showTitle ? value.place.name : '',
       _ => widget.initialName ?? '',
@@ -184,14 +185,30 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
               title: title,
               onBack: () => Navigator.of(context).maybePop(),
               trailing: switch (detail) {
-                AsyncData(value: PlaceDetail(place: PlaceInfo(:final coordinates?))) => IconButton(
-                  tooltip: context.l10n.placeDetailDirectionsGoogle,
-                  icon: Icon(
-                    AppIcons.navigationArrow,
-                    color: AppColors.textPrimary,
-                    semanticLabel: context.l10n.placeDetailDirectionsGoogle,
-                  ),
-                  onPressed: () => _openLink(_directionsTo(coordinates)),
+                AsyncData(value: PlaceDetail(:final place)) => Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (navigator.canOpenTripChat(context))
+                      IconButton(
+                        tooltip: context.l10n.communitySend,
+                        icon: Icon(
+                          AppIcons.paperPlaneTilt,
+                          color: AppColors.textPrimary,
+                          semanticLabel: context.l10n.communitySend,
+                        ),
+                        onPressed: () => navigator.openSendPlace(context, savedPlaceOf(place)),
+                      ),
+                    if (place.coordinates case final coordinates?)
+                      IconButton(
+                        tooltip: context.l10n.placeDetailDirectionsGoogle,
+                        icon: Icon(
+                          AppIcons.navigationArrow,
+                          color: AppColors.textPrimary,
+                          semanticLabel: context.l10n.placeDetailDirectionsGoogle,
+                        ),
+                        onPressed: () => _openLink(_directionsTo(coordinates)),
+                      ),
+                  ],
                 ),
                 _ => null,
               },
