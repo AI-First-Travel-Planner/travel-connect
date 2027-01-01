@@ -246,6 +246,12 @@ class AppCommunityNavigator implements CommunityNavigator {
       changeMyCheckinAudience(context, post, canPostPublicly: _hasPublicLevel(context));
 
   @override
+  Future<void> attachCheckinTrip(BuildContext context, CheckinPost post) => attachMyCheckin(context, post);
+
+  @override
+  Future<void> detachCheckinTrip(BuildContext context, CheckinPost post) => detachMyCheckin(context, post);
+
+  @override
   Future<bool> deleteCheckin(BuildContext context, CheckinPost post) => deleteMyCheckin(context, post);
 
   bool _hasPublicLevel(BuildContext context) =>

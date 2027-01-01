@@ -12,6 +12,9 @@ CheckinPlace checkinPlace(
   String? address = '1 Bạch Đằng',
   int? distanceMeters,
   DestinationPhoto? photo,
+  String? destinationId,
+  String? plannedTripId,
+  String? suggestedTripId,
 }) => CheckinPlace(
   id: id,
   name: name ?? 'Nơi $id',
@@ -20,6 +23,9 @@ CheckinPlace checkinPlace(
   destinationName: 'Đà Nẵng',
   distanceMeters: distanceMeters,
   photo: photo,
+  destinationId: destinationId,
+  plannedTripId: plannedTripId,
+  suggestedTripId: suggestedTripId,
 );
 
 /// Máy chủ check-in giả của test (TASK-191 → 193). Mặc định không có gợi ý, không tìm thấy gì.
@@ -47,6 +53,10 @@ class FakeCheckinRepository implements CheckinRepository {
   final deleted = <String>[];
   final deleteReplies = <Result<void>>[];
   Completer<void>? deleteGate;
+
+  /// Các lần gắn (`tripId`), gỡ (`null`) chuyến của bài đã đăng.
+  final tripChanges = <({String postId, String? tripId})>[];
+  final tripReplies = <Result<void>>[];
 
   Completer<void>? suggestGate;
   final searchGates = <String, Completer<void>>{};
@@ -89,5 +99,16 @@ class FakeCheckinRepository implements CheckinRepository {
     final reply = deleteReplies.isEmpty ? const Ok<void>(null) : deleteReplies.removeAt(0);
     await deleteGate?.future;
     return reply;
+  }
+
+  @override
+  Future<Result<void>> attachTrip(String postId, String tripId) => _changeTrip(postId, tripId);
+
+  @override
+  Future<Result<void>> detachTrip(String postId) => _changeTrip(postId, null);
+
+  Future<Result<void>> _changeTrip(String postId, String? tripId) async {
+    tripChanges.add((postId: postId, tripId: tripId));
+    return tripReplies.isEmpty ? const Ok(null) : tripReplies.removeAt(0);
   }
 }

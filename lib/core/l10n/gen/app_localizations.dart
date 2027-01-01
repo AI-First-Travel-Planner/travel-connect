@@ -5986,6 +5986,96 @@ abstract class AppLocalizations {
   /// **'Đã xoá bài'**
   String get checkinDeleted;
 
+  /// RD-50 bước 3 · Chip khi chưa gắn; RD-60, RD-09, RD-36 · mục trong menu bài của mình · TASK-237.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gắn vào chuyến'**
+  String get checkinTripAttach;
+
+  /// RD-60, RD-09, RD-36 · Mục trong menu bài của mình, nút ở hộp xác nhận · TASK-237.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gỡ khỏi chuyến'**
+  String get checkinTripDetach;
+
+  /// RD-50k · Tên tấm · TASK-237.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gắn với chuyến nào?'**
+  String get checkinTripTitle;
+
+  /// RD-50k · Mục bỏ chuyến · TASK-237.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không gắn chuyến'**
+  String get checkinTripNone;
+
+  /// RD-50k, RD-50 bước 3 · Ai xem được ảnh khi gắn chuyến · TASK-237.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cả nhóm của chuyến xem được ảnh trong bài, kể cả khi bài chỉ mình bạn xem.'**
+  String get checkinTripPhotosNote;
+
+  /// RD-50k · Bài có chi phí · TASK-237.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chi phí {amount} cũng được ghi vào Chi tiêu của chuyến.'**
+  String checkinTripCostNote(String amount);
+
+  /// RD-50k · Không có chuyến · TASK-237.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có chuyến nào gắn được. Bạn gắn được chuyến đã bắt đầu mà bạn là Trưởng nhóm hoặc Người sửa.'**
+  String get checkinTripEmpty;
+
+  /// RD-50 bước 3 · Nút trên snackbar khi chuyến không gắn được · TASK-237.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn chuyến khác'**
+  String get checkinOtherTrip;
+
+  /// RD-60, RD-09, RD-36 · Snackbar sau khi gắn · TASK-237.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gắn vào chuyến {trip}'**
+  String checkinTripAttached(String trip);
+
+  /// RD-60, RD-09, RD-36 · Snackbar sau khi gỡ · TASK-237.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gỡ khỏi chuyến'**
+  String get checkinTripDetached;
+
+  /// RD-09 · Tên hộp xác nhận gỡ · TASK-237.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gỡ bài khỏi chuyến?'**
+  String get checkinTripDetachTitle;
+
+  /// RD-09 · Hộp xác nhận gỡ · TASK-237.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh của bài sẽ không còn ở Kỷ niệm của chuyến. Khoản chi ghi từ bài này cũng bị xoá, kể cả khi bạn đã sửa. Bài đăng vẫn còn.'**
+  String get checkinTripDetachBody;
+
+  /// RD-50m, RD-50 bước 3 · Bài mới đang gắn chuyến · TASK-237.
+  ///
+  /// In vi, this message translates to:
+  /// **'Số tiền này cũng được ghi vào Chi tiêu của chuyến đã gắn.'**
+  String get checkinCostTripNote;
+
+  /// RD-50m · Sửa bài đang gắn chuyến · TASK-237.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khoản chi ở Chi tiêu của chuyến đổi theo, trừ khi bạn đã sửa hoặc xoá khoản đó.'**
+  String get checkinCostTripEditNote;
+
+  /// RD-50p · Hộp xác nhận xoá bài đang gắn chuyến · TASK-237.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài cùng lượt thích và bình luận sẽ mất, không lấy lại được. Ảnh ở Kỷ niệm và khoản chi ghi từ bài này ở chuyến cũng mất.'**
+  String get checkinDeleteTripBody;
+
   /// RD-15 · Tên màn; RD-11d · dòng mở màn · TASK-043.
   ///
   /// In vi, this message translates to:

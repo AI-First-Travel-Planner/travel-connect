@@ -14,6 +14,7 @@ import '../../features/auth/presentation/auth_legal_documents.dart';
 import '../../features/checkin/data/checkin_api.dart';
 import '../../features/checkin/data/remote_checkin_repository.dart';
 import '../../features/checkin/state/checkin_places_controller.dart';
+import '../../features/checkin/state/checkin_trips.dart';
 import '../../features/explore_map/data/explore_map_api.dart';
 import '../../features/explore_map/data/remote_explore_map_repository.dart';
 import '../../features/explore_map/state/explore_map_controller.dart';
@@ -411,6 +412,11 @@ final _communityOverrides = <Override>[
   checkinRepositoryProvider.overrideWith((ref) {
     ref.watch(communitySessionProvider);
     return RemoteCheckinRepository(CheckinApi(ref.watch(apiClientProvider)));
+  }),
+  // Chuyến để gắn bài check-in (TASK-237).
+  checkinTripRepositoryProvider.overrideWith((ref) {
+    ref.watch(communitySessionProvider);
+    return RemoteTripManageRepository(api: TripManageApi(ref.watch(apiClientProvider)));
   }),
   // Theo dõi thêm hoặc bỏ theo dõi thì đọc lại (TASK-164).
   myFollowingCountProvider.overrideWith((ref) async {

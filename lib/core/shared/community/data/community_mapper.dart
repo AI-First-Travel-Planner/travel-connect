@@ -84,6 +84,7 @@ CheckinPost toCheckin(CheckInDto dto) => CheckinPost(
       visibility: toPostVisibility(dto.visibility),
       visitedOn: dto.visitedOn,
       version: dto.version,
+      tripId: dto.tripId,
       isVerified: dto.isVerified,
       likeCount: dto.likeCount,
       commentCount: dto.commentCount,

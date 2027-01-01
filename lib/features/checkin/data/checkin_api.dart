@@ -4,7 +4,7 @@ import 'dto/checkin_place_dto.dart';
 
 typedef CheckinRatings = ({int? food, int? price, int? space, int? service});
 
-/// Client HTTP typed cho phần check-in của `community-api.md` v0.3. Chỉ tầng `data` gọi lớp này (rule 03 luật 2).
+/// Client HTTP typed cho phần check-in của `community-api.md` v0.6. Chỉ tầng `data` gọi lớp này (rule 03 luật 2).
 class CheckinApi {
   const CheckinApi(this._client);
 
@@ -39,6 +39,7 @@ class CheckinApi {
     required String visibility,
     required String visitedOn,
     ({double lat, double lng})? location,
+    String? tripId,
     required String idempotencyKey,
   }) => _client.post(
     _posts,
@@ -52,6 +53,7 @@ class CheckinApi {
       'visibility': visibility,
       'visitedOn': visitedOn,
       if (location != null) 'location': {'lat': location.lat, 'lng': location.lng},
+      'tripId': ?tripId,
     },
     parse: (data) => (data as Map<String, dynamic>)['id'] as String,
   );
@@ -84,6 +86,13 @@ class CheckinApi {
 
   /// §2.12.
   Future<Result<void>> deletePost(String postId) => _client.delete('$_posts/$postId', parse: (_) {});
+
+  /// §2.12. Gọi lại an toàn nên không có `Idempotency-Key`. Không đọc phản hồi, như [updatePost].
+  Future<Result<void>> attachTrip(String postId, String tripId) =>
+      _client.put('$_posts/$postId/trip', body: {'tripId': tripId}, parse: (_) {});
+
+  /// §2.12. Chưa gắn chuyến nào thì máy chủ cũng trả là xong.
+  Future<Result<void>> detachTrip(String postId) => _client.delete('$_posts/$postId/trip', parse: (_) {});
 
   static Map<String, int?> _ratings(CheckinRatings ratings) => {
     'food': ratings.food,

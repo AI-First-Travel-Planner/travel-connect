@@ -11,11 +11,13 @@ import '../../../core/shared/community/domain/community_models.dart';
 import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/shared/community/state/request_keys.dart';
 import '../../../core/shared/community/state/shared_post_revision.dart';
+import '../../../core/shared/trip_list/domain/trip_manage.dart';
 import '../domain/checkin_photo.dart';
 import '../domain/checkin_repository.dart';
 import '../domain/photo_look.dart';
 import 'checkin_photos_controller.dart';
 import 'checkin_places_controller.dart';
+import 'checkin_trips.dart';
 
 /// Ngày ở Việt Nam lúc [now], dạng nửa đêm UTC để cộng trừ ngày không lệch theo múi giờ của máy.
 DateTime vietnamToday(DateTime now) {
@@ -64,6 +66,9 @@ enum CheckinPostIssue {
   maybePosted,
   placeGone,
 
+  /// Chuyến đang chọn không gắn được nữa.
+  tripRefused,
+
   /// Bài đang sửa đã đổi ở nơi khác.
   changedElsewhere,
 
@@ -103,6 +108,8 @@ class CheckinFormState {
     this.ratings = const {},
     this.costVnd,
     this.visibility = PostVisibility.followers,
+    this.trip,
+    this.isTripChosen = false,
     this.phase = CheckinPostPhase.idle,
   });
 
@@ -116,6 +123,12 @@ class CheckinFormState {
   final Map<CheckinAspect, int> ratings;
   final int? costVnd;
   final PostVisibility visibility;
+
+  /// Chuyến sẽ gắn bài mới vào. Sửa bài thì luôn `null`: gắn, gỡ nằm ở menu của bài.
+  final TripSummary? trip;
+
+  /// Người dùng đã tự chọn hoặc bỏ chuyến: app không gắn sẵn nữa.
+  final bool isTripChosen;
   final CheckinPostPhase phase;
 
   bool get isSending => phase != CheckinPostPhase.idle;
@@ -126,6 +139,8 @@ class CheckinFormState {
     Map<CheckinAspect, int>? ratings,
     int? Function()? costVnd,
     PostVisibility? visibility,
+    TripSummary? Function()? trip,
+    bool? isTripChosen,
     CheckinPostPhase? phase,
   }) => CheckinFormState(
     visitedOn: visitedOn ?? this.visitedOn,
@@ -135,6 +150,8 @@ class CheckinFormState {
     ratings: ratings ?? this.ratings,
     costVnd: costVnd == null ? this.costVnd : costVnd(),
     visibility: visibility ?? this.visibility,
+    trip: trip == null ? this.trip : trip(),
+    isTripChosen: isTripChosen ?? this.isTripChosen,
     phase: phase ?? this.phase,
   );
 
@@ -145,6 +162,8 @@ class CheckinFormState {
     ratings: ratings,
     costVnd: costVnd,
     visibility: visibility,
+    trip: trip,
+    isTripChosen: isTripChosen,
     phase: phase,
   );
 }
@@ -195,6 +214,7 @@ class CheckinFormController extends Notifier<CheckinFormState> {
         _resend?.cancel();
         _wake();
       });
+    if (_editing == null) ref.listen(checkinTripsProvider, (_, _) => _suggestTrip());
     return switch (_editing) {
       null => CheckinFormState(visitedOn: vietnamToday(ref.read(checkinClockProvider)())),
       CheckinEditSession(:final post, :final story) => _stateOf(post, story),
@@ -225,9 +245,32 @@ class CheckinFormController extends Notifier<CheckinFormState> {
       ratings: hasFood ? state.ratings : ({...state.ratings}..remove(CheckinAspect.food)),
       costVnd: state.costVnd,
       visibility: state.visibility,
+      trip: state.trip,
+      isTripChosen: state.isTripChosen,
     );
     _tellPhotos();
+    _suggestTrip();
   }
+
+  /// Gắn sẵn chuyến máy chủ gợi ý khi nơi thuộc chuyến đó và ngày của bài nằm trong chuyến (AC-KP-62.5). Danh sách
+  /// chuyến về sau, đổi nơi, đổi ngày thì xét lại.
+  void _suggestTrip() {
+    final place = state.place;
+    if (place == null || state.isTripChosen || state.isSending) return;
+    final trips = ref.read(checkinTripsProvider).value ?? const <TripSummary>[];
+    final day = state.visitedOn.toIso8601String().substring(0, 10);
+    final trip = trips.where((trip) {
+      final (start, end) = (trip.startDate, trip.endDate);
+      if (start == null || end == null || day.compareTo(start) < 0 || day.compareTo(end) > 0) return false;
+      if (place.plannedTripId case final planned?) return trip.id == planned;
+      return trip.id == place.suggestedTripId &&
+          (trip.destinations ?? const []).any((stop) => stop.destinationId == place.destinationId);
+    }).firstOrNull;
+    state = state._with(trip: () => trip);
+  }
+
+  /// `null` là không gắn chuyến.
+  void setTrip(TripSummary? trip) => state = state._with(trip: () => trip, isTripChosen: true);
 
   /// Khung ảnh in tên nơi và ngày của bài (TASK-194).
   void _tellPhotos() {
@@ -248,6 +291,7 @@ class CheckinFormController extends Notifier<CheckinFormState> {
   void setVisitedOn(DateTime day) {
     state = state._with(visitedOn: day);
     _tellPhotos();
+    _suggestTrip();
   }
 
   void setCost(int? costVnd) => state = state._with(costVnd: () => costVnd);
@@ -380,6 +424,9 @@ class CheckinFormController extends Notifier<CheckinFormState> {
         return CheckinNotPosted(CheckinPostIssue.photoRefused, message);
       case ApiFailure(code: 'COMMUNITY_PLACE_NOT_FOUND'):
         return CheckinNotPosted(CheckinPostIssue.placeGone, message);
+      case ApiFailure(code: 'TRIP_NOT_FOUND' || 'TRIP_NOT_EDITOR' || 'COMMUNITY_TRIP_NOT_STARTED'):
+        ref.invalidate(checkinTripsProvider);
+        return CheckinNotPosted(CheckinPostIssue.tripRefused, message);
       case ApiFailure(code: 'COMMUNITY_POST_NOT_FOUND'):
         ref.read(sharedPostRevisionProvider.notifier).bump();
         return CheckinNotPosted(CheckinPostIssue.gone, message);
@@ -402,6 +449,7 @@ class CheckinFormController extends Notifier<CheckinFormState> {
       visibility: state.visibility,
       visitedOn: state.visitedOn,
       location: isToday ? state.location : null,
+      tripId: state.trip?.id,
     );
   }
 

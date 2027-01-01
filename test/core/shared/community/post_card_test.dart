@@ -273,10 +273,10 @@ void main() {
       await _pump(tester, _repo(), _mine, canEdit: false);
       await _tap(tester, _button('Tuỳ chọn bài của Bạn'));
 
-      for (final item in ['Sửa bài', audience, 'Xoá bài']) {
+      for (final item in ['Sửa bài', audience, 'Gắn vào chuyến', 'Xoá bài']) {
         expect(find.text(item), findsOneWidget);
       }
-      expect(find.byType(CircleAvatar), findsNWidgets(3));
+      expect(find.byType(CircleAvatar), findsNWidgets(4));
       expect(tester.widget<Text>(find.text('Xoá bài')).style?.color, AppColors.error);
     });
 

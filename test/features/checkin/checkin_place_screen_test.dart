@@ -61,6 +61,12 @@ class _SessionRepository implements CheckinRepository {
 
   @override
   Future<Result<void>> deletePost(String postId) => _repo.deletePost(postId);
+
+  @override
+  Future<Result<void>> attachTrip(String postId, String tripId) => _repo.attachTrip(postId, tripId);
+
+  @override
+  Future<Result<void>> detachTrip(String postId) => _repo.detachTrip(postId);
 }
 
 class _Rig {

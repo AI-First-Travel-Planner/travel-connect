@@ -123,9 +123,13 @@ class _PostCardState extends ConsumerState<PostCard> with AutomaticKeepAliveClie
     final name = _post.author.displayName;
     final navigator = ref.read(communityNavigatorProvider);
     final items = switch (_post) {
-      CheckinPost(isMine: true) => [
+      CheckinPost(isMine: true, :final tripId) => [
             (AppIcons.notePencil, l10n.checkinEditTitle, _PostAction.edit),
             (AppIcons.eye, L10n.shareAudience, _PostAction.audience),
+            if (tripId == null)
+              (AppIcons.suitcase, l10n.checkinTripAttach, _PostAction.attachTrip)
+            else
+              (AppIcons.suitcase, l10n.checkinTripDetach, _PostAction.detachTrip),
             (AppIcons.trash, l10n.checkinDelete, _PostAction.delete),
           ],
       SharedTripPost(isMine: true) => [
@@ -166,7 +170,7 @@ class _PostCardState extends ConsumerState<PostCard> with AutomaticKeepAliveClie
         final failure = await interactions.report(ReportTarget.post, id, reason);
         if (failure != null) return showCommunityFailure(messenger, failure);
         if (host.mounted && sameSession()) showCommunitySnack(host, l10n.communityReportSent);
-      case _PostAction.delete:
+      case _PostAction.attachTrip || _PostAction.detachTrip || _PostAction.delete:
         break;
     }
   }
@@ -183,6 +187,10 @@ class _PostCardState extends ConsumerState<PostCard> with AutomaticKeepAliveClie
           await navigator.openCheckinEditor(context, post);
         case _PostAction.audience:
           await navigator.changeCheckinAudience(context, post);
+        case _PostAction.attachTrip:
+          await navigator.attachCheckinTrip(context, post);
+        case _PostAction.detachTrip:
+          await navigator.detachCheckinTrip(context, post);
         case _PostAction.delete:
           final isDeleted = await navigator.deleteCheckin(context, post);
           if (isDeleted && host.mounted) showCommunitySnack(host, l10n.checkinDeleted);
@@ -702,7 +710,7 @@ class _AnchorLayout extends SingleChildLayoutDelegate {
   bool shouldRelayout(_AnchorLayout old) => old.target != target || old.safe != safe || old.above != above;
 }
 
-enum _PostAction { edit, audience, delete, hidePost, hideAuthor, report }
+enum _PostAction { edit, audience, attachTrip, detachTrip, delete, hidePost, hideAuthor, report }
 
 class _OptionsMenu extends StatelessWidget {
   const _OptionsMenu({required this.items});

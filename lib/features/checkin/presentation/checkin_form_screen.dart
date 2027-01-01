@@ -12,7 +12,7 @@ import '../../../core/l10n/gen/app_localizations.dart';
 import '../../../core/l10n/l10n_context.dart';
 import '../../../core/location/location_service.dart';
 import '../../../core/result/failure.dart';
-import '../../../core/shared/community/domain/community_models.dart' show PostVisibility;
+import '../../../core/shared/community/domain/community_models.dart' show CheckinPost, PostVisibility;
 import '../../../core/shared/community/presentation/story_text.dart' show parseStory;
 import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/shared/destinations/presentation/destination_photo_loader.dart';
@@ -25,6 +25,8 @@ import '../state/checkin_photos_controller.dart';
 import '../state/checkin_places_controller.dart';
 import 'widgets/checkin_photo_strip.dart';
 import 'widgets/checkin_place_thumb.dart';
+import 'widgets/checkin_sheet.dart';
+import 'widgets/checkin_trip_sheet.dart';
 
 const _verifiedMeters = 1000;
 const _storyMax = 2000;
@@ -108,6 +110,7 @@ class _CheckinFormScreenState extends ConsumerState<CheckinFormScreen> {
       CheckinPostIssue.photoInOtherPost => (l10n.checkinPhotoInOtherPost, editPhotos),
       CheckinPostIssue.maybePosted => (l10n.checkinMaybePosted, (l10n.checkinSeeProfile, _openMyProfile)),
       CheckinPostIssue.placeGone => (message ?? l10n.stateErrorMessage, (l10n.checkinOtherPlace, widget.onChangePlace)),
+      CheckinPostIssue.tripRefused => (message ?? l10n.stateErrorMessage, (l10n.checkinOtherTrip, _chooseTrip)),
       CheckinPostIssue.changedElsewhere => (message ?? l10n.stateErrorMessage, (l10n.checkinReload, widget.onReload)),
       CheckinPostIssue.offline => (_isEditing ? l10n.checkinEditOffline : l10n.checkinPostOffline, null),
       CheckinPostIssue.gone || CheckinPostIssue.other => (message ?? l10n.stateErrorMessage, null),
@@ -157,9 +160,9 @@ class _CheckinFormScreenState extends ConsumerState<CheckinFormScreen> {
   Future<void> _chooseDay() async {
     final l10n = context.l10n;
     final today = _today;
-    final day = await _openSheet<DateTime>(
+    final day = await openCheckinSheet<DateTime>(
       context,
-      _OptionSheet(
+      CheckinOptionSheet(
         title: l10n.checkinDayTitle,
         selected: _state.visitedOn,
         options: [
@@ -172,8 +175,34 @@ class _CheckinFormScreenState extends ConsumerState<CheckinFormScreen> {
   }
 
   Future<void> _chooseCost() async {
-    final chosen = await _openSheet<({int? costVnd})>(context, _CostSheet(costVnd: _state.costVnd));
+    final chosen = await openCheckinSheet<({int? costVnd})>(
+      context,
+      _CostSheet(costVnd: _state.costVnd, tripNote: _tripCostNote),
+    );
     if (chosen != null && mounted) _controller.setCost(chosen.costVnd);
+  }
+
+  bool get _isInTrip => switch (widget.session) {
+    CheckinEditSession(:final post) => post.tripId != null,
+    _ => _state.trip != null,
+  };
+
+  /// Bài gắn chuyến thì máy chủ luôn ghi chi phí vào Chi tiêu của chuyến, không tắt được.
+  String? get _tripCostNote => switch (widget.session) {
+    CheckinEditSession(post: CheckinPost(tripId: _?)) => context.l10n.checkinCostTripEditNote,
+    CheckinEditSession() => null,
+    _ => _state.trip == null ? null : context.l10n.checkinCostTripNote,
+  };
+
+  Future<void> _chooseTrip() async {
+    final state = _state;
+    final chosen = await showCheckinTripSheet(
+      context,
+      costVnd: state.costVnd,
+      none: true,
+      selected: (ref) => ref.watch(checkinFormControllerProvider(widget.session).select((form) => form.trip?.id)),
+    );
+    if (chosen != null && mounted) _controller.setTrip(chosen.trip);
   }
 
   Future<void> _chooseAudience() async {
@@ -181,6 +210,7 @@ class _CheckinFormScreenState extends ConsumerState<CheckinFormScreen> {
       context,
       selected: _state.visibility,
       canPostPublicly: widget.canPostPublicly,
+      isInTrip: _isInTrip,
     );
     if (visibility != null && mounted) _controller.setVisibility(visibility);
   }
@@ -251,10 +281,7 @@ class _CheckinFormScreenState extends ConsumerState<CheckinFormScreen> {
                       ),
                       if (photos.any((photo) => photo.status == CheckinPhotoStatus.failed)) const _BadPhotoLine(),
                       const SizedBox(height: AppSpace.s2),
-                      Semantics(
-                        header: true,
-                        child: Text(l10n.checkinRateTitle, style: AppTypography.titleSm),
-                      ),
+                      Semantics(header: true, child: Text(l10n.checkinRateTitle, style: AppTypography.titleSm)),
                       const SizedBox(height: AppSpace.s2),
                       _StoryField(controller: widget.story, isLocked: isSending),
                       const SizedBox(height: AppSpace.s2),
@@ -296,8 +323,23 @@ class _CheckinFormScreenState extends ConsumerState<CheckinFormScreen> {
                             selected: false,
                             onPressed: unlessSending(_chooseAudience),
                           ),
+                          if (!_isEditing)
+                            AppChip(
+                              icon: AppIcons.suitcase,
+                              label: switch (state.trip) {
+                                final trip? => trip.title ?? l10n.notDetermined,
+                                null => l10n.checkinTripAttach,
+                              },
+                              selected: false,
+                              onPressed: unlessSending(_chooseTrip),
+                            ),
                         ],
                       ),
+                      if (_isInTrip) ...[
+                        const SizedBox(height: AppSpace.s3),
+                        CheckinSheetNote(l10n.checkinTripPhotosNote),
+                        if (!_isEditing && state.costVnd != null) CheckinSheetNote(l10n.checkinCostTripNote),
+                      ],
                     ],
                   ),
                 ),
@@ -348,31 +390,19 @@ class _CheckinFormScreenState extends ConsumerState<CheckinFormScreen> {
   }
 }
 
-Future<T?> _openSheet<T>(BuildContext context, Widget sheet) {
-  FocusManager.instance.primaryFocus?.unfocus();
-  // Không dùng `showAppSheet`: tấm đó không nhích lên khi bàn phím bật sau lúc mở.
-  return showModalBottomSheet<T>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (sheetContext) => Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetContext).bottom),
-      child: sheet,
-    ),
-  );
-}
-
-/// Tấm "Ai xem được bài này?" (RD-50l); đóng tấm thì `null`.
+/// Tấm "Ai xem được bài này?" (RD-50l); đóng tấm thì `null`. [isInTrip]: bài gắn chuyến, cả nhóm vẫn xem được ảnh.
 Future<PostVisibility?> showCheckinAudienceSheet(
   BuildContext context, {
   required PostVisibility selected,
   required bool canPostPublicly,
+  required bool isInTrip,
 }) {
   final l10n = context.l10n;
-  return _openSheet<PostVisibility>(
+  return openCheckinSheet<PostVisibility>(
     context,
-    _OptionSheet(
+    CheckinOptionSheet(
       title: l10n.checkinAudienceTitle,
+      notes: [if (isInTrip) l10n.checkinTripPhotosNote],
       selected: selected,
       options: [
         for (final level in PostVisibility.values)
@@ -721,58 +751,14 @@ class _StoryFieldState extends State<_StoryField> {
   }
 }
 
-/// Tấm chọn một trong vài mục; trả giá trị đã chọn. Mỗi mục: giá trị, nhãn, câu giải thích.
-class _OptionSheet<T> extends StatelessWidget {
-  const _OptionSheet({required this.title, required this.selected, required this.options});
-
-  final String title;
-  final T selected;
-  final List<(T, String, String?)> options;
-
-  @override
-  Widget build(BuildContext context) => _Sheet(
-    title: title,
-    children: [
-      for (final (value, label, body) in options)
-        MergeSemantics(
-          child: Semantics(
-            button: true,
-            selected: value == selected,
-            child: InkWell(
-              onTap: () => Navigator.pop(context, value),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: AppSize.touchMin),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpace.s2),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(label, style: AppTypography.body.copyWith(color: AppColors.textPrimary)),
-                            if (body != null)
-                              Text(body, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-                          ],
-                        ),
-                      ),
-                      if (value == selected) Icon(AppIcons.check, color: AppColors.primary),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-    ],
-  );
-}
-
 /// Ô tiền. Trả số đã lưu, `costVnd: null` khi bỏ; đóng tấm thì `null`.
 class _CostSheet extends StatefulWidget {
-  const _CostSheet({required this.costVnd});
+  const _CostSheet({required this.costVnd, required this.tripNote});
 
   final int? costVnd;
+
+  /// Số tiền đi đâu nữa khi bài gắn chuyến.
+  final String? tripNote;
 
   @override
   State<_CostSheet> createState() => _CostSheetState();
@@ -796,7 +782,7 @@ class _CostSheetState extends State<_CostSheet> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final cost = _digits(_text.text);
-    return _Sheet(
+    return CheckinSheet(
       title: l10n.checkinCostTitle,
       children: [
         const SizedBox(height: AppSpace.s2),
@@ -813,8 +799,9 @@ class _CostSheetState extends State<_CostSheet> {
           ),
         ),
         const SizedBox(height: AppSpace.s2),
-        Text(l10n.checkinCostNote, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-        const SizedBox(height: AppSpace.s4),
+        CheckinSheetNote(l10n.checkinCostNote),
+        if (widget.tripNote case final note?) CheckinSheetNote(note),
+        const SizedBox(height: AppSpace.s2),
         AppButton(
           label: l10n.communitySave,
           block: true,
@@ -865,40 +852,6 @@ class _CostFormatter extends TextInputFormatter {
       selection: TextSelection.collapsed(offset: offset),
     );
   }
-}
-
-class _Sheet extends StatelessWidget {
-  const _Sheet({required this.title, required this.children});
-
-  final String title;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    padding: const EdgeInsets.fromLTRB(AppSpace.s5, AppSpace.s2, AppSpace.s5, AppSpace.s5),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(title, style: AppTypography.titleMd.copyWith(color: AppColors.textPrimary)),
-              ),
-            ),
-            IconButton(
-              onPressed: () => Navigator.pop(context),
-              tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-              icon: const Icon(AppIcons.x),
-            ),
-          ],
-        ),
-        ...children,
-      ],
-    ),
-  );
 }
 
 /// Kiểu chữ trong lời kể; [bit] để gộp nhiều kiểu trên một chữ.

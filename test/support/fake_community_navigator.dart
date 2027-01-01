@@ -136,6 +136,11 @@ class FakeCommunityNavigator implements CommunityNavigator {
   }
 
   @override
+  Future<void> attachCheckinTrip(BuildContext context, CheckinPost post) => _log('attach-trip:${post.id}');
+  @override
+  Future<void> detachCheckinTrip(BuildContext context, CheckinPost post) => _log('detach-trip:${post.id}');
+
+  @override
   Future<bool> deleteCheckin(BuildContext context, CheckinPost post) async {
     await _log('delete-checkin:${post.id}');
     onDelete?.call();

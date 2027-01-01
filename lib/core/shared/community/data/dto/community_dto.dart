@@ -120,6 +120,7 @@ abstract class CheckInDto with _$CheckInDto {
     required bool isSaved,
     required int version,
     required DateTime createdAt,
+    String? tripId,
   }) = _CheckInDto;
   factory CheckInDto.fromJson(Map<String, dynamic> json) => _$CheckInDtoFromJson(json);
 }
