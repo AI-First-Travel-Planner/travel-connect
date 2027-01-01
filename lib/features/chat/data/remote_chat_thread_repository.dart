@@ -27,6 +27,7 @@ class RemoteChatThreadRepository implements ChatThreadRepository {
             canSend: dto.canSend,
             isGroup: true,
             members: conversation.participants,
+            muted: conversation.muted,
           );
         },
       );
@@ -71,6 +72,9 @@ class RemoteChatThreadRepository implements ChatThreadRepository {
 
   @override
   Future<Result<void>> markRead(String conversationId, int upToSeq) => _api.markRead(conversationId, upToSeq);
+
+  @override
+  Future<Result<void>> setMuted(String conversationId, bool muted) => _api.setMuted(conversationId, muted);
 }
 
 ThreadMessage _toMessage(ChatMessageDto dto) {
