@@ -37,7 +37,7 @@ class CommunityInteractions {
   final int followRevision;
   final int hideRevision;
 
-  /// Như trên, chỉ tính chặn và bỏ chặn: lúc đó quan hệ theo dõi mới đổi.
+  /// Tăng khi máy chủ đã ghi xong chặn hoặc bỏ chặn. Tìm bạn bè nghe số này: máy chủ không trả người đã chặn nhau.
   final int blockRevision;
 
   bool isLiked(FeedPost p) => likes[p.id]?.isLiked ?? p.isLiked;

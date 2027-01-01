@@ -80,8 +80,8 @@ class FindPersonController extends Notifier<FindPersonState> {
     ref.watch(communitySessionProvider);
     ref.watch(peopleRepositoryProvider);
     ref.onDispose(() => _debounce?.cancel());
-    // Chặn bỏ theo dõi cả hai chiều (AC-KP-69.2) nên quan hệ đang hiện không còn đúng. Ẩn bài, ẩn người thì không đổi gì
-    // ở đây: giữ chỗ đang xem.
+    // Chặn bỏ theo dõi cả hai chiều (AC-KP-69.2), bỏ chặn thì máy chủ trả lại người đó: danh sách đang hiện không còn
+    // đúng. Ẩn bài, ẩn người thì không đổi gì ở đây: giữ chỗ đang xem.
     ref.listen(communityInteractionsProvider.select((s) => s.blockRevision), (_, _) {
       if (!_waiting && state.result != null && state.result is! AsyncError) retry();
     });
