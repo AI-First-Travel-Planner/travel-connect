@@ -924,29 +924,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get postSendTitle => 'Gửi cho ai?';
 
   @override
-  String postSendGroup(int count) {
-    return 'Nhóm $count người';
-  }
-
-  @override
-  String get postSendFriend => 'Bạn bè';
-
-  @override
   String get postSendEmpty => 'Chưa có ai để gửi.';
 
   @override
-  String get postCopyLink => 'Chép link';
-
-  @override
-  String get postSendOther => 'Gửi cách khác';
-
-  @override
   String get postSend => 'Gửi';
-
-  @override
-  String postSendMany(int count) {
-    return 'Gửi $count nơi';
-  }
 
   @override
   String postSentOne(String name) {
@@ -954,8 +935,49 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String postSentMany(int count) {
-    return 'Đã gửi tới $count nơi';
+  String postSendCount(int count) {
+    return 'Gửi cho $count người';
+  }
+
+  @override
+  String get postSendSave => 'Lưu và gửi';
+
+  @override
+  String postSendSaveCount(int count) {
+    return 'Lưu và gửi cho $count người';
+  }
+
+  @override
+  String get postSendSaveNote =>
+      'Cần lưu nơi này trước khi gửi. Nơi này sẽ nằm trong Đã lưu của bạn.';
+
+  @override
+  String get postSendMessage => 'Thêm lời nhắn';
+
+  @override
+  String postSendLimit(int count) {
+    return 'Mỗi lần gửi được tối đa $count người.';
+  }
+
+  @override
+  String postSentCount(int count) {
+    return 'Đã gửi cho $count người';
+  }
+
+  @override
+  String get postSentRow => 'Đã gửi';
+
+  @override
+  String get postNotSentRow => 'Chưa gửi được';
+
+  @override
+  String postNotSent(String names) {
+    return 'Chưa gửi được cho $names.';
+  }
+
+  @override
+  String postSentSome(int count, String names) {
+    return 'Đã gửi cho $count người. Chưa gửi được cho $names.';
   }
 
   @override

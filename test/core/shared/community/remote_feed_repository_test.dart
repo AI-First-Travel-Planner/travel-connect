@@ -447,8 +447,6 @@ void main() {
       await repo.fetchTripsForPlace('p1'),
       await repo.addPlaceToTrip(placeId: 'p1', tripId: 'x', idempotencyKey: 'k'),
       await repo.removePlaceFromTrip(placeId: 'p1', tripId: 'x'),
-      await repo.fetchSendTargets(),
-      await repo.sendPost('t1', ['a'], idempotencyKey: 'k'),
     ];
 
     for (final result in results) {

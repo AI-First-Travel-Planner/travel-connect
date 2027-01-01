@@ -321,16 +321,6 @@ class MockCommunityRepository
         return const Ok(null);
       });
 
-  @override
-  Future<Result<List<SendTarget>>> fetchSendTargets() => _reply(() => Ok([
-        const SendTarget(id: 'g-da-nang', name: 'Đà Nẵng', memberCount: 3, photo: CommunityPhoto.asset('danang')),
-        for (final p in mockPeople)
-          if (p.id != mockMeId && p.id != 'u-lan-chi' && !_blocked.contains(p.id)) SendTarget(id: p.id, name: p.name),
-      ]));
-
-  @override
-  Future<Result<void>> sendPost(String postId, List<String> targetIds, {required String idempotencyKey}) => _reply(() => const Ok(null));
-
   // ---- PeopleRepository ----
 
   @override

@@ -37,10 +37,6 @@ class _KeyRepo extends MockCommunityRepository {
       _reply(idempotencyKey);
 
   @override
-  Future<Result<void>> sendPost(String postId, List<String> targetIds, {required String idempotencyKey}) =>
-      _reply(idempotencyKey);
-
-  @override
   Future<Result<void>> inviteToTrip({required String accountId, required String tripId, required String idempotencyKey}) =>
       _reply(idempotencyKey);
 
@@ -180,7 +176,6 @@ void main() {
     final interactions = container.read(communityInteractionsProvider.notifier);
     for (final send in <Future<Failure?> Function()>[
       () => post.addPlace(placeId: 'x', tripId: 't'),
-      () => post.send('p1', ['a', 'b']),
       () => invites.invite('u', 't'),
       () => interactions.report(ReportTarget.post, 'p1', ReportReason.offensive),
     ]) {

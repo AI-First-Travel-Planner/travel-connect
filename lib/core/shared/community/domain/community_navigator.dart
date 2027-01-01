@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../assistant_proposal/domain/partial_trip.dart';
 import '../../assistant_proposal/domain/planned_trip.dart';
+import '../../saved/domain/saved_models.dart';
 import '../../trip_list/domain/trip_manage.dart';
 import 'community_models.dart';
 
@@ -16,6 +17,9 @@ abstract interface class CommunityNavigator {
 
   /// Tấm "Gửi cho ai?" RD-09f.
   Future<void> openSend(BuildContext context, String postId);
+
+  /// Tấm "Gửi cho ai?" cho một địa điểm (RD-06). Bản chưa có trò chuyện thì nơi gọi ẩn lối vào ([canOpenTripChat]).
+  Future<void> openSendPlace(BuildContext context, SavedPlace place);
 
   /// RD-08; của mình thì mở Trang cá nhân RD-36.
   Future<void> openPerson(BuildContext context, String accountId, {bool isMe = false});
