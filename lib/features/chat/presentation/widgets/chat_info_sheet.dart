@@ -48,7 +48,7 @@ class _ChatInfoSheetState extends ConsumerState<_ChatInfoSheet> {
         children: [
           Padding(
             // Thẳng lề với tiêu đề của tấm.
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s1),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s5 - AppSpace.s4),
             child: AppSwitchRow(
               title: l10n.chatMute,
               subtitle: l10n.chatMuteHint,

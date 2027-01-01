@@ -377,21 +377,25 @@ class ChatThreadController extends Notifier<ChatThreadState> {
     // Lượt đang chạy về rồi sẽ gửi ý mới nhất.
     if (_muting) return null;
     _muting = true;
+    // Rời màn giữa chừng thì ý mới nhất vẫn được gửi.
+    final link = ref.keepAlive();
     final epoch = _epoch;
-    while (true) {
-      final wanted = state.thread!.muted!;
-      final result = await _repository.setMuted(state.thread!.id, wanted);
-      if (!_isCurrent(epoch)) return null;
-      final failure = switch (result) { Err(:final failure) => failure, Ok() => null };
-      if (failure != null && _isGone(failure)) {
-        _becomeUnavailable(failure);
-        return null;
+    try {
+      while (true) {
+        final wanted = state.thread!.muted!;
+        final result = await _repository.setMuted(state.thread!.id, wanted);
+        if (!_isCurrent(epoch)) return null;
+        final failure = switch (result) { Err(:final failure) => failure, Ok() => null };
+        final gone = failure != null && _isGone(failure);
+        if (failure == null) saved = wanted;
+        if (!gone && state.thread!.muted != wanted) continue;
+        _muting = false;
+        state = state._copy(thread: state.thread!.withMuted(saved!));
+        if (gone) _becomeUnavailable(failure);
+        return failure;
       }
-      if (failure == null) saved = wanted;
-      if (state.thread!.muted != wanted) continue;
-      _muting = false;
-      state = state._copy(thread: state.thread!.withMuted(saved!));
-      return failure;
+    } finally {
+      link.close();
     }
   }
 

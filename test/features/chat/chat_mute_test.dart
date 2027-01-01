@@ -42,7 +42,7 @@ void main() {
 
     await _toggle(tester);
     expect(_isOn(tester), isFalse);
-    expect([...repo.logOf('mute'), ...repo.logOf('unmute')], ['mute', 'unmute']);
+    expect(repo.log.where((l) => l.endsWith('mute')), ['mute', 'unmute']);
   });
 
   testWidgets('hỏng thì trả công tắc về như cũ và báo trong tấm', (tester) async {

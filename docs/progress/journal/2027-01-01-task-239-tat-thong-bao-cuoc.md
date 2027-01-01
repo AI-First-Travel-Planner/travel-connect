@@ -12,3 +12,11 @@ Ghi nhận: Sang chốt ngày 01/01/2027 (chuyển lời từ phiên điều ph�
 - AC4: WHILE một lời gọi đang chạy, WHEN người dùng đổi công tắc lần nữa THE SYSTEM SHALL chờ lời gọi đó xong rồi gửi ý mới nhất, không gọi chồng.
 - AC5: WHEN người dùng quay lại danh sách THE SYSTEM SHALL hiện hoặc bỏ icon trăng theo trạng thái mới (danh sách vốn tự lấy lại khi màn trên đóng).
 - AC6: IF chưa biết `isMuted` (cuộc mở từ tin tìm được mà danh sách chưa tải tới) THEN THE SYSTEM SHALL không hiện lối vào tấm "Thông tin", không đoán là đang bật.
+
+## Đã làm
+
+- Tấm "Thông tin" mới chỉ có công tắc. Xem trang cá nhân, Chặn, Mở lịch trình, Thành viên và tiêu đề "Nhóm {thành phố}" của page spec để lại ở J52.
+- Câu lỗi hiện trong tấm, vì snackbar của màn nằm khuất phía sau.
+- Rời màn khi lời gọi đang chạy thì ý mới nhất vẫn được gửi.
+- Biết trước: quay về danh sách trước khi lời gọi xong thì icon trăng có thể còn cũ tới lần danh sách lấy lại kế tiếp.
+
