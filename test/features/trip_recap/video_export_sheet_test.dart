@@ -110,8 +110,11 @@ final _photoFilm = RecapFilm(
 Future<_Rig> _makeWhilePhotosHang(WidgetTester tester) async {
   final rig = await _open(tester, film: _photoFilm, realFrames: true, images: (_) => _Hanging());
   await _make(tester);
-  expect(rig.map.mounted, hasLength(2));
-  rig.map.mounted.last.onStyleLoaded(_BrokenMap());
+  // Bản đồ của phim, hai bản đồ chụp nền sáng và tối (thẻ kết của TASK-224 luôn cần bản tối).
+  expect(rig.map.mounted, hasLength(3));
+  for (final capture in rig.map.mounted.skip(1)) {
+    capture.onStyleLoaded(_BrokenMap());
+  }
   await tester.pump();
   return rig;
 }
@@ -244,6 +247,9 @@ Future<void> _make(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 400));
 }
 
+/// Đủ để [_Frames] trả hết khung của phim 18 giây, 24 khung mỗi giây.
+const _rendering = Duration(seconds: 5);
+
 const _making = 'Đang tạo video';
 const _made = 'Đã tạo video';
 const _cancelled = 'Đã huỷ tạo video.';
@@ -315,7 +321,7 @@ void main() {
     expect(_label('Tiến độ tạo video'), findsOneWidget);
     expect(find.textContaining(RegExp(r'^\d+%$')), findsOneWidget);
 
-    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(_rendering);
     await tester.pumpAndSettle();
     expect(rig.exporter.calls.first, 'start 720x720');
     expect(find.text(_made), findsOneWidget);
@@ -334,7 +340,7 @@ void main() {
   testWidgets('chia sẻ lỗi thì báo, tấm vẫn mở', (tester) async {
     final rig = await _open(tester, setUp: (r) => r.files.fails = true);
     await _make(tester);
-    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(_rendering);
     await tester.pumpAndSettle();
     await _tap(tester, find.text('Chia sẻ'));
     expect(rig.files.shared, hasLength(1));
@@ -511,7 +517,7 @@ void main() {
     await tester.pumpAndSettle();
     await _make(tester);
     expect(tester.takeException(), isNull);
-    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(_rendering);
     await tester.pumpAndSettle();
     expect(find.text(_made), findsOneWidget);
     expect(tester.takeException(), isNull);
