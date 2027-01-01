@@ -295,6 +295,7 @@ final class CheckinPost extends FeedPost {
     this.visibility,
     this.visitedOn,
     this.version = 0,
+    this.tripId,
     this.isVerified = false,
     this.likeCount = 0,
     this.commentCount = 0,
@@ -327,6 +328,9 @@ final class CheckinPost extends FeedPost {
 
   /// Gửi kèm khi sửa bài.
   final int version;
+
+  /// Chuyến đang gắn; máy chủ chỉ trả cho người đăng.
+  final String? tripId;
   final bool isVerified;
   @override
   final int likeCount;

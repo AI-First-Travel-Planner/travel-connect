@@ -420,8 +420,8 @@ void main() {
       repo.stub = _checkin(isMine: true);
       await open(tester, 'c1');
       await openMenu(tester);
-      expect(find.byWidgetPredicate((w) => w is PopupMenuItem), findsNWidgets(3));
-      for (final item in ['Sửa bài', 'Ai xem được', 'Xoá bài']) {
+      expect(find.byWidgetPredicate((w) => w is PopupMenuItem), findsNWidgets(4));
+      for (final item in ['Sửa bài', 'Ai xem được', 'Gắn vào chuyến', 'Xoá bài']) {
         expect(find.text(item), findsOneWidget);
       }
     });

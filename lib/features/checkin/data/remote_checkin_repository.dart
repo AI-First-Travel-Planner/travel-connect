@@ -5,7 +5,7 @@ import '../domain/checkin_repository.dart';
 import 'checkin_api.dart';
 import 'dto/checkin_place_dto.dart';
 
-/// Check-in qua `travel-backend` (community-api v0.3, TASK-191 → 193).
+/// Check-in qua `travel-backend` (community-api v0.6, TASK-191 → 193, 237).
 class RemoteCheckinRepository implements CheckinRepository {
   const RemoteCheckinRepository(this._api);
 
@@ -19,8 +19,8 @@ class RemoteCheckinRepository implements CheckinRepository {
       switch (await _api.placeSuggestions(location: _rounded(near), limit: _suggestionLimit)) {
         Ok(:final value) => Ok(
           CheckinSuggestions(
-            today: [for (final place in value.todayPlaces) _toPlace(place)],
-            nearby: [for (final place in value.nearbyPlaces) _toPlace(place)],
+            today: [for (final place in value.todayPlaces) _toPlace(place, value.suggestedTripId)],
+            nearby: [for (final place in value.nearbyPlaces) _toPlace(place, value.suggestedTripId)],
           ),
         ),
         Err(:final failure) => Err(failure),
@@ -29,7 +29,9 @@ class RemoteCheckinRepository implements CheckinRepository {
   @override
   Future<Result<List<CheckinPlace>>> searchPlaces(String query, {GeoPoint? near}) async =>
       switch (await _api.placeSuggestions(location: _rounded(near), query: query.trim(), limit: _searchLimit)) {
-        Ok(:final value) => Ok([for (final place in value.searchResults) _toPlace(place)]),
+        Ok(:final value) => Ok([
+          for (final place in value.searchResults) _toPlace(place, value.suggestedTripId),
+        ]),
         Err(:final failure) => Err(failure),
       };
 
@@ -43,6 +45,7 @@ class RemoteCheckinRepository implements CheckinRepository {
     visibility: draft.visibility.name,
     visitedOn: draft.visitedOn.toIso8601String().substring(0, 10),
     location: _rounded(draft.location),
+    tripId: draft.tripId,
     idempotencyKey: idempotencyKey,
   );
 
@@ -73,6 +76,12 @@ class RemoteCheckinRepository implements CheckinRepository {
     final result => result,
   };
 
+  @override
+  Future<Result<void>> attachTrip(String postId, String tripId) => _api.attachTrip(postId, tripId);
+
+  @override
+  Future<Result<void>> detachTrip(String postId) => _api.detachTrip(postId);
+
   static CheckinRatings? _ratings(Map<CheckinAspect, int> ratings) => ratings.isEmpty
       ? null
       : (
@@ -87,7 +96,7 @@ class RemoteCheckinRepository implements CheckinRepository {
       ? null
       : (lat: double.parse(point.lat.toStringAsFixed(4)), lng: double.parse(point.lng.toStringAsFixed(4)));
 
-  static CheckinPlace _toPlace(CheckinPlaceDto dto) => CheckinPlace(
+  static CheckinPlace _toPlace(CheckinPlaceDto dto, String? suggestedTripId) => CheckinPlace(
     id: dto.placeId,
     name: dto.name,
     type: switch (dto.type) {
@@ -100,5 +109,8 @@ class RemoteCheckinRepository implements CheckinRepository {
     address: dto.address,
     distanceMeters: dto.distanceMeters,
     photo: dto.coverPhoto,
+    destinationId: dto.destinationId,
+    plannedTripId: dto.tripId,
+    suggestedTripId: suggestedTripId,
   );
 }

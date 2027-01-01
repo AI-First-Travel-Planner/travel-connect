@@ -2347,7 +2347,7 @@ as int?,
 /// @nodoc
 mixin _$CheckInDto {
 
- String get id; ProfileSummaryDto get author; bool get isMine; CheckInPlaceDto get place; List<MediaRefDto> get photos; String? get story; FourRatingsDto? get ratings; int? get costVnd; String get visibility; bool get isVerified; DateTime get visitedOn; int get likeCount; int get commentCount; bool get isLiked; bool get isSaved; int get version; DateTime get createdAt;
+ String get id; ProfileSummaryDto get author; bool get isMine; CheckInPlaceDto get place; List<MediaRefDto> get photos; String? get story; FourRatingsDto? get ratings; int? get costVnd; String get visibility; bool get isVerified; DateTime get visitedOn; int get likeCount; int get commentCount; bool get isLiked; bool get isSaved; int get version; DateTime get createdAt; String? get tripId;
 /// Create a copy of CheckInDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2361,14 +2361,14 @@ $CheckInDtoCopyWith<CheckInDto> get copyWith => _$CheckInDtoCopyWithImpl<CheckIn
 @override
 bool operator ==(Object other) {
   final _this = this as CheckInDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CheckInDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.author, _this.author) || other.author == _this.author)&&(identical(other.isMine, _this.isMine) || other.isMine == _this.isMine)&&(identical(other.place, _this.place) || other.place == _this.place)&&const DeepCollectionEquality().equals(other.photos, _this.photos)&&(identical(other.story, _this.story) || other.story == _this.story)&&(identical(other.ratings, _this.ratings) || other.ratings == _this.ratings)&&(identical(other.costVnd, _this.costVnd) || other.costVnd == _this.costVnd)&&(identical(other.visibility, _this.visibility) || other.visibility == _this.visibility)&&(identical(other.isVerified, _this.isVerified) || other.isVerified == _this.isVerified)&&(identical(other.visitedOn, _this.visitedOn) || other.visitedOn == _this.visitedOn)&&(identical(other.likeCount, _this.likeCount) || other.likeCount == _this.likeCount)&&(identical(other.commentCount, _this.commentCount) || other.commentCount == _this.commentCount)&&(identical(other.isLiked, _this.isLiked) || other.isLiked == _this.isLiked)&&(identical(other.isSaved, _this.isSaved) || other.isSaved == _this.isSaved)&&(identical(other.version, _this.version) || other.version == _this.version)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CheckInDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.author, _this.author) || other.author == _this.author)&&(identical(other.isMine, _this.isMine) || other.isMine == _this.isMine)&&(identical(other.place, _this.place) || other.place == _this.place)&&const DeepCollectionEquality().equals(other.photos, _this.photos)&&(identical(other.story, _this.story) || other.story == _this.story)&&(identical(other.ratings, _this.ratings) || other.ratings == _this.ratings)&&(identical(other.costVnd, _this.costVnd) || other.costVnd == _this.costVnd)&&(identical(other.visibility, _this.visibility) || other.visibility == _this.visibility)&&(identical(other.isVerified, _this.isVerified) || other.isVerified == _this.isVerified)&&(identical(other.visitedOn, _this.visitedOn) || other.visitedOn == _this.visitedOn)&&(identical(other.likeCount, _this.likeCount) || other.likeCount == _this.likeCount)&&(identical(other.commentCount, _this.commentCount) || other.commentCount == _this.commentCount)&&(identical(other.isLiked, _this.isLiked) || other.isLiked == _this.isLiked)&&(identical(other.isSaved, _this.isSaved) || other.isSaved == _this.isSaved)&&(identical(other.version, _this.version) || other.version == _this.version)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.tripId, _this.tripId) || other.tripId == _this.tripId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as CheckInDto;
-  return Object.hash(runtimeType,_this.id,_this.author,_this.isMine,_this.place,const DeepCollectionEquality().hash(_this.photos),_this.story,_this.ratings,_this.costVnd,_this.visibility,_this.isVerified,_this.visitedOn,_this.likeCount,_this.commentCount,_this.isLiked,_this.isSaved,_this.version,_this.createdAt);
+  return Object.hash(runtimeType,_this.id,_this.author,_this.isMine,_this.place,const DeepCollectionEquality().hash(_this.photos),_this.story,_this.ratings,_this.costVnd,_this.visibility,_this.isVerified,_this.visitedOn,_this.likeCount,_this.commentCount,_this.isLiked,_this.isSaved,_this.version,_this.createdAt,_this.tripId);
 }
 
 
@@ -2380,7 +2380,7 @@ abstract mixin class $CheckInDtoCopyWith<$Res>  {
   factory $CheckInDtoCopyWith(CheckInDto value, $Res Function(CheckInDto) _then) = _$CheckInDtoCopyWithImpl;
 @useResult
 $Res call({
- String id, ProfileSummaryDto author, bool isMine, CheckInPlaceDto place, List<MediaRefDto> photos, String? story, FourRatingsDto? ratings, int? costVnd, String visibility, bool isVerified, DateTime visitedOn, int likeCount, int commentCount, bool isLiked, bool isSaved, int version, DateTime createdAt
+ String id, ProfileSummaryDto author, bool isMine, CheckInPlaceDto place, List<MediaRefDto> photos, String? story, FourRatingsDto? ratings, int? costVnd, String visibility, bool isVerified, DateTime visitedOn, int likeCount, int commentCount, bool isLiked, bool isSaved, int version, DateTime createdAt, String? tripId
 });
 
 
@@ -2397,7 +2397,7 @@ class _$CheckInDtoCopyWithImpl<$Res>
 
 /// Create a copy of CheckInDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? author = null,Object? isMine = null,Object? place = null,Object? photos = null,Object? story = freezed,Object? ratings = freezed,Object? costVnd = freezed,Object? visibility = null,Object? isVerified = null,Object? visitedOn = null,Object? likeCount = null,Object? commentCount = null,Object? isLiked = null,Object? isSaved = null,Object? version = null,Object? createdAt = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? author = null,Object? isMine = null,Object? place = null,Object? photos = null,Object? story = freezed,Object? ratings = freezed,Object? costVnd = freezed,Object? visibility = null,Object? isVerified = null,Object? visitedOn = null,Object? likeCount = null,Object? commentCount = null,Object? isLiked = null,Object? isSaved = null,Object? version = null,Object? createdAt = null,Object? tripId = freezed,}) {
   return _then(CheckInDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,author: null == author ? _self.author : author // ignore: cast_nullable_to_non_nullable
@@ -2416,7 +2416,8 @@ as int,isLiked: null == isLiked ? _self.isLiked : isLiked // ignore: cast_nullab
 as bool,isSaved: null == isSaved ? _self.isSaved : isSaved // ignore: cast_nullable_to_non_nullable
 as bool,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
 as int,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
-as DateTime,
+as DateTime,tripId: freezed == tripId ? _self.tripId : tripId // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 /// Create a copy of CheckInDto
@@ -2531,10 +2532,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  ProfileSummaryDto author,  bool isMine,  CheckInPlaceDto place,  List<MediaRefDto> photos,  String? story,  FourRatingsDto? ratings,  int? costVnd,  String visibility,  bool isVerified,  DateTime visitedOn,  int likeCount,  int commentCount,  bool isLiked,  bool isSaved,  int version,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  ProfileSummaryDto author,  bool isMine,  CheckInPlaceDto place,  List<MediaRefDto> photos,  String? story,  FourRatingsDto? ratings,  int? costVnd,  String visibility,  bool isVerified,  DateTime visitedOn,  int likeCount,  int commentCount,  bool isLiked,  bool isSaved,  int version,  DateTime createdAt,  String? tripId)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CheckInDto() when $default != null:
-return $default(_that.id,_that.author,_that.isMine,_that.place,_that.photos,_that.story,_that.ratings,_that.costVnd,_that.visibility,_that.isVerified,_that.visitedOn,_that.likeCount,_that.commentCount,_that.isLiked,_that.isSaved,_that.version,_that.createdAt);case _:
+return $default(_that.id,_that.author,_that.isMine,_that.place,_that.photos,_that.story,_that.ratings,_that.costVnd,_that.visibility,_that.isVerified,_that.visitedOn,_that.likeCount,_that.commentCount,_that.isLiked,_that.isSaved,_that.version,_that.createdAt,_that.tripId);case _:
   return orElse();
 
 }
@@ -2552,10 +2553,10 @@ return $default(_that.id,_that.author,_that.isMine,_that.place,_that.photos,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  ProfileSummaryDto author,  bool isMine,  CheckInPlaceDto place,  List<MediaRefDto> photos,  String? story,  FourRatingsDto? ratings,  int? costVnd,  String visibility,  bool isVerified,  DateTime visitedOn,  int likeCount,  int commentCount,  bool isLiked,  bool isSaved,  int version,  DateTime createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  ProfileSummaryDto author,  bool isMine,  CheckInPlaceDto place,  List<MediaRefDto> photos,  String? story,  FourRatingsDto? ratings,  int? costVnd,  String visibility,  bool isVerified,  DateTime visitedOn,  int likeCount,  int commentCount,  bool isLiked,  bool isSaved,  int version,  DateTime createdAt,  String? tripId)  $default,) {final _that = this;
 switch (_that) {
 case _CheckInDto():
-return $default(_that.id,_that.author,_that.isMine,_that.place,_that.photos,_that.story,_that.ratings,_that.costVnd,_that.visibility,_that.isVerified,_that.visitedOn,_that.likeCount,_that.commentCount,_that.isLiked,_that.isSaved,_that.version,_that.createdAt);case _:
+return $default(_that.id,_that.author,_that.isMine,_that.place,_that.photos,_that.story,_that.ratings,_that.costVnd,_that.visibility,_that.isVerified,_that.visitedOn,_that.likeCount,_that.commentCount,_that.isLiked,_that.isSaved,_that.version,_that.createdAt,_that.tripId);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2572,10 +2573,10 @@ return $default(_that.id,_that.author,_that.isMine,_that.place,_that.photos,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  ProfileSummaryDto author,  bool isMine,  CheckInPlaceDto place,  List<MediaRefDto> photos,  String? story,  FourRatingsDto? ratings,  int? costVnd,  String visibility,  bool isVerified,  DateTime visitedOn,  int likeCount,  int commentCount,  bool isLiked,  bool isSaved,  int version,  DateTime createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  ProfileSummaryDto author,  bool isMine,  CheckInPlaceDto place,  List<MediaRefDto> photos,  String? story,  FourRatingsDto? ratings,  int? costVnd,  String visibility,  bool isVerified,  DateTime visitedOn,  int likeCount,  int commentCount,  bool isLiked,  bool isSaved,  int version,  DateTime createdAt,  String? tripId)?  $default,) {final _that = this;
 switch (_that) {
 case _CheckInDto() when $default != null:
-return $default(_that.id,_that.author,_that.isMine,_that.place,_that.photos,_that.story,_that.ratings,_that.costVnd,_that.visibility,_that.isVerified,_that.visitedOn,_that.likeCount,_that.commentCount,_that.isLiked,_that.isSaved,_that.version,_that.createdAt);case _:
+return $default(_that.id,_that.author,_that.isMine,_that.place,_that.photos,_that.story,_that.ratings,_that.costVnd,_that.visibility,_that.isVerified,_that.visitedOn,_that.likeCount,_that.commentCount,_that.isLiked,_that.isSaved,_that.version,_that.createdAt,_that.tripId);case _:
   return null;
 
 }
@@ -2587,7 +2588,7 @@ return $default(_that.id,_that.author,_that.isMine,_that.place,_that.photos,_tha
 @JsonSerializable()
 
 class _CheckInDto implements CheckInDto {
-  const _CheckInDto({required this.id, required this.author, required this.isMine, required this.place, required  List<MediaRefDto> photos, this.story, this.ratings, this.costVnd, required this.visibility, required this.isVerified, required this.visitedOn, required this.likeCount, required this.commentCount, required this.isLiked, required this.isSaved, required this.version, required this.createdAt}): _photos = photos;
+  const _CheckInDto({required this.id, required this.author, required this.isMine, required this.place, required  List<MediaRefDto> photos, this.story, this.ratings, this.costVnd, required this.visibility, required this.isVerified, required this.visitedOn, required this.likeCount, required this.commentCount, required this.isLiked, required this.isSaved, required this.version, required this.createdAt, this.tripId}): _photos = photos;
   factory _CheckInDto.fromJson(Map<String, dynamic> json) => _$CheckInDtoFromJson(json);
 
 @override final  String id;
@@ -2613,6 +2614,7 @@ class _CheckInDto implements CheckInDto {
 @override final  bool isSaved;
 @override final  int version;
 @override final  DateTime createdAt;
+@override final  String? tripId;
 
 /// Create a copy of CheckInDto
 /// with the given fields replaced by the non-null parameter values.
@@ -2627,13 +2629,13 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CheckInDto&&(identical(other.id, id) || other.id == id)&&(identical(other.author, author) || other.author == author)&&(identical(other.isMine, isMine) || other.isMine == isMine)&&(identical(other.place, place) || other.place == place)&&const DeepCollectionEquality().equals(other.photos, _photos)&&(identical(other.story, story) || other.story == story)&&(identical(other.ratings, ratings) || other.ratings == ratings)&&(identical(other.costVnd, costVnd) || other.costVnd == costVnd)&&(identical(other.visibility, visibility) || other.visibility == visibility)&&(identical(other.isVerified, isVerified) || other.isVerified == isVerified)&&(identical(other.visitedOn, visitedOn) || other.visitedOn == visitedOn)&&(identical(other.likeCount, likeCount) || other.likeCount == likeCount)&&(identical(other.commentCount, commentCount) || other.commentCount == commentCount)&&(identical(other.isLiked, isLiked) || other.isLiked == isLiked)&&(identical(other.isSaved, isSaved) || other.isSaved == isSaved)&&(identical(other.version, version) || other.version == version)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CheckInDto&&(identical(other.id, id) || other.id == id)&&(identical(other.author, author) || other.author == author)&&(identical(other.isMine, isMine) || other.isMine == isMine)&&(identical(other.place, place) || other.place == place)&&const DeepCollectionEquality().equals(other.photos, _photos)&&(identical(other.story, story) || other.story == story)&&(identical(other.ratings, ratings) || other.ratings == ratings)&&(identical(other.costVnd, costVnd) || other.costVnd == costVnd)&&(identical(other.visibility, visibility) || other.visibility == visibility)&&(identical(other.isVerified, isVerified) || other.isVerified == isVerified)&&(identical(other.visitedOn, visitedOn) || other.visitedOn == visitedOn)&&(identical(other.likeCount, likeCount) || other.likeCount == likeCount)&&(identical(other.commentCount, commentCount) || other.commentCount == commentCount)&&(identical(other.isLiked, isLiked) || other.isLiked == isLiked)&&(identical(other.isSaved, isSaved) || other.isSaved == isSaved)&&(identical(other.version, version) || other.version == version)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.tripId, tripId) || other.tripId == tripId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,author,isMine,place,const DeepCollectionEquality().hash(_photos),story,ratings,costVnd,visibility,isVerified,visitedOn,likeCount,commentCount,isLiked,isSaved,version,createdAt);
+    return Object.hash(runtimeType,id,author,isMine,place,const DeepCollectionEquality().hash(_photos),story,ratings,costVnd,visibility,isVerified,visitedOn,likeCount,commentCount,isLiked,isSaved,version,createdAt,tripId);
 }
 
 
@@ -2645,7 +2647,7 @@ abstract mixin class _$CheckInDtoCopyWith<$Res> implements $CheckInDtoCopyWith<$
   factory _$CheckInDtoCopyWith(_CheckInDto value, $Res Function(_CheckInDto) _then) = __$CheckInDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, ProfileSummaryDto author, bool isMine, CheckInPlaceDto place, List<MediaRefDto> photos, String? story, FourRatingsDto? ratings, int? costVnd, String visibility, bool isVerified, DateTime visitedOn, int likeCount, int commentCount, bool isLiked, bool isSaved, int version, DateTime createdAt
+ String id, ProfileSummaryDto author, bool isMine, CheckInPlaceDto place, List<MediaRefDto> photos, String? story, FourRatingsDto? ratings, int? costVnd, String visibility, bool isVerified, DateTime visitedOn, int likeCount, int commentCount, bool isLiked, bool isSaved, int version, DateTime createdAt, String? tripId
 });
 
 
@@ -2662,7 +2664,7 @@ class __$CheckInDtoCopyWithImpl<$Res>
 
 /// Create a copy of CheckInDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? author = null,Object? isMine = null,Object? place = null,Object? photos = null,Object? story = freezed,Object? ratings = freezed,Object? costVnd = freezed,Object? visibility = null,Object? isVerified = null,Object? visitedOn = null,Object? likeCount = null,Object? commentCount = null,Object? isLiked = null,Object? isSaved = null,Object? version = null,Object? createdAt = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? author = null,Object? isMine = null,Object? place = null,Object? photos = null,Object? story = freezed,Object? ratings = freezed,Object? costVnd = freezed,Object? visibility = null,Object? isVerified = null,Object? visitedOn = null,Object? likeCount = null,Object? commentCount = null,Object? isLiked = null,Object? isSaved = null,Object? version = null,Object? createdAt = null,Object? tripId = freezed,}) {
   return _then(_CheckInDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,author: null == author ? _self.author : author // ignore: cast_nullable_to_non_nullable
@@ -2681,7 +2683,8 @@ as int,isLiked: null == isLiked ? _self.isLiked : isLiked // ignore: cast_nullab
 as bool,isSaved: null == isSaved ? _self.isSaved : isSaved // ignore: cast_nullable_to_non_nullable
 as bool,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
 as int,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
-as DateTime,
+as DateTime,tripId: freezed == tripId ? _self.tripId : tripId // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

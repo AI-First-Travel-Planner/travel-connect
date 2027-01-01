@@ -100,6 +100,12 @@ abstract interface class CommunityNavigator {
   /// Tấm "Ai xem được bài này?" của bài check-in của mình; chọn mức khác thì lưu ngay. Xong khi đã lưu.
   Future<void> changeCheckinAudience(BuildContext context, CheckinPost post);
 
+  /// Chọn chuyến rồi gắn bài check-in của mình vào.
+  Future<void> attachCheckinTrip(BuildContext context, CheckinPost post);
+
+  /// Hỏi lại rồi gỡ bài check-in của mình khỏi chuyến đang gắn.
+  Future<void> detachCheckinTrip(BuildContext context, CheckinPost post);
+
   /// Hỏi lại rồi xoá bài check-in của mình. `true` khi đã xoá.
   Future<bool> deleteCheckin(BuildContext context, CheckinPost post);
   Future<void> openTour(BuildContext context, String tourId);

@@ -3496,6 +3496,61 @@ class AppLocalizationsVi extends AppLocalizations {
   String get checkinDeleted => 'Đã xoá bài';
 
   @override
+  String get checkinTripAttach => 'Gắn vào chuyến';
+
+  @override
+  String get checkinTripDetach => 'Gỡ khỏi chuyến';
+
+  @override
+  String get checkinTripTitle => 'Gắn với chuyến nào?';
+
+  @override
+  String get checkinTripNone => 'Không gắn chuyến';
+
+  @override
+  String get checkinTripPhotosNote =>
+      'Cả nhóm của chuyến xem được ảnh trong bài, kể cả khi bài chỉ mình bạn xem.';
+
+  @override
+  String checkinTripCostNote(String amount) {
+    return 'Chi phí $amount cũng được ghi vào Chi tiêu của chuyến.';
+  }
+
+  @override
+  String get checkinTripEmpty =>
+      'Chưa có chuyến nào gắn được. Bạn gắn được chuyến đã bắt đầu mà bạn là Trưởng nhóm hoặc Người sửa.';
+
+  @override
+  String get checkinOtherTrip => 'Chọn chuyến khác';
+
+  @override
+  String checkinTripAttached(String trip) {
+    return 'Đã gắn vào chuyến $trip';
+  }
+
+  @override
+  String get checkinTripDetached => 'Đã gỡ khỏi chuyến';
+
+  @override
+  String get checkinTripDetachTitle => 'Gỡ bài khỏi chuyến?';
+
+  @override
+  String get checkinTripDetachBody =>
+      'Ảnh của bài sẽ không còn ở Kỷ niệm của chuyến. Khoản chi ghi từ bài này cũng bị xoá, kể cả khi bạn đã sửa. Bài đăng vẫn còn.';
+
+  @override
+  String get checkinCostTripNote =>
+      'Số tiền này cũng được ghi vào Chi tiêu của chuyến đã gắn.';
+
+  @override
+  String get checkinCostTripEditNote =>
+      'Khoản chi ở Chi tiêu của chuyến đổi theo, trừ khi bạn đã sửa hoặc xoá khoản đó.';
+
+  @override
+  String get checkinDeleteTripBody =>
+      'Bài cùng lượt thích và bình luận sẽ mất, không lấy lại được. Ảnh ở Kỷ niệm và khoản chi ghi từ bài này ở chuyến cũng mất.';
+
+  @override
   String get recapTitle => 'Nhìn lại chuyến đi';
 
   @override

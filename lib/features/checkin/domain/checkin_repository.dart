@@ -16,6 +16,9 @@ class CheckinPlace {
     this.distanceMeters,
     this.isDistanceKnown = true,
     this.photo,
+    this.destinationId,
+    this.plannedTripId,
+    this.suggestedTripId,
   });
 
   final String id;
@@ -32,6 +35,13 @@ class CheckinPlace {
 
   /// Ảnh nhỏ của nơi; `null` thì hiện icon loại nơi.
   final DestinationPhoto? photo;
+  final String? destinationId;
+
+  /// Chuyến có nơi này trong lịch trình hôm nay.
+  final String? plannedTripId;
+
+  /// Chuyến máy chủ gợi ý theo chỗ đang đứng; nơi này có thể không thuộc chuyến đó.
+  final String? suggestedTripId;
 
   /// Toạ độ vừa đổi: khoảng cách đã đo không còn đúng.
   CheckinPlace withoutDistance() => CheckinPlace(
@@ -42,6 +52,9 @@ class CheckinPlace {
     address: address,
     isDistanceKnown: false,
     photo: photo,
+    destinationId: destinationId,
+    plannedTripId: plannedTripId,
+    suggestedTripId: suggestedTripId,
   );
 }
 
@@ -72,6 +85,7 @@ class CheckinDraft {
     required this.visibility,
     required this.visitedOn,
     this.location,
+    this.tripId,
   });
 
   final String placeId;
@@ -91,6 +105,9 @@ class CheckinDraft {
   /// Chỗ đang đứng, để máy chủ xác thực.
   final GeoPoint? location;
 
+  /// Chuyến gắn bài vào; `null` là không gắn.
+  final String? tripId;
+
   /// Toạ độ so theo 4 chữ số gửi đi: đứng yên mà GPS lệch vài mét thì vẫn là một bài.
   Object get _content => (
     placeId,
@@ -102,6 +119,7 @@ class CheckinDraft {
     visitedOn,
     location?.lat.toStringAsFixed(4),
     location?.lng.toStringAsFixed(4),
+    tripId,
   );
 
   @override
@@ -145,6 +163,12 @@ abstract interface class CheckinRepository {
 
   /// Bài đã mất từ trước cũng là xoá xong.
   Future<Result<void>> deletePost(String postId);
+
+  /// Gắn bài vào chuyến, hoặc chuyển sang chuyến này nếu đang gắn chuyến khác.
+  Future<Result<void>> attachTrip(String postId, String tripId);
+
+  /// Gỡ bài khỏi chuyến, cùng ảnh ở Kỷ niệm và khoản chi do bài tạo.
+  Future<Result<void>> detachTrip(String postId);
 }
 
 /// "180 m" khi dưới 1 km, còn lại "1,3 km" làm tròn nửa lên (TASK-191 §6.6).

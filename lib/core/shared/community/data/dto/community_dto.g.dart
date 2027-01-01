@@ -180,6 +180,7 @@ _CheckInDto _$CheckInDtoFromJson(Map<String, dynamic> json) => _CheckInDto(
   isSaved: json['isSaved'] as bool,
   version: (json['version'] as num).toInt(),
   createdAt: DateTime.parse(json['createdAt'] as String),
+  tripId: json['tripId'] as String?,
 );
 
 Map<String, dynamic> _$CheckInDtoToJson(_CheckInDto instance) =>
@@ -201,6 +202,7 @@ Map<String, dynamic> _$CheckInDtoToJson(_CheckInDto instance) =>
       'isSaved': instance.isSaved,
       'version': instance.version,
       'createdAt': instance.createdAt.toIso8601String(),
+      'tripId': instance.tripId,
     };
 
 _SharedPlaceDto _$SharedPlaceDtoFromJson(Map<String, dynamic> json) =>

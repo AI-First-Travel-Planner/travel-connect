@@ -26,7 +26,7 @@ import '../state/post_controller.dart';
 import 'add_place_sheet.dart';
 import 'post_sheets.dart';
 
-enum PostOption { hidePost, hideAuthor, report, edit, audience, delete }
+enum PostOption { hidePost, hideAuthor, report, edit, audience, attachTrip, detachTrip, delete }
 
 const double _photoMaxHeight = 420;
 const double _cardOverlap = 112;
@@ -280,6 +280,10 @@ class _PostScreenState extends ConsumerState<PostScreen> {
           ? [
               item(PostOption.edit, AppIcons.notePencil, l10n.checkinEditTitle),
               item(PostOption.audience, AppIcons.eye, L10n.shareAudience),
+              if (post.tripId == null)
+                item(PostOption.attachTrip, AppIcons.suitcase, l10n.checkinTripAttach)
+              else
+                item(PostOption.detachTrip, AppIcons.suitcase, l10n.checkinTripDetach),
               item(PostOption.delete, AppIcons.trash, l10n.checkinDelete, AppColors.error),
             ]
           : [
@@ -294,7 +298,11 @@ class _PostScreenState extends ConsumerState<PostScreen> {
         await reportPost(context, ref, post);
       case PostOption.hidePost || PostOption.hideAuthor:
         await _hide(context, post, author: picked == PostOption.hideAuthor);
-      case PostOption.edit || PostOption.audience || PostOption.delete:
+      case PostOption.edit ||
+          PostOption.audience ||
+          PostOption.attachTrip ||
+          PostOption.detachTrip ||
+          PostOption.delete:
         await _manage(context, post, picked);
     }
   }
@@ -307,6 +315,10 @@ class _PostScreenState extends ConsumerState<PostScreen> {
         await actions.openCheckinEditor(context, post);
       case PostOption.audience:
         await actions.changeCheckinAudience(context, post);
+      case PostOption.attachTrip:
+        await actions.attachCheckinTrip(context, post);
+      case PostOption.detachTrip:
+        await actions.detachCheckinTrip(context, post);
       case _:
         await _delete(context, post, actions);
     }

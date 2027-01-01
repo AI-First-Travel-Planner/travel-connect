@@ -15,12 +15,15 @@ import '../domain/checkin_repository.dart';
 import '../state/checkin_places_controller.dart';
 import 'checkin_flow.dart';
 import 'checkin_form_screen.dart';
+import 'widgets/checkin_trip_sheet.dart';
 
 /// Mở màn sửa bài check-in của mình, xong thì báo ở màn đang gọi (RD-50p, TASK-193).
 Future<void> editMyCheckin(BuildContext context, CheckinPost post, {required bool canPostPublicly}) async {
   final root = rootMessengerOf(context);
   final result = await Navigator.of(context).push(
-    MaterialPageRoute<Result<void>>(builder: (_) => CheckinEditFlow(post: post, canPostPublicly: canPostPublicly)),
+    MaterialPageRoute<Result<void>>(
+      builder: (_) => CheckinEditFlow(post: post, canPostPublicly: canPostPublicly),
+    ),
   );
   switch (result) {
     case Ok():
@@ -74,10 +77,69 @@ Future<void> changeMyCheckinAudience(BuildContext context, CheckinPost post, {re
     }
   }
   if (!identical(session, container.read(communitySessionProvider))) return;
+  _report(root, posts, result, (context) => context.l10n.checkinEditSaved);
+}
+
+/// Chọn chuyến rồi gắn bài vào (RD-09, TASK-237).
+Future<void> attachMyCheckin(BuildContext context, CheckinPost post) async {
+  final root = rootMessengerOf(context);
+  final container = ProviderScope.containerOf(context, listen: false);
+  final trip = (await showCheckinTripSheet(context, costVnd: post.costVnd))?.trip;
+  if (trip == null) return;
+  await _changeTrip(
+    root,
+    container,
+    (repository) => repository.attachTrip(post.id, trip.id),
+    (context) => context.l10n.checkinTripAttached(trip.title ?? context.l10n.notDetermined),
+  );
+}
+
+/// Hỏi lại rồi gỡ bài khỏi chuyến: khoản chi do bài tạo mất theo, kể cả khi đã sửa tay (CQ-E07).
+Future<void> detachMyCheckin(BuildContext context, CheckinPost post) async {
+  final root = rootMessengerOf(context);
+  final container = ProviderScope.containerOf(context, listen: false);
+  final l10n = context.l10n;
+  final isSure = await showAppDialog(
+    context: context,
+    title: l10n.checkinTripDetachTitle,
+    message: l10n.checkinTripDetachBody,
+    cancel: l10n.checkinDeleteKeep,
+    confirm: l10n.checkinTripDetach,
+    destructive: true,
+  );
+  if (isSure != true) return;
+  await _changeTrip(
+    root,
+    container,
+    (repository) => repository.detachTrip(post.id),
+    (context) => context.l10n.checkinTripDetached,
+  );
+}
+
+Future<void> _changeTrip(
+  ScaffoldMessengerState root,
+  ProviderContainer container,
+  Future<Result<void>> Function(CheckinRepository repository) send,
+  String Function(BuildContext context) done,
+) async {
+  final session = container.read(communitySessionProvider);
+  final posts = container.read(sharedPostRevisionProvider.notifier);
+  final result = await send(container.read(checkinRepositoryProvider));
+  if (!identical(session, container.read(communitySessionProvider))) return;
+  _report(root, posts, result, done);
+}
+
+/// Báo kết quả ghi, rồi cho các danh sách đang mở đọc lại khi bài đã đổi hoặc không còn.
+void _report(
+  ScaffoldMessengerState root,
+  SharedPostRevision posts,
+  Result<void> result,
+  String Function(BuildContext context) done,
+) {
   switch (result) {
     case Ok():
       posts.bump();
-      _showSaved(root);
+      _show(root, done);
     case Err(failure: final ApiFailure failure) when failure.code == 'COMMUNITY_POST_VERSION_CONFLICT':
       _showFailure(root, failure, onReload: posts.bump);
     case Err(:final failure):
@@ -91,7 +153,7 @@ Future<bool> deleteMyCheckin(BuildContext context, CheckinPost post) async {
   final root = rootMessengerOf(context);
   final result = await showDialog<Result<void>>(
     context: context,
-    builder: (_) => _DeleteDialog(postId: post.id),
+    builder: (_) => _DeleteDialog(postId: post.id, isInTrip: post.tripId != null),
   );
   if (result case Err(:final failure)) _showFailure(root, failure);
   return result is Ok<void>;
@@ -119,9 +181,10 @@ void _show(ScaffoldMessengerState root, String Function(BuildContext context) te
 
 /// Trả kết quả xoá; "Giữ lại" thì `null`. Đang xoá thì không đóng được.
 class _DeleteDialog extends ConsumerStatefulWidget {
-  const _DeleteDialog({required this.postId});
+  const _DeleteDialog({required this.postId, required this.isInTrip});
 
   final String postId;
+  final bool isInTrip;
 
   @override
   ConsumerState<_DeleteDialog> createState() => _DeleteDialogState();
@@ -145,7 +208,10 @@ class _DeleteDialogState extends ConsumerState<_DeleteDialog> {
       canPop: !_isDeleting,
       child: AlertDialog(
         title: Text(l10n.checkinDeleteTitle, style: AppTypography.titleMd),
-        content: Text(l10n.checkinDeleteBody, style: AppTypography.bodySm),
+        content: Text(
+          widget.isInTrip ? l10n.checkinDeleteTripBody : l10n.checkinDeleteBody,
+          style: AppTypography.bodySm,
+        ),
         actionsPadding: const EdgeInsets.fromLTRB(AppSpace.s4, 0, AppSpace.s4, AppSpace.s3),
         actions: [
           AppButton(
