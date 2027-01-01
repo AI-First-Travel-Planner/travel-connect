@@ -275,6 +275,24 @@ void main() {
       expect(_found(c), hasLength(25));
     });
 
+    test('TC-T187-33: chặn, rồi bỏ chặn lúc đang xem trang sau thì mỗi lần tìm lại từ đầu', () async {
+      final (repo, c) = await searched(many(25));
+      await _controller(c).loadMore();
+      expect(_found(c), hasLength(25));
+      final interactions = c.read(communityInteractionsProvider.notifier);
+      // Máy chủ không trả người đã chặn, bỏ chặn thì trả lại.
+      repo.people = [for (final p in many(25)) if (p.username != 'an_1') p];
+      expect(await interactions.setBlocked('u-an_1', true), isNull);
+      await pumpEventQueue();
+      expect(repo.offsets, [0, 20, 0]);
+      expect(_found(c), isNot(contains('an_1')));
+      repo.people = many(25);
+      expect(await interactions.setBlocked('u-an_1', false), isNull);
+      await pumpEventQueue();
+      expect(repo.offsets, [0, 20, 0, 0]);
+      expect(_found(c), contains('an_1'));
+    });
+
     test('TC-T187-24: đổi chữ lúc trang sau đang về thì bỏ trang đó', () async {
       final (repo, c) = await searched([...many(30), person('binh_2')]);
       final slow = repo.hold['an_'] = Completer<void>();
