@@ -180,6 +180,12 @@ Future<void> _seek(WidgetTester tester, double seconds) async {
   await tester.pump();
 }
 
+/// Bản đồ sáng của phim. Tới nơi cuối thì có thêm bản đồ tối cho thẻ kết (TASK-224).
+final _lightMap = find.descendant(
+  of: find.byKey(const ValueKey('recap-map')),
+  matching: find.byKey(const ValueKey('recording-map')),
+);
+
 Finder _inPolaroid(String text) => find.descendant(of: find.byType(FilmPolaroid), matching: find.text(text));
 
 Finder _inCard(Finder matching) => find.descendant(of: find.byType(FilmPlaceCard), matching: matching);
@@ -386,7 +392,7 @@ void main() {
             expect(tester.takeException(), isNull, reason: 'tại $t giây');
           }
           await _seek(tester, _atFirst);
-          final frame = tester.getRect(find.byKey(const ValueKey('recording-map')));
+          final frame = tester.getRect(_lightMap);
           final logo = Rect.fromLTWH(frame.left + 12, frame.bottom - map.args!.insets.bottom - 12 - 21, 89, 21);
           expect(find.byType(FilmPolaroid), findsOneWidget);
           final polaroid = tester.getRect(find.byType(FilmPolaroid));
