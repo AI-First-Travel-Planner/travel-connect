@@ -14,9 +14,12 @@ import 'package:travel_connect/app/launch_store.dart';
 import 'package:travel_connect/core/di/data_overrides.dart' show avatarOverride;
 import 'package:travel_connect/core/l10n/gen/app_localizations_vi.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
+import 'package:travel_connect/core/location/location_service.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
+import 'package:travel_connect/core/shared/community/domain/community_models.dart';
 import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/core/shared/notifications/state/notification_inbox_controller.dart';
 import 'package:travel_connect/core/shared/trip_list/data/fake_trip_manage_repository.dart';
@@ -38,6 +41,7 @@ import 'package:travel_connect/features/trip_create/presentation/trip_info_scree
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 
 import '../support/auth_mocks.dart';
+import '../support/fake_location_service.dart';
 import '../support/fake_notification_repository.dart';
 import '../support/fake_push_client.dart';
 
@@ -63,6 +67,17 @@ class _Trips extends FakeTripManageRepository {
   Future<Result<TripListResult>> fetchTrips({TripPhase? phase, int limit = 20, int offset = 0}) {
     _log.add('fetchTrips limit=$limit');
     return super.fetchTrips(phase: phase, limit: limit, offset: offset);
+  }
+}
+
+/// Hết phiên thì ra bản mới như `data_overrides.dart`, để thấy lần đọc check-in sau khi đóng phiên (TASK-189).
+class _People extends MockCommunityRepository {
+  _People() : super(latency: Duration.zero);
+
+  @override
+  Future<Result<CommunityPage<CheckinPost>>> fetchCheckins(String accountId) {
+    _log.add('fetchCheckins');
+    return super.fetchCheckins(accountId);
   }
 }
 
@@ -94,7 +109,12 @@ Future<void> _openApp(WidgetTester tester, {required bool planning}) async {
       tripManageRepositoryProvider.overrideWith((ref, source) => _Trips(source: source)),
       profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
       avatarOverride,
+      locationServiceProvider.overrideWith(FakeLocationService.new),
       communityNavigatorProvider.overrideWithValue(const AppCommunityNavigator()),
+      peopleRepositoryProvider.overrideWith((ref) {
+        ref.watch(communitySessionProvider);
+        return _People();
+      }),
       travelProfileRepositoryProvider.overrideWithValue(FakeTravelProfileRepository()),
       accountDeletionProvider.overrideWithValue(() async => _closed()),
       plannerRepositoryProvider.overrideWithValue(_Planner()),
@@ -208,6 +228,7 @@ void main() {
 
     testWidgets('BUG-041 · xoá tài khoản xong thì không đọc danh sách chuyến$suffix', (tester) async {
       await _openSettings(tester, planning: planning);
+      await _tapRow(tester, L10n.settingsPrivacy);
       await _tapRow(tester, L10n.settingsDeleteAccount);
       await tester.tap(find.widgetWithText(AppButton, L10n.settingsDeleteAccount));
       await _beat(tester);

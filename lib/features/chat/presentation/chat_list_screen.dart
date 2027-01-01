@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,6 +11,7 @@ import '../../../core/design_system/tokens/app_icons.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/l10n_context.dart';
+import '../../../core/result/failure.dart';
 import '../../../core/shared/community/presentation/community_widgets.dart';
 import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/theme/app_spacing.dart' show AppShadows;
@@ -16,8 +19,12 @@ import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/state_view.dart';
 import '../domain/chat_models.dart';
+import '../domain/trip_assistant.dart';
 import '../state/chat_list_controller.dart';
+import '../state/chat_search_controller.dart';
+import '../state/trip_assistant_controller.dart';
 import 'chat_search_view.dart';
+import 'chat_thread_screen.dart';
 import 'widgets/conversation_row.dart';
 import 'widgets/new_chat_sheet.dart';
 
@@ -31,17 +38,54 @@ class ChatListScreen extends ConsumerStatefulWidget {
 
 class _ChatListScreenState extends ConsumerState<ChatListScreen> with SingleTickerProviderStateMixin {
   late final TabController _tabs = TabController(length: ChatTab.values.length, vsync: this);
+  late final AppLifecycleListener _lifecycle;
   bool _searching = false;
+
+  /// Có màn hoặc tấm khác nằm trên.
+  bool _covered = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // `onShow` là từ nền trở lại; kéo thanh thông báo rồi thả thì không gọi.
+    _lifecycle = AppLifecycleListener(onShow: () {
+      if (!_covered) _refreshQuietly();
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final covered = !(ModalRoute.isCurrentOf(context) ?? true);
+    if (_covered && !covered) {
+      // Đang dựng thì chưa được đổi trạng thái.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_covered) _refreshQuietly();
+      });
+    }
+    _covered = covered;
+  }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _tabs.dispose();
     super.dispose();
   }
 
-  // Màn cuộc trò chuyện: TASK-136.
-  void _open(Conversation c) => Navigator.of(context)
-      .push(MaterialPageRoute<void>(builder: (_) => PlaceholderScreen(code: 'RD-03b', title: c.title)));
+  // Nhóm chuyến: TASK-137.
+  void _open(Conversation c) => Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => switch (c.kind) {
+          ConversationKind.tripGroup => PlaceholderScreen(code: 'RD-03b', title: c.title),
+          ConversationKind.direct => ChatThreadScreen.thread(c.thread),
+        },
+      ));
+
+  /// Trở về màn này: lấy lại danh sách và kết quả tìm đang hiện, hỏng thì giữ bản cũ (TASK-196 §6 quy tắc 3, 4).
+  void _refreshQuietly() {
+    unawaited(_refreshLists());
+    if (_searching) ref.read(chatSearchControllerProvider.notifier).refresh();
+  }
 
   Future<void> _newChat() async {
     final conversation = await showNewChatSheet(context);
@@ -50,8 +94,19 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> with SingleTick
     if (conversation != null) _open(conversation);
   }
 
+  /// Danh sách người và các dòng La Cà theo chuyến; hỏng cả hai thì trả một lỗi, để chỉ báo một câu (TASK-209 §4).
+  /// Phần chuyến hỏng ở thẻ không có các dòng này thì không báo.
+  Future<Failure?> _refreshLists() async {
+    final (people, trips) = await (
+      ref.read(chatListControllerProvider.notifier).refresh(),
+      ref.read(tripAssistantControllerProvider.notifier).refresh(),
+    ).wait;
+    if (people != null || !mounted) return people;
+    return ref.read(chatListControllerProvider).tab == ChatTab.all ? trips : null;
+  }
+
   Future<void> _refresh() async {
-    final failure = await ref.read(chatListControllerProvider.notifier).refresh();
+    final failure = await _refreshLists();
     if (failure != null && mounted) showCommunitySnack(context, communityFailureText(context, failure));
   }
 
@@ -60,6 +115,8 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> with SingleTick
     // Hết phiên thì trạng thái về thẻ đầu, hàng thẻ đi theo.
     ref.listen(chatListControllerProvider.select((s) => s.tab), (_, tab) => _tabs.index = tab.index);
     final state = ref.watch(chatListControllerProvider);
+    // Giữ các dòng La Cà theo chuyến khi khối đó bị gỡ lúc tìm hoặc đổi thẻ (TASK-209 §6 quy tắc 3).
+    ref.listen(tripAssistantControllerProvider, (_, _) {});
     return PopScope(
       canPop: !_searching,
       onPopInvokedWithResult: (didPop, _) {
@@ -214,7 +271,7 @@ class _ConversationList extends ConsumerWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         const SliverToBoxAdapter(child: SizedBox(height: AppSpace.s2)),
-        if (state.tab == ChatTab.all)
+        if (state.tab == ChatTab.all) ...[
           SliverToBoxAdapter(
             child: ChatRow(
               avatar: ColoredBox(
@@ -226,13 +283,15 @@ class _ConversationList extends ConsumerWidget {
               onTap: () => ref.read(communityNavigatorProvider).openAssistant(context),
             ),
           ),
+          const SliverToBoxAdapter(child: _TripAssistants()),
+        ],
         ...switch (state.list) {
           AsyncData(value: final list) when rows.isNotEmpty || list.hasMore => [
               SliverList.builder(
                 itemCount: rows.length + (list.hasMore ? 1 : 0),
                 itemBuilder: (_, i) => i < rows.length
                     ? ConversationRow(conversation: rows[i], onTap: () => onOpen(rows[i]))
-                    : _Footer(list: list, onLoadMore: controller.loadMore),
+                    : ChatMoreFooter(list: list, message: l10n.chatMoreFailed, onLoadMore: controller.loadMore),
               ),
               SliverToBoxAdapter(child: SizedBox(height: bottom)),
             ],
@@ -261,35 +320,56 @@ class _ConversationList extends ConsumerWidget {
   }
 }
 
-/// Cuối danh sách khi còn trang sau, là phần tử cuối của `SliverList` nên cuộn gần tới mới dựng và tải tiếp.
-class _Footer extends StatelessWidget {
-  const _Footer({required this.list, required this.onLoadMore});
-
-  final ChatList list;
-  final VoidCallback onLoadMore;
+/// Các dòng La Cà theo chuyến, ngay dưới dòng La Cà hỏi chung (TASK-209 §4).
+class _TripAssistants extends ConsumerWidget {
+  const _TripAssistants();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    if (list.moreFailure == null && !list.loadingMore) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (context.mounted) onLoadMore();
-      });
-    }
-    return Padding(
-      padding: const EdgeInsets.all(AppSpace.s4),
-      child: list.moreFailure == null
-          ? const Center(child: CircularProgressIndicator())
-          : Column(
-              children: [
-                Text(
-                  l10n.chatMoreFailed,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
-                ),
-                AppButton(label: l10n.stateRetry, variant: AppButtonVariant.text, onPressed: onLoadMore),
-              ],
-            ),
-    );
+    final state = ref.watch(tripAssistantControllerProvider);
+    final controller = ref.read(tripAssistantControllerProvider.notifier);
+    return switch (state.list) {
+      null => const SizedBox.shrink(),
+      AsyncData(value: final list) => Column(
+          children: [
+            for (final trip in state.visible) TripAssistantRow(trip: trip, onTap: () => _open(context, ref, trip)),
+            if (list.loadingMore)
+              const Padding(padding: EdgeInsets.all(AppSpace.s3), child: CircularProgressIndicator())
+            else if (list.moreFailure != null && state.expanded)
+              _failed(context, controller.showMore)
+            else if (state.canShowMore)
+              AppButton(label: l10n.chatTripsMore, variant: AppButtonVariant.text, onPressed: controller.showMore),
+          ],
+        ),
+      AsyncError() => _failed(context, controller.retry),
+      // Khung xương có bốn dòng, ở đây chỉ cần hai.
+      _ => const ClipRect(
+          key: ValueKey('tripAssistantSkeleton'),
+          child: Align(alignment: Alignment.topCenter, heightFactor: 0.5, child: ChatSkeleton()),
+        ),
+    };
   }
+
+  static void _open(BuildContext context, WidgetRef ref, TripAssistant trip) =>
+      ref.read(communityNavigatorProvider).openTripAssistant(
+            context,
+            trip.tripId,
+            destinationName: trip.destinationNames.firstOrNull,
+            tripName: TripAssistantRow.nameOf(context, trip),
+          );
+
+  static Widget _failed(BuildContext context, VoidCallback onRetry) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: chatGutter, vertical: AppSpace.s2),
+        child: Column(
+          children: [
+            Text(
+              context.l10n.chatTripsFailed,
+              textAlign: TextAlign.center,
+              style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+            ),
+            AppButton(label: context.l10n.stateRetry, variant: AppButtonVariant.text, onPressed: onRetry),
+          ],
+        ),
+      );
 }

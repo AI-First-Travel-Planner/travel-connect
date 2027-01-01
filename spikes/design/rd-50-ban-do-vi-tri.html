@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RD-50 · Bản đồ nhỏ có chấm vị trí</title>
+<link rel="stylesheet" href="brand/fonts/fonts.css">
+<style>
+/* Màu lấy từ lib/core/design_system/tokens/app_colors.dart, sáng và tối. Nền bản đồ là hình vẽ. */
+.ph{--primary:#0862D2;--bg:#F1F6FC;--surface:#FFFFFF;--variant:#E9F0F8;--ink:#0F2137;--ink2:#4A5C73;--muted:#52647B;--line:#6F8197;--land:#EDF0F2;--bld:#E1E6EA;--road:#FFFFFF;--water:#B9DCF2;--park:#CFE8D2;--edge:#0f213714}
+.ph.dark{--primary:#4C95EE;--bg:#0B1828;--surface:#15263B;--variant:#21354D;--ink:#EEF4FB;--ink2:#B4C3D4;--muted:#9DAEC1;--line:#8799AE;--land:#1B2A3C;--bld:#223449;--road:#34495F;--water:#12405F;--park:#1D4034;--edge:#ffffff14}
+*{box-sizing:border-box}
+body{margin:0;padding:32px;background:#DDE5EE;color:#0F2137;font:400 15px/1.5 'Be Vietnam Pro',Roboto,'Noto Sans',system-ui,sans-serif}
+h1{font-size:24px;line-height:1.3;margin:0 0 6px}
+.lead{margin:0 0 28px;max-width:78ch}
+.board{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start}
+figure{margin:0;width:360px}
+figcaption{min-height:92px;margin-bottom:12px;font-size:14px}
+figcaption b{display:block;font-size:17px}
+.ph{--fs:1;width:360px;height:780px;overflow:hidden;border-radius:32px;background:var(--bg);color:var(--ink);box-shadow:0 14px 40px #0f213733}
+.ph.short{height:640px}
+.ph svg.i{width:1em;height:1em;display:block;fill:currentColor;flex:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:left}
+button:focus-visible{outline:3px solid #0B57D0;outline-offset:2px}
+.dark button:focus-visible{outline-color:#7FB2F2}
+
+/* Số đo theo checkin_place_screen.dart */
+.bar{display:flex;align-items:center;gap:4px;padding:38px 16px 8px 4px}
+.bar button{width:48px;height:48px;display:grid;place-items:center;font-size:24px}
+.bar h2{margin:0;font-size:calc(16px*var(--fs));line-height:1.5}
+.strip{padding:0 16px}
+.strip i{display:block;width:46px;height:46px;border-radius:8px;background:url(photos/danang.jpg) center/cover}
+.find{display:flex;align-items:center;margin:12px 16px 8px;min-height:48px;border-radius:24px;background:var(--surface);color:var(--muted);font-size:calc(16px*var(--fs));box-shadow:0 1px 2px #0f21370f,0 4px 14px #0f213714}
+.find svg.i{width:24px;height:24px;margin:0 12px;color:var(--ink2)}
+.find span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:12px}
+h3{margin:0;padding:16px 16px 4px;font-size:calc(20px*var(--fs));line-height:1.35}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:12px 16px}
+.row>svg.i{font-size:24px;color:var(--primary)}
+.row>span{flex:1;min-width:0}
+.row b{display:block;font-size:calc(20px*var(--fs));line-height:1.35}
+.row small,.row em{font-size:calc(14px*var(--fs));line-height:1.43;font-style:normal;color:var(--ink2)}
+.row small{display:block}
+.row em{white-space:nowrap}
+.none{margin:0;padding:0 16px;font-size:calc(14px*var(--fs));line-height:1.43;color:var(--ink2)}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:48px;margin:8px 16px 0;padding:8px 16px;border:1px solid var(--line);border-radius:16px;background:var(--surface);font-size:calc(14px*var(--fs))}
+.chip svg.i{font-size:20px}
+
+/* Phần thêm */
+.map{position:relative;height:144px;margin:8px 16px 0;border-radius:16px;overflow:hidden;background:var(--land)}
+.map>svg{display:block;width:100%;height:100%}
+.map::after{content:"";position:absolute;inset:0;border-radius:16px;box-shadow:inset 0 0 0 1px var(--edge);pointer-events:none}
+.map .src{position:absolute;left:8px;bottom:6px;padding:1px 6px;border-radius:8px;background:var(--surface);color:var(--ink2);font-size:11px;line-height:16px}
+.map .again{position:absolute;right:4px;top:4px;width:48px;height:48px;display:grid;place-items:center}
+.map .again i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--surface);color:var(--primary);font-size:22px;box-shadow:0 2px 8px #0f213733}
+.map .off{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--variant);color:var(--ink2);font-size:calc(14px*var(--fs))}
+.link{display:inline-flex;align-items:center;min-height:48px;color:var(--primary);font-weight:600;font-size:calc(14px*var(--fs))}
+.here{margin:8px 16px 0;font-size:calc(14px*var(--fs));line-height:1.43;color:var(--ink2)}
+.here b{color:var(--ink);font-weight:600}
+.here+.link{margin-left:16px}
+.wait{background:var(--variant)}
+.wait span{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink2);font-size:calc(14px*var(--fs))}
+</style>
+</head>
+<body>
+<h1>Bản đồ nhỏ có chấm vị trí ở màn “Bạn đang ở đâu?” (RD-50, bước 2)</h1>
+<p class="lead">Bản đồ nằm dưới ô tìm, trên các danh sách. Chấm xanh là chỗ máy đang đứng, vòng nhạt quanh chấm là phần có thể lệch. Bản đồ đứng yên để không vướng lúc cuộn danh sách. Đường phố, địa điểm và số km trong hình là dữ liệu vẽ.</p>
+<div class="board" id="board"></div>
+<script src="icons.js"></script>
+<script>
+const I = n => `<svg class="i" viewBox="0 0 256 256" aria-hidden="true">${PH[n][0]}</svg>`;
+
+// Gần: cả bề ngang khoảng 260 m. Xa: khoảng 7 km, đủ chứa vòng lệch 2 km.
+const near = `<rect width="328" height="144" fill="var(--land)"/>
+<path d="M0 118 Q90 104 168 122 T328 112 V144 H0Z" fill="var(--water)"/>
+<path d="M232 0h96v44l-84 10z" fill="var(--park)"/>
+<g fill="var(--bld)"><path d="M12 10h52v26H12zM74 10h40v26H74zM12 64h38v28H12zM60 62h54v28H60zM138 8h36v30h-36zM184 8h30v34h-30zM138 66h22v26h-22zM196 68h44v26h-44zM256 68h54v24h-54z"/></g>
+<g fill="none" stroke="var(--road)" stroke-linecap="round"><path d="M-6 50 L334 56" stroke-width="13"/><path d="M126 -6 L128 106" stroke-width="10"/><path d="M-6 102 Q90 92 168 108 T334 98" stroke-width="9"/><path d="M224 -6 L246 100" stroke-width="7"/></g>`;
+const far = `<rect width="328" height="144" fill="var(--land)"/>
+<path d="M250 -6 Q206 40 238 78 T214 150 H290 Q286 110 304 76 T312 -6Z" fill="var(--water)"/>
+<path d="M22 88h58v38H22z" fill="var(--park)"/>
+<g fill="none" stroke="var(--road)" stroke-linecap="round"><path d="M-6 34 L334 58M-6 112 L230 92M60 -6 L96 150M150 -6 L142 150" stroke-width="5"/><path d="M-6 72 L236 78M104 -6 L118 150M194 -6 L186 150M20 -6 L34 150M0 14 L240 22M0 134 L214 124" stroke-width="2.5"/></g>`;
+const dot = r => `<circle cx="164" cy="${r > 30 ? 72 : 58}" r="${r}" fill="var(--primary)" opacity=".18"/><circle cx="164" cy="${r > 30 ? 72 : 58}" r="10" fill="#fff"/><circle cx="164" cy="${r > 30 ? 72 : 58}" r="7" fill="var(--primary)"/>`;
+const src = '<span class="src">© Vietmap · © OpenStreetMap contributors</span>';
+const again = `<button type="button" class="again" aria-label="Đọc lại vị trí"><i>${I('crosshair')}</i></button>`;
+const map = (bg, r, t) => `<div class="map"><svg viewBox="0 0 328 144" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${t}">${bg}${dot(r)}</svg>${src}${again}</div>`;
+
+const here = '<p class="here"><b>Vị trí của bạn</b>, sai số khoảng 12 m</p>';
+const mine = map(near, 24, 'Bản đồ quanh vị trí của bạn, sai số khoảng 12 m') + here;
+const row = (ic, t, s, d) => `<button type="button" class="row">${I(ic)}<span><b>${t}</b><small>${s}</small></span>${d ? `<em>${d}</em>` : ''}</button>`;
+const today = d => `<h3>Lịch trình hôm nay</h3>` + row('map-trifold', 'Bảo tàng Điêu khắc Chăm', '2 Đường 2 Tháng 9, Đà Nẵng', d[0]) + row('map-trifold', 'Cầu Rồng', 'Nguyễn Văn Linh, Đà Nẵng', d[1]) + row('fork-knife', 'Chợ Hàn', '119 Trần Phú, Đà Nẵng', d[2]);
+const away = today(['78,4 km', '78,9 km', '79,2 km']);
+const none = '<h3>Gần bạn</h3><p class="none">Không có nơi nào trong 2 km quanh bạn. Hãy tìm theo tên nơi.</p>';
+const close = '<h3>Gần bạn</h3>' + row('fork-knife', 'Mì Quảng Bà Mua', '19 Trần Bình Trọng, Đà Nẵng', '180 m') + row('map-trifold', 'Nhà thờ Chính toà', '156 Trần Phú, Đà Nẵng', '420 m') + row('bed', 'Khách sạn Sông Hàn', '36 Bạch Đằng, Đà Nẵng', '650 m');
+const chip = `<button type="button" class="chip">${I('navigation-arrow')}Dùng vị trí hiện tại</button>`;
+const page = body => `<div class="bar"><button type="button" aria-label="Quay lại">${I('arrow-left')}</button><h2>Bạn đang ở đâu?</h2></div><div class="strip"><i></i></div><div class="find">${I('magnifying-glass')}<span>Tìm quán, địa danh, địa chỉ</span></div>${body}`;
+
+const fig = (t, s, cls, body, st = '') => `<figure><figcaption><b>${t}</b>${s}</figcaption><div class="ph ${cls}" style="${st}">${page(body)}</div></figure>`;
+document.getElementById('board').innerHTML =
+  fig('Đang có', 'App đã có vị trí nhưng chỉ hiện số km, không nói đang đứng ở đâu và vì sao không có “Gần bạn”.', '', away) +
+  fig('Đề xuất, quanh bạn không có nơi nào', 'Chấm xanh cho biết app nhận đúng chỗ. Dưới lịch hôm nay có câu nói rõ không có nơi gần.', '', mine + away + none) +
+  fig('Đề xuất, có nơi gần', 'Hôm nay không có lịch trình thì “Gần bạn” nằm ngay dưới bản đồ.', '', mine + close) +
+  fig('Chỉ cho vị trí gần đúng', 'Bản đồ thu nhỏ để thấy cả vùng có thể lệch. Câu và nút giữ như màn đang có.', '', map(far, 58, 'Bản đồ vùng gần đúng quanh vị trí của bạn') + '<p class="here">Đang dùng vị trí gần đúng nên bài có thể không được xác thực.</p><button type="button" class="link">Dùng vị trí chính xác</button>' + today(['1,2 km', '1,6 km', '2,1 km'])) +
+  fig('Đang đọc vị trí', 'Khung giữ sẵn chiều cao nên danh sách không nhảy khi bản đồ hiện ra. Vẫn chọn được nơi.', '', '<div class="map wait"><span>Đang tìm vị trí của bạn</span></div><p class="here">&nbsp;</p>' + today([])) +
+  fig('Không tải được bản đồ', 'Vị trí vẫn dùng được: số km và “Gần bạn” vẫn hiện, chỉ mất hình bản đồ.', '', `<div class="map"><div class="off">Không tải được bản đồ.<button type="button" class="link">Thử lại</button></div></div>${here}` + away + none) +
+  fig('Chưa cho dùng vị trí', 'Không có bản đồ, giữ nút xin vị trí như màn đang có.', '', chip + today([])) +
+  fig('Đề xuất, nền tối', 'Cùng bố cục khi máy đang bật chế độ tối.', 'dark', mine + close) +
+  fig('Máy nhỏ, chữ 130%', 'Màn 360 × 640. Bản đồ vẫn cao 144, danh sách cuộn bên dưới.', 'short', mine + close, '--fs:1.3');
+</script>
+</body>
+</html>

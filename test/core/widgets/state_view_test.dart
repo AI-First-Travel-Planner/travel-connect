@@ -173,6 +173,17 @@ void main() {
       await tester.pumpWidget(_host(const StateView.empty(actionLabel: 'Lên lịch với AI')));
       expect(find.byType(AppButton), findsNothing);
     });
+
+    testWidgets('TC-T195-20: có detail thì câu phụ nằm dưới câu chính, không truyền thì chỉ có câu chính', (tester) async {
+      await tester.pumpWidget(_host(const StateView.empty(message: 'Câu chính', detail: 'Câu phụ')));
+      expect(
+        tester.getTopLeft(find.text('Câu phụ')).dy,
+        greaterThan(tester.getBottomLeft(find.text('Câu chính')).dy),
+      );
+
+      await tester.pumpWidget(_host(const StateView.empty(message: 'Câu chính')));
+      expect(find.byType(Text), findsOneWidget);
+    });
   });
 
   group('TC-03 mất mạng', () {

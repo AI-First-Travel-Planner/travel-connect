@@ -12,6 +12,7 @@ import 'package:travel_connect/features/profile/state/my_profile_controller.dart
 
 import 'account_scope.dart';
 import 'app_state.dart';
+import 'contact_email_session.dart';
 import 'launch_persistence.dart';
 import 'launch_store.dart';
 import 'location_consent_sync.dart';
@@ -27,6 +28,7 @@ import 'package:travel_connect/features/auth/domain/phone_number.dart';
 import '../core/result/failure.dart';
 import '../core/result/result.dart';
 import '../core/shared/community/state/community_providers.dart';
+import '../core/shared/community/state/trip_link_controller.dart';
 import '../core/shared/notifications/state/notification_inbox_controller.dart';
 import '../core/shared/push_device/state/push_banner_controller.dart';
 import '../core/shared/push_device/state/push_open_controller.dart';
@@ -40,12 +42,21 @@ import 'package:travel_connect/features/itinerary/state/saved_itinerary_controll
 import 'package:travel_connect/features/itinerary_options/state/plan_job_controller.dart';
 import 'package:travel_connect/features/notifications/presentation/notifications_screen.dart';
 import 'package:travel_connect/features/onboarding/presentation/intro_screen.dart';
+import 'package:travel_connect/features/shared_trip/presentation/shared_trip_link_screen.dart';
+import 'package:travel_connect/features/shared_trip/state/shared_trip_controller.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
 import 'package:travel_connect/features/trips/state/trip_deletion_controller.dart';
 
 /// Điểm vào ứng dụng Travel Connect UI v2.
 class TravelConnectApp extends StatefulWidget {
-  const TravelConnectApp({super.key, required this.authRepository, this.launch, this.persistence, this.debugHooks});
+  const TravelConnectApp({
+    super.key,
+    required this.authRepository,
+    this.launch,
+    this.persistence,
+    this.debugHooks,
+    this.now = DateTime.now,
+  });
 
   /// Đăng nhập, quên mật khẩu, xác minh email đi qua Firebase + backend.
   final AuthRepository authRepository;
@@ -58,6 +69,9 @@ class TravelConnectApp extends StatefulWidget {
 
   /// Màn log lắc máy; `null` ở bản prod.
   final DebugHooks? debugHooks;
+
+  /// Giờ hiện tại, để test đi cùng đồng hồ giả.
+  final DateTime Function() now;
 
   @override
   State<TravelConnectApp> createState() => _TravelConnectAppState();
@@ -91,23 +105,49 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     if (value == _stageValue) return;
     _stageValue = value;
     widget.debugHooks?.onRootScreenChanged();
-    _syncPushOpen();
+    _syncHome();
   }
 
   /// Bấm thông báo đẩy chỉ mở hộp khi đang ở màn chính và không đóng phiên (TASK-154 FR-T154-3).
   PushOpenController get _pushOpen =>
       ProviderScope.containerOf(context, listen: false).read(pushOpenControllerProvider);
 
+  /// Link chia sẻ chuyến: cũng chỉ mở ở màn chính, chưa vào được thì giữ lại (TASK-195 FR-T195-3).
+  TripLinkController get _tripLink =>
+      ProviderScope.containerOf(context, listen: false).read(tripLinkControllerProvider);
+
   /// RD-05 do lần bấm mở, để lần bấm sau không chồng thêm.
   Route<void>? _inboxRoute;
 
-  void _syncPushOpen() {
+  /// Các màn mở từ link chia sẻ còn trong ngăn xếp, cũ trước.
+  final _linkRoutes = <Route<void>, SharedTripLink>{};
+
+  /// Báo cho thông báo đẩy và link chia sẻ biết đang ở màn chính hay không.
+  void _syncHome() {
     if (_stage == _Stage.loading) return;
-    if (_stage != _Stage.home || _ending) return _pushOpen.close();
-    // Đợi màn chính dựng xong mới có chỗ đẩy RD-05 lên.
+    if (_stage != _Stage.home || _ending) {
+      _pushOpen.close();
+      _tripLink.leaveHome();
+      return;
+    }
+    // Đợi màn chính dựng xong mới có chỗ đẩy màn khác lên.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _stage == _Stage.home && !_ending) _pushOpen.enterHome();
+      if (!mounted || _stage != _Stage.home || _ending) return;
+      _pushOpen.enterHome();
+      _tripLink.enterHome();
     });
+  }
+
+  void _openTripLink(String linkToken) {
+    final navigator = _navigatorKey.currentState;
+    if (navigator == null) return;
+    // Bấm lại đúng link đang mở ở trên cùng.
+    if (_linkRoutes.entries.any((e) => e.key.isCurrent && e.value.token == linkToken)) return;
+    late final Route<void> route;
+    final link = SharedTripLink(linkToken, recheckSession: () => _recheckAccount(route));
+    route = MaterialPageRoute<void>(builder: (_) => SharedTripLinkScreen(link: link));
+    _linkRoutes[route] = link;
+    navigator.push(route).then((_) => _linkRoutes.remove(route));
   }
 
   void _openInbox() {
@@ -130,6 +170,31 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   int _session = 0;
   bool _refreshing = false;
   bool _refreshAfterConflict = false;
+
+  /// Lần đọc `GET /me` đang chạy; xong thì lời gọi đổi email liên hệ mới được gửi (TASK-175 §6 mục 2).
+  Completer<void>? _reading;
+
+  /// Lần đọc lại đang chờ email liên hệ lấy lại phiên; [_verifyAfterRenew] là lần đó do quay lại app hoặc mở Cài đặt.
+  bool _renewing = false;
+  bool _verifyAfterRenew = false;
+
+  late final _contactEmail = ContactEmailSession(
+    repository: widget.authRepository,
+    readAccount: () => _account,
+    onAccount: _useContactAccount,
+    onRejected: (failure) => _endSessionOn(failure, _Read.again),
+    readsDone: () async {
+      while (_reading != null) {
+        await _reading!.future;
+      }
+    },
+    refresh: () => _refresh(verify: true),
+    onRenewed: _verifyOnceRenewed,
+    now: widget.now,
+  );
+
+  /// Màn mở link đang chờ kết quả đọc tài khoản (TASK-195 §6 mục 4).
+  final _readWaiters = <Completer<Failure?>>[];
   bool _resending = false;
   String? _resendKey;
 
@@ -146,6 +211,12 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   /// Email hoặc số của phiên vừa hết hạn: đăng nhập lại đúng nó thì giữ dữ liệu trong máy. Chỉ nằm trong bộ nhớ.
   String? _keptLogin;
 
+  /// Số điền sẵn ở Đăng nhập khi phiên của tài khoản số vừa hết hạn (TASK-175 §11 A5). Chỉ nằm trong bộ nhớ.
+  String? _expiredPhone;
+
+  /// Phiên vừa đóng vì tài khoản chưa hoàn tất đăng ký: mở thẳng ô đăng nhập, không dừng ở trang chào (TASK-175 Q3).
+  bool _openLogin = false;
+
   /// Mã tài khoản của phiên vừa hết hạn: cùng email hoặc số mà mã khác (xoá rồi đăng ký lại) thì vẫn là tài khoản mới.
   String? _keptId;
 
@@ -155,6 +226,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     WidgetsBinding.instance.addObserver(this);
     // Gắn trước `_prepare`: màn đầu tiên quyết định lần bấm lúc khởi động được mở hay bỏ.
     _pushOpen.bind(_openInbox);
+    _tripLink.bind(_openTripLink);
     // Dựng một lần để bắt đầu nghe đẩy lúc app đang mở (TASK-152).
     ProviderScope.containerOf(context, listen: false).read(pushBannerControllerProvider);
     _prepare();
@@ -167,7 +239,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && _stage == _Stage.home) {
-      _refresh();
+      _refresh(verify: true);
       unawaited(_pushRegistration.onResume());
     }
   }
@@ -227,6 +299,8 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     // Câu mất mạng của lần đăng nhập trước có nút "Thử lại" nên không tự tắt, sẽ theo vào Trang chủ (BUG-042).
     _messengerKey.currentState?.clearSnackBars();
     _signInAgainPhone = null;
+    _expiredPhone = null;
+    _openLogin = false;
     _go(_Stage.home, signedIn: true);
   }
 
@@ -255,23 +329,58 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     _phone = null;
     _refreshing = false;
     _refreshAfterConflict = false;
+    _renewing = _verifyAfterRenew = false;
+    _contactEmail.reset();
+    _readWaiters.clear();
     _resending = false;
     _resendKey = null;
     _deletionUnclear = false;
   }
 
+  /// `by-link` báo hết phiên: đọc lại tài khoản, có làm mới token. Đang có lượt đọc thì chờ lượt đó; phiên đang đóng dở
+  /// mà bị huỷ thì [_cancelEnding] đọc lại. Phiên đóng thì không trả lời.
+  Future<Failure?> _recheckAccount(Route<void> route) {
+    final waiter = Completer<Failure?>();
+    // Màn đã đóng (quay lại, hết phiên) mà `by-link` mới về: bỏ. Đọc lại lúc này có thể đóng nhầm phiên vừa đăng nhập.
+    if (route.isActive) {
+      _readWaiters.add(waiter);
+      _refresh();
+    }
+    return waiter.future;
+  }
+
+  /// Lượt đọc đã xong. Phiên đang đóng vì chính lượt này thì thôi.
+  void _answerReadWaiters([Failure? failure]) {
+    if (_ending) return;
+    for (final waiter in _readWaiters) {
+      waiter.complete(failure);
+    }
+    _readWaiters.clear();
+  }
+
   /// Đọc `GET /me`. Đang đọc thì lần gọi mới không chạy thêm (TASK-018 §6).
-  Future<void> _refresh({_Read read = _Read.again}) async {
+  /// [verify]: quay lại app hoặc mở Cài đặt, người dùng có thể vừa bấm liên kết xác minh.
+  Future<void> _refresh({_Read read = _Read.again, bool verify = false}) async {
     if (_refreshing || _ending) return;
+    // Đang đổi email liên hệ thì phiên có thể đã bị huỷ: làm mới token lúc này là mất phiên (TASK-175 §6 mục 3).
+    if (_contactEmail.holdsRefresh) return _refreshAfterRenew(verify: verify);
+    if (read == _Read.again) _verifyAfterRenew = false;
     final session = _session;
     setState(() => _refreshing = true);
-    final result = await widget.authRepository.fetchAccount(forceRefresh: read == _Read.again);
+    final reading = _reading = Completer<void>();
+    final Result<AuthAccount> result;
+    try {
+      result = await widget.authRepository.fetchAccount(forceRefresh: read == _Read.again);
+    } finally {
+      if (identical(_reading, reading)) _reading = null;
+      reading.complete();
+    }
     if (!mounted || session != _session) return;
     setState(() => _refreshing = false);
     // 409 "đã xác minh" về khi lần đọc này đang chạy: lần này có thể mang claim cũ, đọc thêm một lần.
     if (_refreshAfterConflict) {
       _refreshAfterConflict = false;
-      if (result case Err(:final failure) when _endSessionOn(failure, read)) return;
+      if (result case Err(:final failure) when _endSessionOn(failure, read)) return _answerReadWaiters(failure);
       return _refresh();
     }
     switch (result) {
@@ -285,10 +394,58 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
         _useAccount(account);
         // Lần đọc được đầu tiên của phiên: máy này nhận đẩy của tài khoản này (FR-T153-2a).
         if (previous == null) unawaited(_pushRegistration.activate());
+        _answerReadWaiters();
       case Err(:final failure):
         // Mất mạng, lỗi máy chủ: giữ account cũ, không báo gì.
         _endSessionOn(failure, read);
+        _answerReadWaiters(failure);
     }
+  }
+
+  /// Chờ việc lưu, gỡ email liên hệ; còn cần phiên mới thì lấy lại phiên một lượt thay cho đọc tài khoản.
+  Future<void> _refreshAfterRenew({required bool verify}) async {
+    _verifyAfterRenew |= verify;
+    if (_renewing) return;
+    _renewing = true;
+    final session = _session;
+    RenewResult? result;
+    do {
+      await _contactEmail.changesDone();
+      if (!mounted || session != _session) return;
+      result = _contactEmail.holdsRefresh ? await _contactEmail.renew(restart: true) : null;
+      if (!mounted || session != _session) return;
+    } while (result is RenewPreempted);
+    final readAgain = result == null || (_verifyAfterRenew && (_account?.contactEmailUnverified ?? false));
+    _renewing = false;
+    // Lượt này lỗi thì giữ yêu cầu: phía sau lấy lại được phiên thì [_verifyOnceRenewed] đọc.
+    if (result is! RenewFailed) _verifyAfterRenew = false;
+    switch (result) {
+      case RenewFailed(:final failure):
+        _answerReadWaiters(failure);
+      case RenewEnded():
+        break;
+      case _ when readAgain:
+        await _refresh();
+      case _:
+        _answerReadWaiters();
+    }
+  }
+
+  /// Lần quay lại app trước đó chưa đọc được vì chưa lấy lại được phiên: giờ có phiên mới thì đọc một lần.
+  void _verifyOnceRenewed() {
+    if (_renewing || !_verifyAfterRenew) return;
+    _verifyAfterRenew = false;
+    if (_account?.contactEmailUnverified ?? false) _refresh();
+  }
+
+  /// Tài khoản trong phản hồi của email liên hệ. `false`: là tài khoản khác, đóng phiên.
+  bool _useContactAccount(AuthAccount account) {
+    if (_account case final current? when current.id != account.id) {
+      _closeSession(expired: true, keepData: false);
+      return false;
+    }
+    _useAccount(account);
+    return true;
   }
 
   void _useAccount(AuthAccount account) {
@@ -309,7 +466,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
 
   /// 401 (phiên IdP không còn) thì hết phiên. 403 ACCOUNT_NOT_REGISTERED (tài khoản app chưa hoàn tất,
   /// mọi API khác cũng 403) thì về đăng nhập; đăng nhập lại tới trang Hoàn tất đăng ký (BUG-011).
-  /// Giữa phiên, 403 không kèm câu hết phiên (TASK-018 Q7 b).
+  /// Giữa phiên, 403 không kèm câu hết phiên (TASK-018 Q7 b) và mở thẳng ô đăng nhập (TASK-175 Q3).
   /// `true` là lỗi phiên đã xử lý xong ở đây, nơi gọi không làm gì thêm.
   bool _endSessionOn(Failure failure, _Read read) {
     if (read == _Read.afterSignIn) return false;
@@ -320,7 +477,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
         _closeSession(expired: true);
         return true;
       case ApiFailure(code: 'ACCOUNT_NOT_REGISTERED'):
-        _closeSession(expired: read == _Read.launch);
+        _closeSession(expired: read == _Read.launch, openLogin: read != _Read.launch);
         return true;
       default:
         return false;
@@ -381,14 +538,17 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
       _refreshing = false;
       _resending = false;
       _refreshAfterConflict = false;
+      _renewing = _verifyAfterRenew = false;
+      _contactEmail.suspend();
     });
-    _syncPushOpen();
+    _syncHome();
   }
 
   /// Phiên vẫn còn: chạy lại như thường. Làm mới token vì máy chủ có thể đã thu hồi token cũ.
   void _cancelEnding() {
+    _contactEmail.resume();
     setState(() => _ending = false);
-    _syncPushOpen();
+    _syncHome();
     _refresh();
   }
 
@@ -397,6 +557,9 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     // Phiên đang đóng vì lý do khác: lần đó sẽ đưa về màn đăng nhập.
     if (_ending) return true;
     _beginEnding();
+    // Phiên đang mở dở mà đăng xuất trước thì nó mở lại sau khi đã đăng xuất.
+    await _contactEmail.openingDone();
+    if (!mounted) return true;
     // Gỡ máy trước khi phiên đóng: sau đó không còn token để gọi `DELETE` (notification-api §2.5).
     await _pushRegistration.unregister();
     if (!mounted) return true;
@@ -419,7 +582,16 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   }
 
   Future<Result<DateTime?>> _guardSessionEnd(Future<Result<DateTime?>> Function() run) async {
-    if (_ending) return const Err(UnauthenticatedFailure(code: 'AUTH_SESSION_REVOKED'));
+    const ended = Err<DateTime?>(UnauthenticatedFailure(code: 'AUTH_SESSION_REVOKED'));
+    if (_ending) return ended;
+    // Token cũ của phiên đã bị huỷ mà hết hạn thì `401` sẽ bị hiểu nhầm là đã xoá: có phiên mới rồi mới gọi xoá.
+    // Chưa gọi xoá nên không bật `_deletionUnclear` (TASK-175 §6 mục 8).
+    if (_contactEmail.holdsRefresh) {
+      final session = _session;
+      final failure = await _contactEmail.sessionReady();
+      if (!mounted || _ending || session != _session) return ended;
+      if (failure != null) return Err(failure);
+    }
     _beginEnding();
     Result<DateTime?> result;
     try {
@@ -445,13 +617,13 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   }
 
   /// Máy chủ không nhận phiên này nữa. Đóng Firebase xong mới mở màn đăng nhập, để không đóng nhầm phiên mới.
-  Future<void> _closeSession({required bool expired, bool keepData = true}) async {
+  Future<void> _closeSession({required bool expired, bool keepData = true, bool openLogin = false}) async {
     if (_ending) return;
     _beginEnding();
     unawaited(_pushRegistration.clearToken());
     // Đóng lỗi thì vẫn về đăng nhập: lần đăng nhập sau thay phiên cũ.
     await widget.authRepository.closeLocalSession();
-    if (mounted) _endSession(expired: expired, keepData: keepData);
+    if (mounted) _endSession(expired: expired, keepData: keepData, openLogin: openLogin);
   }
 
   /// Thay dữ liệu trong máy bằng bản trống. Bản cũ không `dispose`: màn đang đóng còn có thể ghi vào sau khung hình.
@@ -474,11 +646,17 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   }
 
   /// Dọn phiên rồi về màn đăng nhập, giữ cờ đã xem hướng dẫn. [expired] thì màn đăng nhập
-  /// kèm câu "Phiên đăng nhập đã hết hạn". [keepData] giữ dữ liệu trong máy tới lần đăng nhập sau.
-  void _endSession({required bool expired, bool keepData = false}) {
+  /// kèm câu "Phiên đăng nhập đã hết hạn". [keepData] giữ dữ liệu trong máy và link chia sẻ chưa mở được tới lần đăng
+  /// nhập sau.
+  void _endSession({required bool expired, bool keepData = false, bool openLogin = false}) {
     final login = _account?.email ?? _launch.email ?? _phone;
+    final phone = _account?.phoneNumber ?? _phone;
     final kept = keepData && login != null && login.isNotEmpty ? login : null;
     final keptId = kept == null ? null : _account?.id ?? _keptId;
+    // Xét trước khi đóng các màn, chỉ link mới nhất: nó đã xong thì không lùi về link cũ còn mở bên dưới. Màn người dùng
+    // đã bấm quay lại thì không còn `isActive`.
+    final latest = _linkRoutes.entries.where((e) => e.key.isActive).lastOrNull?.value;
+    if (keepData && latest != null && !latest.settled) _tripLink.giveBack(latest.token);
     _navigatorKey.currentState?.popUntil((route) => route.isFirst);
     _messengerKey.currentState?.clearSnackBars();
     // Bản đang sửa hồ sơ chỉ sống trong phiên đăng nhập (TASK-016 FR-T016-3): đăng nhập lại không thấy bản cũ.
@@ -497,6 +675,8 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
       _ending = false;
       _keptLogin = kept;
       _keptId = keptId;
+      _expiredPhone = expired ? phone : null;
+      _openLogin = openLogin;
       if (kept == null) _wipe();
       _resetAccount();
       _launch
@@ -583,6 +763,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _contactEmail.dispose();
     _appState.dispose();
     super.dispose();
   }
@@ -607,6 +788,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
             phoneNumber: _phone,
             busy: _refreshing || _resending,
             resend: _resend,
+            contactEmail: _contactEmail,
             // Bảng màu tĩnh đổi cùng khung hình với theme, không nội suy (BUG-030).
             child: AppPaletteHost(
               brightness: dark ? Brightness.dark : Brightness.light,
@@ -647,7 +829,9 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
                   _Stage.auth => AuthScreen(
                       // Đổi khoá để màn dựng lại ở Đăng nhập với số điền sẵn.
                       key: ValueKey(_signInAgainCount),
+                      initialPage: _openLogin ? AuthPage.login : AuthPage.welcome,
                       signInAgainPhone: _signInAgainPhone,
+                      expiredPhone: _expiredPhone,
                       repository: widget.authRepository,
                       sessionExpired: _launch.expired,
                       onGoogle: _signIn,

@@ -1,6 +1,7 @@
 // TASK-090 · RD-60 Khám phá: ba tab, ẩn và hoàn tác, trạng thái rỗng, lỗi, tải trang tiếp (§9, §10).
 // TASK-161 · tab đầu theo thành phố của chuyến đang đi, nút "Bật vị trí" (TC-T161-4 đến 9).
 // TASK-179 · bài của mình đổi thì bảng tin đọc lại (TC-T179-11).
+// BUG-052 · kéo tải lại thì gọi lại danh mục ảnh điểm đến từng lỗi.
 
 import 'dart:async';
 
@@ -15,20 +16,23 @@ import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/location/location_consent.dart';
 import 'package:travel_connect/core/location/location_service.dart';
+import 'package:travel_connect/core/models/models.dart' show Destination;
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
 import 'package:travel_connect/core/shared/community/presentation/post_card.dart';
 import 'package:travel_connect/core/shared/community/state/community_interactions.dart';
+import 'package:travel_connect/core/shared/community/state/feed_controller.dart';
 import 'package:travel_connect/core/shared/community/state/shared_post_revision.dart';
+import 'package:travel_connect/core/shared/destinations/domain/destination_catalog_repository.dart';
+import 'package:travel_connect/core/shared/destinations/state/destination_photos_provider.dart';
 import 'package:travel_connect/core/shared/trip_list/domain/day_destination_lookup.dart';
 import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
 import 'package:travel_connect/core/shared/trip_list/state/day_destination_provider.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/explore/presentation/explore_screen.dart';
-import 'package:travel_connect/features/explore/state/feed_controller.dart';
 
 import '../../support/fake_community_navigator.dart';
 import '../../support/fake_location_service.dart';
@@ -82,6 +86,49 @@ class _Repo extends MockCommunityRepository {
   }
 }
 
+SharedTripPost _sharedTrip(String id) => SharedTripPost(SharedTripSummary(
+      id: id,
+      author: const AuthorRef(accountId: 'u', displayName: 'An Nhiên'),
+      destinationIds: const ['d-dn'],
+      destinationNames: const ['Đà Nẵng'],
+      dayCount: 2,
+      activityCount: 4,
+      publishedAt: DateTime(2026, 12, 1, 8),
+    ));
+
+CheckinPost _checkinPost(String id) => CheckinPost(
+      id: id,
+      author: const AuthorRef(accountId: 'u', displayName: 'An Nhiên'),
+      place: const PostPlace(placeId: 'pl', name: 'Bến đò'),
+      publishedAt: DateTime(2026, 12, 1, 8),
+    );
+
+/// Bảng tin một trang; chuyến chia sẻ không có ảnh riêng như staging (BUG-052).
+class _FixedFeedRepo extends MockCommunityRepository {
+  _FixedFeedRepo(this.items) : super(latency: Duration.zero);
+
+  final List<FeedPost> items;
+
+  @override
+  Future<Result<CommunityPage<FeedPost>>> fetchFeed(
+    FeedTab tab, {
+    String? destinationId,
+    int limit = 20,
+    int offset = 0,
+  }) async => Ok(CommunityPage(items: items, total: items.length));
+}
+
+/// Danh mục ảnh điểm đến luôn lỗi, đếm số lời gọi.
+class _FailingPhotos implements DestinationCatalogRepository {
+  int calls = 0;
+
+  @override
+  Future<Result<List<Destination>>> fetchAll() async {
+    calls++;
+    return const Err(OfflineFailure());
+  }
+}
+
 TripSummary _trip(String city) => TripSummary(
       id: 't-$city',
       destinations: [TripDestinationRef(destinationId: 'd-$city', name: city, order: 1)],
@@ -130,6 +177,7 @@ Future<ProviderContainer> _pump(
   double textScale = 1,
   _Trips? trips,
   bool consent = false,
+  DestinationCatalogRepository? photos,
   LocationAccess access = LocationAccess.granted,
   LocationAccess requestAccess = LocationAccess.granted,
 }) async {
@@ -144,6 +192,7 @@ Future<ProviderContainer> _pump(
       overrides: [
         ...communityOverrides(repo, _navigator),
         ..._nearbyOverrides(trips ?? _Trips([_trip('Hội An')])),
+        if (photos != null) destinationPhotosRepositoryProvider.overrideWithValue(photos),
       ],
       retry: (_, _) => null,
       child: AppScope(
@@ -411,6 +460,27 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(_ids(tester).first, 't1');
+  });
+
+  testWidgets('BUG-052 · AC5: danh mục ảnh lỗi thì cuộn không gọi lại, kéo tải lại mới gọi', (tester) async {
+    final photos = _FailingPhotos();
+    final repo = _FixedFeedRepo([_sharedTrip('st'), for (var i = 0; i < 6; i++) _checkinPost('c$i')]);
+    await _pump(tester, repo, photos: photos);
+    expect(photos.calls, 1);
+
+    final list = find.byKey(const ValueKey(FeedTab.forYou));
+    await tester.drag(list, const Offset(0, -2000));
+    await tester.pumpAndSettle();
+    expect(_ids(tester), isNot(contains('st')), reason: 'thẻ chuyến đã rời cây');
+    await tester.drag(list, const Offset(0, 2000));
+    await tester.pumpAndSettle();
+    expect(_ids(tester), contains('st'));
+    expect(photos.calls, 1);
+
+    await tester.fling(find.byKey(const ValueKey(FeedTab.forYou)), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+
+    expect(photos.calls, 2);
   });
 
   testWidgets('§4: tải trang tiếp lỗi thì giữ bài đã có, Thử lại ở cuối', (tester) async {

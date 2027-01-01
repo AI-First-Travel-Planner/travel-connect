@@ -33,10 +33,14 @@ final class ImagePickDenied extends ImagePickOutcome {
   const ImagePickDenied();
 }
 
-/// Chọn hoặc chụp một ảnh (TASK-151, ADR-AP-03). Không ném lỗi.
+/// Chọn hoặc chụp ảnh (TASK-151, TASK-190, ADR-AP-03). Không ném lỗi.
 abstract interface class ImageSourceClient {
   /// [ImageOrigin.camera] mở hộp xin quyền của Android khi chưa có quyền; giải thích cho người dùng trước khi gọi.
   Future<ImagePickOutcome> pick(ImageOrigin origin);
+
+  /// Mở trình chọn ảnh của Android cho chọn tới [limit] ảnh (từ 1). Trả đường dẫn như [ImagePicked.path]; rỗng khi người
+  /// dùng đóng, `null` khi không mở được. Android bản cũ có thể trả quá [limit].
+  Future<List<String>?> pickMany({required int limit});
 
   /// Đã có quyền máy ảnh chưa; không mở hộp xin quyền.
   Future<bool> hasCameraPermission();
@@ -74,6 +78,16 @@ class DeviceImageSourceClient implements ImageSourceClient {
       return e.code == 'camera_access_denied' ? const ImagePickDenied() : const ImagePickFailed();
     } catch (_) {
       return const ImagePickFailed();
+    }
+  }
+
+  @override
+  Future<List<String>?> pickMany({required int limit}) async {
+    try {
+      final files = await _picker.pickMultiImage(limit: limit, requestFullMetadata: false);
+      return [for (final file in files) file.path];
+    } catch (_) {
+      return null;
     }
   }
 

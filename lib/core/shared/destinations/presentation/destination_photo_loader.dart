@@ -7,14 +7,15 @@ import '../../../design_system/tokens/app_colors.dart';
 import '../../../models/models.dart';
 import '../state/destination_photos_provider.dart';
 
-/// Ảnh lớn là `photos[0]`, ảnh nhỏ là `coverPhoto`.
+/// Ảnh lớn là một ảnh trong `photos`, ảnh nhỏ là `coverPhoto`.
 enum DestinationPhotoKind { large, cover }
 
-/// Ảnh máy chủ đã tải và giải mã xong: [image] để vẽ, [photo] để ghi công.
+/// Ảnh máy chủ đã tải và giải mã xong: [image] để vẽ, [photo] để ghi công. [provider] cho nơi tự cắt ảnh (`PlaceImage`).
 class LoadedDestinationPhoto {
-  const LoadedDestinationPhoto._(this.photo, this.image);
+  const LoadedDestinationPhoto._(this.photo, this.provider, this.image);
 
   final DestinationPhoto photo;
+  final ImageProvider provider;
   final Widget image;
 }
 
@@ -26,6 +27,7 @@ class DestinationPhotoLoader extends ConsumerWidget {
     required this.destinationId,
     required this.name,
     required this.kind,
+    this.index = 0,
     required this.frame,
     required this.builder,
   });
@@ -33,6 +35,9 @@ class DestinationPhotoLoader extends ConsumerWidget {
   final String? destinationId;
   final String name;
   final DestinationPhotoKind kind;
+
+  /// Vị trí trong `photos`, chỉ dùng với [DestinationPhotoKind.large].
+  final int index;
 
   /// Cỡ khung vẽ ảnh, để giải mã vừa đủ.
   final Size frame;
@@ -43,9 +48,26 @@ class DestinationPhotoLoader extends ConsumerWidget {
     final all = ref.watch(destinationPhotosProvider).value ?? const <Destination>[];
     final place = destinationWithPhotos(all, id: destinationId, name: name);
     final photo = switch (kind) {
-      DestinationPhotoKind.large => place?.photos.firstOrNull,
+      DestinationPhotoKind.large => place?.photos.elementAtOrNull(index),
       DestinationPhotoKind.cover => place?.coverPhoto,
     };
+    return ServerPhotoLoader(photo: photo, frame: frame, builder: builder);
+  }
+}
+
+/// Tải [photo] mà máy chủ gửi kèm. [builder] nhận `null` như ở [DestinationPhotoLoader].
+class ServerPhotoLoader extends StatelessWidget {
+  const ServerPhotoLoader({super.key, required this.photo, required this.frame, required this.builder});
+
+  final DestinationPhoto? photo;
+
+  /// Cỡ khung vẽ ảnh, để giải mã vừa đủ.
+  final Size frame;
+  final Widget Function(BuildContext context, LoadedDestinationPhoto? loaded) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final photo = this.photo;
     final provider = photo == null
         ? null
         : destinationPhotoProvider(photo, frame: frame, devicePixelRatio: MediaQuery.devicePixelRatioOf(context));
@@ -57,8 +79,9 @@ class DestinationPhotoLoader extends ConsumerWidget {
             ? null
             : LoadedDestinationPhoto._(
                 photo!,
+                provider!,
                 Image(
-                  image: provider!,
+                  image: provider,
                   fit: BoxFit.cover,
                   excludeFromSemantics: true,
                   // Bắt buộc có: thiếu thì lỗi tải lại, có chứa URL ký, rơi vào nhật ký gỡ lỗi. Không về ảnh đóng gói
@@ -72,7 +95,6 @@ class DestinationPhotoLoader extends ConsumerWidget {
 }
 
 /// Bề rộng giải mã đủ phủ [frame], làm tròn lên bội của 640 để các màn dùng chung ảnh đã tải, không vượt bề rộng ảnh.
-@visibleForTesting
 ResizeImage destinationPhotoProvider(DestinationPhoto photo, {required Size frame, required double devicePixelRatio}) {
   const step = 640;
   final cover = max(frame.width, frame.height * photo.width / photo.height) * devicePixelRatio;

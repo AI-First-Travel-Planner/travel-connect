@@ -11,11 +11,15 @@ import '../../features/auth/data/unconfigured_identity_client.dart';
 import '../../features/auth/domain/auth_repository.dart';
 import '../../features/auth/domain/identity_client.dart';
 import '../../features/auth/presentation/auth_legal_documents.dart';
+import '../../features/checkin/data/checkin_api.dart';
+import '../../features/checkin/data/remote_checkin_repository.dart';
+import '../../features/checkin/state/checkin_places_controller.dart';
 import '../../features/explore_map/data/explore_map_api.dart';
 import '../../features/explore_map/data/remote_explore_map_repository.dart';
 import '../../features/explore_map/state/explore_map_controller.dart';
 import '../../features/itinerary/data/itinerary_api.dart';
 import '../../features/itinerary/data/itinerary_day_destination_lookup.dart';
+import '../../features/itinerary/data/itinerary_extras_lookup.dart';
 import '../../features/itinerary/data/itinerary_repository_provider.dart';
 import '../../features/itinerary/data/remote_itinerary_repository.dart';
 import '../../features/itinerary_options/data/planner_api.dart';
@@ -29,8 +33,14 @@ import '../../features/map/data/trip_map_api.dart';
 import '../../features/map/data/trip_map_repository_provider.dart';
 import '../../features/map/state/trip_map_photos_controller.dart';
 import '../../features/place/data/place_api.dart';
+import '../../features/place/data/place_review_api.dart';
+import '../../features/place/data/place_shared_trip_api.dart';
 import '../../features/place/data/remote_place_repository.dart';
+import '../../features/place/data/remote_place_review_repository.dart';
+import '../../features/place/data/remote_place_shared_trip_repository.dart';
 import '../../features/place/state/place_detail_controller.dart';
+import '../../features/place/state/place_review_controller.dart';
+import '../../features/place/state/place_shared_trips_controller.dart';
 import '../../features/profile/data/blocked_people_api.dart';
 import '../../features/profile/data/community_profile_api.dart';
 import '../../features/profile/data/notification_settings_api.dart';
@@ -51,6 +61,9 @@ import '../../features/profile/state/my_profile_controller.dart';
 import '../../features/profile/state/notification_settings_controller.dart';
 import '../../features/profile/state/profile_display_name.dart';
 import '../../features/profile/state/travel_profile_controller.dart';
+import '../../features/tour/data/remote_tour_repository.dart';
+import '../../features/tour/data/tour_api.dart';
+import '../../features/tour/state/tour_controllers.dart';
 import '../../features/trip_create/data/destination_order_api.dart';
 import '../../features/trip_create/data/remote_destination_order_repository.dart';
 import '../../features/trip_create/data/remote_trip_create_repository.dart';
@@ -60,6 +73,8 @@ import '../../features/trip_create/data/trip_edit_api.dart';
 import '../../features/trip_create/state/destination_order_controller.dart';
 import '../../features/trip_create/state/trip_edit_controller.dart';
 import '../../features/trip_create/state/trip_submit_controller.dart';
+import '../../features/trip_recap/data/remote_recap_repository.dart';
+import '../../features/trip_recap/state/recap_controller.dart';
 import '../firebase/firebase_push_client.dart';
 import '../location/geolocator_location_service.dart';
 import '../location/location_service.dart';
@@ -71,14 +86,15 @@ import '../network/api_client.dart';
 import '../network/api_interceptors.dart';
 import '../security/secure_key_value_store.dart';
 import '../push/local_banner_client.dart';
+import '../shared/activity_extras/state/activity_extras_provider.dart';
 import '../shared/push_device/data/push_device_api.dart';
 import '../shared/push_device/data/remote_push_device_repository.dart';
 import '../shared/push_device/state/push_banner_controller.dart';
 import '../shared/push_device/state/push_registration_controller.dart';
+import '../result/result.dart';
 import '../shared/community/data/comment_api.dart';
 import '../shared/community/data/feed_api.dart';
 import '../shared/community/data/people_api.dart';
-import '../shared/community/data/place_name_api.dart';
 import '../shared/community/data/remote_comment_repository.dart';
 import '../shared/community/data/remote_feed_repository.dart';
 import '../shared/community/data/remote_people_repository.dart';
@@ -86,7 +102,9 @@ import '../shared/community/data/remote_safety_repository.dart';
 import '../shared/community/data/safety_api.dart';
 import '../shared/community/data/remote_shared_trip_repository.dart';
 import '../shared/community/data/shared_trip_api.dart';
+import '../shared/community/state/community_interactions.dart';
 import '../shared/community/state/community_providers.dart';
+import '../shared/community/state/my_following_count.dart';
 import '../shared/media/data/direct_uploader.dart';
 import '../shared/media/data/media_api.dart';
 import '../shared/media/data/remote_media_repository.dart';
@@ -101,10 +119,15 @@ import '../shared/destinations/data/destination_api.dart';
 import '../shared/destinations/data/remote_destination_catalog_repository.dart';
 import '../shared/destinations/state/destination_catalog_provider.dart';
 import '../shared/destinations/state/destination_photos_provider.dart';
+import '../shared/trip_expense/data/remote_trip_expense_repository.dart';
+import '../shared/trip_expense/data/trip_expense_repository_provider.dart';
 import '../shared/trip_list/data/remote_trip_manage_repository.dart';
 import '../shared/trip_list/data/trip_manage_api.dart';
 import '../shared/trip_list/state/day_destination_provider.dart';
 import '../shared/trip_list/state/trip_list_controller.dart';
+import '../shared/trip_members/data/remote_trip_members_repository.dart';
+import '../shared/trip_members/data/trip_members_api.dart';
+import '../shared/trip_members/state/trip_members_providers.dart';
 import 'account_display_name.dart';
 import 'debug_hooks.dart';
 
@@ -188,6 +211,11 @@ final _tripOverride = tripManageRepositoryProvider.overrideWith(
   (ref, _) => RemoteTripManageRepository(api: TripManageApi(ref.watch(apiClientProvider))),
 );
 
+/// Thành viên, lời mời, mã tham gia của chuyến (TASK-037).
+final _tripMembersOverride = tripMembersRepositoryProvider.overrideWith(
+  (ref) => RemoteTripMembersRepository(TripMembersApi(ref.watch(apiClientProvider))),
+);
+
 /// Danh mục điểm đến ở RD-31 đọc `GET /trip/destinations` ở mọi bản (TASK-020, Sang chốt 22/12: lấy hết từ máy chủ).
 final _destinationOverride = destinationCatalogRepositoryProvider.overrideWith(
   (ref) => RemoteDestinationCatalogRepository(api: DestinationApi(ref.watch(apiClientProvider))),
@@ -238,6 +266,21 @@ final _placeOverride = placeRepositoryProvider.overrideWith(
   (ref) => RemotePlaceRepository(api: PlaceApi(ref.watch(apiClientProvider))),
 );
 
+/// Chấm sao, viết đánh giá địa điểm ở RD-06 qua `travel-backend` ở mọi bản (TASK-184, community-api v0.2 §2.11).
+final _placeReviewOverride = placeReviewRepositoryProvider.overrideWith(
+  (ref) => RemotePlaceReviewRepository(api: PlaceReviewApi(ref.watch(apiClientProvider))),
+);
+
+/// "Có trong {n} lịch trình" ở RD-06 qua `travel-backend` ở mọi bản (TASK-185, community-api §2.11).
+final _placeSharedTripOverride = placeSharedTripRepositoryProvider.overrideWith(
+  (ref) => RemotePlaceSharedTripRepository(api: PlaceSharedTripApi(ref.watch(apiClientProvider))),
+);
+
+/// Tour quanh điểm đến (RD-19) đọc qua `travel-backend` ở mọi bản (TASK-034, tour-api v0.1).
+final _tourOverride = tourRepositoryProvider.overrideWith(
+  (ref) => RemoteTourRepository(api: TourApi(ref.watch(apiClientProvider))),
+);
+
 /// Nơi trên bản đồ khám phá (RD-02) đọc qua `travel-backend` ở mọi bản (TASK-133, place-api v0.6).
 final _exploreMapOverride = exploreMapRepositoryProvider.overrideWith(
   (ref) => RemoteExploreMapRepository(api: ExploreMapApi(ref.watch(apiClientProvider))),
@@ -264,13 +307,16 @@ final displayNameOverride = accountDisplayNameProvider.overrideWith((ref) => ref
 /// Ảnh của mình ở Trang chủ và ô viết bình luận, cùng nguồn với tên chào (TASK-170).
 final avatarOverride = accountAvatarProvider.overrideWith((ref) => ref.watch(profileAvatarProvider));
 
+/// Tên người dùng ở phim nhìn lại (TASK-224), cùng nguồn với hai cổng trên.
+final usernameOverride = accountUsernameProvider.overrideWith((ref) => ref.watch(profileUsernameProvider));
+
 /// Hồ sơ du lịch RD-73 đọc và lưu qua `travel-backend` ở mọi bản (TASK-014, account-api v1.2).
 final _travelProfileOverride = travelProfileRepositoryProvider.overrideWith(
   (ref) => RemoteTravelProfileRepository(api: TravelProfileApi(ref.watch(apiClientProvider))),
 );
 
 /// Lịch trình đã lưu (RD-63, RD-57) đọc `GET /itinerary/trips/{tripId}/itinerary` ở mọi bản (TASK-051).
-/// Backend chưa có route sửa (B-13): repository trả "chưa hỗ trợ" cho mọi thao tác sửa.
+/// Sửa bằng `PUT`, `PATCH`, `backup-swap`: xem [RemoteItineraryRepository] (TASK-120, TASK-029).
 /// `FakeItineraryRepository` chỉ còn test dùng.
 final _itineraryOverride = itineraryRepositoryProvider.overrideWith(
   (ref) => RemoteItineraryRepository(api: ItineraryApi(ref.watch(apiClientProvider))),
@@ -279,6 +325,12 @@ final _itineraryOverride = itineraryRepositoryProvider.overrideWith(
 /// Khám phá hỏi điểm đến của hôm nay qua lịch trình đã lưu (TASK-161), `explore` không import `itinerary`.
 final _dayDestinationOverride = dayDestinationLookupProvider.overrideWith(
   (ref) => ItineraryDayDestinationLookup(ref.watch(itineraryRepositoryProvider)),
+);
+
+/// RD-62 hỏi nơi nào của lịch đang có mang ghi chú, ngân sách, dự phòng (TASK-029), `itinerary_options` không import
+/// `itinerary`.
+final _activityExtrasOverride = activityExtrasLookupProvider.overrideWith(
+  (ref) => ItineraryExtrasLookup(ref.watch(itineraryRepositoryProvider)),
 );
 
 /// Ghi lịch bằng `PUT …/itinerary/activities` và tìm nơi khi thêm hoạt động (TASK-032).
@@ -304,9 +356,19 @@ final _itineraryOptimizeOverride = itineraryOptimizeRepositoryProvider.overrideW
   (ref) => RemoteItineraryRepository(api: ItineraryApi(ref.watch(apiClientProvider))),
 );
 
+/// Chi tiêu của chuyến ở RD-22 và RD-57h (TASK-226, expense-api v0.1).
+final _tripExpenseOverride = tripExpenseRepositoryProvider.overrideWith(
+  (ref) => RemoteTripExpenseRepository(ref.watch(apiClientProvider)),
+);
+
 /// Bản đồ chuyến đi (RD-56) đọc `GET …/itinerary/map` và `GET …/itinerary` ở mọi bản (TASK-086).
 final _tripMapOverride = tripMapRepositoryProvider.overrideWith(
   (ref) => RemoteTripMapRepository(api: TripMapApi(ref.watch(apiClientProvider))),
+);
+
+/// Phim nhìn lại chuyến đi (RD-15) đọc cùng hai GET với RD-56 (TASK-043).
+final _recapOverride = recapRepositoryProvider.overrideWith(
+  (ref) => RemoteRecapRepository(ref.watch(apiClientProvider)),
 );
 
 /// Ảnh của nơi ở tấm dưới bản đồ (RD-56, TASK-145).
@@ -315,13 +377,14 @@ final _tripMapPhotosOverride = tripMapPhotosRepositoryProvider.overrideWith(
 );
 
 /// Cộng đồng (RD-60, 09, 08, 10) đọc và ghi `travel-backend` ở mọi bản: bảng tin, thích, lưu (TASK-109), bình luận
-/// (TASK-110), trang người khác, theo dõi (TASK-111), ẩn, chặn, báo cáo (TASK-112), chuyến chia sẻ (TASK-113).
+/// (TASK-110), trang người khác, theo dõi (TASK-111), ẩn, chặn, báo cáo (TASK-112), chuyến chia sẻ (TASK-113),
+/// nơi check-in (TASK-191).
 /// Repository phải `ref.watch(communitySessionProvider)` để hết phiên thì ra bản mới (TASK-108 §6.5).
 final _communityOverrides = <Override>[
   feedRepositoryProvider.overrideWith((ref) {
     ref.watch(communitySessionProvider);
     final client = ref.watch(apiClientProvider);
-    return RemoteFeedRepository(feed: FeedApi(client), trips: SharedTripApi(client));
+    return RemoteFeedRepository(feed: FeedApi(client));
   }),
   peopleRepositoryProvider.overrideWith((ref) {
     ref.watch(communitySessionProvider);
@@ -337,8 +400,20 @@ final _communityOverrides = <Override>[
   }),
   sharedTripRepositoryProvider.overrideWith((ref) {
     ref.watch(communitySessionProvider);
-    final client = ref.watch(apiClientProvider);
-    return RemoteSharedTripRepository(trips: SharedTripApi(client), places: PlaceNameApi(client));
+    return RemoteSharedTripRepository(trips: SharedTripApi(ref.watch(apiClientProvider)));
+  }),
+  checkinRepositoryProvider.overrideWith((ref) {
+    ref.watch(communitySessionProvider);
+    return RemoteCheckinRepository(CheckinApi(ref.watch(apiClientProvider)));
+  }),
+  // Theo dõi thêm hoặc bỏ theo dõi thì đọc lại (TASK-164).
+  myFollowingCountProvider.overrideWith((ref) async {
+    ref.watch(communitySessionProvider);
+    ref.watch(communityInteractionsProvider.select((s) => s.followRevision));
+    return switch (await ref.watch(profileRepositoryProvider).fetchMine()) {
+      Ok(:final value) => value.followingCount,
+      Err() => null,
+    };
   }),
   communityNavigatorProvider.overrideWithValue(const AppCommunityNavigator()),
   // Chia sẻ chuyến đi RD-14 (TASK-049, community-api §2.5).
@@ -381,6 +456,7 @@ final _mediaOverrides = <Override>[
 /// `FakeTripManageRepository`, `FakeItineraryRepository` và [fixtureLoaderProvider] còn lại cho test, không gắn vào app.
 List<Override> devOverridesWith(IdentityClient identity) => [
       _tripOverride,
+      _tripMembersOverride,
       _destinationOverride,
       _destinationPhotosOverride,
       _tripCreateOverride,
@@ -388,24 +464,31 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _destinationOrderOverride,
       _itineraryOverride,
       _dayDestinationOverride,
+      _activityExtrasOverride,
       _itinerarySaveOverride,
       _customActivityOverride,
       _placeSearchOverride,
       _placeSuggestionOverride,
       _itineraryOptimizeOverride,
+      _tripExpenseOverride,
       _tripMapOverride,
+      _recapOverride,
       _tripMapPhotosOverride,
       _plannerOverride,
       _planOptionsOverride,
       _profileOverride,
       _blockedPeopleOverride,
       _placeOverride,
+      _placeReviewOverride,
+      _placeSharedTripOverride,
+      _tourOverride,
       _exploreMapOverride,
       _assistantOverride,
       _notificationSettingsOverride,
       _notificationInboxOverride,
       displayNameOverride,
       avatarOverride,
+      usernameOverride,
       _travelProfileOverride,
       ..._communityOverrides,
       _savedOverride,
@@ -420,6 +503,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
 /// khởi tạo được, ngược lại dùng [UnconfiguredIdentityClient] (báo "chưa cấu hình").
 List<Override> remoteOverridesWith(IdentityClient identity) => [
       _tripOverride,
+      _tripMembersOverride,
       _destinationOverride,
       _destinationPhotosOverride,
       _tripCreateOverride,
@@ -427,24 +511,31 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _destinationOrderOverride,
       _itineraryOverride,
       _dayDestinationOverride,
+      _activityExtrasOverride,
       _itinerarySaveOverride,
       _customActivityOverride,
       _placeSearchOverride,
       _placeSuggestionOverride,
       _itineraryOptimizeOverride,
+      _tripExpenseOverride,
       _tripMapOverride,
+      _recapOverride,
       _tripMapPhotosOverride,
       _plannerOverride,
       _planOptionsOverride,
       _profileOverride,
       _blockedPeopleOverride,
       _placeOverride,
+      _placeReviewOverride,
+      _placeSharedTripOverride,
+      _tourOverride,
       _exploreMapOverride,
       _assistantOverride,
       _notificationSettingsOverride,
       _notificationInboxOverride,
       displayNameOverride,
       avatarOverride,
+      usernameOverride,
       _travelProfileOverride,
       ..._communityOverrides,
       _savedOverride,

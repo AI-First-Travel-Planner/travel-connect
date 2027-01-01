@@ -1,10 +1,12 @@
 import '../../../result/result.dart';
+import '../../trip_members/domain/trip_access.dart';
 
 enum TripPhase { ongoing, upcoming, past, unknown }
 
 enum ScheduleStatus { none, planning, optionsReady, failed, saved, mismatch, unknown }
 
-enum TripRole { owner, editor, viewer, unknown }
+/// [namedOnly]: người chỉ có tên trong chuyến, không có tài khoản.
+enum TripRole { owner, editor, viewer, namedOnly, unknown }
 
 enum MembershipStatus { active, pendingApproval, unknown }
 
@@ -72,7 +74,7 @@ class TripSummary {
   /// Đã có lịch đã lưu, kể cả khi lượt AI mới đang chạy hoặc chờ chọn; `null` khi nguồn không báo.
   final bool? hasItinerary;
   bool get isPending => membership.status == MembershipStatus.pendingApproval;
-  bool get canDelete => membership.status == MembershipStatus.active && myRole == TripRole.owner;
+  bool get canDelete => membership.status == MembershipStatus.active && myRole.canManageTrip;
 }
 
 class TripWillDelete {

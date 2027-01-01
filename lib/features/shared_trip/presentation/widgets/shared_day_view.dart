@@ -232,6 +232,10 @@ class _StoryStop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final photo = stop.photo;
+    final kindFrame = ColoredBox(
+      color: AppColors.primaryContainer,
+      child: Center(child: Icon(stopTypeIcon(stop.type), size: 26, color: AppColors.primary)),
+    );
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 296, minHeight: 76),
       child: DecoratedBox(
@@ -252,12 +256,10 @@ class _StoryStop extends StatelessWidget {
                     child: SizedBox(
                       width: 60,
                       height: 60,
-                      child: photo != null
-                          ? CommunityImage(photo: photo)
-                          : ColoredBox(
-                              color: AppColors.primaryContainer,
-                              child: Icon(stopTypeIcon(stop.type), size: 26, color: AppColors.primary),
-                            ),
+                      // Tác giả, giấy phép của ảnh hiện ở RD-06, mở khi chạm nơi này (`place-api.md` §3.7).
+                      child: photo == null
+                          ? kindFrame
+                          : ExcludeSemantics(child: CommunityImage(photo: photo, placeholder: kindFrame)),
                     ),
                   ),
                   const SizedBox(width: AppSpace.s3),

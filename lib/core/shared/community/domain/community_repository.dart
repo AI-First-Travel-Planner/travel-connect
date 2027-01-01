@@ -17,14 +17,17 @@ abstract interface class FeedRepository {
   /// Chuyến công khai có đi qua một điểm đến: `GET /feed?tab=for_you&destinationId=…`, mới trước.
   Future<Result<List<SharedTripPost>>> fetchTripsTo(String destinationId, {int limit = 10});
 
-  /// Chuyến chia sẻ: `GET /shared-trips/{id}`. Bài check-in: chưa có trên staging.
+  /// `GET /posts/{postId}`, nhận mã của cả hai loại bài.
   Future<Result<FeedPost>> fetchPost(String postId);
 
   /// `PUT`, `DELETE /posts/{postId}/like`.
   Future<Result<({bool isLiked, int likeCount})>> setLiked(String postId, bool liked);
 
-  /// `PUT`, `DELETE /me/saved/shared-trips/{id}`; lưu bài check-in chưa có trên staging.
+  /// Lưu chuyến chia sẻ: `PUT`, `DELETE /me/saved/shared-trips/{id}`.
   Future<Result<bool>> setSaved(String postId, bool saved);
+
+  /// Lưu bài check-in: `PUT`, `DELETE /me/saved/check-ins/{postId}`.
+  Future<Result<bool>> setCheckinSaved(String postId, bool saved);
 
   /// Bản dịch tiếng Việt của lời kể. Chưa có trên staging.
   Future<Result<String>> translate(String postId);
@@ -48,11 +51,19 @@ abstract interface class PeopleRepository {
   Future<Result<PersonProfile>> fetchProfile(String accountId);
 
   /// `GET /profiles/by-username/{username}`: chỉ khớp đúng nguyên tên. `Ok(null)` là không thấy, gồm cả người mình đã
-  /// chặn (TASK-187 §11 A3).
+  /// chặn (TASK-187 §11 A3). RD-13 dùng khi mời vào chuyến.
   Future<Result<PersonProfile?>> findByUsername(String username);
 
-  /// Chuyến: `GET /profiles/{accountId}/shared-trips`. Bài check-in của một người chưa có trên staging.
+  /// `GET /profiles/search`: khớp một phần tên hiển thị hoặc tên người dùng, không phân biệt hoa thường và dấu. Hồ sơ
+  /// riêng tư chỉ ra khi [query] đúng cả tên người dùng. Không trả chính mình và người đã chặn nhau.
+  Future<Result<CommunityPage<AuthorRef>>> searchPeople(String query, {int limit = 20, int offset = 0});
+
+  /// Chuyến: `GET /profiles/{accountId}/shared-trips`.
   Future<Result<List<FeedPost>>> fetchPosts(String accountId);
+
+  /// Bài check-in người xem được thấy, mới trước: `GET /profiles/{accountId}/check-ins`. Của mình thì gồm cả bài chỉ
+  /// mình xem. Tối đa 50 bài đầu; `total` là tổng của máy chủ.
+  Future<Result<CommunityPage<CheckinPost>>> fetchCheckins(String accountId);
 
   /// Chuyến chung. Chưa có trên staging.
   Future<Result<List<TogetherTrip>>> fetchTripsTogether(String accountId);
@@ -78,6 +89,9 @@ abstract interface class PeopleRepository {
 abstract interface class SharedTripRepository {
   /// `GET /shared-trips/{id}`.
   Future<Result<SharedTripDetail>> fetchSharedTrip(String sharedTripId);
+
+  /// `GET /shared-trips/by-link/{linkToken}`: trả mã chuyến, máy chủ ghi luôn quyền xem cho người gọi.
+  Future<Result<String>> resolveLink(String linkToken);
 
   /// `POST /shared-trips/{id}/copies`; đã chép thì trả chuyến cũ với `isNew = false`.
   Future<Result<({String tripId, bool isNew})>> copyTrip(

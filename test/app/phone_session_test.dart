@@ -13,9 +13,11 @@ import 'package:travel_connect/app/launch_persistence.dart';
 import 'package:travel_connect/app/launch_store.dart';
 import 'package:travel_connect/core/di/data_overrides.dart' show avatarOverride;
 import 'package:travel_connect/core/l10n/strings.dart';
+import 'package:travel_connect/core/location/location_service.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
 import 'package:travel_connect/features/auth/domain/auth_models.dart';
 import 'package:travel_connect/features/auth/domain/identity_client.dart';
 import 'package:travel_connect/features/auth/presentation/forgot_password_screen.dart';
@@ -30,6 +32,8 @@ import 'package:travel_connect/features/profile/state/travel_profile_controller.
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
 
 import '../support/auth_mocks.dart';
+import '../support/fake_location_service.dart';
+import '../support/fake_community_navigator.dart';
 import '../support/profile_scope.dart' show legacyTripOverride;
 
 const _phone = '+84901234567';
@@ -57,7 +61,9 @@ Future<void> _open(WidgetTester tester, {LaunchStore? launch, LaunchPersistence?
   await tester.pumpWidget(ProviderScope(
     overrides: [
       legacyTripOverride,
+      ...communityOverrides(MockCommunityRepository(latency: Duration.zero), FakeCommunityNavigator()),
       avatarOverride,
+      locationServiceProvider.overrideWith(FakeLocationService.new),
       profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
       travelProfileRepositoryProvider.overrideWithValue(FakeTravelProfileRepository()),
     ],
@@ -189,6 +195,45 @@ void main() {
     });
   });
 
+  testWidgets('TASK-175 A5 · hết phiên của tài khoản số: ô Đăng nhập điền sẵn số', (tester) async {
+    await _open(tester, launch: LaunchStore(onboarded: true));
+    await _login(tester, _account(_phone));
+    await _expire(tester);
+    expect(tester.widget<TextField>(find.byType(TextField).at(0)).controller!.text, '090 123 4567');
+  });
+
+  group('TC-T175-40 · 403 ACCOUNT_NOT_REGISTERED giữa phiên', () {
+    Future<void> notRegistered(WidgetTester tester) async {
+      when(() => _repo.fetchAccount(forceRefresh: true))
+          .thenAnswer((_) async => const Err(ApiFailure(code: 'ACCOUNT_NOT_REGISTERED')));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.text(L10n.authWelcomeTitle), findsNothing);
+      expect(find.text(L10n.authSessionExpired), findsNothing);
+      expect(find.byType(TextField), findsNWidgets(2));
+      expect(tester.widget<TextField>(find.byType(TextField).at(0)).controller!.text, isEmpty);
+    }
+
+    testWidgets('tài khoản số: mở thẳng ô đăng nhập; vào lại rồi đăng xuất thì về trang chào', (tester) async {
+      await _open(tester, launch: LaunchStore(onboarded: true));
+      await _login(tester, _account(_phone));
+      await notRegistered(tester);
+
+      await _login(tester, _account(_phone));
+      final signedOut = LaunchScope.maybeOf(tester.element(find.byType(Navigator).first))!.signOut!();
+      await tester.pumpAndSettle();
+      expect(await signedOut, isTrue);
+      expect(find.text(L10n.authWelcomeTitle), findsOneWidget);
+    });
+
+    testWidgets('tài khoản email: mở thẳng ô đăng nhập', (tester) async {
+      when(() => _repo.fetchAccount()).thenAnswer((_) async => Ok(testAccount()));
+      await _open(tester, launch: LaunchStore(onboarded: true, signedIn: true));
+      await notRegistered(tester);
+    });
+  });
+
   group('TC-T173-19 · số không ghi xuống máy, không hiện ngoài RD-71', () {
     testWidgets('kho preferences không có số', (tester) async {
       final persistence = (await tester.runAsync(LaunchPersistence.open))!;
@@ -221,6 +266,8 @@ void main() {
       expect(find.byType(SettingsScreen), findsOneWidget);
       expect(find.text('090•••4567'), findsOneWidget, reason: 'AC-T174-7');
       hidden();
+      await tester.tap(find.text(L10n.settingsPrivacy));
+      await tester.pumpAndSettle();
       final row = find.text(L10n.settingsDeleteAccount);
       await tester.scrollUntilVisible(row, 200, scrollable: find.byType(Scrollable).last);
       await tester.pumpAndSettle();

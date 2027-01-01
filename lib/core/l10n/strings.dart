@@ -34,15 +34,21 @@ abstract final class L10n {
   static const homeComposerHint = 'Ví dụ: Đà Lạt, thích cà phê';
   static const homeComposerLabel = 'Kể chuyến đi bạn muốn';
   static const homePlan = 'Lên lịch với AI';
+
+  /// Lời nhờ đứng trước câu kể gửi La Cà.
+  static const homePlanRequest = 'Lên lịch';
+
   static const homeDays = 'Mấy ngày';
   static const homePeople = 'Mấy người';
   static const homeBudget = 'Ngân sách';
+
+  /// Mức ngân sách đã chọn, ghép vào câu gửi La Cà.
+  static String homeBudgetPicked(String level) => '$homeBudget $level';
+
   static const homeMyTrips = 'Chuyến của bạn';
   static const homeSeeTrips = 'Chuyến đi của tôi';
   static const homeTripSaved = 'Đã lưu lịch trình';
   static const homeIdeas = 'Thử một ý tưởng';
-  static const homePromptFilled = 'Mình đã điền nơi đến. Phần kể thêm chưa gửi được cho AI.';
-  static const homePromptUnknown = 'Mình chưa nhận ra nơi đến, bạn chọn giúp nhé. Phần kể thêm chưa gửi được cho AI.';
 
   // Thông tin chuyến (RD-31)
   static const infoNewTrip = 'Chuyến đi mới';
@@ -124,6 +130,7 @@ abstract final class L10n {
   static const orderNoDataHint = 'Có chặng chưa xác định thời gian di chuyển. Bạn tự xếp ở Thứ tự hiện tại.';
   static const orderUse = 'Dùng thứ tự này';
   static const orderEstimate = 'Thời gian di chuyển là ước tính theo đường bộ.';
+  static String orderLeg(String from, String to, String time) => '$from đến $to: $time';
   // TASK-083 (A1, Sang duyệt 24/12): số tính theo phương tiện đã chọn nên máy bay, tàu không ghi "đường bộ".
   static const orderEstimatePlane = 'Thời gian di chuyển là ước tính theo máy bay.';
   static const orderEstimateTrain = 'Thời gian di chuyển là ước tính theo tàu hoả.';
@@ -177,7 +184,7 @@ abstract final class L10n {
   static const optionsSub = '3 phương án cho';
   static const optionsEstimate = 'Ước tính';
   static const optionsChoose = 'Chọn';
-  static const optionsViewDay = 'Xem và chỉnh';
+  static const optionsViewDay = 'Xem chi tiết';
   static const optionsRedo = 'Chưa ưng? Lên lịch lại';
   static const optionsPickTitle = 'Chọn phương án này?';
   static const optionsPickBody = 'Phương án này sẽ thành lịch trình của chuyến đi. Hai phương án còn lại sẽ không được lưu.';
@@ -200,6 +207,14 @@ abstract final class L10n {
     2 => 'Phương án này sẽ thành lịch trình của chuyến đi. Phương án còn lại sẽ không được lưu.',
     _ => 'Phương án này sẽ thành lịch trình của chuyến đi.',
   };
+  static String optionsExtrasLost(List<String> places) {
+    final rest = places.length - 3;
+    final names = [...places.take(3)].join(', ') + (rest > 0 ? ' và $rest nơi khác' : '');
+    return 'Ghi chú, ngân sách và nơi dự phòng của $names sẽ mất vì phương án này không có '
+        '${places.length == 1 ? 'nơi đó' : 'những nơi đó'}.';
+  }
+  static const optionsExtrasUnknown =
+      'Chưa đọc được lịch đang có. Nơi nào không có trong phương án này sẽ mất ghi chú, ngân sách và nơi dự phòng.';
   static String optionsRedoBodyFor(int count) => count > 1
       ? 'AI sẽ làm kết quả mới thay $count phương án này. Khi AI bắt đầu, các phương án cũ không xem lại được.'
       : 'AI sẽ làm kết quả mới thay phương án này. Khi AI bắt đầu, phương án cũ không xem lại được.';
@@ -247,6 +262,7 @@ abstract final class L10n {
   static const eatNearby = 'Quán ăn quanh';
   static const eatNearbySub = 'Gần các nơi trong ngày của bạn';
   static const chooseThisPlan = 'Chọn lịch này';
+  static const choosePlanToEdit = 'Chọn lịch này rồi chỉnh.';
   static const tabsItinerary = 'Lịch trình';
   static const tabsSpend = 'Chi tiêu';
   static const tabsMemory = 'Kỷ niệm';
@@ -484,11 +500,6 @@ abstract final class L10n {
   static const meEmptyTripsTitle = 'Bạn chưa có chuyến đi nào';
   static const meEmptyTripsBody = 'Kể nơi bạn muốn đến, AI sẽ lên lịch.';
   static const meCheckin = 'Check-in';
-  static const meCheckinKind = 'Check-in';
-  static const meLike = 'Thích';
-  static const meComment = 'Bình luận';
-  static const meShare = 'Gửi cho bạn bè';
-  static const meSave = 'Lưu';
   static const meTripDays = 'Ngày';
   static const meTripPeople = 'Người đi';
   static const meTripUpcoming = 'Sắp đi';
@@ -555,24 +566,41 @@ abstract final class L10n {
   static const settingsVerifyBanner = 'Email của bạn chưa được xác minh. Chưa xác minh thì không đặt lại mật khẩu được.';
   static const settingsResendEmail = 'Gửi lại email';
   static const settingsTravelProfile = 'Hồ sơ du lịch';
-  static const settingsTravelProfileSub = 'Sở thích và cách đi của bạn';
-  static const settingsPreferences = 'Tuỳ chọn';
-  static const settingsLanguage = 'Ngôn ngữ';
+
+  // Email liên hệ của tài khoản số điện thoại (RD-39, TASK-175)
+  static const contactEmail = 'Email liên hệ';
+  static const contactEmailNone = 'Chưa có';
+  static const contactEmailUnverified = 'Chưa xác minh';
+  static const contactEmailAddTitle = 'Thêm email liên hệ';
+  static const contactEmailChangeTitle = 'Đổi email liên hệ';
+  static const contactEmailPurpose = 'Email này không dùng để đăng nhập hay đặt lại mật khẩu.';
+  static const contactEmailHint = 'ten@example.com';
+  static const contactEmailOtherDevices = 'Máy khác đang đăng nhập tài khoản này sẽ phải đăng nhập lại.';
+  static const contactEmailSave = 'Lưu email';
+  static const contactEmailSaving = 'Đang lưu…';
+  static const contactEmailVerifyGuide =
+      'Bấm liên kết trong email xác minh để hoàn tất. Không thấy email thì xem trong thư rác hoặc gửi lại.';
+  static const contactEmailNotSent = 'Đã lưu email nhưng chưa gửi được email xác minh.';
+  static const contactEmailChange = 'Đổi email';
+  static const contactEmailRemove = 'Gỡ email';
+  static const contactEmailRemoveTitle = 'Gỡ email liên hệ?';
+  static String contactEmailRemoveBody(String email) => '$email sẽ không còn trong tài khoản. $contactEmailOtherDevices';
+  static const contactEmailRemoveConfirm = 'Gỡ';
+  static const contactEmailRemoving = 'Đang gỡ…';
+  static const contactEmailRemoved = 'Đã gỡ email liên hệ';
+  static const contactEmailSaved = 'Đã lưu email liên hệ';
+  static String contactEmailSentTo(String email) => '$authEmailSent $email.';
+  static String contactEmailRowLabel(String email, String status) => '$contactEmail, $email, $status';
   static const settingsLangVi = 'Tiếng Việt';
   static const settingsLangEn = 'English';
   static const settingsLanguageSaved = 'Đã lưu ngôn ngữ. Bản này chỉ có chữ tiếng Việt.';
   static const settingsAutoTranslate = 'Tự động dịch bài viết';
-  static const settingsAutoTranslateOn = 'Bài tiếng nước ngoài sẽ hiện bằng tiếng Việt';
-  static const settingsAutoTranslateOff = 'Bài viết hiện bằng tiếng gốc';
   static const settingsCurrency = 'Tiền tệ';
-  static const settingsCurrencyNote = 'Giá gốc là đồng Việt Nam. Tiền khác là số quy đổi ước tính.';
   static const settingsCurrencyVnd = '₫ Việt Nam Đồng';
   static const settingsCurrencyUsd = r'$ Đô la Mỹ';
   static const settingsCurrencyEur = '€ Euro';
   static const settingsCurrencyJpy = '¥ Yên Nhật';
   static const settingsCurrencyKrw = '₩ Won Hàn Quốc';
-  static const settingsCurrencyVndSaved = 'Giá hiện bằng đồng Việt Nam';
-  static String settingsCurrencySaved(String label) => 'Giá hiện bằng $label, số ước tính';
   static const settingsDark = 'Giao diện tối';
   static const settingsDarkSaved = 'Đã lưu lựa chọn giao diện tối.';
   static const settingsNotifications = 'Thông báo';
@@ -588,10 +616,11 @@ abstract final class L10n {
   /// Tên kênh thông báo, hiện trong Cài đặt Android của app (TASK-152).
   static const pushChannelName = 'Thông báo chung';
   static const settingsPushNote = 'Loại đã tắt vẫn có trong mục Thông báo của ứng dụng.';
-  static const settingsSupport = 'Hỗ trợ và quyền riêng tư';
+  static const settingsContributePlace = 'Đóng góp địa điểm';
+  static const settingsInvitesAndRequests = 'Lời mời và yêu cầu';
   static const settingsReplayGuide = 'Xem lại hướng dẫn';
+  static const settingsFeedback = 'Góp ý và báo lỗi';
   static const settingsPrivacy = 'Quyền riêng tư';
-  static const settingsAccount = 'Tài khoản';
   static const settingsSignOut = 'Đăng xuất';
   static const settingsDeleteAccount = 'Xoá tài khoản';
   static const settingsSignOutTitle = 'Đăng xuất?';
@@ -608,38 +637,6 @@ abstract final class L10n {
   static const settingsVersion = 'Phiên bản 1.0.0';
   static const settingsNotificationsOff = 'Đang tắt';
   static const settingsOffline = 'Dùng khi mất mạng';
-  static const settingsOfflineOn = 'Đang bật';
-  static const settingsLanguageTitle = 'Chọn ngôn ngữ';
-  static const settingsCurrencyTitle = 'Chọn tiền tệ';
-  static const settingsLanguageSavedToast = 'Bản mẫu này chỉ có chữ tiếng Việt';
-  static const languageNames = [
-    'Tiếng Việt',
-    'English',
-    'ไทย',
-    '日本語',
-    '繁體中文',
-    '简体中文',
-    'Русский',
-    'हिन्दी',
-    '한국어',
-    'Français',
-    'Deutsch',
-    'Español',
-  ];
-  static const languageCodes = ['vi', 'en', 'th', 'ja', 'zh-TW', 'zh-CN', 'ru', 'hi', 'ko', 'fr', 'de', 'es'];
-  static const currencyCodes = ['VND', 'USD', 'EUR', 'GBP', 'JPY', 'KRW', 'THB', 'SGD', 'AUD'];
-  static const currencySymbols = ['₫', r'$', '€', '£', '¥', '₩', '฿', r'S$', r'A$'];
-  static const currencyNames = [
-    'Việt Nam Đồng',
-    'Đô la Mỹ',
-    'Euro',
-    'Bảng Anh',
-    'Yên Nhật',
-    'Won Hàn Quốc',
-    'Baht Thái Lan',
-    'Đô la Singapore',
-    'Đô la Úc',
-  ];
 
   // Dùng khi mất mạng (RD-39 f, g, h, i, k) — chỉ mô phỏng
   static const offlineTitle = 'Dùng khi mất mạng';
@@ -774,29 +771,17 @@ abstract final class L10n {
   static const noticeInvitesEmptyBody = 'Khi có người mời bạn vào chuyến đi, lời mời sẽ hiện ở đây.';
   static const noticeRequestsEmpty = 'Không có yêu cầu đang chờ';
   static const noticeRequestsEmptyBody = 'Có mã của bạn bè? Nhập mã để xin vào chuyến đi của họ.';
-  static const noticeWaitingTitle = 'Chờ bạn đồng ý';
   static const noticeSentTitle = 'Bạn đã gửi';
   static const noticeAccept = 'Đồng ý';
   static const noticeDecline = 'Từ chối';
   static const noticeJoin = 'Tham gia';
   static const noticeSendRequest = 'Gửi yêu cầu';
-  static const noticeRequestSent = 'Đã gửi yêu cầu tới ';
-  static const noticeCodeAlreadySent = 'Bạn đã gửi yêu cầu, đang chờ đồng ý.';
   static const noticeCodeLabel = 'Mã chuyến đi';
   static const noticeJoinByCode = 'Nhập mã chuyến đi';
-  static const noticeCodeHint = 'NT8Q2M';
   static const noticeLockFrom = 'Đi từ';
   static String noticeLockFromPlace(String place, String time) => 'Đi từ $place khoảng $time';
   static String noticeReminderDetail(String time) => 'Lúc $time, hoạt động kế tiếp';
-  static String tripOf(String name) => 'Chuyến của $name';
-  static const noticeInviteJoined = 'Bạn đã vào chuyến ';
-  static const noticeInviteDeclined = 'Đã từ chối lời mời của ';
-  static const noticeRequestAccepted = 'Đã đồng ý ';
-  static const noticeRequestDeclined = 'Đã từ chối ';
-  static String noticeWantsToJoin(String name, String trip) => '$name muốn tham gia chuyến $trip';
-  static String noticeWaitingOwner(String owner) => 'Chờ $owner đồng ý';
   static String noticeInvitedYou(String name) => '$name mời bạn đi cùng';
-  static String noticeInvitePeople(int people) => '$people người';
   static const noticePermissionTitle = 'Nhắc trước 30 phút';
   static const noticePermissionBody = 'Bật thông báo để không lỡ giờ đi.';
   static const noticePermissionTurnOn = 'Bật thông báo';
@@ -816,8 +801,6 @@ abstract final class L10n {
   static const noticeLockEmpty = 'Chưa có hoạt động nào để nhắc';
   static String noticeLockDay(String weekday, int day, int month) => '$weekday, $day tháng $month';
   static String noticeDay(int day, int month) => '$day thg $month';
-  static String noticeFeedInvite(String city, String span) => 'mời bạn đi $city, $span';
-  static String noticeFeedRequest(String trip) => 'muốn tham gia chuyến $trip';
 
   // Chi tiết hoạt động (RD-57, TASK-028): chữ theo design page rd-57-chi-tiet-hoat-dong và PRD FR-LT-25.
   static const activityOptions = 'Tuỳ chọn hoạt động';

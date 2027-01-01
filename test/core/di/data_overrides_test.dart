@@ -10,19 +10,25 @@ import 'package:travel_connect/core/di/data_overrides.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/location/geolocator_location_service.dart';
 import 'package:travel_connect/core/location/location_service.dart';
+import 'package:travel_connect/core/shared/activity_extras/state/activity_extras_provider.dart';
 import 'package:travel_connect/core/shared/destinations/data/remote_destination_catalog_repository.dart';
 import 'package:travel_connect/core/shared/destinations/state/destination_catalog_provider.dart';
 import 'package:travel_connect/core/shared/destinations/state/destination_photos_provider.dart';
 import 'package:travel_connect/core/shared/trip_list/data/remote_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
+import 'package:travel_connect/core/shared/trip_members/data/remote_trip_members_repository.dart';
+import 'package:travel_connect/core/shared/trip_members/state/trip_members_providers.dart';
 import 'package:travel_connect/features/auth/data/unconfigured_identity_client.dart';
+import 'package:travel_connect/features/itinerary/data/itinerary_extras_lookup.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/data/remote_itinerary_repository.dart';
 import 'package:travel_connect/features/itinerary_options/data/remote_planner_repository.dart';
 import 'package:travel_connect/features/itinerary_options/state/plan_job_controller.dart';
 import 'package:travel_connect/features/share/data/remote_trip_share_repository.dart';
 import 'package:travel_connect/features/share/state/trip_share_controller.dart';
+import 'package:travel_connect/features/tour/data/remote_tour_repository.dart';
+import 'package:travel_connect/features/tour/state/tour_controllers.dart';
 import 'package:travel_connect/features/trip_create/data/remote_destination_order_repository.dart';
 import 'package:travel_connect/features/trip_create/data/remote_trip_create_repository.dart';
 import 'package:travel_connect/features/trip_create/data/remote_trip_edit_repository.dart';
@@ -115,6 +121,17 @@ void main() {
       expect(remote.read(tripManageRepositoryProvider(source)), isA<RemoteTripManageRepository>());
     });
 
+    // TASK-029: RD-62 hỏi nơi mang ghi chú, ngân sách, dự phòng; thiếu ở một bản là không chọn được phương án.
+    test('cả hai bản đều đọc ghi chú, ngân sách, dự phòng qua ItineraryExtrasLookup', () {
+      final dev = ProviderContainer(overrides: devOverrides);
+      final remote = ProviderContainer(overrides: remoteOverrides);
+      addTearDown(dev.dispose);
+      addTearDown(remote.dispose);
+
+      expect(dev.read(activityExtrasLookupProvider), isA<ItineraryExtrasLookup>());
+      expect(remote.read(activityExtrasLookupProvider), isA<ItineraryExtrasLookup>());
+    });
+
     // TASK-160 · FR-T160-1: vị trí của máy ở cả hai bản.
     test('cả hai bản đều đọc vị trí qua GeolocatorLocationService', () {
       final dev = ProviderContainer(overrides: devOverrides);
@@ -164,6 +181,16 @@ void main() {
 
       expect(dev.read(tripCreateRepositoryProvider), isA<RemoteTripCreateRepository>());
       expect(remote.read(tripCreateRepositoryProvider), isA<RemoteTripCreateRepository>());
+    });
+
+    test('TASK-037 · cả hai bản đều đọc thành viên qua RemoteTripMembersRepository', () {
+      final dev = ProviderContainer(overrides: devOverrides);
+      final remote = ProviderContainer(overrides: remoteOverrides);
+      addTearDown(dev.dispose);
+      addTearDown(remote.dispose);
+
+      expect(dev.read(tripMembersRepositoryProvider), isA<RemoteTripMembersRepository>());
+      expect(remote.read(tripMembersRepositoryProvider), isA<RemoteTripMembersRepository>());
     });
 
     // TASK-026 · TC-20: đọc và sửa chuyến qua `GET`, `PATCH /trip/trips/{id}` ở cả hai bản.
@@ -245,6 +272,14 @@ void main() {
       addTearDown(container.dispose);
       expect(() => container.read(tripShareRepositoryProvider), throwsA(_unimplemented));
     });
+  });
+
+  test('TASK-034: cả hai bản đọc tour qua RemoteTourRepository', () {
+    for (final overrides in [devOverrides, remoteOverrides]) {
+      final container = ProviderContainer(overrides: overrides);
+      addTearDown(container.dispose);
+      expect(container.read(tourRepositoryProvider), isA<RemoteTourRepository>());
+    }
   });
 
   group('TC-08 · app dưới ProviderScope', () {

@@ -11,13 +11,18 @@ import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
+import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/shared/trip_list/domain/trip_manage.dart';
+import '../../../core/shared/trip_members/domain/trip_access.dart';
+import '../../../core/shared/trip_members/presentation/trip_member_actions.dart';
+import '../../../core/shared/trip_members/state/trip_members_providers.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/async_state_view.dart';
 import '../../itinerary/presentation/export_saved_itinerary.dart';
 import '../../share/presentation/share_trip_sheet.dart';
 import '../../trip_create/presentation/trip_info_screen.dart';
+import '../../trip_recap/presentation/recap_screen.dart';
 import '../state/trip_manage_controller.dart';
 import 'trip_delete_flow.dart';
 
@@ -25,10 +30,13 @@ import 'trip_delete_flow.dart';
 enum TripManageExit {
   /// Chuyến đã xoá: màn nào đang hiện chuyến đó phải đóng theo.
   deleted,
+
+  /// Đã rời chuyến: không còn quyền xem nên cũng đóng theo.
+  left,
 }
 
 /// Việc đang chờ máy chủ. Khác `null` thì mọi dòng khoá.
-enum _Pending { export, delete }
+enum _Pending { export, delete, leave }
 
 /// Quản lý chuyến đi (RD-11d) của một chuyến trên máy chủ. Chỉ hiện dòng đã có màn thật (TASK-163 §11 Q1).
 class TripManageScreen extends ConsumerStatefulWidget {
@@ -49,7 +57,7 @@ class _TripManageScreenState extends ConsumerState<TripManageScreen> {
 
   _Pending? _pending;
 
-  /// Hộp hỏi xoá đang mở: vẫn khoá các dòng nhưng không quay vòng chờ phía sau.
+  /// Hộp hỏi xoá, hỏi rời đang mở: vẫn khoá các dòng nhưng không quay vòng chờ phía sau.
   bool _asking = false;
 
   void _reload() => ref.invalidate(_provider);
@@ -86,6 +94,15 @@ class _TripManageScreenState extends ConsumerState<TripManageScreen> {
     ).push(MaterialPageRoute<void>(builder: (_) => TripInfoScreen.server(tripId: widget.tripId)));
     if (mounted) _reload();
   }
+
+  Future<void> _openMembers(TripSummary trip) async {
+    await ref.read(communityNavigatorProvider).openTripMembers(context, widget.tripId, title: trip.title);
+    // Có thể vừa chuyển quyền trưởng nhóm.
+    if (mounted) _reload();
+  }
+
+  void _recap(TripSummary trip) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => RecapScreen(trip: trip)));
 
   Future<void> _export(TripSummary trip) async {
     final failure = await _hold(
@@ -128,6 +145,32 @@ class _TripManageScreenState extends ConsumerState<TripManageScreen> {
     }
   }
 
+  Future<void> _leave(TripSummary trip) async {
+    setState(() => _asking = true);
+    final result = await _hold(
+      _Pending.leave,
+      () => confirmAndLeaveTrip(
+        context,
+        ref.read(tripMembersRepositoryProvider),
+        tripId: widget.tripId,
+        title: trip.title,
+        onSending: () {
+          if (mounted) setState(() => _asking = false);
+        },
+      ),
+    );
+    if (!mounted) return;
+    setState(() => _asking = false);
+    switch (result) {
+      case Ok():
+        Navigator.of(context).pop(TripManageExit.left);
+      case Err():
+        _reload();
+      case null:
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -140,7 +183,7 @@ class _TripManageScreenState extends ConsumerState<TripManageScreen> {
     final gone = _isGone(value.error);
     final trip = gone ? null : value.value;
     return PopScope(
-      canPop: _pending != _Pending.delete,
+      canPop: _pending != _Pending.delete && _pending != _Pending.leave,
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(title: Text(trip?.title ?? widget.title ?? l.notDetermined)),
@@ -161,16 +204,21 @@ class _TripManageScreenState extends ConsumerState<TripManageScreen> {
   Widget _rows(TripSummary trip) {
     final l = context.l10n;
     final owner = trip.canDelete;
+    final chat = ref.read(communityNavigatorProvider);
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: AppSpace.s3),
       children: [
         _box([
+          if (chat.canOpenTripChat(context))
+            _row(AppIcons.chatCircle, l.tripManageChat, () => chat.openTripChat(context, widget.tripId)),
           if (owner) _row(AppIcons.shareNetwork, l.tripsShare, () => _share(trip)),
-          _row(AppIcons.calendar, l.tripManageInfo, _editInfo),
+          _row(AppIcons.users, l.collabMembers, () => _openMembers(trip)),
+          if (trip.myRole.canManageTrip) _row(AppIcons.calendar, l.tripManageInfo, _editInfo),
         ]),
         if (trip.hasItinerary ?? false) ...[
           AppSection(title: l.tripManageRetell),
           _box([
+            _row(AppIcons.filmSlate, l.recapTitle, () => _recap(trip)),
             _row(
               AppIcons.fileArrowDown,
               l.itineraryMenuExport,
@@ -190,7 +238,13 @@ class _TripManageScreenState extends ConsumerState<TripManageScreen> {
               waiting: _pending == _Pending.delete && !_asking,
             )
           else
-            _row(AppIcons.signOut, l.tripsLeaveAction, () => _snack(l.tripsLeavePlaceholder), danger: true),
+            _row(
+              AppIcons.signOut,
+              l.tripsLeaveAction,
+              () => _leave(trip),
+              danger: true,
+              waiting: _pending == _Pending.leave && !_asking,
+            ),
         ]),
       ],
     );

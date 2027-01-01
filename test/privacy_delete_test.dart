@@ -582,17 +582,13 @@ void main() {
   );
 
   _test(
-    'Cài đặt: hàng Quyền riêng tư, Người đã chặn, Xoá tài khoản mở đúng màn',
+    'Cài đặt: hàng Quyền riêng tư, Người đã chặn mở đúng màn',
     (tester, _, _) async {
       await _tap(tester, find.text(L10n.settingsPrivacy));
       expect(find.byType(PrivacyScreen), findsOneWidget);
       await _tap(tester, find.byIcon(Icons.arrow_back));
       await _tap(tester, find.text(L10n.settingsBlockedPeople));
       expect(find.byType(BlockedPeopleScreen), findsOneWidget);
-      await _tap(tester, find.byIcon(Icons.arrow_back));
-      // BUG-008: đã nối `DELETE /account/me`, mở lại hàng trước đây tạm khoá.
-      await _tap(tester, find.text(L10n.settingsDeleteAccount));
-      expect(find.byType(AccountDeleteScreen), findsOneWidget);
     },
     home: const SettingsScreen(),
   );

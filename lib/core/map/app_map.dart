@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -10,10 +11,12 @@ import '../design_system/tokens/app_dimens.dart';
 import '../design_system/tokens/app_map_colors.dart';
 import '../design_system/tokens/app_typography.dart';
 import '../l10n/l10n_context.dart';
+import '../result/result.dart';
 import '../theme/app_spacing.dart';
 import '../widgets/app_button.dart';
 import 'map_probe.dart';
 import 'map_types.dart';
+import 'map_viewport.dart';
 import 'vietmap_app_map.dart';
 
 export 'map_types.dart';
@@ -28,6 +31,22 @@ abstract interface class AppMapController {
 
   /// Lướt tới điểm; hệ thống bật giảm chuyển động thì nhảy thẳng.
   Future<void> ensureVisible(MapLatLng point, MapInsets insets);
+
+  /// Đặt camera ngay, không chuyển động: tâm nằm giữa cả khung bản đồ. Dùng cho phim RD-15 (TASK-043, TASK-222).
+  Future<void> moveTo(MapCamera camera);
+
+  /// Đặt camera như [moveTo], chờ bản đồ vẽ xong rồi chụp cả vùng bản đồ, không kèm logo (TASK-044). Quá giờ chờ thì
+  /// chụp phần đang có.
+  Future<Result<MapSnapshot>> capture(MapCamera camera);
+}
+
+/// Ảnh chụp vùng bản đồ. [viewport] là camera và kích thước dp lúc chụp, để đặt ảnh đúng chỗ ở khung khác.
+class MapSnapshot {
+  const MapSnapshot({required this.image, required this.viewport});
+
+  /// JPEG hoặc PNG.
+  final Uint8List image;
+  final MapViewport viewport;
 }
 
 /// Tham số một lần dựng bản đồ của nhà cung cấp. `AppMap` quyết định lúc nào dựng; bản dựng thật nằm ở
@@ -41,6 +60,8 @@ class AppMapPlatformArgs {
     required this.onPinTap,
     required this.onStyleLoaded,
     this.dark = false,
+    this.interactive = true,
+    this.quiet = false,
   });
 
   final String mapKey;
@@ -54,6 +75,12 @@ class AppMapPlatformArgs {
 
   /// Bản đồ nền tối (công tắc "Giao diện tối" của app đang bật).
   final bool dark;
+
+  /// `false` thì người dùng không kéo, phóng được.
+  final bool interactive;
+
+  /// Ẩn lớp địa điểm, biển số đường của bản đồ nền (`quietLayerIds`).
+  final bool quiet;
 }
 
 typedef AppMapPlatformBuilder = Widget Function(
@@ -105,6 +132,9 @@ class AppMap extends ConsumerStatefulWidget {
     required this.onReady,
     this.reloadCount = 0,
     this.dark = false,
+    this.interactive = true,
+    this.semanticsLabel,
+    this.quiet = false,
   });
 
   final List<MapPin> pins;
@@ -113,11 +143,20 @@ class AppMap extends ConsumerStatefulWidget {
   final ValueChanged<String> onPinTap;
   final ValueChanged<AppMapController> onReady;
 
+  /// Nhãn cho trình đọc màn hình; không truyền thì đọc là bản đồ kéo được.
+  final String? semanticsLabel;
+
   /// Màn tăng số này để yêu cầu nạp lại. Chỉ có tác dụng khi đang lỗi có thể thử lại.
   final int reloadCount;
 
   /// Dùng kiểu bản đồ tối. Đổi giá trị này lúc đang chạy thì dựng lại bản đồ với kiểu mới.
   final bool dark;
+
+  /// `false` thì camera chỉ đổi theo `AppMapController`, người dùng không kéo, phóng được.
+  final bool interactive;
+
+  /// Bản đồ nền chỉ còn đường, nước và tên; ẩn địa điểm, biển số đường (phim RD-15).
+  final bool quiet;
 
   @override
   ConsumerState<AppMap> createState() => _AppMapState();
@@ -220,7 +259,7 @@ class _AppMapState extends ConsumerState<AppMap> {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: context.l10n.mapSemanticsLabel,
+      label: widget.semanticsLabel ?? context.l10n.mapSemanticsLabel,
       container: true,
       child: Stack(
         fit: StackFit.expand,
@@ -238,6 +277,8 @@ class _AppMapState extends ConsumerState<AppMap> {
                   onPinTap: widget.onPinTap,
                   onStyleLoaded: _onStyleLoaded,
                   dark: widget.dark,
+                  interactive: widget.interactive,
+                  quiet: widget.quiet,
                 ),
               ),
             ),

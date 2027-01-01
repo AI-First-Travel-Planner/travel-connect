@@ -5,7 +5,10 @@
 // Chỉ kiểm hình dạng trả lời: staging có thể chạy AI thật hoặc `INTEGRATION_AI=mock` (§11 A8).
 // TASK-122 · TC-T122-18: nhờ sửa lịch ở cuộc theo chuyến rồi áp đề xuất bằng `PUT` kèm `validUntil`. Cần thêm
 //   --dart-define=STAGING_EDIT_TRIP_ID=<chuyến RIÊNG để ghi thử, lịch ở tương lai, có ngày 2>; cuối ca trả lịch về.
+// TASK-208 · TC-T208-21, 22: đọc lịch sử cuộc theo chuyến (assistant-api v0.6 §2.5). Cần cùng hai biến trên.
+// TASK-209 · TC-T209-20: danh sách cuộc La Cà theo chuyến (§2.4, §3.9).
 // TASK-124 · TC-T124-20: nối TC-T122-18, trả lịch về bằng thân Hoàn tác `undoProposal`.
+// TASK-210 · TC-T210-13: lên lịch qua chat ở cuộc hỏi chung, câu cuối đủ thông tin chuyến (§3.8).
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/network/api_client.dart';
@@ -18,6 +21,9 @@ import 'package:travel_connect/features/assistant/data/assistant_api.dart';
 import 'package:travel_connect/features/assistant/data/dto/assistant_dto.dart';
 import 'package:travel_connect/features/assistant/data/remote_assistant_repository.dart';
 import 'package:travel_connect/features/assistant/domain/assistant.dart';
+import 'package:travel_connect/features/chat/data/dto/trip_assistant_dto.dart';
+import 'package:travel_connect/features/chat/data/remote_trip_assistant_repository.dart';
+import 'package:travel_connect/features/chat/data/trip_assistant_api.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_api.dart';
 import 'package:travel_connect/features/itinerary/data/remote_itinerary_repository.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
@@ -40,11 +46,13 @@ const _unsupportedReasons = {
   'no_itinerary',
 };
 
-AssistantApi _api(String? token) {
+ApiClient _client(String? token) {
   final client = ApiClient(baseUrl: _baseUrl, tokens: StaticAccessTokenSource(token));
   addTearDown(client.close);
-  return AssistantApi(client);
+  return client;
 }
+
+AssistantApi _api(String? token) => AssistantApi(_client(token));
 
 RemoteAssistantRepository _repo(String? token) => RemoteAssistantRepository(api: _api(token));
 
@@ -65,6 +73,8 @@ void main() {
     final send = await repo.send(text: 'Gợi ý nơi đi cuối tuần', idempotencyKey: generateUuidV7());
     expect((send as Err).failure, isA<UnauthenticatedFailure>());
     expect(((await repo.fetchReply(generateUuidV7())) as Err).failure, isA<UnauthenticatedFailure>());
+    // TC-T208-21
+    expect(((await repo.fetchHistory(generateUuidV7())) as Err).failure, isA<UnauthenticatedFailure>());
   }, skip: _baseUrl.isEmpty ? 'chưa truyền API_BASE_URL' : null);
 
   test(
@@ -98,6 +108,77 @@ void main() {
       expect(refused.text, isNotEmpty);
     },
     timeout: const Timeout(Duration(minutes: 3)),
+    skip: _baseUrl.isEmpty || _idToken.isEmpty ? 'chưa truyền API_BASE_URL hoặc STAGING_ID_TOKEN' : null,
+  );
+
+  test(
+    'TC-T208-22: gửi một câu ở cuộc theo chuyến rồi đọc lịch sử → hai tin cuối là câu đó và câu trả lời',
+    () async {
+      final repo = _repo(_idToken);
+      const question = 'Ngày 2 có gì vui?';
+
+      final receipt = ((await repo.send(tripId: _editTripId, text: question, idempotencyKey: generateUuidV7()))
+              as Ok<AssistantSendReceipt>)
+          .value;
+      final reply = await _waitReply(repo, receipt.replyId);
+      final history = ((await repo.fetchHistory(_editTripId)) as Ok<AssistantHistory>).value;
+
+      expect(history.conversationId, receipt.conversationId);
+      expect(history.greeting, isNotEmpty);
+      final [asked, answered] = history.messages.sublist(history.messages.length - 2);
+      expect((asked.id, (asked as AssistantQuestion).text), (receipt.userMessageId, question));
+      expect((answered.id, (answered as AssistantReply).status), (receipt.replyId, reply.status));
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+    skip: _baseUrl.isEmpty || _idToken.isEmpty || _editTripId.isEmpty
+        ? 'chưa truyền API_BASE_URL, STAGING_ID_TOKEN hoặc STAGING_EDIT_TRIP_ID'
+        : null,
+  );
+
+  test('TC-T209-20: không token thì chưa đăng nhập', () async {
+    final result = await RemoteTripAssistantRepository(TripAssistantApi(_client(null))).listTrips();
+    expect((result as Err).failure, isA<UnauthenticatedFailure>());
+  }, skip: _baseUrl.isEmpty ? 'chưa truyền API_BASE_URL' : null);
+
+  test(
+    'TC-T209-20: có token đọc được trang đầu, mỗi dòng có tripId, role, status',
+    () async {
+      final page = await TripAssistantApi(_client(_idToken)).trips(limit: 20, offset: 0);
+      final value = (page as Ok<({List<TripAssistantDto> items, int received, int total})>).value;
+
+      // Dòng sai hình dạng bị bỏ khi đọc, nên thiếu dòng nào là máy chủ lệch contract.
+      expect(value.items, hasLength(value.received));
+      expect(value.total, greaterThanOrEqualTo(value.received));
+      for (final row in value.items) {
+        expect(row.tripId, isNotEmpty);
+        expect(row.lastMessage.role, isIn(const ['user', 'assistant']));
+        expect(row.lastMessage.status, isIn(const ['pending', 'completed', 'unsupported', 'failed']));
+      }
+    },
+    skip: _baseUrl.isEmpty || _idToken.isEmpty ? 'chưa truyền API_BASE_URL hoặc STAGING_ID_TOKEN' : null,
+  );
+
+  test(
+    'TC-T210-13: nhờ lên lịch, nói ngày, nói tiền → đủ thông tin chuyến',
+    () async {
+      final repo = _repo(_idToken);
+      String? conversationId;
+      AssistantReply? reply;
+      for (final text in ['lên lịch Vũng Tàu 3 ngày 2 đêm', 'thứ Sáu tuần sau', '5 triệu']) {
+        final sent = await repo.send(conversationId: conversationId, text: text, idempotencyKey: generateUuidV7());
+        final receipt = (sent as Ok<AssistantSendReceipt>).value;
+        conversationId = receipt.conversationId;
+        reply = await _waitReply(repo, receipt.replyId);
+        expect(reply.status, AssistantReplyStatus.completed, reason: text);
+      }
+
+      final plan = reply!.plannedTrip!;
+      expect(plan.destinations.single.name, contains('Vũng Tàu'));
+      expect(plan.endDate.difference(plan.startDate).inDays, 2);
+      expect(plan.startDate.weekday, DateTime.friday);
+      expect(plan.budgetVnd, 5000000);
+    },
+    timeout: const Timeout(Duration(minutes: 5)),
     skip: _baseUrl.isEmpty || _idToken.isEmpty ? 'chưa truyền API_BASE_URL hoặc STAGING_ID_TOKEN' : null,
   );
 

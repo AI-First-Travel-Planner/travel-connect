@@ -6,6 +6,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:travel_connect/core/map/app_map.dart';
 import 'package:travel_connect/core/map/map_probe.dart';
+import 'package:travel_connect/core/result/failure.dart';
+import 'package:travel_connect/core/result/result.dart';
 
 class RecordingMapController implements AppMapController {
   final List<List<MapLatLng>> fitAllCalls = [];
@@ -33,6 +35,16 @@ class RecordingMapController implements AppMapController {
   @override
   Future<void> ensureVisible(MapLatLng point, MapInsets insets) async =>
       ensureInsets.add(insets);
+
+  /// Camera của từng lần `moveTo` (TASK-043, TASK-222).
+  final List<MapCamera> moves = [];
+
+  @override
+  Future<void> moveTo(MapCamera camera) async => moves.add(camera);
+
+  /// Chụp nền cho video (TASK-044). Mặc định báo lỗi; test cần ảnh thì ghi đè.
+  @override
+  Future<Result<MapSnapshot>> capture(MapCamera camera) async => const Err(UnsupportedFailure());
 }
 
 /// Thay `appMapBuilderProvider` và `mapKeyProbeProvider`. `mounts` đếm số lần dựng mới,
@@ -57,6 +69,9 @@ class RecordingAppMap {
     appMapBuilderProvider.overrideWithValue(_build),
   ];
 
+  /// Tham số của mọi bản đồ đang dựng, theo thứ tự xuất hiện: màn xuất video dựng thêm một bản đồ (TASK-044).
+  final List<AppMapPlatformArgs> mounted = [];
+
   /// Giả lập SDK báo nạp xong kiểu bản đồ.
   void styleLoaded() => _args!.onStyleLoaded(controller);
 
@@ -65,7 +80,10 @@ class RecordingAppMap {
   Widget _build(BuildContext context, AppMapPlatformArgs args) {
     _args = args;
     return _RecordingView(
-      onMount: () => mounts++,
+      onMount: () {
+        mounts++;
+        mounted.add(args);
+      },
       args: args,
       onArgs: (a) => _args = a,
     );

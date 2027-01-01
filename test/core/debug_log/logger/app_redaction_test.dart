@@ -24,7 +24,7 @@ void main() {
 
   test('che theo giá trị dù khoá lạ: email, điện thoại, JWT, cặp toạ độ', () {
     final out = redactor.body({
-      'note': 'liên hệ a.b+c@mail.com hoặc +84 901 234 567',
+      'memo': 'liên hệ a.b+c@mail.com hoặc +84 901 234 567',
       'raw': jwt,
       'near': 'ở 15.8771, 108.3260',
     }, isRequest: false)!;
@@ -42,6 +42,66 @@ void main() {
   test('địa chỉ gọi: che toạ độ, email trong query; đường dẫn chứa email cũng che', () {
     final url = redactor.url(Uri.parse('https://api.test/u/a%40b.vn?lat=15.8&lng=108.3&q=a%40b.vn&page=2'));
     expect(url, 'https://api.test/u/***?lat=***&lng=***&q=***&page=2');
+  });
+
+  test('TC-T196-21: từ khoá tìm trong trò chuyện bị che, tham số khác giữ nguyên', () {
+    final url = redactor.url(Uri.parse('https://api.test/api/app/v1/chat/search?q=minh%20anh&limit=50'));
+    expect(url, 'https://api.test/api/app/v1/chat/search?q=***&limit=50');
+  });
+
+  test('TASK-037 · mã tham gia, link mời, tên người trong chuyến và người mời bị che; mã lỗi, tên nơi vẫn đọc được', () {
+    final members = redactor.body(
+      '{"success":true,"data":{"myRole":"owner","members":[{"id":"m1","role":"named_only","name":"Bà ngoại",'
+      '"profile":null,"isMe":false,"joinedAt":"2026-12-31T02:00:00Z"}]}}',
+      isRequest: false,
+    )!;
+    expect(members, isNot(contains('Bà ngoại')));
+    expect(members, contains('"role": "named_only"'));
+
+    final code = redactor.body(
+      '{"success":true,"data":{"code":"K7M29Q","joinUrl":"https://x.test/j/K7M29Q","expiresAt":"2027-01-07T02:00:00Z"}}',
+      isRequest: false,
+    )!;
+    expect(code, isNot(contains('K7M29Q')));
+    expect(code, contains('expiresAt'));
+
+    expect(redactor.body({'name': 'Bà ngoại'}, isRequest: true), isNot(contains('Bà ngoại')));
+    expect(redactor.body({'code': 'K7M29Q'}, isRequest: true), isNot(contains('K7M29Q')));
+    final mine = redactor.body({'id': 'r1', 'ownerName': 'Minh Anh', 'username': 'minhanh'}, isRequest: false)!;
+    expect(mine, isNot(contains('Minh Anh')));
+    expect(mine, isNot(contains('minhanh')));
+
+    expect(redactor.body({'error': {'code': 'TRIP_JOIN_CODE_INVALID'}}, isRequest: false), contains('TRIP_JOIN_CODE_INVALID'));
+    expect(redactor.body({'id': 'p1', 'name': 'Chùa Cầu'}, isRequest: false), contains('Chùa Cầu'));
+  });
+
+  test('TASK-037 · câu thông báo có tên người, tên hội thoại bị che; tên nơi, tên phương án vẫn đọc được', () {
+    final notice = redactor.body(
+      '{"data":[{"id":"n1","type":"trip.invitation.received","title":"Minh Anh mời bạn đi cùng",'
+      '"body":"Đà Nẵng, 01/02","actor":null,"target":{"kind":"trip_invitations"}}]}',
+      isRequest: false,
+    )!;
+    expect(notice, isNot(contains('Minh Anh')));
+    expect(notice, isNot(contains('Đà Nẵng')));
+    expect(notice, contains('trip.invitation.received'));
+
+    final chat = redactor.body(
+      {'id': 'c1', 'kind': 'direct', 'title': 'Hà Trần', 'participants': const <Object?>[]},
+      isRequest: false,
+    )!;
+    expect(chat, isNot(contains('Hà Trần')));
+
+    expect(redactor.body({'id': 'o1', 'title': 'Nhịp chậm'}, isRequest: false), contains('Nhịp chậm'));
+  });
+
+  test('TASK-037 · mã tham gia và tên người dùng nằm trong đường dẫn cũng bị che', () {
+    expect(
+      redactor.url(Uri.parse('https://api.test/api/app/v1/community/profiles/by-username/minhanh')),
+      'https://api.test/api/app/v1/community/profiles/by-username/***',
+    );
+    for (final link in ['https://x.test/j/K7M29Q', 'travelconnect://j/K7M29Q']) {
+      expect(redactor.text('mở $link rồi'), isNot(contains('K7M29Q')), reason: link);
+    }
   });
 
   test('mã OTP chỉ che ở chiều gửi, mã lỗi trả về vẫn đọc được', () {
@@ -109,6 +169,47 @@ void main() {
     expect(redactor.body(FormData.fromMap({'a': 1}), isRequest: true), '<FormData>');
   });
 
+  test('BUG-046 che lời đánh giá, bình luận và tên người viết ở hai chiều, giữ số sao', () {
+    final response = redactor.body(
+      '{"success":true,"data":{"stars":4,"content":"Đi với Minh Anh, rất vui","author":{"accountId":"a1",'
+      '"displayName":"Hoài An"}}}',
+      isRequest: false,
+    )!;
+    final request = redactor.body({'stars': 4, 'content': 'Đi với Minh Anh, rất vui'}, isRequest: true)!;
+    for (final secret in ['Minh Anh', 'rất vui', 'Hoài An']) {
+      expect(response, isNot(contains(secret)), reason: secret);
+      expect(request, isNot(contains(secret)), reason: secret);
+    }
+    expect(response, contains('"stars": 4'));
+    expect(response, contains('"accountId": "a1"'));
+  });
+
+  test('BUG-046 chữ tự do: che trọn câu có dấu phẩy; content-type vẫn đọc được', () {
+    expect(redactor.text('content: Đi với Minh Anh, rất vui'), 'content: ***');
+    expect(redactor.text('displayName: Hoài An'), 'displayName: ***');
+    expect(redactor.headers({'content-type': 'application/json'}), {'content-type': 'application/json'});
+  });
+
+  test('BUG-058 che tên người dùng ở hai chiều và trong chữ tự do', () {
+    final response = redactor.body(
+      '{"success":true,"data":{"accountId":"a1","username":"binh_ng","followers":3}}',
+      isRequest: false,
+    )!;
+    expect(response, isNot(contains('binh_ng')));
+    expect(response, contains('"accountId": "a1"'));
+    expect(response, contains('"followers": 3'));
+    expect(redactor.body({'username': 'binh_ng'}, isRequest: true), isNot(contains('binh_ng')));
+    expect(redactor.text('username: binh_ng'), 'username: ***');
+  });
+
+  test('BUG-058 che tên người dùng trong đường dẫn, phần còn lại vẫn đọc được', () {
+    const base = 'https://api.test/api/app/v1/community';
+    expect(redactor.url(Uri.parse('$base/profiles/by-username/binh_ng')), '$base/profiles/by-username/***');
+    expect(redactor.url(Uri.parse('$base/usernames/binh_ng/availability')), '$base/usernames/***/availability');
+    expect(redactor.text('GET $base/usernames/b%C3%ACnh/availability lỗi'), 'GET $base/usernames/***/availability lỗi');
+    expect(redactor.url(Uri.parse('$base/profiles/a1/followers')), '$base/profiles/a1/followers');
+  });
+
   // TASK-049 TC-15 (AC-15): chia sẻ chuyến. linkToken là khoá xem chuyến, caption là lời kể của chủ chuyến.
   test('TC-15 chia sẻ chuyến: che linkToken, linkUrl, caption ở hai chiều, giữ level', () {
     final response = redactor.body(
@@ -125,5 +226,20 @@ void main() {
     expect(response, contains('"level": "link"'));
     expect(response, contains('"caption": "***"'));
     expect(request, contains('"level": "public"'));
+  });
+
+  test('TASK-034: từ khoá tìm tour và địa chỉ ảnh ký bị che, mã điểm đến và trang vẫn đọc được', () {
+    final url = redactor.url(
+      Uri.parse('https://api.test/api/app/v1/tour/tours?destinationId=d1&q=l%E1%BA%B7n&limit=20&offset=0'),
+    );
+    expect(url, 'https://api.test/api/app/v1/tour/tours?destinationId=d1&q=***&limit=20&offset=0');
+
+    final body = redactor.body(
+      '{"success":true,"data":[{"id":"t1","coverImage":{"url":"https://media.example.com/a.jpg?X-Goog-Signature=bi-mat",'
+      '"width":400,"height":400}}]}',
+      isRequest: false,
+    )!;
+    expect(body, isNot(contains('bi-mat')));
+    expect(body, contains('"id": "t1"'));
   });
 }

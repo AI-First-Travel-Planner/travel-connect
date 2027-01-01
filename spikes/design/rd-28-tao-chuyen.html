@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RD-28 Nút Tạo chuyến trong trò chuyện La Cà</title>
+<link rel="stylesheet" href="design-system/tokens.css">
+<link rel="stylesheet" href="design-system/components.css">
+<link rel="stylesheet" href="design-system/motion.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="design-system/nav.css">
+<link rel="stylesheet" href="man-28.css">
+<link rel="stylesheet" href="man-71.css">
+<style>
+/* Bảng trình bày */
+body{padding:40px}
+.pg h1{margin:0 0 8px;font-size:32px;line-height:1.2;letter-spacing:-.02em}
+.pg>p{margin:0;max-width:66ch;font-size:16px;line-height:1.5;color:var(--color-text-secondary)}
+.pg h2{margin:48px 0 20px;font-size:22px;line-height:1.3}
+.pg section>div{display:flex;flex-wrap:wrap;gap:40px 32px}
+.pg figure{width:360px;margin:0}
+.pg figcaption{min-height:88px;margin-bottom:12px;font-size:15px;line-height:22px;color:var(--color-text-secondary)}
+.pg figcaption b{display:block;font-size:16px;line-height:24px;color:var(--color-text-primary)}
+.pg .view{box-shadow:0 20px 48px rgba(13,48,100,.14)}
+@media(max-width:480px){body{padding:24px 0}.pg>:not(section),.pg h2,.pg figcaption{margin-inline:16px}}
+
+/* RD-28 đúng như app đang chạy: không gửi ảnh, không đếm lượt, không danh sách cuộc */
+.ui .ktc header{gap:8px;padding:40px 16px 8px 4px}
+.ktc header>i{flex:none;width:40px;height:40px;border-radius:50%;overflow:hidden;background:var(--blue-100)}
+.ui .ktc header>i svg{display:block;width:100%;height:100%}
+.ktc header>b{margin-left:4px;font-size:18px;line-height:24px;color:var(--color-text-primary)}
+.ui .ktc .say28{padding:8px 16px 4px}
+.ui .ktc .say28 input{padding-left:16px}
+.ui .pv{flex:none;margin:0 0 14px;text-align:center;font-size:12px;line-height:16px;color:var(--color-text-muted)}
+.plc{flex:none;width:176px;border-radius:16px;overflow:hidden;background:var(--color-surface);box-shadow:var(--elevation-card)}
+.plc i{display:grid;place-items:center;height:76px;background:var(--color-surface-variant);color:var(--color-text-muted)}
+.ui .plc i svg.i{width:30px;height:30px}
+.plc b,.plc span{display:block;padding:0 12px}
+.plc b{margin-top:10px;font-size:14px;line-height:20px}
+.plc span{margin:2px 0 12px;font-size:13px;line-height:18px;color:var(--color-text-secondary)}
+
+/* Cách B: thanh nằm trên ô nhập */
+.tcb{flex:none;display:flex;align-items:center;gap:12px;margin:4px 16px 0;padding:8px;border-radius:20px;background:var(--color-surface);box-shadow:var(--elevation-card)}
+.tcb>i{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--color-primary-container) center/cover;color:var(--color-primary)}
+.tcb>span{flex:1;min-width:0;font-size:13px;line-height:18px;color:var(--color-text-secondary)}
+.tcb>span b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:15px;line-height:20px;color:var(--color-text-primary)}
+.ui .tcb .btn{flex:none;min-height:48px;padding-inline:16px;border-radius:16px;white-space:nowrap}
+.ui .tcb+.out28{margin-top:12px}
+.big .tcb{flex-wrap:wrap}
+.big .tcb>span{flex:1 1 60%}
+.ui .big .tcb .btn{flex:1 1 100%}
+
+/* Cách A: thẻ dưới câu trả lời */
+.tca{align-self:stretch;box-sizing:border-box;padding:16px;border:2px dashed var(--blue-300);border-radius:24px;background:var(--color-surface)}
+.ui .tca h3{margin:0 0 8px;font-size:16px;line-height:24px;font-weight:700}
+.tca dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 14px;font-size:15px;line-height:22px}
+.tca dt{color:var(--color-text-secondary)}
+.tca dd{margin:0;font-weight:600;color:var(--color-text-primary)}
+.tca dd.no{font-weight:400;color:var(--color-text-muted)}
+
+.kb{flex:none;display:grid;place-items:center;height:264px;background:#DDE3EA;color:var(--color-text-secondary);font-size:14px}
+</style>
+</head>
+<body>
+<main class="pg">
+<h1>Nút Tạo chuyến trong trò chuyện La Cà</h1>
+<p>La Cà chưa tự tạo được chuyến. Nút này mở Thông tin chuyến, điền sẵn nơi đến và số người từ câu bạn đã kể. Máy nào cũng gõ và bấm được. Câu trả lời của La Cà là dữ liệu minh hoạ.</p>
+<div id="board"></div>
+</main>
+<script src="brand/mascot/mascots.js"></script>
+<script src="design-system/la-ca.js"></script>
+<script src="icons.js"></script>
+<script src="app.js"></script>
+<script src="design-system/nav.js"></script>
+<script>
+for (const n of '01 61 62 63 57 56 18 58 19 64 11 31 22 54 65 13 14 10 09 06 50 36 08 03 05 66 39 73 47 74 71 72 70 16 15 04 02 25 42 28 60'.split(' ')) document.write(`<script src="man-${n}.js"><\/script>`);
+</script>
+<script>
+/* Khối riêng để tên không đụng các màn khác của bộ prototype */
+{
+/* v: cách đặt nút (A, B, C). m: {me} của người dùng, {say, pl} của La Cà, {err} khi chưa trả lời được */
+STATE.tc = () => ({ v: 'B', m: [], txt: '', wait: 0, trip: '', out: 0, kb: 0 });
+const NAMES = ['Đà Lạt', 'Hội An', 'Vũng Tàu', 'Huế', 'Đà Nẵng', 'Nha Trang', 'Hà Nội', 'Hà Tiên'];
+const found = q => NAMES.map(n => [q.toLowerCase().indexOf(n.toLowerCase()), n]).filter(x => x[0] >= 0).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+/* Nơi đến lấy ở câu gần nhất có nhắc tên; số người cũng vậy. Chỉ đọc câu của người dùng */
+const draft = S => {
+  const l = S.tc.m.filter(x => x.me).map(x => x.me).reverse(), one = l.find(x => /một mình/i.test(x) || /\d+ người/i.test(x));
+  return { to: l.map(found).find(x => x.length) || [], p: !one ? 0 : /một mình/i.test(one) ? 1 : +one.match(/(\d+) người/i)[1] };
+};
+const SAY = {
+  'Đà Lạt': ['Cuối năm Đà Lạt se lạnh, hợp ngồi cà phê và đi bộ. Bạn có thể dành một buổi quanh hồ, một buổi ra ngoại ô.', [['map-trifold', 'Hồ Xuân Hương', 'Đi bộ một vòng buổi sớm'], ['coffee', 'Cà phê đồi thông', 'Ngồi ngắm thung lũng'], ['map-trifold', 'Đồi chè Cầu Đất', 'Đi sớm để săn mây']]],
+  'Vũng Tàu': ['Vũng Tàu gần, đi hai ngày là vừa. Sáng tắm biển, chiều lên hải đăng ngắm hoàng hôn.', [['map-trifold', 'Hải đăng', 'Ngắm hoàng hôn'], ['fork-knife', 'Bánh khọt', 'Món nên thử']]],
+};
+const reply = q => {
+  const l = found(q);
+  if (l.length > 1) return { say: `${l.slice(0, -1).join(', ')} và ${l.at(-1)} đi chung một chuyến được. Bạn nên dành ít nhất hai ngày cho mỗi nơi.` };
+  if (l.length) return SAY[l[0]] ? { say: SAY[l[0]][0], pl: SAY[l[0]][1] } : { say: `${l[0]} có nhiều nơi hợp với bạn. Bạn thích đi chậm hay đi được nhiều nơi?` };
+  if (/biển/i.test(q)) return { say: 'Tháng này biển phía Nam đang mùa khô. Vũng Tàu gần, Hà Tiên thì yên hơn. Bạn thích nơi nào?' };
+  return { say: 'Bạn muốn đi biển, lên núi hay dạo phố cổ? Kể thêm một chút để mình gợi ý.' };
+};
+
+const who = d => d.p === 1 ? '1 người' : d.p ? `${d.p} người` : '';
+const go = (c = '', t = 'Tạo chuyến', lb = '') => `<button type="button" class="btn ${c}" ${lb ? `aria-label="${lb}"` : ''} ${a('makeTc')}>${t}</button>`;
+const barB = d => {
+  const n = d.to.join(', '), k = d.to[0] && where(d.to[0]);
+  return `<div class="tcb"><i ${k ? IMG(k[1]) : ''}>${k ? '' : I('map-pin')}</i><span><b>${n || 'Chưa có nơi đến'}</b>${n ? who(d) : 'Chọn ở bước sau'}</span>${go('primary', 'Tạo chuyến', n ? `Tạo chuyến ${n}` : '')}</div>`;
+};
+const cardA = d => `<article class="tca"><h3>Tạo chuyến từ câu bạn kể</h3><dl><dt>Nơi đến</dt><dd class="${d.to.length ? '' : 'no'}">${d.to.join(', ') || 'chưa chọn'}</dd><dt>Số người</dt><dd class="${d.p ? '' : 'no'}">${who(d) || 'chưa chọn'}</dd><dt>Ngày, ngân sách</dt><dd class="no">điền ở bước sau</dd></dl>${go('primary block')}</article>`;
+const pillC = d => go('tonal', `${I('suitcase')}Tạo chuyến${d.to.length ? ' ' + d.to.join(', ') : ''}`);
+
+const line = (S, m, i, l) => {
+  if (m.me) return `<div class="me28"><p>${esc(m.me)}</p></div>`;
+  const last = i === l.length - 1 && !S.tc.wait && !S.tc.trip, d = draft(S), { v } = S.tc;
+  return `<div class="la28"><p>${m.err ? 'La Cà chưa trả lời được câu này. Bạn thử lại nhé.' : m.say}</p>${m.err && last ? `<button type="button" class="btn text" ${a('againTc')}>Thử lại</button>` : ''}${m.pl ? `<div class="rail" data-k="p${i}">${m.pl.map(([ic, n, w]) => `<article class="plc"><i>${I(ic)}</i><b>${n}</b><span>${w}</span></article>`).join('')}</div>` : ''}${last && v === 'A' ? cardA(d) : ''}${last && v === 'C' ? pillC(d) : ''}</div>`;
+};
+SCREEN.tc = S => {
+  const t = S.tc, ready = t.m.some(x => x.say || x.err);
+  return `<div class="c64 k28 ktc"><header>${ib('arrow-left', 'Quay lại', a('stayTc'))}<i>${LaCa.dau('chibi')}</i><b>La Cà</b></header>
+<div class="scroll" data-k="tc" role="log">${t.m.map((m, i) => line(S, m, i, t.m)).join('')}${t.wait ? `<div class="la28 wt28" role="status">${mascot('think')}<span>La Cà đang nghĩ<u><i></i><i></i><i></i></u></span></div>` : ''}</div>
+${t.v === 'B' && ready && !t.trip && !t.kb ? barB(draft(S)) : ''}
+${t.out ? `<div class="out28">${mascot('sleep')}<span><b>Hết lượt hôm nay</b>Ngày mai bạn hỏi tiếp nhé.</span></div>` : `<form class="say28" onsubmit="return false"><div><input aria-label="Nhắn cho La Cà" autocomplete="off" placeholder="${t.trip ? 'Nhờ La Cà sửa lịch' : 'Hỏi La Cà'}" value="${esc(t.txt)}"><button type="submit" class="send28" aria-label="Gửi" ${t.txt.trim() && !t.wait ? '' : 'disabled'} ${a('tellTc')}>${I('paper-plane-tilt', 1)}</button></div></form>${t.kb ? '' : '<p class="pv">Đừng gõ thông tin riêng tư</p>'}`}${t.kb ? '<div class="kb" aria-hidden="true">Bàn phím</div>' : ''}</div>`;
+};
+/* Câu vừa hỏi nằm trên cùng, như app */
+SCREEN.tc.after = app => { const t = app.S.tc; if (!t.go) return; t.go = 0; const e = app.el.querySelector('.ktc .scroll'), m = [...e.querySelectorAll('.me28')].at(-1); if (m) e.scrollTop = m.offsetTop - 8; };
+SCREEN.tc.input = (app, e) => { app.S.tc.txt = e.value; app.el.querySelector('.send28').disabled = !e.value.trim() || !!app.S.tc.wait; };
+Object.assign(ACT, {
+  tellTc(app) {
+    const t = app.S.tc, q = t.txt.trim();
+    if (!q || t.wait) return;
+    t.m.push({ me: q }); Object.assign(t, { txt: '', wait: 1, go: 1, kb: 0 }); app.draw();
+    const done = () => { t.m.push(reply(q)); t.wait = 0; t.go = 1; if (app.top().n === 'tc') app.draw(); };
+    if (app.quiet) done(); else setTimeout(done, 1300);
+  },
+  againTc(app) { const t = app.S.tc; t.m.pop(); t.txt = t.m.pop().me; ACT.tellTc(app); },
+  stayTc(app) { app.toast('Về Trang chủ'); },
+  /* Mở RD-31 điền sẵn. Chưa sửa gì mà quay lại thì về đúng cuộc trò chuyện, không hỏi */
+  makeTc(app) {
+    const d = draft(app.S);
+    ACT.blank31(app);
+    const f = app.S.f31; f.v.to = [...d.to]; if (d.p) f.v.p = d.p; f.was = JSON.stringify(f.v);
+    app.draw();
+  },
+});
+const say = (v, ...l) => app => { app.S.tc.v = v; l.forEach(q => { app.S.tc.txt = q; ACT.tellTc(app); }); };
+const plus = (f, x) => app => { f(app); x(app.S.tc, app); app.draw(); };
+const DL = 'Đà Lạt, thích cà phê, 3 ngày, 2 người';
+const big = el => { const l = el.querySelector('.lay'); l.classList.add('big'); [...l.querySelectorAll('*')].map(x => { const c = getComputedStyle(x); return [x, parseFloat(c.fontSize), parseFloat(c.lineHeight)]; }).forEach(([x, f, h]) => { x.style.setProperty('font-size', f * 1.3 + 'px', 'important'); if (h) x.style.lineHeight = h * 1.3 + 'px'; }); };
+
+const BOARD = [
+  ['Ba cách đặt nút', [
+    ['A. Thẻ dưới câu trả lời', 'Thấy rõ phần nào đã có, phần nào còn thiếu. Hỏi tiếp thì thẻ trôi theo tin mới, chiếm gần nửa màn.', say('A', DL)],
+    ['B. Thanh trên ô nhập (đề xuất)', 'Luôn ở cùng một chỗ khi hỏi tiếp hay cuộn lại. Tốn một hàng phía trên ô nhập.', say('B', DL)],
+    ['C. Nút dưới câu trả lời', 'Gọn nhất. Câu trả lời dài thì nút nằm khuất dưới, dễ bỏ sót.', say('C', DL)]]],
+  ['Cách B trong từng lúc', [
+    ['La Cà đang nghĩ câu đầu', 'Chưa có thanh, để người dùng đọc câu trả lời trước.', plus(say('B'), t => { t.m = [{ me: DL }]; t.wait = 1; })],
+    ['Chưa nhắc nơi nào', 'Vẫn tạo được, chọn nơi đến ở bước sau.', say('B', 'đi biển cho mát')],
+    ['Đổi ý giữa chừng', 'Thanh theo nơi vừa nhắc gần nhất, số người giữ nguyên.', say('B', DL, 'Thôi đi Vũng Tàu cho gần')],
+    ['Nhiều nơi trong một câu', 'Giữ đúng thứ tự đã kể.', say('B', 'Huế rồi Đà Nẵng, Hội An, 4 người')],
+    ['La Cà chưa trả lời được', 'Người dùng vẫn đi tiếp được.', plus(say('B'), t => { t.m = [{ me: DL }, { err: 1 }]; })],
+    ['Hết lượt hỏi', 'Không hỏi thêm được nhưng vẫn tạo được chuyến.', plus(say('B', DL), t => { t.out = 1; })],
+    ['Đang gõ', 'Ẩn thanh để nhường chỗ cho tin nhắn, đóng bàn phím thì hiện lại.', plus(say('B', DL), t => { t.kb = 1; t.txt = 'Có chỗ nào ngắm bình minh'; t.go = 1; })],
+    ['Cỡ chữ 130%', 'Nút xuống hàng riêng, không cắt chữ.', say('B', DL), 1],
+    ['Cuộc về một chuyến đã có', 'Không có thanh, vì chuyến đã tạo rồi.', plus(say('B'), t => { t.trip = 'Đà Lạt'; t.m = [{ me: 'Ngày 2 có gì gần hồ không?' }, { say: 'Ngày 2 bạn đang ở gần hồ Xuân Hương, đi bộ một vòng mất khoảng một tiếng.' }]; })]]],
+  ['Bấm Tạo chuyến', [
+    ['Mở Thông tin chuyến', 'Đã điền Đà Lạt và 2 người. Còn ngày đi và ngân sách thì mới lên lịch được.', app => { say('B', DL)(app); ACT.makeTc(app); }],
+    ['Khi chưa có nơi đến', 'Ô điểm đến trống để người dùng chọn.', app => { say('B', 'đi biển cho mát')(app); ACT.makeTc(app); }]]]];
+document.fonts.ready.then(() => {
+  const board = document.getElementById('board');
+  board.innerHTML = BOARD.map(([t, l]) => `<section><h2>${t}</h2><div>${l.map(([n, d]) => `<figure><figcaption><b>${n}</b>${d}</figcaption><div class="view ui"></div></figure>`).join('')}</div></section>`).join('');
+  const els = board.querySelectorAll('.view');
+  BOARD.flatMap(x => x[1]).forEach(([, , f, lg], i) => { const app = App(els[i], 'tc'); f(app); app.quiet = false; if (lg) big(els[i]); });
+  scrollTo(0, 0);
+});
+}
+</script>
+</body>
+</html>

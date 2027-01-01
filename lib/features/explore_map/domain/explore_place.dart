@@ -13,14 +13,23 @@ enum ExplorePlaceKind {
   final String wire;
 }
 
-/// Lớp của bản đồ khám phá. [colorIndex] là thứ tự lớp trong prototype (`man-02.js`), chọn màu ghim ở `AppColors.mapDay`.
+/// Lớp của bản đồ khám phá, theo thứ tự ở hàng lớp. [colorIndex] là thứ tự lớp trong prototype (`man-02.js`), chọn màu
+/// ghim ở `AppColors.mapDay`.
 enum ExploreLayer {
   recommended(0),
+  friends(1),
+  events(2),
   attractions(3),
-  dining(4);
+  dining(4),
+  tours(5),
+  itineraries(6);
 
   const ExploreLayer(this.colorIndex);
   final int colorIndex;
+
+  /// Lớp chỉ hiện khi bản chạy gắn dữ liệu mẫu, tức dev và staging (FR-T164-1). Tour đã đọc máy chủ, vẫn ẩn ở prod theo
+  /// AC-T164-4.
+  bool get needsSample => this == events || this == tours;
 }
 
 /// Một nơi trên bản đồ khám phá. Field `null` là máy chủ chưa biết, không phải 0 (BR-01).

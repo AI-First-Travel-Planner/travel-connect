@@ -1,10 +1,10 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
-import '../../../core/shared/community/domain/community_models.dart';
 import '../../../core/shared/community/state/community_interactions.dart';
 import '../../../core/shared/community/state/community_providers.dart';
 import '../domain/chat_models.dart';
@@ -16,19 +16,10 @@ final chatRepositoryProvider = Provider<ChatRepository?>((ref) => null);
 /// Đồng hồ để ghi "Hôm qua" hay ngày; test thay bằng giờ cố định.
 final chatClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
-/// Người để nhắn ở tấm "Nhắn cho ai?"; ném [Failure] khi lỗi.
-final chatContactsProvider = FutureProvider.autoDispose<List<AuthorRef>>((ref) async {
-  ref.watch(communitySessionProvider);
-  return switch (await ref.watch(chatRepositoryProvider)!.contacts()) {
-    Ok(:final value) => value,
-    Err(:final failure) => throw failure,
-  };
-}, retry: (_, _) => null);
-
 enum ChatTab {
   all(null),
 
-  /// Contract chưa lọc được "chưa đọc" nên lọc trên danh sách của [all] (TASK-135 §11 A3).
+  /// Lọc trên danh sách của [all], không gửi `unread` lên máy chủ, để đọc xong thì hai thẻ khớp nhau (TASK-196 §11 A4).
   unread(null),
   group(ConversationKind.tripGroup);
 
@@ -37,17 +28,17 @@ enum ChatTab {
   final ConversationKind? kind;
 }
 
-/// Danh sách của một loại đã tải tới đâu.
-class ChatList {
+/// Danh sách đã tải tới đâu; dùng cho cuộc trò chuyện và người để nhắn.
+class ChatList<T> {
   const ChatList({
-    required this.items,
-    required this.fetched,
-    required this.total,
+    this.items = const [],
+    this.fetched = 0,
+    this.total = 0,
     this.loadingMore = false,
     this.moreFailure,
   });
 
-  final List<Conversation> items;
+  final List<T> items;
 
   /// Số dòng máy chủ đã trả, tính cả dòng đã bỏ; là vị trí của trang tiếp.
   final int fetched;
@@ -59,18 +50,33 @@ class ChatList {
 
   bool get hasMore => fetched < total;
 
-  ChatList _more({bool loading = false, Failure? failure}) =>
+  ChatList<T> more({bool loading = false, Failure? failure}) =>
       ChatList(items: items, fetched: fetched, total: total, loadingMore: loading, moreFailure: failure);
+
+  /// Nối trang tiếp, bỏ dòng trùng [idOf]. [received] là số dòng máy chủ trả; 0 thì coi như hết, tránh hỏi mãi.
+  ChatList<T> append(
+    Iterable<T> page, {
+    required int received,
+    required int total,
+    required String Function(T item) idOf,
+  }) {
+    final seen = {for (final item in items) idOf(item)};
+    return ChatList(
+      items: [...items, ...page.where((item) => seen.add(idOf(item)))],
+      fetched: fetched + received,
+      total: received == 0 ? fetched : total,
+    );
+  }
 }
 
 class ChatListState {
   const ChatListState({this.tab = ChatTab.all, this.lists = const {}});
 
   final ChatTab tab;
-  final Map<ConversationKind?, AsyncValue<ChatList>> lists;
+  final Map<ConversationKind?, AsyncValue<ChatList<Conversation>>> lists;
 
   /// Danh sách đứng sau thẻ đang chọn; `null` là chưa tải.
-  AsyncValue<ChatList>? get list => lists[tab.kind];
+  AsyncValue<ChatList<Conversation>>? get list => lists[tab.kind];
 
   /// Các dòng hiện ở thẻ đang chọn.
   List<Conversation> get visible {
@@ -83,9 +89,15 @@ class ChatListState {
 final chatListControllerProvider =
     NotifierProvider.autoDispose<ChatListController, ChatListState>(ChatListController.new, retry: (_, _) => null);
 
+/// Mức tối đa mỗi lời gọi của máy chủ (§2.1).
+const _limitMax = 50;
+
 class ChatListController extends Notifier<ChatListState> {
   /// Lần tải mới nhất của từng loại; kết quả của lần cũ hơn bị bỏ.
   final _loads = <ConversationKind?, Object>{};
+
+  /// Lượt lấy lại đang chạy, trùng với một lần tải ở [_loads]; lần tải đó bị thay thì lượt này cũng hết hiệu lực.
+  Object? _refreshing;
 
   /// Lần mở nhắn riêng đang chờ.
   Object? _opening;
@@ -118,19 +130,31 @@ class ChatListController extends Notifier<ChatListState> {
     unawaited(_load(state.tab.kind));
   }
 
-  /// Kéo xuống tải lại: giữ danh sách đang hiện tới khi có bản mới; lỗi thì trả [Failure] cho màn báo.
+  /// Lấy lại đúng số dòng đã tải rồi thay toàn bộ, giữ danh sách đang hiện tới khi có bản mới; lỗi thì trả [Failure]
+  /// cho màn (TASK-196 §6 quy tắc 3).
   Future<Failure?> refresh() async {
     final kind = state.tab.kind;
-    final load = _loads[kind] = Object();
-    final result = await _repository.listConversations(kind: kind);
-    if (!_isCurrent(kind, load)) return null;
+    final before = state.lists[kind];
+    final list = before?.value;
+    // Trang tiếp đang tải dở không còn khớp, thôi vòng quay của nó.
+    final kept = list?.more(failure: list.moreFailure);
+    final load = _refreshing = _loads[kind] = Object();
+    // Danh sách của thẻ khác cũng cũ rồi: bỏ, chọn lại thì tải lại.
+    _loads.removeWhere((other, _) => other != kind);
+    state = ChatListState(tab: state.tab, lists: {
+      kind: kept == null ? before ?? const AsyncLoading() : AsyncData(kept),
+    });
+    final result = await _fetch(kind, load, rows: list?.fetched ?? 0);
+    if (result == null) return null;
+    _refreshing = null;
     switch (result) {
       case Ok(:final value):
-        _set(kind, AsyncData(_first(value)));
+        _set(kind, AsyncData(value));
         return null;
       case Err(:final failure):
-        // Lần tải đầu đang chờ đã bị lượt này thay, nên không có gì để giữ thì hiện lỗi.
-        if (state.lists[kind]?.value == null) _set(kind, AsyncError(failure, StackTrace.current));
+        // Hỏng cũng phát trạng thái mới, để cuối danh sách được dựng lại mà tải trang tiếp. Chưa có gì để giữ (lần tải
+        // đầu đã bị lượt này thay) thì hiện lỗi.
+        _set(kind, kept == null ? AsyncError(failure, StackTrace.current) : AsyncData(kept));
         return failure;
     }
   }
@@ -139,27 +163,19 @@ class ChatListController extends Notifier<ChatListState> {
     final kind = state.tab.kind;
     final list = state.list?.value;
     if (list == null || list.loadingMore || !list.hasMore) return;
-    final loading = list._more(loading: true);
+    if (_refreshing != null && identical(_refreshing, _loads[kind])) return;
+    final loading = list.more(loading: true);
     _set(kind, AsyncData(loading));
     final result = await _repository.listConversations(kind: kind, offset: list.fetched);
     // Trong lúc chờ mà danh sách đã được thay (tải lại, chặn, hết phiên) thì trang này không còn khớp.
     if (!ref.mounted || !identical(state.lists[kind]?.value, loading)) return;
-    switch (result) {
-      case Ok(:final value):
-        final seen = {for (final c in list.items) c.id};
-        final fetched = list.fetched + value.items.length;
-        _set(
-          kind,
-          AsyncData(ChatList(
-            items: [...list.items, ..._withMessage(value.items).where((c) => seen.add(c.id))],
-            fetched: fetched,
-            // Trang rỗng thì coi như hết, tránh hỏi mãi.
-            total: value.items.isEmpty ? fetched : value.total,
-          )),
-        );
-      case Err(:final failure):
-        _set(kind, AsyncData(list._more(failure: failure)));
-    }
+    _set(
+      kind,
+      AsyncData(switch (result) {
+        Ok(:final value) => _append(list, value),
+        Err(:final failure) => list.more(failure: failure),
+      }),
+    );
   }
 
   /// `null` là đang mở một cuộc khác, bỏ qua lần chạm này.
@@ -178,22 +194,45 @@ class ChatListController extends Notifier<ChatListState> {
 
   Future<void> _load(ConversationKind? kind) async {
     final load = _loads[kind] = Object();
-    final result = await _repository.listConversations(kind: kind);
-    if (!_isCurrent(kind, load)) return;
+    final result = await _fetch(kind, load);
+    if (result == null) return;
     _set(kind, switch (result) {
-      Ok(:final value) => AsyncData(_first(value)),
+      Ok(:final value) => AsyncData(value),
       Err(:final failure) => AsyncError(failure, StackTrace.current),
     });
   }
 
+  /// Tải trang đầu, rồi tải tiếp tới đủ [rows] dòng hoặc hết. `null` là lần tải này đã bị lần khác thay.
+  Future<Result<ChatList<Conversation>>?> _fetch(ConversationKind? kind, Object load, {int rows = 0}) async {
+    var list = const ChatList<Conversation>();
+    do {
+      final rest = rows - list.fetched;
+      final result = await _repository.listConversations(
+        kind: kind,
+        limit: list.fetched == 0 ? rest.clamp(chatPageSize, _limitMax) : min(rest, _limitMax),
+        offset: list.fetched,
+      );
+      if (!_isCurrent(kind, load)) return null;
+      switch (result) {
+        case Ok(:final value):
+          list = _append(list, value);
+        case Err(:final failure):
+          return Err(failure);
+      }
+    } while (list.hasMore && list.fetched < rows);
+    return Ok(list);
+  }
+
   bool _isCurrent(ConversationKind? kind, Object load) => ref.mounted && identical(_loads[kind], load);
 
-  void _set(ConversationKind? kind, AsyncValue<ChatList> list) =>
+  void _set(ConversationKind? kind, AsyncValue<ChatList<Conversation>> list) =>
       state = ChatListState(tab: state.tab, lists: {...state.lists, kind: list});
 
-  static ChatList _first(ConversationPage page) =>
-      ChatList(items: [..._withMessage(page.items)], fetched: page.items.length, total: page.total);
-
   /// Cuộc vừa mở, chưa có tin thì không hiện (TASK-135 §6 quy tắc 3).
-  static Iterable<Conversation> _withMessage(List<Conversation> items) => items.where((c) => c.lastMessage != null);
+  static ChatList<Conversation> _append(ChatList<Conversation> list, ConversationPage page) => list.append(
+        page.items.where((c) => c.lastMessage != null),
+        received: page.received,
+        total: page.total,
+        idOf: (c) => c.id,
+      );
 }

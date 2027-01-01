@@ -3,13 +3,18 @@
 /// và để nullable: nối backend xong mà vẫn thiếu thì màn ẩn phần đó, không hiện 0.
 library;
 
+import '../../../map/map_types.dart';
+
 /// Một ảnh: máy chủ trả [url]; dữ liệu mẫu dùng [assetKey] trong `assets/photos`.
 class CommunityPhoto {
-  const CommunityPhoto.asset(String this.assetKey) : url = null;
-  const CommunityPhoto.network(String this.url) : assetKey = null;
+  const CommunityPhoto.asset(String this.assetKey) : url = null, mediaId = null;
+  const CommunityPhoto.network(String this.url, {this.mediaId}) : assetKey = null;
 
   final String? url;
   final String? assetKey;
+
+  /// Mã ảnh trên máy chủ, dùng khi sửa bài check-in.
+  final String? mediaId;
 }
 
 /// `ProfileSummaryResponse`.
@@ -76,6 +81,7 @@ class SharedTripSummary {
     required this.id,
     required this.author,
     required this.destinationNames,
+    this.destinationIds = const [],
     required this.dayCount,
     required this.activityCount,
     this.isMine = false,
@@ -101,6 +107,9 @@ class SharedTripSummary {
   final String id;
   final AuthorRef author;
   final List<String> destinationNames;
+
+  /// Cùng thứ tự với [destinationNames]; máy chủ không trả ảnh của chuyến nên cần mã nơi để lấy ảnh điểm đến.
+  final List<String> destinationIds;
   final int dayCount;
   final int activityCount;
   final bool isMine;
@@ -137,7 +146,18 @@ class SharedTripSummary {
 }
 
 class SharedActivity {
-  const SharedActivity({required this.placeId, required this.name, required this.type, required this.startTime, this.endTime, this.photo});
+  const SharedActivity({
+    required this.placeId,
+    required this.name,
+    required this.type,
+    required this.startTime,
+    this.endTime,
+    this.photo,
+    this.position,
+    this.address,
+    this.rating,
+    this.ratingCount,
+  });
 
   final String placeId;
   final String name;
@@ -147,13 +167,20 @@ class SharedActivity {
   final String startTime;
   final String? endTime;
   final CommunityPhoto? photo;
+
+  /// `null` là không định vị được.
+  final MapLatLng? position;
+  final String? address;
+  final double? rating;
+  final int? ratingCount;
 }
 
 class SharedDay {
-  const SharedDay({required this.dayIndex, this.date, this.activities = const [], this.lodgingName});
+  const SharedDay({required this.dayIndex, this.date, this.destinationId, this.activities = const [], this.lodgingName});
 
   final int dayIndex;
   final String? date;
+  final String? destinationId;
   final List<SharedActivity> activities;
 
   /// Chưa có trên staging.
@@ -168,13 +195,26 @@ class SharedTripDetail {
   final List<SharedDay>? days;
 }
 
-/// Nơi của bài check-in. Chưa có trên staging.
+/// Nơi của bài check-in (`CheckIn.place`).
 class PostPlace {
-  const PostPlace({required this.placeId, required this.name, this.address, this.rating, this.ratingCount, this.distanceKm});
+  const PostPlace({
+    required this.placeId,
+    required this.name,
+    this.type = StopType.other,
+    this.address,
+    this.destinationName,
+    this.rating,
+    this.ratingCount,
+    this.distanceKm,
+  });
 
   final String placeId;
   final String name;
+  final StopType type;
   final String? address;
+  final String? destinationName;
+
+  /// Điểm sao và khoảng cách chưa có trong contract.
   final double? rating;
   final int? ratingCount;
   final double? distanceKm;
@@ -190,7 +230,10 @@ class FourRatings {
   final int? service;
 }
 
-/// Một mục bảng tin (`FeedItemResponse`): chuyến chia sẻ, hoặc bài check-in (chưa có trên staging).
+/// Ai xem được bài check-in (`CheckInVisibility`).
+enum PostVisibility { public, followers, private }
+
+/// Một mục bảng tin (`FeedItem`): chuyến chia sẻ, hoặc bài check-in.
 sealed class FeedPost {
   const FeedPost();
 
@@ -248,6 +291,10 @@ final class CheckinPost extends FeedPost {
     this.caption,
     this.photos = const [],
     this.ratings,
+    this.costVnd,
+    this.visibility,
+    this.visitedOn,
+    this.version = 0,
     this.isVerified = false,
     this.likeCount = 0,
     this.commentCount = 0,
@@ -270,6 +317,16 @@ final class CheckinPost extends FeedPost {
   @override
   final List<CommunityPhoto> photos;
   final FourRatings? ratings;
+
+  /// `null` khi người đăng không ghi chi phí.
+  final int? costVnd;
+  final PostVisibility? visibility;
+
+  /// Chỉ có ngày, theo giờ Việt Nam.
+  final DateTime? visitedOn;
+
+  /// Gửi kèm khi sửa bài.
+  final int version;
   final bool isVerified;
   @override
   final int likeCount;

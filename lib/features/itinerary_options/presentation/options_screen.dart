@@ -9,6 +9,9 @@ import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
+import '../../../core/shared/destinations/presentation/destination_photo_loader.dart';
+import '../../../core/shared/destinations/state/destination_photos_provider.dart';
+import '../../../core/shared/photos/photo_info_sheet.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/utils/format.dart';
@@ -54,13 +57,16 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
   @override
   void initState() {
     super.initState();
-    // "Xem và chỉnh" và savePlan đọc phương án từ job, nên chép kết quả máy chủ vào đó.
+    // "Xem chi tiết" và savePlan đọc phương án từ job, nên chép kết quả máy chủ vào đó.
     ref.listenManual(planOptionsControllerProvider(_job.jobId!), (_, next) {
       final options = next.value;
       if (options == null) return;
       _job.options = options;
       if (_selected >= options.length) _selected = 0;
     }, fireImmediately: true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) dropFailedDestinationPhotos(ProviderScope.containerOf(context, listen: false));
+    });
   }
 
   @override
@@ -86,10 +92,22 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
   Future<void> _confirm(int index) async {
     final options = _job.options;
     final option = options[index];
+    // Đọc lịch đang có để báo trước nơi sẽ mất ghi chú (itinerary-api v0.21 §2.6); khoá nút như lúc gửi.
+    setState(() => _choosing.value = index);
+    final List<String>? lost;
+    try {
+      lost = await _controller.lostExtrasOf(_job.serverTripId!, option);
+    } finally {
+      if (mounted) setState(() => _choosing.value = null);
+    }
+    if (!mounted) return;
     final ok = await showAppDialog(
       context: context,
       title: '${L10n.optionsPickTitle} “${option.name}”?',
-      message: option.isAlternative ? L10n.optionsPickAlternativeBody : L10n.optionsPickBodyFor(options.length),
+      message: [
+        option.isAlternative ? L10n.optionsPickAlternativeBody : L10n.optionsPickBodyFor(options.length),
+        if (lost == null) L10n.optionsExtrasUnknown else if (lost.isNotEmpty) L10n.optionsExtrasLost(lost),
+      ].join('\n\n'),
       cancel: L10n.optionsReview,
       confirm: L10n.optionsChoose,
     );
@@ -147,22 +165,15 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
     }
   }
 
-  Future<void> _openDetail(int index) async {
-    final action = await Navigator.of(context).push<Object?>(
-      MaterialPageRoute(
-        builder: (_) =>
-            DetailScreen(job: _job, optionIndex: index, onChoose: () => _confirm(index), choosing: _choosing),
-      ),
-    );
-    // "Lên lịch lại" ở RD-63e đóng màn và trả `redo`: hộp hỏi lại mở ở đây.
-    if (action == 'redo' && mounted) await _redo();
-  }
+  void _openDetail(int index) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => DetailScreen(job: _job, optionIndex: index, onChoose: () => _confirm(index), choosing: _choosing),
+    ),
+  );
 
   /// Hỏi lại rồi gửi lượt mới (TASK-085 FR-T085-3, 4). Không đặt lại job cũ: bộ điều khiển có thể đang giữ lượt của
   /// chuyến khác và chỉ hỏi lại lượt cũ. Phương án cũ chỉ bỏ khi máy chủ nhận lượt mới.
   Future<void> _redo() async {
-    // RD-63e vẫn bấm được trong lúc đang gửi Chọn: không gửi lượt mới đè lên lựa chọn đang chạy.
-    if (_choosing.value != null) return;
     if (AppScope.read(context).isPlanning) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.planningOtherTrip)));
       return;
@@ -286,35 +297,47 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
     ),
   );
 
-  Widget _list(List<PlanOption> options) => ListView(
-    padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-    children: [
-      for (var i = 0; i < options.length; i++) ...[
-        _OptionCard(
-          option: options[i],
-          cover: PlaceImage.keyFor(_job.trip.destinations.firstOrNull?.name ?? ''),
-          crop: _OptionCard.crops[i % _OptionCard.crops.length],
-          open: i == _selected,
-          reported: _reported.contains(i),
-          choosing: _choosing.value == i,
-          onOpen: () => i == _selected ? _openDetail(i) : setState(() => _selected = i),
-          onChoose: _choosing.value == null ? () => _confirm(i) : null,
-          onView: () => _openDetail(i),
-          // Báo gặp 410 sẽ mở "Mở lại chuyến" và đóng màn trước khi có kết quả chọn (BUG-026).
-          onFlag: _choosing.value == null ? () => _flag(i) : null,
-        ),
-        const SizedBox(height: 12),
-      ],
-      Center(
-        child: TextButton.icon(
-          onPressed: _choosing.value == null ? _redo : null,
-          icon: const Icon(Icons.auto_awesome),
-          label: const Text(L10n.optionsRedo),
-          style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
-        ),
+  Widget _list(List<PlanOption> options) {
+    final place = _job.trip.destinations.firstOrNull;
+    // Một bộ tải cho cả danh sách: ba thẻ dùng chung một ảnh. Cỡ khung theo thẻ mở nên mở, thu thẻ không giải mã lại.
+    return DestinationPhotoLoader(
+      destinationId: place?.id,
+      name: place?.name ?? '',
+      kind: DestinationPhotoKind.large,
+      frame: Size(MediaQuery.sizeOf(context).width - AppSize.layoutGutter * 2, _OptionCard._openHeight),
+      builder: (context, loaded) => ListView(
+        padding: const EdgeInsets.fromLTRB(AppSize.layoutGutter, 4, AppSize.layoutGutter, 20),
+        children: [
+          for (var i = 0; i < options.length; i++) ...[
+            _OptionCard(
+              option: options[i],
+              cover: PlaceImage.keyFor(place?.name ?? ''),
+              loaded: loaded,
+              placeName: place?.name ?? '',
+              crop: _OptionCard.crops[i % _OptionCard.crops.length],
+              open: i == _selected,
+              reported: _reported.contains(i),
+              choosing: _choosing.value == i,
+              onOpen: () => i == _selected ? _openDetail(i) : setState(() => _selected = i),
+              onChoose: _choosing.value == null ? () => _confirm(i) : null,
+              onView: () => _openDetail(i),
+              // Báo gặp 410 sẽ mở "Mở lại chuyến" và đóng màn trước khi có kết quả chọn (BUG-026).
+              onFlag: _choosing.value == null ? () => _flag(i) : null,
+            ),
+            const SizedBox(height: 12),
+          ],
+          Center(
+            child: TextButton.icon(
+              onPressed: _choosing.value == null ? _redo : null,
+              icon: const Icon(Icons.auto_awesome),
+              label: const Text(L10n.optionsRedo),
+              style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
+            ),
+          ),
+        ],
       ),
-    ],
-  );
+    );
+  }
 }
 
 /// Phương án của lượt không còn (410/404): chỉ còn đường về danh sách chuyến (TASK-022 Q6).
@@ -425,6 +448,8 @@ class _OptionCard extends StatelessWidget {
   const _OptionCard({
     required this.option,
     required this.cover,
+    required this.loaded,
+    required this.placeName,
     required this.crop,
     required this.open,
     required this.reported,
@@ -439,6 +464,10 @@ class _OptionCard extends StatelessWidget {
 
   /// Khoá ảnh điểm đến của chuyến; cả ba thẻ dùng chung, mỗi thẻ cắt một góc ([crop]).
   final String cover;
+
+  /// Ảnh máy chủ của điểm đến [placeName], vẽ thay [cover] và có nút ⓘ ghi công; `null` khi chưa có.
+  final LoadedDestinationPhoto? loaded;
+  final String placeName;
   final Alignment crop;
   final bool open;
   final bool reported;
@@ -512,7 +541,7 @@ class _OptionCard extends StatelessWidget {
             child: Stack(
               children: [
                 Positioned.fill(
-                  child: PlaceImage(name: cover, alignment: crop, overlay: true),
+                  child: PlaceImage(name: cover, image: loaded?.provider, alignment: crop, overlay: true),
                 ),
                 Material(
                   type: MaterialType.transparency,
@@ -589,6 +618,13 @@ class _OptionCard extends StatelessWidget {
                         ),
                       ),
                     ),
+                  ),
+                if (loaded case final loaded?)
+                  Positioned(
+                    // Thẻ mở có nút cờ ở góc: ⓘ đứng ngay bên trái, hai vùng chạm không chồng nhau.
+                    right: AppSpace.s2 + (open ? AppSize.touchMin : 0),
+                    top: AppSpace.s2,
+                    child: PhotoInfoButton(photo: loaded.photo, placeName: placeName),
                   ),
               ],
             ),

@@ -1,5 +1,7 @@
 import '../../../core/result/result.dart';
 import '../../../core/shared/assistant_proposal/domain/change_proposal.dart';
+import '../../../core/shared/assistant_proposal/domain/partial_trip.dart';
+import '../../../core/shared/assistant_proposal/domain/planned_trip.dart';
 
 /// Trạng thái câu trả lời của La Cà (assistant-api v0.2 §3.1). Giá trị lạ coi như [failed] (TASK-121 §5).
 enum AssistantReplyStatus {
@@ -39,6 +41,7 @@ class AssistantPlaceSuggestion {
     required this.type,
     required this.reason,
     this.destinationName,
+    this.photoUrl,
   });
 
   final String placeId;
@@ -50,21 +53,40 @@ class AssistantPlaceSuggestion {
 
   /// Chưa hiện ở TASK-121.
   final String? destinationName;
+
+  /// `Place.coverPhoto.url`, URL ký: không lưu xuống máy, không ghi nhật ký (ADR-E11 mục 5). `null` là chưa có ảnh.
+  final Uri? photoUrl;
 }
 
-/// Câu trả lời đọc được từ `GET /assistant/messages/{messageId}`.
-class AssistantReply {
+/// Một tin của cuộc trò chuyện (assistant-api §3.1).
+sealed class AssistantMessage {
+  const AssistantMessage({required this.id});
+
+  final String id;
+}
+
+/// Câu của người dùng, đọc từ lịch sử.
+final class AssistantQuestion extends AssistantMessage {
+  const AssistantQuestion({required super.id, required this.text});
+
+  final String text;
+}
+
+/// Câu trả lời của La Cà.
+final class AssistantReply extends AssistantMessage {
   const AssistantReply({
-    required this.id,
+    required super.id,
     required this.conversationId,
     required this.status,
     this.unsupportedReason,
     this.text,
     this.placeSuggestions = const [],
     this.proposal,
+    this.isPlanningTrip = false,
+    this.plannedTrip,
+    this.partialTrip,
   });
 
-  final String id;
   final String conversationId;
   final AssistantReplyStatus status;
   final String? unsupportedReason;
@@ -73,6 +95,35 @@ class AssistantReply {
 
   /// Đề xuất sửa lịch, chỉ ở cuộc theo chuyến (§3.1). Đọc thiếu thì `null` (TASK-122 FR-T122-1).
   final ChangeProposal? proposal;
+
+  /// Câu này nói chuyện lên lịch (`tripDraft` có mặt), kể cả khi La Cà còn đang hỏi thêm.
+  final bool isPlanningTrip;
+
+  /// Thông tin chuyến đã gom đủ (§3.8); chưa đủ hoặc đọc sai dạng thì `null` (TASK-210 §6 luật 1).
+  final PlannedTrip? plannedTrip;
+
+  /// Phần đã gom của `tripDraft`, kể cả khi đã đủ; đọc sai dạng thì `null` (TASK-211 §6 luật 3).
+  final PartialTrip? partialTrip;
+}
+
+/// Một trang tin cũ của cuộc theo chuyến, cũ trước (§2.5). Mặc định là chuyến chưa nhắn câu nào.
+class AssistantHistory {
+  const AssistantHistory({
+    this.conversationId,
+    this.greeting = '',
+    this.messages = const [],
+    this.hasMore = false,
+    this.oldestId,
+  });
+
+  /// `null` khi chuyến chưa có cuộc.
+  final String? conversationId;
+  final String greeting;
+  final List<AssistantMessage> messages;
+  final bool hasMore;
+
+  /// Id tin cũ nhất máy chủ trả ở trang này, kể cả tin app không đọc được: mốc để tải tiếp.
+  final String? oldestId;
 }
 
 /// `202` của `POST /assistant/messages`. `quota` không đọc (Sang chốt 27/12: không hiện lượt).
@@ -95,4 +146,7 @@ abstract interface class AssistantRepository {
   });
 
   Future<Result<AssistantReply>> fetchReply(String messageId);
+
+  /// Tin cũ của cuộc theo chuyến [tripId]; [before] là id tin cũ nhất đang có, vắng là các tin mới nhất.
+  Future<Result<AssistantHistory>> fetchHistory(String tripId, {String? before});
 }

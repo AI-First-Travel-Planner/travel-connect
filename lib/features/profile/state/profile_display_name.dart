@@ -18,3 +18,9 @@ final profileAvatarProvider = Provider.autoDispose<CommunityPhoto?>((ref) {
   final url = ref.watch(myProfileControllerProvider.select((profile) => profile.value?.avatar?.thumbUrl));
   return url == null ? null : CommunityPhoto.network(url);
 });
+
+/// Tên người dùng của mình, cùng nguồn với tên. Gắn vào `accountUsernameProvider` (TASK-224).
+final profileUsernameProvider = Provider.autoDispose<String?>((ref) {
+  final username = ref.watch(myProfileControllerProvider).value?.username?.trim();
+  return username == null || username.isEmpty ? null : username;
+});

@@ -1175,6 +1175,300 @@ $AccountDtoCopyWith<$Res> get account {
 
 
 /// @nodoc
+mixin _$ContactEmailChangeDto {
+
+ String get customToken; bool? get verificationEmailSent; AccountDto get account;
+/// Create a copy of ContactEmailChangeDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ContactEmailChangeDtoCopyWith<ContactEmailChangeDto> get copyWith => _$ContactEmailChangeDtoCopyWithImpl<ContactEmailChangeDto>(this as ContactEmailChangeDto, _$identity);
+
+  /// Serializes this ContactEmailChangeDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as ContactEmailChangeDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ContactEmailChangeDto&&(identical(other.customToken, _this.customToken) || other.customToken == _this.customToken)&&(identical(other.verificationEmailSent, _this.verificationEmailSent) || other.verificationEmailSent == _this.verificationEmailSent)&&(identical(other.account, _this.account) || other.account == _this.account));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as ContactEmailChangeDto;
+  return Object.hash(runtimeType,_this.customToken,_this.verificationEmailSent,_this.account);
+}
+
+@override
+String toString() {
+  final _this = this as ContactEmailChangeDto;
+  return 'ContactEmailChangeDto(customToken: ${_this.customToken}, verificationEmailSent: ${_this.verificationEmailSent}, account: ${_this.account})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ContactEmailChangeDtoCopyWith<$Res>  {
+  factory $ContactEmailChangeDtoCopyWith(ContactEmailChangeDto value, $Res Function(ContactEmailChangeDto) _then) = _$ContactEmailChangeDtoCopyWithImpl;
+@useResult
+$Res call({
+ String customToken, bool? verificationEmailSent, AccountDto account
+});
+
+
+$AccountDtoCopyWith<$Res> get account;
+
+}
+/// @nodoc
+class _$ContactEmailChangeDtoCopyWithImpl<$Res>
+    implements $ContactEmailChangeDtoCopyWith<$Res> {
+  _$ContactEmailChangeDtoCopyWithImpl(this._self, this._then);
+
+  final ContactEmailChangeDto _self;
+  final $Res Function(ContactEmailChangeDto) _then;
+
+/// Create a copy of ContactEmailChangeDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? customToken = null,Object? verificationEmailSent = freezed,Object? account = null,}) {
+  return _then(ContactEmailChangeDto(
+customToken: null == customToken ? _self.customToken : customToken // ignore: cast_nullable_to_non_nullable
+as String,verificationEmailSent: freezed == verificationEmailSent ? _self.verificationEmailSent : verificationEmailSent // ignore: cast_nullable_to_non_nullable
+as bool?,account: null == account ? _self.account : account // ignore: cast_nullable_to_non_nullable
+as AccountDto,
+  ));
+}
+/// Create a copy of ContactEmailChangeDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$AccountDtoCopyWith<$Res> get account {
+  
+  return $AccountDtoCopyWith<$Res>(_self.account, (value) {
+    return _then(_self.copyWith(account: value));
+  });
+}
+}
+
+
+/// Adds pattern-matching-related methods to [ContactEmailChangeDto].
+extension ContactEmailChangeDtoPatterns on ContactEmailChangeDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ContactEmailChangeDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _ContactEmailChangeDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ContactEmailChangeDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _ContactEmailChangeDto():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ContactEmailChangeDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _ContactEmailChangeDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String customToken,  bool? verificationEmailSent,  AccountDto account)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _ContactEmailChangeDto() when $default != null:
+return $default(_that.customToken,_that.verificationEmailSent,_that.account);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String customToken,  bool? verificationEmailSent,  AccountDto account)  $default,) {final _that = this;
+switch (_that) {
+case _ContactEmailChangeDto():
+return $default(_that.customToken,_that.verificationEmailSent,_that.account);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String customToken,  bool? verificationEmailSent,  AccountDto account)?  $default,) {final _that = this;
+switch (_that) {
+case _ContactEmailChangeDto() when $default != null:
+return $default(_that.customToken,_that.verificationEmailSent,_that.account);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _ContactEmailChangeDto implements ContactEmailChangeDto {
+  const _ContactEmailChangeDto({required this.customToken, this.verificationEmailSent, required this.account});
+  factory _ContactEmailChangeDto.fromJson(Map<String, dynamic> json) => _$ContactEmailChangeDtoFromJson(json);
+
+@override final  String customToken;
+@override final  bool? verificationEmailSent;
+@override final  AccountDto account;
+
+/// Create a copy of ContactEmailChangeDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ContactEmailChangeDtoCopyWith<_ContactEmailChangeDto> get copyWith => __$ContactEmailChangeDtoCopyWithImpl<_ContactEmailChangeDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$ContactEmailChangeDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ContactEmailChangeDto&&(identical(other.customToken, customToken) || other.customToken == customToken)&&(identical(other.verificationEmailSent, verificationEmailSent) || other.verificationEmailSent == verificationEmailSent)&&(identical(other.account, account) || other.account == account));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,customToken,verificationEmailSent,account);
+}
+
+@override
+String toString() {
+    return 'ContactEmailChangeDto(customToken: $customToken, verificationEmailSent: $verificationEmailSent, account: $account)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ContactEmailChangeDtoCopyWith<$Res> implements $ContactEmailChangeDtoCopyWith<$Res> {
+  factory _$ContactEmailChangeDtoCopyWith(_ContactEmailChangeDto value, $Res Function(_ContactEmailChangeDto) _then) = __$ContactEmailChangeDtoCopyWithImpl;
+@override @useResult
+$Res call({
+ String customToken, bool? verificationEmailSent, AccountDto account
+});
+
+
+@override $AccountDtoCopyWith<$Res> get account;
+
+}
+/// @nodoc
+class __$ContactEmailChangeDtoCopyWithImpl<$Res>
+    implements _$ContactEmailChangeDtoCopyWith<$Res> {
+  __$ContactEmailChangeDtoCopyWithImpl(this._self, this._then);
+
+  final _ContactEmailChangeDto _self;
+  final $Res Function(_ContactEmailChangeDto) _then;
+
+/// Create a copy of ContactEmailChangeDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? customToken = null,Object? verificationEmailSent = freezed,Object? account = null,}) {
+  return _then(_ContactEmailChangeDto(
+customToken: null == customToken ? _self.customToken : customToken // ignore: cast_nullable_to_non_nullable
+as String,verificationEmailSent: freezed == verificationEmailSent ? _self.verificationEmailSent : verificationEmailSent // ignore: cast_nullable_to_non_nullable
+as bool?,account: null == account ? _self.account : account // ignore: cast_nullable_to_non_nullable
+as AccountDto,
+  ));
+}
+
+/// Create a copy of ContactEmailChangeDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$AccountDtoCopyWith<$Res> get account {
+  
+  return $AccountDtoCopyWith<$Res>(_self.account, (value) {
+    return _then(_self.copyWith(account: value));
+  });
+}
+}
+
+
+/// @nodoc
 mixin _$EmailVerificationSentDto {
 
  String get sentAt;

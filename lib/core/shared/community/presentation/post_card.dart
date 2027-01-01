@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -13,22 +15,32 @@ import '../../../result/result.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../utils/format.dart';
 import '../../../widgets/app_widgets.dart';
+import '../../destinations/state/destination_photos_provider.dart';
 import '../domain/community_models.dart';
 import '../state/community_interactions.dart';
 import '../state/community_providers.dart';
 import 'community_sheets.dart';
 import 'community_widgets.dart';
+import 'story_text.dart';
+import 'trip_photo.dart';
+import 'trip_photo_pages.dart';
 
 const double _photoHeight = 340;
 const double _avatarSize = 44;
 const double _actionIcon = 25;
 
-/// Thẻ bài của bảng tin, dùng ở RD-60 và RD-08: người đăng, ảnh có tên nơi đè lên, hàng nút, lời kể.
+/// Thẻ bài của bảng tin, dùng ở RD-60, RD-36 và RD-08: người đăng, ảnh có tên nơi đè lên, hàng nút, lời kể.
 /// Prototype: `spikes/design/man-60.js` (`card`).
 class PostCard extends ConsumerStatefulWidget {
-  const PostCard({super.key, required this.post});
+  const PostCard({super.key, required this.post, this.opensAuthor = true, this.now = DateTime.now});
 
   final FeedPost post;
+
+  /// `false` ở trang của chính người đăng: chạm tên không mở chồng thêm trang đó.
+  final bool opensAuthor;
+
+  /// Giờ hiện tại, để test không phụ thuộc năm đang chạy.
+  final DateTime Function() now;
 
   @override
   ConsumerState<PostCard> createState() => _PostCardState();
@@ -41,6 +53,9 @@ class _PostCardState extends ConsumerState<PostCard> with AutomaticKeepAliveClie
   String? _translation;
   bool _showTranslation = false;
   bool _translating = false;
+
+  /// Đang sửa, đổi người xem hoặc xoá bài của mình.
+  bool _isManaging = false;
 
   /// Cuộn khuất rồi quay lại vẫn giữ ảnh đang xem và bản dịch.
   @override
@@ -107,22 +122,29 @@ class _PostCardState extends ConsumerState<PostCard> with AutomaticKeepAliveClie
     final l10n = context.l10n;
     final name = _post.author.displayName;
     final navigator = ref.read(communityNavigatorProvider);
-    final items = _post.isMine
-        ? [
+    final items = switch (_post) {
+      CheckinPost(isMine: true) => [
+            (AppIcons.notePencil, l10n.checkinEditTitle, _PostAction.edit),
+            (AppIcons.eye, L10n.shareAudience, _PostAction.audience),
+            (AppIcons.trash, l10n.checkinDelete, _PostAction.delete),
+          ],
+      SharedTripPost(isMine: true) => [
             if (navigator.canEditSharedTrip(context)) (AppIcons.notePencil, L10n.sharePostEditTitle, _PostAction.edit),
             (AppIcons.eye, L10n.shareAudience, _PostAction.audience),
-          ]
-        : [
+          ],
+      _ => [
             (AppIcons.eyeSlash, l10n.communityHidePost, _PostAction.hidePost),
             (AppIcons.userMinus, l10n.communityHideAuthor(name), _PostAction.hideAuthor),
             (AppIcons.flag, l10n.communityReport, _PostAction.report),
-          ];
+          ],
+    };
     final action = await _showAnchored<_PostAction>(
       anchor,
       barrier: AppOverlay.photoInk.withValues(alpha: 0.5),
       builder: (_) => _OptionsMenu(items: items),
     );
     if (action == null || !mounted) return;
+    if (_post case final CheckinPost post when post.isMine) return _manage(post, action);
     final interactions = ref.read(communityInteractionsProvider.notifier);
     final id = _post.id;
     final authorId = _post.author.accountId;
@@ -144,6 +166,31 @@ class _PostCardState extends ConsumerState<PostCard> with AutomaticKeepAliveClie
         final failure = await interactions.report(ReportTarget.post, id, reason);
         if (failure != null) return showCommunityFailure(messenger, failure);
         if (host.mounted && sameSession()) showCommunitySnack(host, l10n.communityReportSent);
+      case _PostAction.delete:
+        break;
+    }
+  }
+
+  /// Bài check-in của mình. Xoá xong thì thẻ có thể đã rời cây nên lấy trước mọi thứ cần để báo.
+  Future<void> _manage(CheckinPost post, _PostAction action) async {
+    final navigator = ref.read(communityNavigatorProvider);
+    final host = Navigator.of(context).context;
+    final l10n = context.l10n;
+    setState(() => _isManaging = true);
+    try {
+      switch (action) {
+        case _PostAction.edit:
+          await navigator.openCheckinEditor(context, post);
+        case _PostAction.audience:
+          await navigator.changeCheckinAudience(context, post);
+        case _PostAction.delete:
+          final isDeleted = await navigator.deleteCheckin(context, post);
+          if (isDeleted && host.mounted) showCommunitySnack(host, l10n.checkinDeleted);
+        case _PostAction.hidePost || _PostAction.hideAuthor || _PostAction.report:
+          break;
+      }
+    } finally {
+      if (mounted) setState(() => _isManaging = false);
     }
   }
 
@@ -180,7 +227,7 @@ class _PostCardState extends ConsumerState<PostCard> with AutomaticKeepAliveClie
 
   String _when(BuildContext context) {
     final at = _post.publishedAt.toLocal();
-    final date = at.year == DateTime.now().year ? dayMonth(at) : '${dayMonth(at)}, ${at.year}';
+    final date = at.year == widget.now().year ? dayMonth(at) : '${dayMonth(at)}, ${at.year}';
     return switch (_post) {
       CheckinPost() => context.l10n.postCardWhenAt(clock(at.hour * 60 + at.minute), date),
       SharedTripPost() => context.l10n.postCardSharedTrip(date),
@@ -205,7 +252,13 @@ class _PostCardState extends ConsumerState<PostCard> with AutomaticKeepAliveClie
             Padding(
               // Nút dịch đã có khoảng đệm riêng của vùng chạm.
               padding: EdgeInsets.fromLTRB(AppSpace.s4, 0, AppSpace.s4, language == null ? AppSpace.s2 : 0),
-              child: Text(caption, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
+              // Chỉ lời kể của bài check-in có định dạng (TASK-188 FR-T188-3).
+              child: switch (_post) {
+                CheckinPost() =>
+                  StoryText(caption, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
+                SharedTripPost() =>
+                  Text(caption, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
+              },
             ),
           if (language != null) _translateButton(context, language),
         ],
@@ -221,7 +274,7 @@ class _PostCardState extends ConsumerState<PostCard> with AutomaticKeepAliveClie
         children: [
           Expanded(
             child: InkWell(
-              onTap: _openPerson,
+              onTap: widget.opensAuthor ? _openPerson : null,
               borderRadius: BorderRadius.circular(AppRadius.md),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: AppSize.touchMin),
@@ -254,30 +307,35 @@ class _PostCardState extends ConsumerState<PostCard> with AutomaticKeepAliveClie
               ),
             ),
           ),
-          // Bài check-in của mình chưa có thao tác nào nên không có nút.
-          if (!_post.isMine || _post is SharedTripPost)
-            Builder(
-              builder: (anchor) => AppIconButton(
-                icon: AppIcons.dotsThree,
-                label: context.l10n.postCardOptions(author.displayName),
-                onPressed: () => _openOptions(anchor),
-              ),
+          Builder(
+            builder: (anchor) => AppIconButton(
+              icon: AppIcons.dotsThree,
+              label: context.l10n.postCardOptions(author.displayName),
+              onPressed: _isManaging ? null : () => _openOptions(anchor),
             ),
+          ),
         ],
       ),
     );
   }
 
+  /// Chuyến chưa có ảnh riêng thì hiện ảnh điểm đến; bài khác thì rỗng.
+  List<TripPhotoPage> _destinationPages() => switch (_post) {
+        SharedTripPost(:final trip) when trip.photos.isEmpty =>
+          tripPhotoPages(trip, ref.watch(destinationPhotosProvider).value ?? const []),
+        _ => const [],
+      };
+
   Widget _photo(BuildContext context) {
     final photos = _post.photos;
+    final places = _destinationPages();
+    final count = photos.isEmpty ? places.length : photos.length;
+    // Cùng bài mà số ảnh giảm thì PageView tự lùi trang nhưng không gọi `onPageChanged`.
+    _page = math.min(_page, math.max(0, count - 1));
     final title = switch (_post) {
       CheckinPost(:final place) => place.name,
       SharedTripPost(:final trip) => trip.title,
     };
-    final placeholder = ColoredBox(
-      color: AppColors.surfaceVariant,
-      child: Center(child: Icon(Icons.landscape_outlined, color: AppColors.primary)),
-    );
 
     Widget page(int i, Widget image) => Semantics(
           button: true,
@@ -294,26 +352,28 @@ class _PostCardState extends ConsumerState<PostCard> with AutomaticKeepAliveClie
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (photos.isEmpty)
-            page(0, placeholder)
+          if (count == 0)
+            page(0, const NoTripPhoto())
           else
             PageView.builder(
               controller: _pages,
-              itemCount: photos.length,
+              itemCount: count,
               onPageChanged: (i) {
                 setState(() => _page = i);
                 updateKeepAlive();
               },
-              itemBuilder: (context, i) => page(i, CommunityImage(photo: photos[i])),
+              itemBuilder: (context, i) => photos.isEmpty
+                  ? TripPhoto(page: places[i], height: _photoHeight, wrap: (image) => page(i, image))
+                  : page(i, CommunityImage(photo: photos[i])),
             ),
-          Positioned(left: 0, right: 0, bottom: 0, child: _overlay(context, title)),
+          Positioned(left: 0, right: 0, bottom: 0, child: _overlay(context, title, count)),
         ],
       ),
     );
   }
 
   /// Tên nơi đè lên ảnh. Lớp tối không nhận chạm để chỗ trống vẫn vuốt ảnh được.
-  Widget _overlay(BuildContext context, String title) {
+  Widget _overlay(BuildContext context, String title, int photoCount) {
     final post = _post;
     final white = AppOverlay.photoWhite;
     final sub = switch (post) {
@@ -369,7 +429,7 @@ class _PostCardState extends ConsumerState<PostCard> with AutomaticKeepAliveClie
                     ),
                   ),
                 ),
-                if (post.photos.length > 1) _dots(post.photos.length),
+                if (photoCount > 1) _dots(photoCount),
                 if (post case CheckinPost(:final isVerified))
                   Builder(
                     builder: (anchor) => IconButton(
@@ -642,7 +702,7 @@ class _AnchorLayout extends SingleChildLayoutDelegate {
   bool shouldRelayout(_AnchorLayout old) => old.target != target || old.safe != safe || old.above != above;
 }
 
-enum _PostAction { edit, audience, hidePost, hideAuthor, report }
+enum _PostAction { edit, audience, delete, hidePost, hideAuthor, report }
 
 class _OptionsMenu extends StatelessWidget {
   const _OptionsMenu({required this.items});
@@ -679,7 +739,11 @@ class _OptionsMenu extends StatelessWidget {
                           CircleAvatar(
                             radius: 20,
                             backgroundColor: AppColors.surfaceVariant,
-                            child: Icon(icon, size: AppMetrics.icon, color: AppColors.textPrimary),
+                            child: Icon(
+                              icon,
+                              size: AppMetrics.icon,
+                              color: action == _PostAction.delete ? AppColors.error : AppColors.textPrimary,
+                            ),
                           ),
                           const SizedBox(width: AppSpace.s3),
                           Flexible(
@@ -687,7 +751,7 @@ class _OptionsMenu extends StatelessWidget {
                               label,
                               style: AppTypography.bodyMd.copyWith(
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary,
+                                color: action == _PostAction.delete ? AppColors.error : AppColors.textPrimary,
                               ),
                             ),
                           ),

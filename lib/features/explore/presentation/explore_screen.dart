@@ -19,6 +19,8 @@ import '../../../core/shared/community/presentation/community_widgets.dart';
 import '../../../core/shared/community/presentation/post_card.dart';
 import '../../../core/shared/community/state/community_interactions.dart';
 import '../../../core/shared/community/state/community_providers.dart';
+import '../../../core/shared/community/state/feed_controller.dart';
+import '../../../core/shared/destinations/state/destination_photos_provider.dart';
 import '../../../core/shared/trip_list/domain/trip_manage.dart';
 import '../../../core/shared/trip_list/state/trip_list_controller.dart';
 import '../../../core/theme/app_spacing.dart' show AppMetrics;
@@ -26,7 +28,6 @@ import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/async_state_view.dart';
 import '../../../core/widgets/state_view.dart';
-import '../state/feed_controller.dart';
 import '../state/nearby_target.dart';
 
 /// Khám phá (RD-60): bảng tin ba tab nằm cạnh nhau, vuốt ngang để đổi.
@@ -461,6 +462,8 @@ class _FeedPageState extends ConsumerState<_FeedPage> with AutomaticKeepAliveCli
   bool get wantKeepAlive => true;
 
   Future<void> _refresh() async {
+    // Trang đang nghe danh mục ảnh nên lượt lỗi trước không tự gọi lại.
+    dropFailedDestinationPhotos(ProviderScope.containerOf(context, listen: false));
     final failure = await ref.read(feedControllerProvider(widget.query).notifier).refresh();
     if (failure != null && mounted) showCommunitySnack(context, communityFailureText(context, failure));
   }
@@ -471,6 +474,10 @@ class _FeedPageState extends ConsumerState<_FeedPage> with AutomaticKeepAliveCli
     final value = ref.watch(feedControllerProvider(widget.query));
     // Chỉ dựng lại danh sách khi có bài bị ẩn hay hiện lại; thích, lưu do từng thẻ tự theo dõi.
     ref.watch(communityInteractionsProvider.select((s) => (s.hiddenPosts, s.hiddenAuthors, s.blocked)));
+    // Giữ kết quả lỗi của danh mục ảnh theo trang: chỉ để thẻ nghe thì mỗi lần thẻ chuyến cuộn vào khung lại gọi máy chủ.
+    if (value.value?.items.any((p) => p is SharedTripPost && p.photos.isEmpty) ?? false) {
+      ref.listen(destinationPhotosProvider, (_, _) {});
+    }
     // Máy chủ chưa có loại bảng tin này: Thử lại cũng vô ích.
     if (value.error is UnsupportedFailure && !value.isLoading) {
       return _EmptyView(body: context.l10n.communityUnsupported);

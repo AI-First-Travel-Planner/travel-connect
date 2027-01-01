@@ -21,7 +21,7 @@ ItinerarySheet itinerarySheetFrom(Itinerary itinerary, {String? title, String? c
               SheetStop(
                 startTime: activity.startTime,
                 name: activity.place.name,
-                cost: _cost(activity.place, cost?.travelerCountUsed),
+                cost: _cost(activity, cost?.travelerCountUsed),
               ),
           ],
         ),
@@ -39,14 +39,14 @@ ItinerarySheet itinerarySheetFrom(Itinerary itinerary, {String? title, String? c
   );
 }
 
-/// Vé tham quan và bữa ăn tính theo người. Đơn vị khác (lưu trú theo phòng, đêm) thì chưa đủ dữ liệu để nhân.
-SheetCost _cost(ActivityPlace place, int? travelers) {
-  final amount = place.price.amountVnd;
-  if (amount == null || place.price.status != DataStatus.known) return const SheetNotIncluded();
-  if (amount == 0) return const SheetFree();
-  final perPerson = place.type == ActivityKind.attraction || place.type == ActivityKind.dining;
-  return perPerson && travelers != null ? SheetAmount(amount * travelers) : const SheetUndetermined();
-}
+/// Có giá mà chưa nhân ra tiền cả nhóm được thì "chưa xác định", khác với nơi chưa có giá ("chưa gồm").
+SheetCost _cost(ItineraryActivity activity, int? travelers) => switch (activity.plannedVnd(travelers)) {
+  0 => const SheetFree(),
+  final amount? => SheetAmount(amount),
+  null when activity.place.price.status == DataStatus.known && activity.place.price.amountVnd != null =>
+    const SheetUndetermined(),
+  null => const SheetNotIncluded(),
+};
 
 String? _nonBlank(String? text) => text == null || text.trim().isEmpty ? null : text;
 

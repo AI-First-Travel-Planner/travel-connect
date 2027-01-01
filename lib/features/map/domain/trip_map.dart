@@ -74,18 +74,25 @@ class TripMapSegment {
 class TripMapDay {
   const TripMapDay({required this.date, required this.dayNumber, required this.stops, required this.segments});
 
-  final DateTime date;
+  /// `null` khi người đăng chuyến chia sẻ ẩn ngày đi: màn chỉ ghi "Ngày {n}".
+  final DateTime? date;
 
   /// Số ngày hiện cho người dùng, lấy từ `dayIndex` của lịch.
   final int dayNumber;
   final List<TripMapStop> stops;
   final List<TripMapSegment> segments;
+
+  /// Phân biệt các ngày khi chọn tab. Ẩn ngày đi thì mọi [date] đều `null` nên phải dùng số ngày.
+  Object get key => date ?? dayNumber;
 }
 
 class TripMap {
-  const TripMap({required this.days, required this.mapVersionMatches});
+  const TripMap({required this.days, required this.mapVersionMatches, this.title});
 
   final List<TripMapDay> days;
+
+  /// Tên chuyến được chia sẻ. Chuyến của mình thì màn mở ra đã có tên.
+  final String? title;
 
   /// `ItineraryMap.itineraryVersion` bằng `Itinerary.version`. Lệch thì màn tải lại đúng một lần.
   final bool mapVersionMatches;

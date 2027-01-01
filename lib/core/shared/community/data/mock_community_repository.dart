@@ -80,6 +80,7 @@ class MockCommunityRepository
           placeId: 'place-${c.id}',
           name: c.place,
           address: c.address,
+          destinationName: c.city,
           rating: c.rating,
           ratingCount: c.ratingCount,
           distanceKm: c.km,
@@ -210,6 +211,9 @@ class MockCommunityRepository
         saved ? _saved.add(postId) : _saved.remove(postId);
         return Ok(saved);
       });
+
+  @override
+  Future<Result<bool>> setCheckinSaved(String postId, bool saved) => setSaved(postId, saved);
 
   List<_Say> _visibleSays(String postId) {
     final says = _comments[postId] ?? const <_Say>[];
@@ -356,11 +360,29 @@ class MockCommunityRepository
     return id == null ? _reply(() => const Ok(null)) : fetchProfile(id);
   }
 
+  @override
+  Future<Result<CommunityPage<AuthorRef>>> searchPeople(String query, {int limit = 20, int offset = 0}) => _reply(() {
+        final text = query.toLowerCase();
+        final ids = [
+          for (final p in mockPeople)
+            if (p.id != mockMeId && !_blocked.contains(p.id))
+              if (p.name.toLowerCase().contains(text) || p.username.contains(text)) p.id,
+        ];
+        return Ok(CommunityPage(items: [for (final id in ids.skip(offset).take(limit)) _author(id)], total: ids.length));
+      });
+
   List<FeedPost> _postsOf(String accountId) =>
       _all().where((p) => p.author.accountId == accountId && !_blocked.contains(accountId)).toList();
 
   @override
-  Future<Result<List<FeedPost>>> fetchPosts(String accountId) => _reply(() => Ok(_postsOf(accountId)));
+  Future<Result<List<FeedPost>>> fetchPosts(String accountId) =>
+      _reply(() => Ok(_postsOf(accountId).whereType<SharedTripPost>().toList()));
+
+  @override
+  Future<Result<CommunityPage<CheckinPost>>> fetchCheckins(String accountId) => _reply(() {
+        final checkins = _postsOf(accountId).whereType<CheckinPost>().toList();
+        return Ok(CommunityPage(items: checkins, total: checkins.length));
+      });
 
   @override
   Future<Result<List<TogetherTrip>>> fetchTripsTogether(String accountId) => _reply(() => Ok([
@@ -463,6 +485,13 @@ class MockCommunityRepository
             ? _notFound('COMMUNITY_SHARED_TRIP_NOT_FOUND')
             : Ok(SharedTripDetail(summary: _trip(t), days: _days(t)));
       });
+
+  /// Dữ liệu mẫu không có link: token là chính mã chuyến.
+  @override
+  Future<Result<String>> resolveLink(String linkToken) async => switch (await fetchSharedTrip(linkToken)) {
+        Ok(:final value) => Ok(value.summary.id),
+        Err(:final failure) => Err(failure),
+      };
 
   @override
   Future<Result<({String tripId, bool isNew})>> copyTrip(

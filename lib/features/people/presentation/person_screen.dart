@@ -11,8 +11,14 @@ import '../../../core/shared/community/domain/community_models.dart';
 import '../../../core/shared/community/presentation/community_sheets.dart';
 import '../../../core/shared/community/presentation/community_widgets.dart';
 import '../../../core/shared/community/presentation/post_card.dart';
+import '../../../core/shared/community/presentation/profile_header.dart';
+import '../../../core/shared/community/presentation/profile_tabs.dart';
+import '../../../core/shared/community/presentation/shared_trip_ticket.dart';
 import '../../../core/shared/community/state/community_interactions.dart';
 import '../../../core/shared/community/state/community_providers.dart';
+import '../../../core/shared/community/state/person_checkins.dart';
+import '../../../core/shared/community/state/profile_grid.dart';
+import '../../../core/shared/destinations/state/destination_photos_provider.dart';
 import '../../../core/shared/visited_map/domain/visited_city.dart';
 import '../../../core/shared/visited_map/presentation/big_map_screen.dart';
 import '../../../core/shared/visited_map/presentation/visited_map.dart';
@@ -20,12 +26,11 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/state_view.dart';
+import '../../../core/widgets/ticket.dart';
 import '../state/person_controller.dart';
 import 'person_sheets.dart';
 import 'widgets/person_city_sheet.dart';
 import 'widgets/shared_trip_tile.dart';
-
-const double _avatarSize = 100;
 
 /// Ma trận chuyển xám, giữ nguyên độ trong suốt nên không đổ nền vuông quanh ảnh tròn.
 const _grayscale = ColorFilter.matrix(<double>[
@@ -55,6 +60,14 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
   String get _id => widget.accountId;
 
   CommunityInteractionsController get _interactions => ref.read(communityInteractionsProvider.notifier);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) dropFailedDestinationPhotos(ProviderScope.containerOf(context, listen: false));
+    });
+  }
 
   @override
   void dispose() {
@@ -94,16 +107,34 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
         : StateView.empty(message: message, actionLabel: context.l10n.personBack, onAction: _back);
   }
 
-  /// Chuyến công khai còn thấy được, nguồn của bản đồ đã tới.
-  List<SharedTripPost> _visibleTrips(AsyncValue<List<FeedPost>> posts, CommunityInteractions interactions) => [
-        for (final p in personVisiblePosts(posts.value ?? const [], interactions))
-          if (p is SharedTripPost) p,
-      ];
+  /// Bài còn thấy được của cả hai loại, nguồn của bản đồ đã tới. Hồ sơ riêng tư thì không có bài nào.
+  List<FeedPost> _visible(
+    AsyncValue<List<FeedPost>> trips,
+    AsyncValue<CommunityPage<CheckinPost>> checkins,
+    CommunityInteractions interactions,
+  ) =>
+      _privateFailure(trips, checkins) != null
+          ? const []
+          : personVisiblePosts([...?trips.value, ...?checkins.value?.items], interactions);
+
+  /// Phần nào báo riêng tư cũng là cả hồ sơ riêng tư (TASK-189 §6.2).
+  static ApiFailure? _privateFailure(AsyncValue<Object?> trips, AsyncValue<Object?> checkins) => [
+        trips.error,
+        checkins.error,
+      ].whereType<ApiFailure>().where((f) => f.code == 'COMMUNITY_PROFILE_PRIVATE').firstOrNull;
 
   Widget _page(PersonProfile profile) {
     final interactions = ref.watch(communityInteractionsProvider);
     final posts = ref.watch(personPostsProvider(_id));
-    final cities = personVisitedCities(_visibleTrips(posts, interactions));
+    final checkins = ref.watch(personCheckinsProvider(_id));
+    final visible = _visible(posts, checkins, interactions);
+    // Hàng thẻ được ghim nên đổi cách xem được khi đang ở giữa danh sách.
+    ref.listen(profileGridProvider, (_, _) => _toListTop());
+    // Giữ kết quả lỗi của danh mục ảnh theo trang, như bảng tin Khám phá: cuộn thẻ chuyến ra vào khung không gọi lại.
+    if (visible.any((p) => p is SharedTripPost && p.photos.isEmpty)) {
+      ref.listen(destinationPhotosProvider, (_, _) {});
+    }
+    final cities = personVisitedCities(visible);
     final together = ref.watch(personTogetherProvider(_id)).value ?? const <TogetherTrip>[];
     final blocked = interactions.isBlocked(_id, fallback: profile.isBlocked);
     final header = _Header(
@@ -132,19 +163,18 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               header,
-              _Identity(profile: profile),
-              if (!profile.isPrivate)
-                _Counts(
-                  followers: followerCountNow(profile, following: following),
-                  likes: likeCountNow(profile, posts.value ?? const [], interactions),
-                ),
+              _Identity(
+                profile: profile,
+                followers: followerCountNow(profile, following: following),
+                likes: likeCountNow(profile, [...?posts.value, ...?checkins.value?.items], interactions),
+              ),
               _actions(following),
               if (together.isNotEmpty) _TogetherCard(trips: together, onTap: () => _openTogether(together)),
               if (cities.isNotEmpty) ..._map(profile.displayName, cities),
             ],
           ),
         ),
-        ..._postSlivers(profile, posts, interactions, following),
+        ..._postSlivers(profile, posts, checkins, visible, interactions, following),
         const SliverToBoxAdapter(child: SizedBox(height: AppSpace.s6)),
       ],
     );
@@ -170,9 +200,11 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
                 // Bản đồ lớn là route riêng nên tự theo dõi: ẩn một bài là ghim và số đổi ngay (§6.2).
                 builder: (_) => Consumer(
                   builder: (context, scope, _) {
-                    final live = personVisitedCities(
-                      _visibleTrips(scope.watch(personPostsProvider(_id)), scope.watch(communityInteractionsProvider)),
-                    );
+                    final live = personVisitedCities(_visible(
+                      scope.watch(personPostsProvider(_id)),
+                      scope.watch(personCheckinsProvider(_id)),
+                      scope.watch(communityInteractionsProvider),
+                    ));
                     return BigMapScreen(
                       cities: live,
                       title: context.l10n.personMapTitle(name, live.length),
@@ -189,16 +221,25 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
   }
 
   Future<void> _openCity(List<VisitedCity> group) {
-    // Đọc lúc chạm: danh sách chuyến có thể đã đổi trong khi bản đồ lớn đang mở.
-    final trips = _visibleTrips(ref.read(personPostsProvider(_id)), ref.read(communityInteractionsProvider));
+    // Đọc lúc chạm: danh sách bài có thể đã đổi trong khi bản đồ lớn đang mở.
+    final posts = _visible(
+      ref.read(personPostsProvider(_id)),
+      ref.read(personCheckinsProvider(_id)),
+      ref.read(communityInteractionsProvider),
+    );
     return showAppSheet<void>(
       context: context,
       child: PersonCitySheet(
         cities: group,
-        trips: [for (final p in trips) p.trip],
+        trips: [for (final p in posts.whereType<SharedTripPost>()) p.trip],
+        checkins: posts.whereType<CheckinPost>().toList(),
         onOpenTrip: (trip) {
           Navigator.of(context).pop();
           ref.read(communityNavigatorProvider).openSharedTrip(context, trip.id);
+        },
+        onOpenCheckin: (post) {
+          Navigator.of(context).pop();
+          ref.read(communityNavigatorProvider).openPost(context, post);
         },
       ),
     );
@@ -235,79 +276,116 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
     );
   }
 
+  /// Khối thay danh sách của phần chưa đọc được; `null` khi đã có danh sách. Đang thử lại thì chỉ phần đó hiện đang tải.
+  Widget? _statusOf(AsyncValue<Object?> part, VoidCallback onRetry) {
+    if (part.hasValue) return null;
+    if (part.isLoading) return const StateView.loading();
+    return switch (part.error!) {
+      // Thử lại không đổi được gì khi máy chủ chưa có.
+      UnsupportedFailure() => StateView.empty(message: context.l10n.communityUnsupported),
+      final error => StateView.failure(error, onRetry: onRetry),
+    };
+  }
+
+  /// [all] là bài đang hiện của cả hai loại, mới trước.
   List<Widget> _postSlivers(
     PersonProfile profile,
     AsyncValue<List<FeedPost>> posts,
+    AsyncValue<CommunityPage<CheckinPost>> checkins,
+    List<FeedPost> all,
     CommunityInteractions interactions,
     bool following,
   ) {
     final l10n = context.l10n;
-    if (!posts.hasValue) {
-      // Thử lại không đổi được gì khi máy chủ chưa có, hoặc hồ sơ riêng tư.
-      final fixed = switch (posts.error) {
-        UnsupportedFailure() => l10n.communityUnsupported,
-        ApiFailure(code: 'COMMUNITY_PROFILE_PRIVATE', :final displayMessage) => displayMessage ?? l10n.personPrivate,
-        _ => null,
-      };
-      return [
-        SliverToBoxAdapter(
-          child: !posts.hasError || posts.isLoading
-              ? const StateView.loading()
-              : fixed != null
-                  ? StateView.empty(message: fixed)
-                  : StateView.failure(posts.error!, onRetry: () => ref.invalidate(personPostsProvider(_id))),
-        ),
-      ];
+    if (_privateFailure(posts, checkins) case final failure?) {
+      return [SliverToBoxAdapter(child: StateView.empty(message: failure.displayMessage ?? l10n.personPrivate))];
     }
-    final all = personVisiblePosts(posts.requireValue, interactions);
-    if (all.isEmpty) {
+    if ([posts, checkins].any((part) => !part.hasValue && !part.hasError)) {
+      return const [SliverToBoxAdapter(child: StateView.loading())];
+    }
+    final checkinStatus = _statusOf(checkins, () => ref.invalidate(personCheckinsProvider(_id)));
+    final tripStatus = _statusOf(posts, () => ref.invalidate(personPostsProvider(_id)));
+    if (all.isEmpty && checkinStatus == null && tripStatus == null) {
       return [SliverToBoxAdapter(child: _NoPosts(name: profile.displayName, following: following))];
     }
-    // Staging chưa có bài check-in của một người nên ẩn thẻ Check-in; thẻ Tất cả vẫn hiện mọi bài (TASK-111 §11 A7).
-    // Khoá `personTabCheckins`, `personNoCheckins` để lại trong ARB, dùng lại khi staging có.
     final trips = all.whereType<SharedTripPost>().toList();
-    final shown = _tab == 1 ? trips : all;
+    final (statuses, shown, emptyText) = switch (_tab) {
+      1 => ([?checkinStatus], all.whereType<CheckinPost>().toList(), l10n.personNoCheckins(profile.displayName)),
+      2 => ([?tripStatus], trips, l10n.personNoTrips(profile.displayName)),
+      // Cả hai loại trống thì đã dừng ở trên, nên ở đây trống là có phần lỗi.
+      _ => ([?checkinStatus, ?tripStatus], all, ''),
+    };
     return [
       PinnedHeaderSliver(
-        child: _Tabs(
-          labels: [l10n.personTabAll, l10n.personTabTrips(trips.length)],
+        child: ProfileTabs(
+          labels: [
+            l10n.personTabAll,
+            l10n.personTabCheckins(personCheckinCount(checkins.value, interactions)),
+            l10n.personTabTrips(trips.length),
+          ],
           selected: _tab,
           onSelected: _selectTab,
         ),
       ),
-      if (shown.isEmpty)
+      for (final status in statuses) SliverToBoxAdapter(child: status),
+      if (shown.isEmpty && statuses.isEmpty)
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.s6, vertical: AppSpace.s6),
             child: Text(
-              l10n.personNoTrips(profile.displayName),
+              emptyText,
               textAlign: TextAlign.center,
               style: AppTypography.bodyMd.copyWith(color: AppColors.textSecondary),
             ),
           ),
         )
       else
-        SliverList.builder(
-          itemCount: shown.length,
-          itemBuilder: (context, i) => KeyedSubtree(
-            key: ValueKey(shown[i].id),
-            child: switch (shown[i]) {
-              SharedTripPost(:final trip) => SharedTripTile(
-                  trip: trip,
-                  onOpen: () => ref.read(communityNavigatorProvider).openSharedTrip(context, trip.id),
-                ),
-              final CheckinPost post => PostCard(post: post),
+        SliverList.list(children: _cards(shown)),
+    ];
+  }
+
+  /// Xem khung: check-in là thẻ ảnh lớn, chuyến là vé. Xem lưới: hai ô một hàng, cao bằng nhau.
+  List<Widget> _cards(List<FeedPost> shown) {
+    final navigator = ref.read(communityNavigatorProvider);
+    if (!ref.watch(profileGridProvider)) {
+      return [
+        for (final post in shown)
+          KeyedSubtree(
+            key: ValueKey(post.id),
+            child: switch (post) {
+              SharedTripPost(:final trip) =>
+                SharedTripTile(trip: trip, onOpen: () => navigator.openSharedTrip(context, trip.id)),
+              final CheckinPost post => PostCard(post: post, opensAuthor: false),
             },
           ),
+      ];
+    }
+    return ticketGridRows(context, [
+      for (final post in shown)
+        KeyedSubtree(
+          key: ValueKey(post.id),
+          child: switch (post) {
+            SharedTripPost(:final trip) =>
+              SharedTripTicketTile(
+                trip: trip,
+                serverPhoto: true,
+                onTap: () => navigator.openSharedTrip(context, trip.id),
+              ),
+            final CheckinPost post => CheckinPhotoTile(post: post, onTap: () => navigator.openPost(context, post)),
+          },
         ),
-    ];
+    ]);
   }
 
   /// Đang cuộn sâu mà đổi thẻ thì về đầu danh sách mới.
   void _selectTab(int tab) {
-    final listTop = _aboveTabs.currentContext?.size?.height;
     setState(() => _tab = tab);
-    if (listTop != null && _scroll.offset > listTop) _scroll.jumpTo(listTop);
+    _toListTop();
+  }
+
+  void _toListTop() {
+    final listTop = _aboveTabs.currentContext?.size?.height;
+    if (listTop != null && _scroll.hasClients && _scroll.offset > listTop) _scroll.jumpTo(listTop);
   }
 
   /// Một chuyến chung thì mở thẳng chuyến đó, nhiều chuyến thì mở danh sách để chọn.
@@ -426,7 +504,7 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
   }
 }
 
-/// Nút quay lại, tên lớn, @tên người dùng và nút Tuỳ chọn.
+/// Nút quay lại, @tên người dùng (chưa đặt thì tên hiển thị) và nút Tuỳ chọn.
 class _Header extends StatelessWidget {
   const _Header({this.name, this.username, required this.onBack, this.onMenu});
 
@@ -448,27 +526,7 @@ class _Header extends StatelessWidget {
             onPressed: onBack,
           ),
           const SizedBox(width: AppSpace.s1),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (name != null)
-                  Text(
-                    name!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.titleLg.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                if (username != null)
-                  Text(
-                    '@$username',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.bodyMd.copyWith(color: AppColors.textSecondary),
-                  ),
-              ],
-            ),
-          ),
+          Expanded(child: ProfileTitle(username: username, name: name)),
           if (onMenu != null)
             Builder(
               builder: (anchor) => AppIconButton(
@@ -484,96 +542,62 @@ class _Header extends StatelessWidget {
   }
 }
 
+/// Ảnh, tên, hai số, rồi giới thiệu và nhãn "Đang theo dõi bạn". Số nào chưa biết thì ẩn, không hiện 0.
 class _Identity extends StatelessWidget {
-  const _Identity({required this.profile});
+  const _Identity({required this.profile, required this.followers, required this.likes});
 
   final PersonProfile profile;
-
-  @override
-  Widget build(BuildContext context) {
-    final bio = profile.isPrivate ? null : profile.bio;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpace.s5, AppSpace.s4, AppSpace.s5, 0),
-      child: Row(
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: AppShadows.card),
-            child: CommunityAvatar(name: profile.displayName, photo: profile.avatar, size: _avatarSize),
-          ),
-          const SizedBox(width: AppSpace.s4),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (bio != null && bio.isNotEmpty) Text(bio, style: AppTypography.body),
-                if (profile.isPrivate)
-                  Text(context.l10n.personPrivate, style: AppTypography.body.copyWith(color: AppColors.textSecondary)),
-                if (profile.isFollowedBy)
-                  Container(
-                    margin: const EdgeInsets.only(top: AppSpace.s2),
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpace.s3, vertical: AppSpace.s1),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceVariant,
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                    ),
-                    child: Text(
-                      context.l10n.personFollowsYou,
-                      style: AppTypography.caption
-                          .copyWith(fontWeight: FontWeight.w600, color: AppColors.textSecondary),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Số người theo dõi và lượt thích; số nào chưa biết thì ẩn, không hiện 0.
-class _Counts extends StatelessWidget {
-  const _Counts({required this.followers, required this.likes});
-
   final int? followers;
   final int? likes;
 
   @override
   Widget build(BuildContext context) {
-    if (followers == null && likes == null) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpace.s5, AppSpace.s4, AppSpace.s5, 0),
-      child: Wrap(
-        spacing: AppSpace.s5,
-        runSpacing: AppSpace.s1,
-        children: [
-          if (followers != null) _count(followers!, context.l10n.personFollowerUnit),
-          if (likes != null)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(AppIcons.heart, size: 19, color: AppColors.textSecondary),
-                const SizedBox(width: AppSpace.s1),
-                Flexible(child: _count(likes!, context.l10n.personLikeUnit)),
-              ],
+    final l10n = context.l10n;
+    final bio = profile.isPrivate ? null : profile.bio;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ProfileIdentity(
+          avatar: DecoratedBox(
+            decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: AppShadows.card),
+            child: CommunityAvatar(
+              name: profile.displayName,
+              photo: profile.avatar,
+              size: ProfileIdentity.avatarSize,
             ),
-        ],
-      ),
-    );
-  }
-
-  Widget _count(int value, String unit) => Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(
-              text: '$value',
-              style: AppTypography.bodyLg.copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimary),
-            ),
-            TextSpan(text: ' $unit'),
+          ),
+          // Chưa đặt tên người dùng thì tên hiển thị đã ở dòng trên cùng.
+          name: profile.username == null ? null : profile.displayName,
+          details: [
+            if (profile.isPrivate)
+              Text(l10n.personPrivate, style: AppTypography.bodyMd.copyWith(color: AppColors.textSecondary))
+            else ...[
+              if (followers case final n?) ProfileCount(value: n, unit: l10n.personFollowerUnit),
+              if (likes case final n?) ProfileCount(value: n, unit: l10n.personLikeUnit),
+            ],
           ],
         ),
-        style: AppTypography.bodyMd.copyWith(color: AppColors.textSecondary),
-      );
+        if (bio != null && bio.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpace.s5, AppSpace.s3, AppSpace.s5, 0),
+            child: Text(bio, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
+          ),
+        if (profile.isFollowedBy)
+          Container(
+            margin: const EdgeInsets.fromLTRB(AppSpace.s5, AppSpace.s3, AppSpace.s5, 0),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s3, vertical: AppSpace.s1),
+            decoration: BoxDecoration(
+              color: AppColors.primaryContainer,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
+            child: Text(
+              l10n.personFollowsYou,
+              style: AppTypography.caption.copyWith(fontWeight: FontWeight.w600, color: AppColors.onPrimaryContainer),
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 class _TogetherCard extends StatelessWidget {
@@ -636,59 +660,6 @@ class _TogetherCard extends StatelessWidget {
   }
 }
 
-class _Tabs extends StatelessWidget {
-  const _Tabs({required this.labels, required this.selected, required this.onSelected});
-
-  final List<String> labels;
-  final int selected;
-  final ValueChanged<int> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    // Ghim đầu màn nên cần nền đặc; chữ to thì vuốt ngang.
-    return ColoredBox(
-      color: Theme.of(context).scaffoldBackgroundColor,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(AppSpace.s5, AppSpace.s4, AppSpace.s5, AppSpace.s2),
-        child: Row(
-          children: [
-            for (final (i, label) in labels.indexed) ...[
-              if (i > 0) const SizedBox(width: AppSpace.s5),
-              Semantics(
-                button: true,
-                selected: i == selected,
-                child: InkWell(
-                  onTap: () => onSelected(i),
-                  child: Container(
-                    constraints: const BoxConstraints(minWidth: AppSize.touchMin, minHeight: AppSize.touchMin),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                          width: 3,
-                          color: i == selected ? AppColors.textPrimary : Theme.of(context).scaffoldBackgroundColor,
-                        ),
-                      ),
-                    ),
-                    child: Text(
-                      label,
-                      style: AppTypography.bodyLg.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: i == selected ? AppColors.textPrimary : AppColors.textMuted,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _NoPosts extends StatelessWidget {
   const _NoPosts({required this.name, required this.following});
 
@@ -737,7 +708,7 @@ class _Blocked extends StatelessWidget {
             // trước khi chặn vẫn giữ ảnh (BUG-040).
             child: ColorFiltered(
               colorFilter: _grayscale,
-              child: CommunityAvatar(name: profile.displayName, size: _avatarSize),
+              child: CommunityAvatar(name: profile.displayName, size: ProfileIdentity.avatarSize),
             ),
           ),
           const SizedBox(height: AppSpace.s4),

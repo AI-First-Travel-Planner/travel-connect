@@ -220,6 +220,38 @@ void main() {
     });
   });
 
+  // TASK-195: token trong đường dẫn cũng mang quyền xem chuyến.
+  group('TC-T195-15 token của link chia sẻ trong đường dẫn', () {
+    const base = 'https://api.test/api/app/v1/community/shared-trips';
+
+    test('URL by-link: che token, giữ phần còn lại', () {
+      expect(redactor.url(Uri.parse('$base/by-link/tok-1')), '$base/by-link/***');
+      expect(redactor.url(Uri.parse('$base/by-link/tok-1?n=1')), '$base/by-link/***?n=1');
+    });
+
+    test('chữ tự do có đường dẫn app và đường dẫn by-link', () {
+      expect(redactor.text('mở travelconnect://s/tok-1 rồi'), 'mở travelconnect://s/*** rồi');
+      expect(redactor.text('GET $base/by-link/tok-1 lỗi'), 'GET $base/by-link/*** lỗi');
+      expect(redactor.text('(uri: "travelconnect://s/tok-1")'), isNot(contains('tok-1')));
+    });
+
+    test('TC-T235-14: link chia sẻ trong chữ tự do ở cả ba dạng, giữ phần còn lại', () {
+      expect(redactor.text('dán https://a.test/s/tok-1?x=1 rồi'), 'dán https://a.test/s/***?x=1 rồi');
+      expect(redactor.text('mở intent://s/tok-1#Intent'), 'mở intent://s/***#Intent');
+      expect(redactor.text('mở travelconnect://s/tok-1'), 'mở travelconnect://s/***');
+      expect(redactor.url(Uri.parse('https://a.test/s/tok-1')), 'https://a.test/s/***');
+    });
+
+    test('token trông như số điện thoại vẫn che hết', () {
+      expect(redactor.text('travelconnect://s/ab-0912345678-cd'), 'travelconnect://s/***');
+    });
+
+    test('mở chuyến theo id thì không che', () {
+      expect(redactor.url(Uri.parse('$base/c0001')), '$base/c0001');
+      expect(redactor.text('GET $base/c0001'), 'GET $base/c0001');
+    });
+  });
+
   // BUG-033: giá trị có nháy mà chứa nháy thoát không được để lộ phần sau.
   group('chữ tự do có nháy thoát', () {
     test('AC-1 nháy kép chứa \\"', () {
@@ -261,6 +293,240 @@ void main() {
     test('AC-4 không lồng nhau: như cũ', () {
       expect(redactor.text('token: {"a":1} còn'), 'token: *** còn');
       expect(redactor.text('secret: [1,2] còn'), 'secret: *** còn');
+    });
+  });
+
+  // TASK-190 · TC-T190-23: nội dung bài check-in (community-api §2.12).
+  group('bài check-in', () {
+    test('body: story, costVnd, distanceMeters đều bị che', () {
+      const post = {'story': 'Quán ở đầu ngõ, giá 50k', 'costVnd': 60000, 'distanceMeters': 180, 'rating': 4};
+      for (final body in [post, jsonEncode(post)]) {
+        for (final isRequest in [true, false]) {
+          expect(jsonDecode(redactor.body(body, isRequest: isRequest)!), {
+            'story': '***',
+            'costVnd': '***',
+            'distanceMeters': '***',
+            'rating': 4,
+          });
+        }
+      }
+    });
+
+    test('chữ thô: lời kể che trọn dòng', () {
+      expect(redactor.text('story: Quán ở đầu ngõ, giá 50k'), 'story: ***');
+      expect(redactor.text('costVnd: 60000, distanceMeters: 180 rồi'), 'costVnd: ***, distanceMeters: *** rồi');
+    });
+  });
+
+  // TASK-226 §6 luật 10: khoản chi là dữ liệu riêng của nhóm (expense-api §3.2).
+  group('chi tiêu', () {
+    test('body: mô tả và mọi số tiền đều bị che, cả hai chiều', () {
+      const saved = {
+        'expense': {'id': 'e-1', 'amountVnd': 450000, 'category': 'food', 'description': 'Khám bệnh, mua thuốc'},
+        'summary': {
+          'totalSpentVnd': 450000,
+          'expenseCount': 1,
+          'budget': {'spendingBudgetVnd': 5000000, 'usedPercent': 9, 'remainingVnd': 4550000, 'threshold': 'none'},
+          'byDay': [
+            {'date': '2027-01-10', 'spentVnd': 450000},
+          ],
+        },
+      };
+      for (final body in [saved, jsonEncode(saved)]) {
+        for (final isRequest in [true, false]) {
+          expect(jsonDecode(redactor.body(body, isRequest: isRequest)!), {
+            'expense': {'id': 'e-1', 'amountVnd': '***', 'category': 'food', 'description': '***'},
+            'summary': {
+              'totalSpentVnd': '***',
+              'expenseCount': 1,
+              'budget': {'spendingBudgetVnd': '***', 'usedPercent': 9, 'remainingVnd': '***', 'threshold': 'none'},
+              'byDay': [
+                {'date': '2027-01-10', 'spentVnd': '***'},
+              ],
+            },
+          });
+        }
+      }
+    });
+
+    test('chữ thô: mô tả che trọn dòng', () {
+      expect(redactor.text('description: Khám bệnh, mua thuốc'), 'description: ***');
+    });
+  });
+
+  // TASK-136: chữ của tin nhắn không được vào bảng log (chat-api §1.4).
+  group('TC-T136-28 tin nhắn', () {
+    test('thân gửi: che chữ, giữ mã tin', () {
+      final out = jsonDecode(redactor.body('{"clientMessageId":"c1","text":"Chào"}', isRequest: true)!);
+      expect(out, {'clientMessageId': 'c1', 'text': '***'});
+    });
+
+    test('thân trả về: che chữ và dòng xem trước ở mọi tầng', () {
+      final out = jsonDecode(redactor.body({
+        'data': {
+          'messages': [
+            {
+              'seq': 42,
+              'text': 'Chào',
+              'replyTo': {'seq': 40, 'preview': 'Đi đâu?'},
+            },
+          ],
+          'lastMessage': {'preview': 'Chào'},
+        },
+      }, isRequest: false)!);
+      expect(out, {
+        'data': {
+          'messages': [
+            {
+              'seq': 42,
+              'text': '***',
+              'replyTo': {'seq': 40, 'preview': '***'},
+            },
+          ],
+          'lastMessage': {'preview': '***'},
+        },
+      });
+    });
+
+    test('chữ tự do: che tới hết dòng', () {
+      expect(redactor.text('text: Chào bạn nhé, mai đi'), 'text: ***');
+      expect(redactor.text('preview: Chào bạn nhé'), 'preview: ***');
+    });
+  });
+
+  // Từ khoá, tên và tên người dùng không vào nhật ký (community-api §2.1 "tìm người").
+  group('TC-T187-28 tìm người', () {
+    test('URL: che từ khoá, giữ limit và offset', () {
+      final out = redactor.url(Uri.https('x.example', '/api/app/v1/community/profiles/search', {
+        'q': 'bình nguyễn',
+        'limit': '20',
+        'offset': '0',
+      }));
+      expect(out, isNot(contains('nguy')));
+      expect(out, contains('limit=20'));
+      expect(out, contains('offset=0'));
+    });
+
+    test('thân trả về: che tên, tên người dùng, ảnh; giữ mã và isFollowing', () {
+      final out = jsonDecode(redactor.body({
+        'data': [
+          {
+            'accountId': 'a1',
+            'displayName': 'Bình Nguyễn',
+            'username': 'binh_ng',
+            'avatar': {'mediaId': 'm1', 'url': 'https://x.example/l', 'thumbUrl': 'https://x.example/s'},
+            'isFollowing': true,
+          },
+        ],
+      }, isRequest: false)!);
+      expect(out, {
+        'data': [
+          {
+            'accountId': 'a1',
+            'displayName': '***',
+            'username': '***',
+            'avatar': {'mediaId': 'm1', 'url': '***', 'thumbUrl': '***'},
+            'isFollowing': true,
+          },
+        ],
+      });
+    });
+  });
+
+  test('TC-T192-29: ảnh của nơi check-in: che URL ký, giữ nguồn để ghi công', () {
+    final out = jsonDecode(redactor.body({
+      'data': {
+        'nearbyPlaces': [
+          {
+            'placeId': 'p1',
+            'coverPhoto': {'url': 'https://img.example/a?sig=1', 'author': 'An', 'sourceUrl': 'https://src.example/a'},
+          },
+        ],
+      },
+    }, isRequest: false)!);
+    expect(out, {
+      'data': {
+        'nearbyPlaces': [
+          {
+            'placeId': 'p1',
+            'coverPhoto': {'url': '***', 'author': 'An', 'sourceUrl': 'https://src.example/a'},
+          },
+        ],
+      },
+    });
+  });
+
+  // TASK-208: lời chào của La Cà có tên điểm đến (assistant-api §2.5).
+  group('TC-T208-27 lời chào La Cà', () {
+    test('thân JSON: che lời chào, giữ conversationId và hasMore', () {
+      final out = jsonDecode(redactor.body({
+        'data': {'conversationId': 'c1', 'greeting': 'Chào bạn, chuyến Đà Nẵng nhé', 'hasMore': true},
+      }, isRequest: false)!);
+      expect(out, {
+        'data': {'conversationId': 'c1', 'greeting': '***', 'hasMore': true},
+      });
+    });
+
+    test('chữ tự do: lời chào có dấu phẩy che tới hết dòng', () {
+      expect(redactor.text('greeting: Chào bạn, chuyến Đà Nẵng nhé'), 'greeting: ***');
+    });
+  });
+
+  group('TASK-029 · ghi chú của hoạt động (itinerary-api v0.21 §3.15)', () {
+    test('che ở thân PATCH, PUT và phản hồi; giữ version, ngân sách', () {
+      for (final isRequest in [true, false]) {
+        final out = jsonDecode(redactor.body({
+          'version': 4,
+          'budgetVnd': 450000,
+          'note': 'Gọi chị Lan, phòng 302',
+          'days': [
+            {'activities': [{'id': 'a-1', 'note': 'Vé để ở balo'}]},
+          ],
+        }, isRequest: isRequest)!);
+        expect(out, {
+          'version': 4,
+          'budgetVnd': 450000,
+          'note': '***',
+          'days': [
+            {'activities': [{'id': 'a-1', 'note': '***'}]},
+          ],
+        });
+      }
+    });
+
+    test('chữ tự do: che tới hết dòng', () {
+      expect(redactor.text('note: Gọi chị Lan, phòng 302'), 'note: ***');
+    });
+  });
+
+  group('TASK-175 · email liên hệ (account-api §2.14, §3.1)', () {
+    const redactor = DebugLogRedactor();
+
+    test('TC-T175-31 · phản hồi và body PUT không còn customToken, email', () {
+      final logged = [
+        redactor.body({'email': 'an@example.com'}, isRequest: true),
+        redactor.body(
+          jsonEncode({
+            'success': true,
+            'data': {
+              'customToken': 'eyJ-khong-phai-jwt',
+              'verificationEmailSent': true,
+              'account': {'id': 'acc-1', 'contactEmail': 'an@example.com', 'contactEmailVerification': 'unverified'},
+            },
+          }),
+          isRequest: false,
+        ),
+      ].join('\n');
+      expect(logged, isNot(contains('an@example.com')));
+      expect(logged, isNot(contains('eyJ-khong-phai-jwt')));
+      expect(logged, contains('"contactEmailVerification": "unverified"'));
+    });
+
+    test('TC-T175-38 · contactEmail có dấu nháy, chữ có dấu: che cả giá trị', () {
+      for (final email in ["o'brien@example.com", 'nguyễn@example.com']) {
+        final out = jsonDecode(redactor.body({'contactEmail': email}, isRequest: false)!);
+        expect(out, {'contactEmail': '***'});
+      }
     });
   });
 }

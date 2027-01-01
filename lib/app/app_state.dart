@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 
 import '../core/l10n/strings.dart';
-import '../core/models/me_content.dart';
 import '../core/models/me_profile.dart';
 import '../core/models/models.dart';
 import '../core/models/notice.dart';
@@ -15,9 +14,8 @@ class AppState extends ChangeNotifier {
   /// Thông báo mẫu chỉ để xem giao diện RD-05; contract chưa có nên bản thật
   /// không nạp (BUG-007).
   ///
-  /// [uncontractedNotices] bật phần RD-05 chưa có contract: thẻ Lời mời, Yêu
-  /// cầu, nhập mã và các dòng không có nguồn dữ liệu. Bản thật để tắt
-  /// (Sang chốt 22/12, BUG-007); bỏ trống thì theo [seedNotices].
+  /// [uncontractedNotices] bật các dòng RD-05 không có nguồn dữ liệu. Bản thật
+  /// để tắt (Sang chốt 22/12, BUG-007); bỏ trống thì theo [seedNotices].
   AppState({bool seedNotices = false, bool? uncontractedNotices})
       : uncontractedNotices = uncontractedNotices ?? seedNotices {
     if (seedNotices) _seedNotices();
@@ -48,39 +46,15 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Người đã chặn (RD-47 e/f).
-  final Set<String> blocked = {};
-
-  void block(String name) {
-    blocked.add(name);
-    notifyListeners();
-  }
-
-  void unblock(String name) {
-    blocked.remove(name);
-    notifyListeners();
-  }
-
-  /// Bài check-in của mình (RD-36, RD-50).
-  final List<Checkin> checkins = [];
-
   /// Xoá tài khoản (RD-74): bỏ hết dữ liệu cục bộ của tài khoản. Không báo người nghe: phiên đã đóng, báo thì
   /// danh sách chuyến đọc lại máy chủ (BUG-041); kết thúc phiên thay cả [AppState] nên màn hình tự dựng lại.
   void wipe() {
     trips.clear();
-    checkins.clear();
-    blocked.clear();
     me.following.clear();
     notices.clear();
-    invites.clear();
-    requests.clear();
-    sentRequests.clear();
   }
 
   final List<Notice> notices = [];
-  final List<TripInvite> invites = [];
-  final List<JoinRequest> requests = [];
-  final List<SentRequest> sentRequests = [];
 
   void _seedNotices() {
     final now = DateTime.now();
@@ -153,17 +127,6 @@ class AppState extends ChangeNotifier {
         at: ago(4320),
       ),
     ]);
-    invites.add(TripInvite(
-      id: 'i-quochuy',
-      from: 'Quốc Huy',
-      city: 'Hội An',
-      photo: 'hoianst',
-      start: DateTime(now.year, now.month, now.day).add(const Duration(days: 7)),
-      end: DateTime(now.year, now.month, now.day).add(const Duration(days: 8)),
-      people: 3,
-    ));
-    requests.add(JoinRequest(id: 'q-namphong', from: 'Nam Phong', tripTitle: 'Đà Nẵng 3 ngày'));
-    sentRequests.add(SentRequest(code: 'NT8Q2M', owner: 'Nam Phong'));
   }
 
   int get unreadNotices => feed.where((n) => n.unread).length;
@@ -208,46 +171,13 @@ class AppState extends ChangeNotifier {
 
   final Set<String> _readReminders = {};
 
-  List<TripInvite> get shownInvites => invites.where((x) => !blocked.contains(x.from)).toList();
-
-  List<JoinRequest> get shownRequests => requests.where((x) => !blocked.contains(x.from)).toList();
-
-  final Set<String> _readActions = {};
-
   List<Notice> get feed {
-    final now = DateTime.now();
-    final extra = <Notice>[
-      for (final x in shownInvites)
-        Notice(
-          id: 'v${x.id}',
-          kind: NoticeKind.invite,
-          who: x.from,
-          title: x.from,
-          detail: L10n.noticeFeedInvite(x.city, dateRange(x.start, x.end)),
-          at: now,
-          unread: !_readActions.contains('v${x.id}'),
-        ),
-      for (final x in shownRequests)
-        Notice(
-          id: 'q${x.id}',
-          kind: NoticeKind.request,
-          who: x.from,
-          title: x.from,
-          detail: L10n.noticeFeedRequest(x.tripTitle),
-          at: now,
-          unread: !_readActions.contains('q${x.id}'),
-        ),
-    ];
-    final all = [...notices, ...extra, ?nextReminder];
+    final all = [...notices, ?nextReminder];
     final shown = uncontractedNotices ? all : all.where((n) => _sourcedKinds.contains(n.kind)).toList();
     return shown..sort((a, b) => b.at.compareTo(a.at));
   }
 
   void readNotice(Notice notice) {
-    if (notice.kind == NoticeKind.invite || notice.kind == NoticeKind.request) {
-      if (_readActions.add(notice.id)) notifyListeners();
-      return;
-    }
     if (notice.kind == NoticeKind.reminder) {
       _readReminders.add(notice.id);
       notifyListeners();
@@ -263,7 +193,6 @@ class AppState extends ChangeNotifier {
     for (final n in notices) {
       n.unread = false;
     }
-    _readActions.addAll(feed.map((n) => n.id));
     if (nextReminder case final r?) _readReminders.add(r.id);
     notifyListeners();
     return was;
@@ -274,105 +203,7 @@ class AppState extends ChangeNotifier {
     for (final n in notices) {
       n.unread = set.contains(n.id);
     }
-    for (final id in ids) {
-      _readActions.remove(id);
-      _readReminders.remove(id);
-    }
-    notifyListeners();
-  }
-
-  TripInvite? _declineInvite(String id) {
-    final index = invites.indexWhere((x) => x.id == id);
-    if (index < 0) return null;
-    final invite = invites.removeAt(index);
-    notifyListeners();
-    return invite;
-  }
-
-  void restoreInvite(TripInvite invite, {int at = 0}) {
-    invites.insert(at.clamp(0, invites.length), invite);
-    notifyListeners();
-  }
-
-  Trip? _acceptInvite(String id) {
-    final index = invites.indexWhere((x) => x.id == id);
-    if (index < 0) return null;
-    final invite = invites.removeAt(index);
-    final trip = Trip(
-      id: nextTripId(),
-      destinations: [Destination(name: invite.city, province: invite.city)],
-      start: invite.start,
-      end: invite.end,
-      people: invite.people,
-      planName: L10n.tripOf(invite.from),
-    );
-    trips.add(trip);
-    notifyListeners();
-    return trip;
-  }
-
-  JoinRequest? _answerRequest(String id, {required bool accept}) {
-    final index = requests.indexWhere((x) => x.id == id);
-    if (index < 0) return null;
-    final request = requests.removeAt(index);
-    if (accept) {
-      for (final trip in trips) {
-        if (trip.title == request.tripTitle) {
-          trip.people = (trip.people ?? 1) + 1;
-          break;
-        }
-      }
-    }
-    notifyListeners();
-    return accept ? null : request;
-  }
-
-  NoticeOutcome? handleNoticeAction(NoticeAction action) {
-    switch (action) {
-      case NoticeAcceptInvite(:final id):
-        final trip = _acceptInvite(id);
-        return trip == null ? null : NoticeOutcome('${L10n.noticeInviteJoined}${trip.title}', trip: trip);
-      case NoticeDeclineInvite(:final id):
-        final invite = _declineInvite(id);
-        return invite == null
-            ? null
-            : NoticeOutcome(
-                '${L10n.noticeInviteDeclined}${invite.from}',
-                undo: () => restoreInvite(invite),
-              );
-      case NoticeAcceptRequest(:final id):
-        final request = requests.where((x) => x.id == id).firstOrNull;
-        if (request == null) return null;
-        _answerRequest(id, accept: true);
-        return NoticeOutcome('${L10n.noticeRequestAccepted}${request.from}');
-      case NoticeDeclineRequest(:final id):
-        final request = _answerRequest(id, accept: false);
-        return request == null
-            ? null
-            : NoticeOutcome(
-                '${L10n.noticeRequestDeclined}${request.from}',
-                undo: () => restoreRequest(request),
-              );
-    }
-  }
-
-  void restoreRequest(JoinRequest request, {int at = 0}) {
-    requests.insert(at.clamp(0, requests.length), request);
-    notifyListeners();
-  }
-
-  void withdrawRequest(String code) {
-    sentRequests.removeWhere((x) => x.code == code);
-    notifyListeners();
-  }
-
-  void addSentRequest(SentRequest request) {
-    sentRequests.add(request);
-    notifyListeners();
-  }
-
-  void restoreSentRequest(SentRequest request, {int at = 0}) {
-    sentRequests.insert(at.clamp(0, sentRequests.length), request);
+    _readReminders.removeAll(set);
     notifyListeners();
   }
 

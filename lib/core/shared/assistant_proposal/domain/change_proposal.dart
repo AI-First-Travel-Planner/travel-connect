@@ -257,6 +257,9 @@ final class ProposalFailed extends ProposalApplyResult {
 
 /// Cổng áp đề xuất vào lịch của một chuyến. Phần thực hiện ở feature `itinerary`.
 abstract interface class ProposalApplier {
+  /// `version` của lịch đang có; `null` khi chưa đọc xong (TASK-208 §6 quy tắc 11).
+  int? get currentVersion;
+
   Future<ProposalApplyResult> apply(ChangeProposal proposal);
 
   /// Gửi lại lịch trước lần áp của [handle] (TASK-124 FR-T124-4).

@@ -15,6 +15,8 @@ import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
+import 'package:travel_connect/core/shared/activity_extras/state/activity_extras_provider.dart';
+import 'package:travel_connect/features/itinerary/data/itinerary_extras_lookup.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_repository.dart';
@@ -161,6 +163,7 @@ class _Rig {
           plannerRepositoryProvider.overrideWithValue(planner),
           planOptionsRepositoryProvider.overrideWithValue(options),
           itineraryRepositoryProvider.overrideWithValue(_Itineraries()),
+          activityExtrasLookupProvider.overrideWithValue(ItineraryExtrasLookup(_Itineraries())),
         ],
         child: AppScope(
           state: state,
@@ -283,39 +286,19 @@ void main() {
     });
   }
 
-  testWidgets('TC-05 · "Lên lịch lại" ở RD-63e: về RD-62 và hộp mở', (tester) async {
+  testWidgets('TC-05 · RD-63e không có "Lên lịch lại", quay về RD-62 vẫn còn (BUG-051)', (tester) async {
     final rig = _Rig(tester);
     await rig.openFromHome();
     await rig.tap(find.text(L10n.optionsViewDay));
     expect(find.byType(DetailScreen), findsOneWidget);
+    expect(find.text(L10n.redo), findsNothing);
 
-    // RD-63e có hai nút: cuối danh sách và thanh chân màn.
-    await rig.tap(find.widgetWithText(AppButton, L10n.redo).last);
-
+    await rig.tap(find.byTooltip(L10n.back));
     expect(find.byType(DetailScreen), findsNothing);
-    expect(find.byType(OptionsScreen), findsOneWidget);
+
+    await rig.redo();
     expect(find.text(_title), findsOneWidget);
     expect(rig.planner.starts, isEmpty);
-    await rig.close();
-  });
-
-  testWidgets('§4 · đang gửi Chọn mà bấm "Lên lịch lại" ở RD-63e: không mở hộp, không POST', (tester) async {
-    final rig = _Rig(tester);
-    rig.options.selectGate = Completer<void>();
-    await rig.openFromHome();
-    await rig.tap(find.text(L10n.optionsViewDay));
-    await rig.tap(find.text(L10n.chooseThisPlan));
-    await rig.tap(find.descendant(of: find.byType(Dialog), matching: find.text(L10n.optionsChoose)));
-
-    await rig.tap(find.widgetWithText(AppButton, L10n.redo).last);
-
-    expect(find.byType(DetailScreen), findsNothing);
-    expect(find.byType(Dialog), findsNothing);
-    expect(rig.planner.starts, isEmpty);
-
-    rig.options.selectGate!.complete();
-    await rig.settle();
-    expect(find.text(L10n.optionsSaved), findsOneWidget);
     await rig.close();
   });
 

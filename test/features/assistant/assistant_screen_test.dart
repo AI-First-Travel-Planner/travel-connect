@@ -1,19 +1,28 @@
 // TASK-121 · TC-T121-11 → 17: màn RD-28 với repository giả, đồng hồ giả và navigator giả.
 // TASK-122 · TC-T122-9 → 16: thẻ đề xuất thay đổi với `ProposalApplier` giả.
 // TASK-124 · TC-T124-15 → 19, 22: Hoàn tác đề xuất trên snackbar.
+// TASK-210 · TC-T210-5 → 7: đủ thông tin thì mở màn tạo chuyến điền sẵn.
+// BUG-062: ảnh trên thẻ nơi đi.
 
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/assistant_proposal/domain/change_proposal.dart';
+import 'package:travel_connect/core/shared/assistant_proposal/domain/planned_trip.dart';
 import 'package:travel_connect/core/shared/community/state/community_providers.dart';
+import 'package:travel_connect/core/widgets/app_mascot.dart';
+import 'package:travel_connect/core/widgets/motion_clock.dart';
 import 'package:travel_connect/features/assistant/domain/assistant.dart';
 import 'package:travel_connect/features/assistant/presentation/assistant_screen.dart';
 import 'package:travel_connect/features/assistant/state/assistant_chat_controller.dart';
@@ -21,6 +30,10 @@ import 'package:travel_connect/features/assistant/state/assistant_chat_controlle
 import '../../support/fake_community_navigator.dart';
 
 class _FakeRepo implements AssistantRepository {
+  /// Các ca ở file này mở cuộc chưa có tin; lịch sử có tin ở `assistant_history_screen_test.dart` (TASK-208).
+  @override
+  Future<Result<AssistantHistory>> fetchHistory(String tripId, {String? before}) async => const Ok(AssistantHistory());
+
   final sendReplies = <Result<AssistantSendReceipt>>[];
   final fetchReplies = <Result<AssistantReply>>[];
   final sent = <({String? tripId, String text})>[];
@@ -199,6 +212,15 @@ void main() {
     expect(host.repo.sent.single, (tripId: 't1', text: 'Ngày 2 bắt đầu muộn hơn'));
   });
 
+  testWidgets('hình mở đầu cuộc mới nhún theo nhịp, cả hỏi chung lẫn theo chuyến', (tester) async {
+    for (final screen in const [AssistantScreen(), AssistantScreen(tripId: 't1')]) {
+      final host = _Host();
+      await host.pump(tester, screen);
+      expect(find.descendant(of: find.byType(MascotBob), matching: find.byType(Image)), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('TC-T121-13: bấm gợi ý thì hiện câu bên phải và "La Cà đang nghĩ"; nút gửi mờ; vẫn quay lại được', (
     tester,
   ) async {
@@ -210,12 +232,38 @@ void main() {
 
     expect(find.text('Gợi ý nơi đi cuối tuần'), findsOneWidget);
     expect(find.text('La Cà đang nghĩ'), findsOneWidget);
+    final thinking = tester.widget<AppMascot>(find.byType(AppMascot));
+    expect((thinking.mood, thinking.motion), (MascotMood.think, MascotMotion.waiting));
     await _type(tester, 'Câu nữa');
     expect(_sendEnabled(tester), isFalse);
 
     await tester.tap(find.byTooltip(L10n.back));
     await tester.pumpAndSettle();
     expect(find.byType(AssistantScreen), findsNothing);
+  });
+
+  testWidgets('ba chấm nhấp nhô lần lượt trong lúc La Cà đang nghĩ', (tester) async {
+    final host = _Host();
+    await host.pump(tester, const AssistantScreen());
+    MotionClock.debugLoops = true;
+    addTearDown(() => MotionClock.debugLoops = false);
+
+    await tester.tap(find.text('Gợi ý nơi đi cuối tuần'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    final dots = find.text('•');
+    expect(dots, findsNWidgets(3));
+    List<double> tops() => [for (var i = 0; i < 3; i++) tester.getTopLeft(dots.at(i)).dy];
+
+    final seen = <List<double>>[];
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      seen.add(tops());
+    }
+    expect(seen.any((t) => t.toSet().length > 1), isTrue, reason: 'các chấm lệch nhịp nhau');
+    for (var i = 0; i < 3; i++) {
+      expect(seen.map((t) => t[i]).toSet().length, greaterThan(1), reason: 'chấm $i có nhảy');
+    }
   });
 
   testWidgets('TC-T121-14: trả lời có thẻ nơi đi: thấy tên và lý do, không "Lên lịch"; chạm thẻ mở RD-06', (
@@ -251,6 +299,94 @@ void main() {
     await tester.tap(find.text('Hồ Xuân Hương'));
     await tester.pumpAndSettle();
     expect(host.navigator.placeIds, ['p-hxh']);
+  });
+
+  group('BUG-062 · ảnh trên thẻ nơi đi', () {
+    final url = Uri.parse('https://cdn.example.com/hxh.jpg?sig=bi-mat');
+    final photo = find.byWidgetPredicate((w) => w is Image && w.image == NetworkImage(url.toString()));
+    final typeIcon = find.byWidgetPredicate((w) => w is Icon && w.icon == AppIcons.mapTrifold && w.size == 32);
+
+    setUpAll(() => registerFallbackValue(Uri()));
+    setUp(() {
+      imageCache.clear();
+      imageCache.clearLiveImages();
+    });
+    tearDown(() => debugNetworkImageHttpClientProvider = null);
+
+    Future<_Host> open(WidgetTester tester, {Uri? photoUrl}) async {
+      final host = _Host();
+      host.repo.fetchReplies.add(
+        Ok(
+          _reply(
+            AssistantReplyStatus.completed,
+            text: 'Cuối năm hợp đi nơi này.',
+            places: [
+              AssistantPlaceSuggestion(
+                placeId: 'p-hxh',
+                name: 'Hồ Xuân Hương',
+                type: SuggestedPlaceType.attraction,
+                reason: 'Đi dạo buổi sáng',
+                photoUrl: photoUrl,
+              ),
+            ],
+          ),
+        ),
+      );
+      await host.pump(tester, const AssistantScreen());
+      await tester.tap(find.text('Gợi ý nơi đi cuối tuần'));
+      await tester.pumpAndSettle();
+      await host.poll(tester);
+      return host;
+    }
+
+    Future<void> settle(WidgetTester tester) async {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('đang tải là biểu tượng, tải xong là ảnh phủ kín khung; chạm ảnh mở RD-06', (tester) async {
+      final client = _imageClient(HttpStatus.ok);
+      debugNetworkImageHttpClientProvider = () => client;
+      final host = await open(tester, photoUrl: url);
+      expect(photo, findsOneWidget);
+      expect(typeIcon, findsOneWidget, reason: 'chưa giải mã xong');
+
+      await settle(tester);
+      expect(typeIcon, findsNothing, reason: 'ảnh đã hiện');
+      expect(tester.getSize(photo), const Size(200, 96));
+      expect(tester.widget<Image>(photo).fit, BoxFit.cover);
+
+      await tester.tap(photo);
+      await tester.pumpAndSettle();
+      expect(host.navigator.placeIds, ['p-hxh']);
+      debugNetworkImageHttpClientProvider = null;
+    });
+
+    testWidgets('ảnh tải lỗi: về biểu tượng, lỗi có URL ký không vào FlutterError.onError', (tester) async {
+      final client = _imageClient(HttpStatus.forbidden);
+      debugNetworkImageHttpClientProvider = () => client;
+      final errors = <FlutterErrorDetails>[];
+      final old = FlutterError.onError;
+      FlutterError.onError = errors.add;
+      try {
+        await open(tester, photoUrl: url);
+        await settle(tester);
+      } finally {
+        FlutterError.onError = old;
+      }
+
+      verify(() => client.getUrl(url)).called(1);
+      expect(errors, isEmpty);
+      expect(typeIcon, findsOneWidget);
+      debugNetworkImageHttpClientProvider = null;
+    });
+
+    testWidgets('không có ảnh: biểu tượng theo loại nơi', (tester) async {
+      await open(tester);
+
+      expect(find.byWidgetPredicate((w) => w is Image && w.image is NetworkImage), findsNothing);
+      expect(typeIcon, findsOneWidget);
+    });
   });
 
   testWidgets('TC-T121-15: theo chuyến, unsupported: đúng câu máy chủ và ba gợi ý theo chuyến', (tester) async {
@@ -350,6 +486,156 @@ void main() {
     await host.poll(tester);
 
     expect(tester.takeException(), isNull);
+  });
+
+  group('lên lịch qua chat (TASK-210)', () {
+    PlannedTrip plan(int budget) => PlannedTrip(
+      destinations: const [(id: 'd-vt', name: 'Vũng Tàu')],
+      startDate: DateTime(2027, 1, 8),
+      endDate: DateTime(2027, 1, 10),
+      budgetVnd: budget,
+    );
+    Result<AssistantReply> answer(String? text, {PlannedTrip? plan, bool planning = false}) => Ok(
+      AssistantReply(
+        id: 'r1',
+        conversationId: 'c1',
+        status: AssistantReplyStatus.completed,
+        text: text,
+        plannedTrip: plan,
+        isPlanningTrip: planning || plan != null,
+      ),
+    );
+    final again = find.widgetWithText(OutlinedButton, 'Xem lại thông tin chuyến');
+
+    testWidgets('TC-T210-5: đủ thông tin thì tự mở đúng một lần; nút dưới câu mở lại', (tester) async {
+      final host = _Host();
+      final ready = plan(5000000);
+      host.repo.fetchReplies.add(answer('Mình gom đủ rồi.', plan: ready));
+      await host.pump(tester, const AssistantScreen());
+      await _type(tester, '5 triệu');
+      await _tapSend(tester);
+      expect(host.navigator.calls, isEmpty);
+      await _type(tester, 'gõ dở');
+      expect(tester.testTextInput.isVisible, isTrue);
+      await host.poll(tester);
+
+      expect(host.navigator.calls, ['planned-trip']);
+      expect(find.text('gõ dở'), findsOneWidget);
+      expect(host.navigator.plans.single, same(ready));
+      expect(tester.testTextInput.isVisible, isFalse, reason: 'bàn phím đóng trước khi mở');
+      expect(find.text('Mình gom đủ rồi.'), findsOneWidget);
+
+      await _type(tester, 'gõ thêm');
+      expect(host.navigator.calls, hasLength(1));
+
+      expect(tester.getSize(again).height, greaterThanOrEqualTo(48));
+      await tester.tap(again);
+      await tester.pumpAndSettle();
+      expect(host.navigator.plans, [same(ready), same(ready)]);
+    });
+
+    testWidgets('TC-T210-6: đang có màn khác nằm trên thì đợi chat hiện lại rồi mở một lần', (tester) async {
+      final host = _Host();
+      host.repo.fetchReplies.add(answer('Mình gom đủ rồi.', plan: plan(5000000)));
+      await host.pump(tester, const AssistantScreen());
+      await _type(tester, '5 triệu');
+      await _tapSend(tester);
+
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      Future<void> cover() async {
+        navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('màn khác'))));
+        await tester.pumpAndSettle();
+      }
+
+      await cover();
+      await host.poll(tester);
+      expect(host.navigator.calls, isEmpty);
+
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(host.navigator.calls, ['planned-trip']);
+
+      await cover();
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(host.navigator.calls, hasLength(1));
+    });
+
+    testWidgets('TC-T210-6: câu trả lời về lúc chat đang đóng thì không mở', (tester) async {
+      final host = _Host();
+      host.repo.fetchReplies.add(answer('Mình gom đủ rồi.', plan: plan(5000000)));
+      await host.pump(tester, const Scaffold(body: Text('Trang chủ')));
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      navigator.push(MaterialPageRoute<void>(builder: (_) => const AssistantScreen()));
+      await tester.pumpAndSettle();
+      await _type(tester, '5 triệu');
+      await _tapSend(tester);
+
+      navigator.pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byType(AssistantScreen), findsOneWidget, reason: 'đang trượt ra');
+      await host.poll(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AssistantScreen), findsNothing);
+      expect(host.navigator.calls, isEmpty);
+    });
+
+    testWidgets('TC-T210-7: chưa đủ thì không nút, không mở; hai câu đủ thì một nút ở câu sau', (tester) async {
+      final host = _Host();
+      final last = plan(7000000);
+      host.repo.fetchReplies.addAll([
+        answer('Bạn định chi bao nhiêu?'),
+        answer('Mình gom đủ rồi.', plan: plan(5000000)),
+        answer('Đã đổi ngân sách.', plan: last),
+      ]);
+      await host.pump(tester, const AssistantScreen());
+      Future<void> ask(String text) async {
+        await _type(tester, text);
+        await _tapSend(tester);
+        await host.poll(tester);
+      }
+
+      await ask('thứ Sáu tuần sau');
+      expect(again, findsNothing);
+      expect(host.navigator.calls, isEmpty);
+
+      await ask('5 triệu');
+      await ask('à 7 triệu');
+      expect(host.navigator.calls, hasLength(2));
+      expect(again, findsOneWidget);
+      expect(
+        tester.getTopLeft(again).dy,
+        greaterThan(tester.getBottomLeft(find.text('Đã đổi ngân sách.')).dy),
+      );
+      await tester.tap(again);
+      await tester.pumpAndSettle();
+      expect(host.navigator.plans.last, same(last));
+    });
+
+    testWidgets('TC-T210-7b: nói chuyện khác thì còn nút; gom lại chưa đủ thì hết nút', (tester) async {
+      final host = _Host();
+      host.repo.fetchReplies.addAll([
+        answer(null, plan: plan(5000000)),
+        answer('Vũng Tàu tháng này nắng.'),
+        answer('Bạn muốn đổi sang ngày nào?', planning: true),
+      ]);
+      await host.pump(tester, const AssistantScreen());
+      Future<void> ask(String text) async {
+        await _type(tester, text);
+        await _tapSend(tester);
+        await host.poll(tester);
+      }
+
+      await ask('5 triệu');
+      expect(again, findsOneWidget, reason: 'câu trả lời không có chữ vẫn có nút');
+      await ask('trời thế nào?');
+      expect(again, findsOneWidget);
+      await ask('đổi ngày nhé');
+      expect(again, findsNothing);
+      expect(host.navigator.calls, hasLength(1));
+    });
   });
 
   group('thẻ đề xuất (TASK-122)', () {
@@ -747,6 +1033,9 @@ class _Applier implements ProposalApplier {
   var undoCalls = 0;
 
   @override
+  int? get currentVersion => null;
+
+  @override
   Future<ProposalUndoResult> undo(AppliedProposalHandle handle) {
     undoCalls++;
     final gate = undoPending;
@@ -832,3 +1121,42 @@ List<ProposalChange> _everyKind() => [
     after: ProposalPoint(placeName: 'Khách sạn Mới'),
   ),
 ];
+
+final _png = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+);
+
+class _Client extends Mock implements HttpClient {}
+
+class _Request extends Mock implements HttpClientRequest {}
+
+class _Response extends Mock implements HttpClientResponse {}
+
+class _Headers extends Mock implements HttpHeaders {}
+
+/// Trả PNG 1×1 với mã [status] cho mọi địa chỉ.
+HttpClient _imageClient(int status) {
+  final response = _Response();
+  when(() => response.statusCode).thenReturn(status);
+  when(() => response.contentLength).thenReturn(_png.length);
+  when(() => response.compressionState).thenReturn(HttpClientResponseCompressionState.notCompressed);
+  when(
+    () => response.listen(
+      any(),
+      onError: any(named: 'onError'),
+      onDone: any(named: 'onDone'),
+      cancelOnError: any(named: 'cancelOnError'),
+    ),
+  ).thenAnswer(
+    (c) => Stream<List<int>>.value(_png).listen(
+      c.positionalArguments.single as void Function(List<int>),
+      onDone: c.namedArguments[#onDone] as void Function()?,
+    ),
+  );
+  final request = _Request();
+  when(() => request.headers).thenReturn(_Headers());
+  when(request.close).thenAnswer((_) async => response);
+  final client = _Client();
+  when(() => client.getUrl(any())).thenAnswer((_) async => request);
+  return client;
+}
