@@ -151,9 +151,17 @@ Widget _opener(List<Destination> initial, void Function(List<Destination>?) onRe
 /// Hà Nội, TP.HCM, Đà Nẵng: đề xuất Hà Nội → Đà Nẵng → TP.HCM, 300 và 215 phút (mẫu contract §2.2).
 FakeDestinationOrderRepository _threeCities() => FakeDestinationOrderRepository(
   (ids, _) => ids.join(',') == 'id-hn,id-hcm,id-dn'
-      ? suggested(['id-hn', 'id-dn', 'id-hcm'], input: 300, best: 215)
+      ? suggested(['id-hn', 'id-dn', 'id-hcm'], input: 300, best: 215, inputLegs: [175, 125], bestLegs: [90, 125])
       : suggested(ids, input: 215),
 );
+
+/// Chữ thời gian giữa các nơi trong danh sách, từ trên xuống.
+List<String> _legTexts(WidgetTester tester) => [
+  for (final e in find
+      .descendant(of: find.byType(ListView), matching: find.textContaining(RegExp(r'\d+ (giờ|phút)|chưa xác định')))
+      .evaluate())
+    (e.widget as Text).data!,
+];
 
 void main() {
   testWidgets('TC-06 · 1 nơi: không có dòng, không gọi; thêm nơi 2 gọi 1 lần; bỏ còn 1 thì mất dòng', (tester) async {
@@ -447,14 +455,46 @@ void main() {
     expect(find.text('5 giờ'), findsNothing);
   });
 
-  testWidgets('TC-16 · 3 nơi có đủ dữ liệu: 2 mũi tên, không chữ thời gian giữa hai nơi', (tester) async {
+  // Type B: Sang chốt 24/12 không ghi vì contract chưa có; route-api v0.3 đã có, Sang chốt 31/12 cho hiện.
+  testWidgets('TC-16 · 3 nơi có đủ dữ liệu: 2 mũi tên, mỗi chặng ghi số phút của đúng tab', (tester) async {
     await _pump(tester, const DestinationOrderScreen(initial: [_hn, _hcm, _dn]), _threeCities());
 
     expect(find.byIcon(Icons.arrow_downward), findsNWidgets(2));
-    expect(
-      find.descendant(of: find.byType(ListView), matching: find.textContaining(RegExp(r'\d+ (giờ|phút)|chưa xác định'))),
-      findsNothing,
+    expect(_legTexts(tester), ['3 giờ', '2 giờ']);
+    await _aiTab(tester);
+    expect(_legTexts(tester), ['1 giờ 30 phút', '2 giờ']);
+  });
+
+  testWidgets('chặng chưa có dữ liệu: đúng chặng đó "chưa xác định", chặng khác vẫn có số, tổng chưa xác định', (tester) async {
+    final order = FakeDestinationOrderRepository((_, _) => insufficient(inputLegs: [175, null]));
+    await _pump(tester, const DestinationOrderScreen(initial: [_hn, _hcm, _dn]), order);
+
+    expect(_legTexts(tester), ['3 giờ', 'chưa xác định']);
+    expect(find.text('chưa xác định'), findsNWidgets(3), reason: 'hai tổng và một chặng');
+    expect(find.text(_road), findsOneWidget, reason: 'có số phút thì phải nói là ước tính');
+  });
+
+  testWidgets('đang tính, lỗi, phản hồi không có chặng: chỉ mũi tên, không giữ số của thứ tự cũ', (tester) async {
+    final pending = Completer<Result<DestinationOrder>>();
+    final order = FakeDestinationOrderRepository(
+      (ids, _) => ids.first == 'id-hn' ? suggested(ids, input: 300, inputLegs: [175, 125]) : pending.future,
     );
+    await _pump(tester, const DestinationOrderScreen(initial: [_hn, _hcm, _dn]), order);
+    expect(_legTexts(tester), ['3 giờ', '2 giờ']);
+
+    await _moveFirstDown(tester);
+    expect(_legTexts(tester), isEmpty);
+    expect(find.byIcon(Icons.arrow_downward), findsNWidgets(2));
+
+    pending.complete(const Err(ServerFailure()));
+    await _frames(tester);
+    expect(_legTexts(tester), isEmpty);
+    expect(find.byIcon(Icons.arrow_downward), findsNWidgets(2));
+  });
+
+  testWidgets('trình đọc màn hình: số phút kèm hai đầu chặng', (tester) async {
+    await _pump(tester, const DestinationOrderScreen(initial: [_hn, _hcm, _dn]), _threeCities());
+    expect(find.bySemanticsLabel(L10n.orderLeg('Hà Nội', 'TP.HCM', '3 giờ')), findsOneWidget);
   });
 
   group('TC-17 · nơi từ câu kể (chưa có id)', () {

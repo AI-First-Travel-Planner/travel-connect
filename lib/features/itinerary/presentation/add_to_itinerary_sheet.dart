@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
+import '../../../core/design_system/tokens/app_icons.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/gen/app_localizations.dart';
 import '../../../core/l10n/l10n_context.dart';
@@ -17,6 +18,7 @@ import '../../../core/shared/stay_choices/domain/stay_choices.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/state_view.dart';
+import '../../tour/presentation/widgets/tour_matches.dart';
 import '../domain/itinerary.dart';
 import '../domain/itinerary_save.dart';
 import '../domain/place_suggestions.dart';
@@ -29,9 +31,22 @@ const _searchDelay = Duration(milliseconds: 300);
 const _queryMin = 2;
 const _queryMax = 100;
 
-/// Menu RD-63l của nút cộng; trả loại nơi được chọn.
-Future<ActivityKind?> showAddMenu(BuildContext context) =>
-    showDialog<ActivityKind>(context: context, builder: (_) => const _AddMenu());
+/// Mục của menu RD-63l: thêm một nơi theo loại, hoặc ghi khoản chi ([kind] là `null`).
+enum AddMenuPick {
+  attraction(ActivityKind.attraction),
+  tour(ActivityKind.tour),
+  lodging(ActivityKind.lodging),
+  dining(ActivityKind.dining),
+  expense(null);
+
+  const AddMenuPick(this.kind);
+
+  final ActivityKind? kind;
+}
+
+/// Menu RD-63l của nút cộng; [withExpense] thêm mục "Chi tiêu" (TASK-229).
+Future<AddMenuPick?> showAddMenu(BuildContext context, {bool withExpense = false}) =>
+    showDialog<AddMenuPick>(context: context, builder: (_) => _AddMenu(withExpense: withExpense));
 
 /// Tấm RD-18 cho ngày [date]. Trả [AddDone] khi đã thêm được một nơi, [AddLodging] khi chọn một chỗ ở khác.
 ///
@@ -68,16 +83,19 @@ Future<AddOutcome?> showAddPlaceSheet(
 }
 
 class _AddMenu extends StatelessWidget {
-  const _AddMenu();
+  const _AddMenu({required this.withExpense});
+
+  final bool withExpense;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final items = [
-      (Icons.place_outlined, l10n.addMenuAttraction, ActivityKind.attraction),
-      (Icons.theater_comedy_outlined, l10n.addMenuTour, ActivityKind.tour),
-      (Icons.hotel_outlined, l10n.addMenuLodging, ActivityKind.lodging),
-      (Icons.restaurant, l10n.addMenuDining, ActivityKind.dining),
+      (Icons.place_outlined, l10n.addMenuAttraction, AddMenuPick.attraction),
+      (Icons.theater_comedy_outlined, l10n.addMenuTour, AddMenuPick.tour),
+      (Icons.hotel_outlined, l10n.addMenuLodging, AddMenuPick.lodging),
+      (Icons.restaurant, l10n.addMenuDining, AddMenuPick.dining),
+      if (withExpense) (AppIcons.coins, l10n.addMenuExpense, AddMenuPick.expense),
     ];
     return SafeArea(
       child: Align(
@@ -88,7 +106,7 @@ class _AddMenu extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              for (final (icon, label, type) in items)
+              for (final (icon, label, pick) in items)
                 Padding(
                   padding: const EdgeInsets.only(bottom: AppSpace.s2),
                   child: Material(
@@ -96,7 +114,7 @@ class _AddMenu extends StatelessWidget {
                     shape: const StadiumBorder(),
                     clipBehavior: Clip.antiAlias,
                     child: InkWell(
-                      onTap: () => Navigator.of(context).pop(type),
+                      onTap: () => Navigator.of(context).pop(pick),
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(minHeight: AppSize.touchMin),
                         child: Padding(
@@ -425,9 +443,8 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
           onPick: _openSuggestion,
         ),
       _heading(chips.firstWhere((c) => c.$1 == _type).$3),
-      // Máy chủ chưa có dữ liệu tour: không gọi mạng.
       if (_type == ActivityKind.tour)
-        empty
+        TourMatches(destinationId: destinationId, empty: empty)
       else
         ..._results((destinationId: destinationId, type: _type, q: null), itinerary, index, empty: empty),
     ];
@@ -441,8 +458,15 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
       return [StateView.failure(error, onRetry: () => ref.invalidate(placeSearchProvider(query)))];
     }
     final places = value.value ?? const [];
-    if (places.isEmpty) return [empty];
-    return [for (final place in places) _row(place, itinerary, index)];
+    // Gõ để tìm thì có cả tour khớp tên, xếp sau các nơi.
+    final q = query.q;
+    if (places.isEmpty) {
+      return [q == null ? empty : TourMatches(destinationId: query.destinationId, q: q, empty: empty)];
+    }
+    return [
+      for (final place in places) _row(place, itinerary, index),
+      if (q != null) TourMatches(destinationId: query.destinationId, q: q),
+    ];
   }
 
   Widget _heading(String text) => Padding(

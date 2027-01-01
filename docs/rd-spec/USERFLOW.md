@@ -165,7 +165,7 @@ flowchart TD
 | Mã | Quy tắc | Nguồn |
 |---|---|---|
 | R-03.1 | Mỗi lúc chỉ chạy một lượt lên lịch cho mỗi chuyến; các chuyến khác nhau không chặn nhau. Chuyến đang có lượt chạy mà gửi thêm (vd Chủ chuyến gửi từ máy khác) thì mở lượt đó và báo đợi xong (Sang chốt 23/12, theo staging; bản trước: mỗi người dùng) | man-61, PRD AC-AI-16.5, 22.6 |
-| R-03.2 | Chưa có số người thì hỏi đúng một lần trước khi lên lịch. Bỏ qua thì chi phí ghi "tạm tính 1 người". Kể ở Trang chủ: tạm thời mở RD-31 điền sẵn nơi đến và số người, chuyến và lượt AI tạo khi gửi ở RD-31 (Sang chốt 24/12, theo staging chưa có `from-narrative`) | F-16, F-33, RD-31m |
+| R-03.2 | Chưa có số người thì hỏi đúng một lần trước khi lên lịch. Bỏ qua thì chi phí ghi "tạm tính 1 người". Kể ở Trang chủ: tạm thời gửi câu kể cho La Cà ở RD-28, không hỏi số người, chưa tạo chuyến (Sang chốt 31/12, staging chưa có `from-narrative`) | F-16, F-33, RD-31m |
 | R-03.3 | Gửi xong máy chủ trả `202` kèm mã lượt, app hỏi trạng thái 2 giây một lần. Mở lại chuyến thì đọc trạng thái từ máy chủ | rule 02 (ADR-E03 D5) |
 | R-03.4 | Rời màn chờ thì AI vẫn chạy. Dòng chuyến ở Trang chủ ghi trạng thái: "AI đang lên lịch trình" · "Có 3 phương án, chọn một" · "Chưa lên được lịch trình" | F-19, man-61 |
 | R-03.5 | Bỏ 24/12 (Sang chốt): người dùng không huỷ được lượt đang chạy | PRD AC-AI-19.6 |

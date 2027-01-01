@@ -21,10 +21,47 @@ class MainActivity : FlutterActivity() {
 
     /** Lượt lưu đang chờ người dùng chọn nơi hoặc đang ghi; mỗi lúc một lượt. */
     private var pendingSave: PendingSave? = null
+    private val videoExport = VideoExportBridge(this)
+
+    private var linksChannel: MethodChannel? = null
+
+    /** Đường dẫn mở app gần nhất mà Dart chưa lấy. Có token xem chuyến: không ghi nhật ký (TASK-195). */
+    private var pendingLink: String? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Dựng lại app, hoặc mở lại từ danh sách gần đây, thì hệ thống đưa lại đường dẫn cũ: bỏ qua.
+        val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState == null && !fromHistory) keepLink(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        keepLink(intent)
+    }
+
+    private fun keepLink(intent: Intent) {
+        if (intent.action != Intent.ACTION_VIEW) return
+        pendingLink = intent.dataString ?: return
+        linksChannel?.invokeMethod("arrived", null)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         DebugToolsBridge.attach(flutterEngine, this)
+        videoExport.attach(flutterEngine)
+        // Dart tự kiểm dạng đường dẫn (lib/core/links/incoming_link_source.dart). Mỗi đường dẫn chỉ trả một lần.
+        linksChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vn.travelconnect.app/links").apply {
+            setMethodCallHandler { call, result ->
+                if (call.method == "take") {
+                    val link = pendingLink
+                    pendingLink = null
+                    result.success(link)
+                } else {
+                    result.notImplemented()
+                }
+            }
+        }
         // Phiên bản app gửi kèm khi đăng ký máy nhận đẩy (TASK-153); có ở mọi flavor.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vn.travelconnect.app/app_info")
             .setMethodCallHandler { call, result ->
@@ -72,7 +109,13 @@ class MainActivity : FlutterActivity() {
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         DebugToolsBridge.detach(flutterEngine)
+        videoExport.detach()
         super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        if (videoExport.onPermissionResult(requestCode)) return
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
     private fun openSaveDialog(save: PendingSave, mimeType: String) {

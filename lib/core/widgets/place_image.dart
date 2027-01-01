@@ -30,6 +30,7 @@ class PlaceImage extends StatelessWidget {
     this.borderRadius = 0,
     this.overlay = false,
     this.alignment = Alignment.center,
+    this.image,
   });
 
   /// Khoá ảnh (vd 'dalat', 'hoianst'); tên nơi cũng nhận được qua [fromPlace].
@@ -43,6 +44,9 @@ class PlaceImage extends StatelessWidget {
 
   /// Góc giữ lại khi ảnh bị cắt (vd ba thẻ RD-62 cùng ảnh, mỗi thẻ một góc).
   final Alignment alignment;
+
+  /// Ảnh máy chủ đã tải xong, vẽ thay ảnh đóng gói với cùng cách cắt và lớp tối; `null` thì vẽ [name].
+  final ImageProvider? image;
 
   static const _known = {
     'Đà Lạt': 'dalat',
@@ -74,8 +78,8 @@ class PlaceImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final image = Image.asset(
-      'assets/photos/$name.jpg',
+    final picture = Image(
+      image: image ?? AssetImage('assets/photos/$name.jpg'),
       width: width,
       height: height,
       fit: BoxFit.cover,
@@ -90,11 +94,11 @@ class PlaceImage extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(borderRadius),
       child: !overlay
-          ? image
+          ? picture
           : Stack(
               fit: StackFit.passthrough,
               children: [
-                image,
+                picture,
                 Positioned.fill(
                   child: DecoratedBox(
                     decoration: BoxDecoration(

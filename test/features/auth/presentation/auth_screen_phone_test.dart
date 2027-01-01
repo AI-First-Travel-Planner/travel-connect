@@ -618,4 +618,23 @@ void main() {
       verify(() => _repository.signInWithPhone(phoneNumber: _phone, password: 'dulich2026')).called(2);
     });
   });
+
+  group('TC-T175-29 · hết phiên', () {
+    Future<void> expired(WidgetTester tester, {String? phone}) async {
+      await tester.pumpWidget(authHost(AuthScreen(repository: _repository, sessionExpired: true, expiredPhone: phone)));
+      await _settle(tester);
+      expect(find.text(L10n.authSessionExpired), findsOneWidget);
+      expect(find.text(L10n.authPhoneSignInAgain), findsNothing);
+    }
+
+    testWidgets('tài khoản số: ô điền sẵn số', (tester) async {
+      await expired(tester, phone: _phone);
+      expect(tester.widget<TextField>(find.byType(TextField).at(0)).controller!.text, '090 123 4567');
+    });
+
+    testWidgets('tài khoản email: như trước, ô trống', (tester) async {
+      await expired(tester);
+      expect(tester.widget<TextField>(find.byType(TextField).at(0)).controller!.text, isEmpty);
+    });
+  });
 }

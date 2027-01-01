@@ -1,4 +1,5 @@
-// TASK-187 · TC-T187-1 đến 3: tìm theo tên người dùng (§2.1).
+// TASK-189 · TC-T189-1 đến 3: bài check-in của một người (§2.12).
+// TASK-187 · TC-T187-1 đến 3: tìm theo tên người dùng (§2.1); 29 đến 31: tìm người theo một phần tên (v0.5 §2.1).
 // TASK-111 · TC-T111-1 đến 10, 12: hồ sơ người khác, chuyến của họ, theo dõi qua community-api v0.1.3 §2.1, §2.2, §2.6.
 
 import 'dart:convert';
@@ -138,6 +139,62 @@ void main() {
     });
   });
 
+  group('tìm người', () {
+    Map<String, Object?> page(List<Object?> rows, {int total = 42}) => {
+          'success': true,
+          'data': rows,
+          'pagination': {'limit': 20, 'offset': 0, 'total': total},
+        };
+
+    test('TC-T187-29: gửi chữ tìm ở query, giữ thứ tự máy chủ, đọc total, ảnh là thumbUrl', () async {
+      final (repo, adapter) = _repo((_) => _json(page([
+            {
+              'accountId': 'b1',
+              'displayName': 'Bình Nguyễn',
+              'username': 'binh_ng',
+              'avatar': {'mediaId': 'm1', 'url': 'https://x.example/l.webp', 'thumbUrl': 'https://x.example/s.webp'},
+              'isFollowing': true,
+            },
+            {'accountId': 'b2', 'displayName': null, 'username': 'binhan', 'avatar': null, 'isFollowing': false},
+          ])));
+
+      final people = (await repo.searchPeople('bình ng') as Ok<CommunityPage<AuthorRef>>).value;
+      await repo.searchPeople('bình ng', offset: 20);
+
+      expect(people.total, 42);
+      expect([for (final p in people.items) (p.accountId, p.displayName, p.username, p.isFollowing, p.avatar?.url)], [
+        ('b1', 'Bình Nguyễn', 'binh_ng', true, 'https://x.example/s.webp'),
+        ('b2', 'Người dùng', 'binhan', false, null),
+      ]);
+      final [first, second] = adapter.requests;
+      expect((first.method, first.uri.path), ('GET', '$_profiles/search'));
+      expect(first.uri.queryParameters, {'q': 'bình ng', 'limit': '20', 'offset': '0'});
+      expect(second.uri.queryParameters, {'q': 'bình ng', 'limit': '20', 'offset': '20'});
+    });
+
+    test('TC-T187-30: không có ai thì là danh sách rỗng', () async {
+      final (repo, _) = _repo((_) => _json(page(const [], total: 0)));
+      final people = (await repo.searchPeople('khong_co') as Ok<CommunityPage<AuthorRef>>).value;
+      expect(people.items, isEmpty);
+      expect(people.total, 0);
+    });
+
+    test('TC-T187-31: lỗi không thành "không thấy"', () async {
+      final offline = DioException(requestOptions: RequestOptions(), type: DioExceptionType.connectionError);
+      for (final (reply, failure) in <(ResponseBody Function(), TypeMatcher<Failure>)>[
+        (() => _error(422, 'COMMON_VALIDATION_FAILED', 'Dữ liệu chưa hợp lệ.'), isA<ApiFailure>()),
+        (() => _error(429, 'COMMON_RATE_LIMITED', 'Bạn thao tác quá nhanh.'), isA<ApiFailure>()),
+        (() => _error(500, 'INTERNAL_ERROR', 'Lỗi máy chủ.'), isA<ServerFailure>()),
+        (() => throw offline, isA<OfflineFailure>()),
+        (() => _data(const []), isA<ServerFailure>()),
+        (() => _json(page([{'accountId': 1}])), isA<ServerFailure>()),
+      ]) {
+        final (repo, _) = _repo((_) => reply());
+        expect((await repo.searchPeople('binh') as Err<CommunityPage<AuthorRef>>).failure, failure);
+      }
+    });
+  });
+
   group('hồ sơ', () {
     test('TC-T111-1, AC-T111-1: hồ sơ công khai đủ số', () async {
       final (repo, adapter) = _repo((_) => _data(_profile()));
@@ -250,6 +307,79 @@ void main() {
       final (repo, _) = _repo((_) => _error(403, 'COMMUNITY_PROFILE_PRIVATE', 'Tài khoản này đang riêng tư.'));
 
       final failure = (await repo.fetchPosts('a1') as Err).failure as ApiFailure;
+
+      expect(failure.code, 'COMMUNITY_PROFILE_PRIVATE');
+      expect(failure.messageVi, 'Tài khoản này đang riêng tư.');
+    });
+  });
+
+  group('bài check-in của người đó', () {
+    Map<String, Object?> checkIn(String id) => {
+          'id': id,
+          'author': {'accountId': 'a1', 'displayName': 'Minh Anh', 'username': 'minhanh'},
+          'isMine': false,
+          'place': {
+            'placeId': 'p1',
+            'name': 'Mì Quảng Bà Mua',
+            'type': 'dining',
+            'address': null,
+            'destinationId': 'd1',
+            'destinationName': 'Đà Nẵng',
+          },
+          'photos': <Object>[],
+          'story': null,
+          'ratings': null,
+          'costVnd': null,
+          'visibility': 'public',
+          'isVerified': true,
+          'visitedOn': '2026-12-28',
+          'likeCount': 7,
+          'commentCount': 2,
+          'saveCount': 0,
+          'isLiked': false,
+          'isSaved': false,
+          'createdAt': '2026-12-28T03:00:00Z',
+          'updatedAt': '2026-12-28T03:00:00Z',
+          'version': 0,
+        };
+    ResponseBody page(List<Object?> data, {int total = 1}) => _json({
+          'success': true,
+          'data': data,
+          'pagination': {'limit': 50, 'offset': 0, 'total': total},
+        });
+
+    test('TC-T189-1, AC-T189-1: lấy 50 bài đầu, giữ thứ tự và tổng số của máy chủ', () async {
+      final (repo, adapter) = _repo((_) => page([checkIn('c2'), checkIn('c1')], total: 73));
+
+      final result = (await repo.fetchCheckins('a1') as Ok<CommunityPage<CheckinPost>>).value;
+
+      final request = adapter.requests.single;
+      expect(request.method, 'GET');
+      expect(request.uri.path, '$_profiles/a1/check-ins');
+      expect(request.uri.queryParameters, {'limit': '50', 'offset': '0'});
+      expect(result.items.map((p) => p.id), ['c2', 'c1']);
+      expect(result.items.first.place.destinationName, 'Đà Nẵng');
+      expect(result.total, 73);
+    });
+
+    test('TC-T189-2: bài sai hình dạng thì bỏ riêng bài đó', () async {
+      final (repo, _) = _repo((_) => page([checkIn('c3'), checkIn('c2')..remove('place'), checkIn('c1')], total: 3));
+
+      final result = (await repo.fetchCheckins('a1') as Ok<CommunityPage<CheckinPost>>).value;
+
+      expect(result.items.map((p) => p.id), ['c3', 'c1']);
+    });
+
+    test('phần chung sai hình dạng thì lỗi máy chủ', () async {
+      final (repo, _) = _repo((_) => _data([checkIn('c1')]));
+
+      expect((await repo.fetchCheckins('a1') as Err).failure, isA<ServerFailure>());
+    });
+
+    test('TC-T189-3, AC-T189-5: hồ sơ riêng tư giữ mã và câu của máy chủ', () async {
+      final (repo, _) = _repo((_) => _error(403, 'COMMUNITY_PROFILE_PRIVATE', 'Tài khoản này đang riêng tư.'));
+
+      final failure = (await repo.fetchCheckins('a1') as Err).failure as ApiFailure;
 
       expect(failure.code, 'COMMUNITY_PROFILE_PRIVATE');
       expect(failure.messageVi, 'Tài khoản này đang riêng tư.');

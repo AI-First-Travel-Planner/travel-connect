@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,13 +13,18 @@ import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/format/date_time_format.dart';
 import '../../../core/format/money_format.dart';
 import '../../../core/l10n/l10n_context.dart';
+import '../../../core/l10n/strings.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/shared/community/domain/community_models.dart';
 import '../../../core/shared/community/presentation/comment_thread.dart';
 import '../../../core/shared/community/presentation/community_sheets.dart';
 import '../../../core/shared/community/presentation/community_widgets.dart';
+import '../../../core/shared/community/presentation/trip_photo.dart';
+import '../../../core/shared/community/presentation/trip_photo_pages.dart';
 import '../../../core/shared/community/state/community_interactions.dart';
 import '../../../core/shared/community/state/community_providers.dart';
+import '../../../core/shared/community/state/shared_post_revision.dart';
+import '../../../core/shared/destinations/state/destination_photos_provider.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/async_state_view.dart';
@@ -38,7 +44,10 @@ const double _pastOffset = 196;
 
 /// Chuyến được chia sẻ (RD-10).
 class SharedTripScreen extends ConsumerStatefulWidget {
-  const SharedTripScreen({super.key, required this.sharedTripId});
+  const SharedTripScreen({super.key, required this.sharedTripId, this.openUse = false});
+
+  /// Mở từ "Dùng lịch này" ở RD-01: tải xong thì hiện sẵn tấm dùng lịch, một lần.
+  final bool openUse;
 
   final String sharedTripId;
 
@@ -58,9 +67,14 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
 
   String get _id => widget.sharedTripId;
 
+  late bool _useWaiting = widget.openUse;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) dropFailedDestinationPhotos(ProviderScope.containerOf(context, listen: false));
+    });
     _scroll.addListener(() {
       final past = _scroll.offset > _pastOffset;
       if (past != _past) setState(() => _past = past);
@@ -141,6 +155,17 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
     }
   }
 
+  /// Mở lịch trình, tấm Chia sẻ hoặc màn sửa của bài mình. Đóng rồi thì đọc lại bài: sửa lịch, hoặc đổi phần người xem
+  /// thấy trên bài Chỉ link, không làm [sharedPostRevisionProvider] tăng (TASK-236 §6 luật 6).
+  Future<void> _openOwn(Future<void> Function(BuildContext context, String sharedTripId) open) async {
+    // Chạm hai lần liền thì lần sau rơi vào lúc màn kia đã mở.
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    final sameSession = ref.read(communityInteractionsProvider.notifier).sessionGuard();
+    await open(context, _id);
+    // Đóng vì hết phiên thì màn này cũng đang đóng, không đọc lại.
+    if (mounted && sameSession()) ref.invalidate(sharedTripProvider(_id));
+  }
+
   void _showComments() {
     _composer.requestFocus();
     final target = _commentsKey.currentContext;
@@ -152,9 +177,25 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final value = ref.watch(sharedTripProvider(_id));
-    // Đang tải lại, kể cả tải lại lỗi, thì vẫn giữ nội dung đang xem.
-    final detail = value.value;
+    final provider = sharedTripProvider(_id);
+    final value = ref.watch(provider);
+    // Đang tải lại, kể cả tải lại lỗi, thì vẫn giữ nội dung đang xem. Riêng bài của mình đọc lại mà không còn thì bỏ.
+    final read = value.value;
+    final detail = (read?.summary.isMine ?? false) && isSharedTripGone(value.error) ? null : read;
+    ref.listen(sharedPostRevisionProvider, (_, _) {
+      // Đang tải lần đầu thì bản sắp về có thể đã cũ.
+      if (detail?.summary.isMine ?? value.isLoading) ref.invalidate(provider);
+    });
+    if (_useWaiting && detail != null) {
+      _useWaiting = false;
+      // Cùng điều kiện với nút "Dùng lịch này" bên dưới: chuyến không còn lịch thì không có gì để dùng.
+      if (!detail.summary.isMine && (detail.days?.isNotEmpty ?? false)) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          // Đã bấm quay lại trong lúc chờ thì không mở tấm đè lên Trang chủ.
+          if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) _useTrip(detail.summary);
+        });
+      }
+    }
     return detail == null ? _pending(context, value) : _content(context, detail);
   }
 
@@ -162,7 +203,7 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
   Widget _pending(BuildContext context, AsyncValue<SharedTripDetail> value) {
     final l10n = context.l10n;
     final error = value.error;
-    final gone = !value.isLoading && error is ApiFailure && error.code == 'COMMUNITY_SHARED_TRIP_NOT_FOUND';
+    final gone = !value.isLoading && isSharedTripGone(error);
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -182,7 +223,7 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
             Expanded(
               child: gone
                   ? StateView.empty(
-                      message: error.displayMessage ?? l10n.sharedTripGone,
+                      message: (error! as Failure).displayMessage ?? l10n.sharedTripGone,
                       actionLabel: l10n.sharedTripBack,
                       onAction: () => Navigator.of(context).maybePop(),
                     )
@@ -210,8 +251,9 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
     final translation = ref.watch(tripTranslationProvider(trip.id));
     final caption = trip.caption;
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final photos = _photos(context, trip);
     // Trên ảnh thì biểu tượng thanh hệ thống màu sáng.
-    final overlay = dark || (!_past && trip.photos.isNotEmpty) ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark;
+    final overlay = dark || (!_past && photos != null) ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: overlay,
@@ -226,7 +268,7 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _header(context, trip, interactions, actions),
+                  _header(context, trip, photos, interactions, actions),
                   _reactions(context, post, interactions, actions),
                   if (caption != null && caption.isNotEmpty) ...[
                     Padding(
@@ -280,7 +322,7 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
                               label: trip.isMine ? l10n.sharedTripOpenItinerary : l10n.sharedTripUse,
                               primary: true,
                               onPressed: () =>
-                                  trip.isMine ? navigator.openMyTrips(context) : _useTrip(trip),
+                                  trip.isMine ? _openOwn(navigator.openSharedTripItinerary) : _useTrip(trip),
                             ),
                           ),
                         ],
@@ -334,6 +376,7 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
 
   Widget _topBar(BuildContext context, SharedTripSummary trip) {
     final l10n = context.l10n;
+    final navigator = ref.read(communityNavigatorProvider);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: _past ? AppColors.background : AppOverlay.transparent,
@@ -369,27 +412,33 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
                 icon: AppIcons.shareNetwork,
                 label: l10n.sharedTripShare,
                 filled: true,
-                onPressed: () => ref.read(communityNavigatorProvider).openSend(context, trip.id),
+                onPressed: () =>
+                    trip.isMine ? _openOwn(navigator.openSharedTripAudience) : navigator.openSend(context, trip.id),
               ),
-              // Ẩn và báo cáo không áp cho bài của mình.
-              if (!trip.isMine) ...[
-                const SizedBox(width: AppSpace.s1),
-                PopupMenuButton<VoidCallback>(
-                  tooltip: l10n.communityOptions,
-                  icon: Icon(AppIcons.dotsThree, color: AppColors.textPrimary),
-                  style: IconButton.styleFrom(
-                    backgroundColor: AppColors.surface,
-                    minimumSize: const Size.square(AppSize.touchMin),
-                  ),
-                  onSelected: (action) => action(),
-                  itemBuilder: (_) => [
-                    _menuItem(AppIcons.eyeSlash, l10n.sharedTripHide, () => _hide(trip, wholeAuthor: false)),
-                    _menuItem(AppIcons.userMinus, l10n.communityHideAuthor(trip.author.displayName),
-                        () => _hide(trip, wholeAuthor: true)),
-                    _menuItem(AppIcons.flag, l10n.communityReport, () => _report(trip)),
-                  ],
+              const SizedBox(width: AppSpace.s1),
+              PopupMenuButton<VoidCallback>(
+                tooltip: l10n.communityOptions,
+                icon: Icon(AppIcons.dotsThree, color: AppColors.textPrimary),
+                style: IconButton.styleFrom(
+                  backgroundColor: AppColors.surface,
+                  minimumSize: const Size.square(AppSize.touchMin),
                 ),
-              ],
+                onSelected: (action) => action(),
+                // Ẩn và báo cáo không áp cho bài của mình.
+                itemBuilder: (_) => trip.isMine
+                    ? [
+                        if (navigator.canEditSharedTrip(context))
+                          _menuItem(AppIcons.notePencil, L10n.sharePostEditTitle,
+                              () => _openOwn(navigator.openSharedTripEditor)),
+                        _menuItem(AppIcons.eye, L10n.shareAudience, () => _openOwn(navigator.openSharedTripAudience)),
+                      ]
+                    : [
+                        _menuItem(AppIcons.eyeSlash, l10n.sharedTripHide, () => _hide(trip, wholeAuthor: false)),
+                        _menuItem(AppIcons.userMinus, l10n.communityHideAuthor(trip.author.displayName),
+                            () => _hide(trip, wholeAuthor: true)),
+                        _menuItem(AppIcons.flag, l10n.communityReport, () => _report(trip)),
+                      ],
+              ),
             ],
           ),
         ),
@@ -408,21 +457,40 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
         ),
       );
 
+  /// Băng ảnh đầu trang: ảnh riêng của chuyến, không có thì ảnh điểm đến. `null` khi không có ảnh nào.
+  Widget? _photos(BuildContext context, SharedTripSummary trip) {
+    final own = trip.photos;
+    if (own.isNotEmpty) return _Photos(count: own.length, builder: (_, i) => CommunityImage(photo: own[i]));
+    final catalog = ref.watch(destinationPhotosProvider).value ?? const [];
+    final pages = tripPhotoPages(trip, catalog);
+    if (!hasTripPhoto(pages, catalog)) return null;
+    // Nút thông tin ảnh nằm ngay dưới thanh trên, thẳng hàng với nút của thanh.
+    final barHeight = MediaQuery.paddingOf(context).top + AppSize.touchMin + AppSpace.s2 * 2;
+    return _Photos(
+      count: pages.length,
+      builder: (_, i) => TripPhoto(
+        page: pages[i],
+        height: _photoHeight,
+        infoInset: EdgeInsets.only(top: barHeight, right: AppSpace.s2),
+      ),
+    );
+  }
+
   /// Ảnh vuốt ngang, vé thông tin đè lên đáy ảnh.
   Widget _header(
     BuildContext context,
     SharedTripSummary trip,
+    Widget? photos,
     CommunityInteractions interactions,
     CommunityInteractionsController actions,
   ) {
-    final hasPhotos = trip.photos.isNotEmpty;
-    final top = hasPhotos
+    final top = photos != null
         ? _photoHeight - _ticketOverlap
         // Không có ảnh thì chừa chỗ cho thanh trên.
         : MediaQuery.paddingOf(context).top + AppSize.touchMin + AppSpace.s4;
     return Stack(
       children: [
-        if (hasPhotos) Positioned(top: 0, left: 0, right: 0, height: _photoHeight, child: _Photos(photos: trip.photos)),
+        if (photos != null) Positioned(top: 0, left: 0, right: 0, height: _photoHeight, child: photos),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -733,9 +801,10 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
 
 /// Ảnh bìa vuốt ngang, có chấm.
 class _Photos extends StatefulWidget {
-  const _Photos({required this.photos});
+  const _Photos({required this.count, required this.builder});
 
-  final List<CommunityPhoto> photos;
+  final int count;
+  final IndexedWidgetBuilder builder;
 
   @override
   State<_Photos> createState() => _PhotosState();
@@ -745,12 +814,20 @@ class _PhotosState extends State<_Photos> {
   int _page = 0;
 
   @override
+  void didUpdateWidget(_Photos old) {
+    super.didUpdateWidget(old);
+    // Số ảnh giảm thì PageView tự lùi trang nhưng không gọi `onPageChanged`.
+    _page = math.min(_page, math.max(0, widget.count - 1));
+  }
+
+  @override
   Widget build(BuildContext context) => Stack(
         fit: StackFit.expand,
         children: [
-          PageView(
+          PageView.builder(
+            itemCount: widget.count,
             onPageChanged: (i) => setState(() => _page = i),
-            children: [for (final p in widget.photos) CommunityImage(photo: p)],
+            itemBuilder: widget.builder,
           ),
           // Lớp tối phía trên để thanh hệ thống còn đọc được.
           Positioned(
@@ -770,7 +847,7 @@ class _PhotosState extends State<_Photos> {
               ),
             ),
           ),
-          if (widget.photos.length > 1)
+          if (widget.count > 1)
             Positioned(
               left: 0,
               right: 0,
@@ -779,7 +856,7 @@ class _PhotosState extends State<_Photos> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    for (var i = 0; i < widget.photos.length; i++)
+                    for (var i = 0; i < widget.count; i++)
                       Container(
                         width: 8,
                         height: 8,

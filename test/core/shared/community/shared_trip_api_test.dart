@@ -63,7 +63,7 @@ Map<String, Object?> _trip({bool withId = true}) => {
         'days': [
           {
             'date': null,
-            'activities': [{'placeId': 'p1', 'startTime': '08:00'}],
+            'activities': [{'place': {'id': 'p1'}, 'startTime': '08:00'}],
           },
         ],
       },
@@ -81,7 +81,53 @@ void main() {
     expect(request.headers.containsKey('Idempotency-Key'), isFalse);
     final dto = (result as Ok<SharedTripDto>).value;
     expect(dto.summary.id, 't 1');
-    expect(dto.itinerary!.days.single.activities.single.placeId, 'p1');
+    expect(dto.itinerary!.days.single.activities.single.place.id, 'p1');
+  });
+
+  // Hình dạng của `SharedTripResponse` ở travel-backend, khớp contract §3.4. `/v3/api-docs` ghi `placeId` vì springdoc lấy
+  // nhầm `Activity` của lệnh sửa lịch.
+  test('BUG-045: hoạt động mang `place` như máy chủ trả thật thì mở được chuyến, nơi lấy ở place', () async {
+    final (api, _) = _api((_) => _json({
+          'success': true,
+          'data': {
+            ..._trip(),
+            'itinerary': {
+              'timezone': 'Asia/Ho_Chi_Minh',
+              'days': [
+                {
+                  'dayIndex': 1,
+                  'date': '2027-01-10',
+                  'destinationId': 'd1',
+                  'isIntercityTravelDay': false,
+                  'activities': [
+                    {
+                      'date': '2027-01-10',
+                      'startTime': '09:00',
+                      'endTime': '10:30',
+                      'place': {
+                        'id': 'p7',
+                        'destinationId': 'd1',
+                        'type': 'attraction',
+                        'name': 'Cầu Rồng',
+                        'price': null,
+                        'category': 'landmark',
+                        'coverPhoto': null,
+                        'origin': 'catalog',
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        }));
+
+    final result = await api.getSharedTrip('t1');
+
+    final activity = (result as Ok<SharedTripDto>).value.itinerary!.days.single.activities.single;
+    expect((activity.startTime, activity.endTime), ('09:00', '10:30'));
+    final place = activity.place;
+    expect((place.id, place.name, place.type, place.category), ('p7', 'Cầu Rồng', 'attraction', 'landmark'));
   });
 
   test('TC-T108-9, AC-T108-5: 404 COMMUNITY_SHARED_TRIP_NOT_FOUND giữ mã và câu tiếng Việt', () async {

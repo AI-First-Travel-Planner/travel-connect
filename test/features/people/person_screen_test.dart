@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,7 +9,10 @@ import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
 import 'package:travel_connect/core/shared/community/presentation/post_card.dart';
+import 'package:travel_connect/core/shared/community/presentation/profile_header.dart';
+import 'package:travel_connect/core/shared/community/presentation/shared_trip_ticket.dart';
 import 'package:travel_connect/core/shared/community/state/community_interactions.dart';
+import 'package:travel_connect/core/shared/community/state/shared_post_revision.dart';
 import 'package:travel_connect/core/shared/visited_map/presentation/big_map_screen.dart';
 import 'package:travel_connect/core/shared/visited_map/presentation/visited_map.dart';
 import 'package:travel_connect/features/people/presentation/person_screen.dart';
@@ -16,8 +21,74 @@ import 'package:travel_connect/features/people/presentation/widgets/shared_trip_
 import 'package:travel_connect/features/people/state/person_controller.dart';
 
 import '../../support/fake_community_navigator.dart';
+import '../../support/profile_count.dart';
 
 const _follow = Key('person-follow');
+
+/// Người này chưa có check-in, cho ca chỉ kiểm phần chuyến.
+mixin _NoCheckins on MockCommunityRepository {
+  @override
+  Future<Result<CommunityPage<CheckinPost>>> fetchCheckins(String accountId) async =>
+      const Ok(CommunityPage(items: [], total: 0));
+}
+
+class _TripsOnlyRepo extends MockCommunityRepository with _NoCheckins {
+  _TripsOnlyRepo() : super(latency: Duration.zero);
+}
+
+const _private = ApiFailure(code: 'COMMUNITY_PROFILE_PRIVATE', messageVi: 'Tài khoản này đang riêng tư.');
+
+const _minhAnh = AuthorRef(accountId: 'u-minh-anh', displayName: 'Minh Anh');
+
+CheckinPost _checkin(String id, {String city = 'Huế', int day = 10, PostVisibility? visibility}) => CheckinPost(
+      id: id,
+      author: _minhAnh,
+      place: PostPlace(placeId: 'p-$id', name: 'Nơi $id', destinationName: city),
+      publishedAt: DateTime(2026, 12, day),
+      visibility: visibility,
+      likeCount: 3,
+    );
+
+SharedTripPost _trip(String id, {List<String> places = const ['Hội An'], int day = 12}) =>
+    SharedTripPost(SharedTripSummary(
+      id: id,
+      author: _minhAnh,
+      destinationNames: places,
+      dayCount: 1,
+      activityCount: 1,
+      publishedAt: DateTime(2026, 12, day),
+    ));
+
+/// Hai phần bài của Minh Anh do từng ca đặt, đếm lần đọc.
+class _PostsRepo extends MockCommunityRepository {
+  _PostsRepo({this.checkins = const [], this.trips = const [], this.total}) : super(latency: Duration.zero);
+
+  List<CheckinPost> checkins;
+  List<FeedPost> trips;
+
+  /// `null` là đúng số bài trong [checkins].
+  int? total;
+  Failure? checkinsFailure;
+  Failure? tripsFailure;
+  Completer<void>? checkinsGate;
+  var checkinReads = 0;
+  var tripReads = 0;
+
+  @override
+  Future<Result<CommunityPage<CheckinPost>>> fetchCheckins(String accountId) async {
+    checkinReads++;
+    await checkinsGate?.future;
+    if (checkinsFailure case final failure?) return Err(failure);
+    return Ok(CommunityPage(items: checkins, total: total ?? checkins.length));
+  }
+
+  @override
+  Future<Result<List<FeedPost>>> fetchPosts(String accountId) async {
+    tripReads++;
+    if (tripsFailure case final failure?) return Err(failure);
+    return Ok(trips);
+  }
+}
 
 class _PrivateRepo extends MockCommunityRepository {
   _PrivateRepo() : super(latency: Duration.zero);
@@ -33,6 +104,11 @@ class _PartialRepo extends MockCommunityRepository {
 
   var postsFail = true;
   Failure postsFailure = const ServerFailure();
+  var hasCheckins = true;
+
+  @override
+  Future<Result<CommunityPage<CheckinPost>>> fetchCheckins(String accountId) async =>
+      hasCheckins ? super.fetchCheckins(accountId) : const Ok(CommunityPage(items: [], total: 0));
 
   @override
   Future<Result<List<TogetherTrip>>> fetchTripsTogether(String accountId) async => const Err(ServerFailure());
@@ -51,8 +127,10 @@ class _PrivateStagingRepo extends MockCommunityRepository {
       const Ok(PersonProfile(accountId: 'a1', displayName: 'Minh Anh', isPrivate: true));
 
   @override
-  Future<Result<List<FeedPost>>> fetchPosts(String accountId) async =>
-      const Err(ApiFailure(code: 'COMMUNITY_PROFILE_PRIVATE', messageVi: 'Tài khoản này đang riêng tư.'));
+  Future<Result<List<FeedPost>>> fetchPosts(String accountId) async => const Err(_private);
+
+  @override
+  Future<Result<CommunityPage<CheckinPost>>> fetchCheckins(String accountId) async => const Err(_private);
 }
 
 class _CountingRepo extends MockCommunityRepository {
@@ -68,7 +146,7 @@ class _CountingRepo extends MockCommunityRepository {
 }
 
 /// Hai chuyến ghi cùng một nơi bằng hai tên.
-class _TwoNamesRepo extends MockCommunityRepository {
+class _TwoNamesRepo extends MockCommunityRepository with _NoCheckins {
   _TwoNamesRepo() : super(latency: Duration.zero);
 
   @override
@@ -138,7 +216,7 @@ void main() {
     expect(find.text('Minh Anh'), findsWidgets);
     expect(find.text('@minhanh'), findsOneWidget);
     expect(find.text('Ăn là chính, đi là phụ. Đà Nẵng và quanh đó.'), findsOneWidget);
-    expect(find.text('128 người theo dõi'), findsOneWidget);
+    expect(findProfileCount('128 người theo dõi'), findsOneWidget);
     expect(find.textContaining('lượt thích'), findsOneWidget);
     expect(find.text('Đang theo dõi bạn'), findsOneWidget);
     expect(find.text('Đi cùng bạn'), findsOneWidget);
@@ -157,11 +235,50 @@ void main() {
     expect(find.text('Đà Nẵng, Hội An'), findsOneWidget);
     expect(find.text('Điểm dừng'), findsOneWidget);
 
-    expect(find.text('Check-in 2'), findsNothing);
+    // Sang cho đổi 31/12/2026 (TASK-189 §11 A1): trước đó chưa có thẻ này.
+    expect(find.text('Check-in 2'), findsOneWidget);
 
     await _tap(tester, find.text('Chuyến đi 1'));
     expect(find.byType(PostCard), findsNothing);
     expect(find.byType(SharedTripTile), findsOneWidget);
+  });
+
+  testWidgets('xem lưới: check-in là ô ảnh, chuyến là vé, cao bằng nhau; chạm thì mở', (tester) async {
+    final navigator = await _open(tester, 'u-minh-anh');
+
+    await _tap(tester, find.bySemanticsLabel('Xem lưới'));
+    expect(find.byType(PostCard), findsNothing);
+    expect(find.byType(CheckinPhotoTile), findsNWidgets(2));
+    expect(find.byType(SharedTripTicketTile), findsOneWidget);
+    expect(
+      {for (final type in [CheckinPhotoTile, SharedTripTicketTile]) tester.getSize(find.byType(type).first)},
+      hasLength(1),
+    );
+    await _tap(tester, find.byType(CheckinPhotoTile).first);
+    await _tap(tester, find.text('Đà Nẵng, Hội An'));
+    expect(navigator.calls, [startsWith('post:'), 'trip:t1']);
+
+    await _tap(tester, find.bySemanticsLabel('Xem khung'));
+    expect(find.byType(PostCard), findsNWidgets(2));
+    expect(find.byType(SharedTripTile), findsOneWidget);
+  });
+
+  testWidgets('đang cuộn sâu mà đổi cách xem thì về đầu danh sách', (tester) async {
+    await _open(
+      tester,
+      'u-minh-anh',
+      repo: _PostsRepo(checkins: [for (var i = 1; i <= 12; i++) _checkin('$i', day: i)]),
+      size: const Size(390, 844),
+    );
+    final position = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('12')), findsNothing);
+
+    await tester.tap(find.bySemanticsLabel('Xem lưới'));
+    await tester.pumpAndSettle();
+    // Mới nhất đứng đầu, nằm ngay dưới hàng thẻ đang ghim.
+    expect(tester.getTopLeft(find.byKey(const ValueKey('12'))).dy, lessThan(200));
   });
 
   testWidgets('thẻ rỗng ghi rõ người này chưa chia sẻ loại đó', (tester) async {
@@ -179,7 +296,8 @@ void main() {
     await interactions.setPostHidden('p2', true);
     await tester.pumpAndSettle();
     expect(find.byType(PostCard), findsOneWidget);
-    expect(find.textContaining('Check-in'), findsNothing);
+    // Sang cho đổi 31/12/2026 (TASK-189 §11 A1): trước đó chưa có thẻ này.
+    expect(find.text('Check-in 1'), findsOneWidget);
 
     await interactions.setAuthorHidden('u-minh-anh', true);
     await tester.pumpAndSettle();
@@ -195,23 +313,24 @@ void main() {
     expect(find.textContaining('lượt thích'), findsNothing);
   });
 
-  testWidgets('TC-T111-14, AC-T111-6: hai thẻ Tất cả và Chuyến đi, không có thẻ Check-in', (tester) async {
+  // Sang cho đổi 31/12/2026 (TASK-189 §11 A1): trước đó hai thẻ, không có Check-in.
+  testWidgets('TC-T111-14, AC-T111-6: ba thẻ Tất cả, Check-in, Chuyến đi', (tester) async {
     await _open(tester, 'u-minh-anh');
 
     expect(find.text('Tất cả'), findsOneWidget);
+    expect(find.text('Check-in 2'), findsOneWidget);
     expect(find.text('Chuyến đi 1'), findsOneWidget);
-    expect(find.textContaining('Check-in'), findsNothing);
   });
 
   testWidgets('TC-T092-2: theo dõi thì số người theo dõi tăng, bấm lại về như cũ', (tester) async {
     await _open(tester, 'u-minh-anh');
 
     await _tap(tester, find.byKey(_follow));
-    expect(find.text('129 người theo dõi'), findsOneWidget);
+    expect(findProfileCount('129 người theo dõi'), findsOneWidget);
     expect(_inFollow('Đang theo dõi'), findsOneWidget);
 
     await _tap(tester, find.byKey(_follow));
-    expect(find.text('128 người theo dõi'), findsOneWidget);
+    expect(findProfileCount('128 người theo dõi'), findsOneWidget);
     expect(_inFollow('Theo dõi'), findsOneWidget);
   });
 
@@ -222,7 +341,7 @@ void main() {
     _container(tester).invalidate(personProfileProvider('u-minh-anh'));
     await tester.pumpAndSettle();
 
-    expect(find.text('129 người theo dõi'), findsOneWidget);
+    expect(findProfileCount('129 người theo dõi'), findsOneWidget);
   });
 
   testWidgets('theo dõi lỗi thì trả lại như cũ và báo', (tester) async {
@@ -232,7 +351,7 @@ void main() {
 
     await _tap(tester, find.byKey(_follow));
 
-    expect(find.text('128 người theo dõi'), findsOneWidget);
+    expect(findProfileCount('128 người theo dõi'), findsOneWidget);
     expect(_inFollow('Theo dõi'), findsOneWidget);
     expect(find.byType(SnackBar), findsOneWidget);
   });
@@ -270,7 +389,7 @@ void main() {
     repo.failWith = null;
     await _tap(tester, find.text('Thử lại'));
 
-    expect(find.text('128 người theo dõi'), findsOneWidget);
+    expect(findProfileCount('128 người theo dõi'), findsOneWidget);
   });
 
   testWidgets('người không còn thì báo không tìm thấy', (tester) async {
@@ -294,8 +413,9 @@ void main() {
     final repo = _PartialRepo();
     await _open(tester, 'u-minh-anh', repo: repo);
 
-    expect(find.text('128 người theo dõi'), findsOneWidget);
-    expect(find.textContaining('Đã tới'), findsNothing);
+    expect(findProfileCount('128 người theo dõi'), findsOneWidget);
+    // Sang cho đổi 31/12/2026 (TASK-189 §11 A1): thành phố này lấy từ bài check-in.
+    expect(find.text('Đã tới 1 thành phố'), findsOneWidget);
     expect(find.textContaining('cùng bạn'), findsNothing);
     expect(find.text('Chưa có bài công khai'), findsNothing);
 
@@ -309,7 +429,7 @@ void main() {
       ..postsFailure = const ApiFailure(code: 'COMMUNITY_PROFILE_PRIVATE', messageVi: 'Tài khoản này đang riêng tư.');
     await _open(tester, 'u-minh-anh', repo: repo);
 
-    expect(find.text('128 người theo dõi'), findsOneWidget);
+    expect(findProfileCount('128 người theo dõi'), findsOneWidget);
     expect(find.text('Tài khoản này đang riêng tư.'), findsOneWidget);
     expect(find.text('Thử lại'), findsNothing);
   });
@@ -353,7 +473,9 @@ void main() {
   });
 
   testWidgets('TC-T168-6, AC-T168-3: chuyến lỗi mạng thì không có bản đồ, Thử lại được thì có', (tester) async {
-    final repo = _PartialRepo()..postsFailure = const OfflineFailure();
+    final repo = _PartialRepo()
+      ..postsFailure = const OfflineFailure()
+      ..hasCheckins = false;
     await _open(tester, 'u-minh-anh', repo: repo);
     expect(find.byType(VisitedMap), findsNothing);
     expect(find.textContaining('Đã tới'), findsNothing);
@@ -374,7 +496,8 @@ void main() {
 
   for (final big in [false, true]) {
     testWidgets('TC-T168-8, AC-T168-5: chạm ghim ở bản đồ ${big ? 'lớn' : 'nhỏ'} rồi chạm chuyến', (tester) async {
-      final navigator = await _open(tester, 'u-minh-anh', size: big ? const Size(360, 800) : const Size(390, 2400));
+      final navigator = await _open(tester, 'u-minh-anh',
+          repo: _TripsOnlyRepo(), size: big ? const Size(360, 800) : const Size(390, 2400));
       if (big) await _tap(tester, _openBig);
 
       await _tap(tester, _onMap(_pin('Đà Nẵng, Hội An')));
@@ -391,7 +514,7 @@ void main() {
   }
 
   testWidgets('TC-T168-9: ẩn bài chuyến duy nhất thì bản đồ mất', (tester) async {
-    await _open(tester, 'u-minh-anh');
+    await _open(tester, 'u-minh-anh', repo: _TripsOnlyRepo());
 
     await _container(tester).read(communityInteractionsProvider.notifier).setPostHidden('t1', true);
     await tester.pumpAndSettle();
@@ -422,7 +545,7 @@ void main() {
   });
 
   testWidgets('§6.2: ẩn bài khi bản đồ lớn đang mở thì ghim và số thành phố đổi theo', (tester) async {
-    await _open(tester, 'u-minh-anh');
+    await _open(tester, 'u-minh-anh', repo: _TripsOnlyRepo());
     final interactions = _container(tester).read(communityInteractionsProvider.notifier);
     await _tap(tester, _openBig);
 
@@ -431,5 +554,235 @@ void main() {
 
     expect(find.text('Minh Anh · 0 thành phố'), findsOneWidget);
     expect(_onMap(_pin('Đà Nẵng')), findsNothing);
+  });
+
+  group('TASK-189 · thẻ Check-in', () {
+    testWidgets('TC-T189-6, 7, AC-T189-1: thẻ Tất cả xếp hai loại mới trước, thẻ Check-in chỉ có PostCard', (tester) async {
+      final navigator = await _open(
+        tester,
+        'u-minh-anh',
+        repo: _PostsRepo(checkins: [_checkin('moi', day: 14), _checkin('cu', day: 8)], trips: [_trip('giua')]),
+      );
+
+      expect(find.text('Tất cả'), findsOneWidget);
+      expect(find.text('Check-in 2'), findsOneWidget);
+      expect(find.text('Chuyến đi 1'), findsOneWidget);
+      double top(String id) => tester.getTopLeft(find.byKey(ValueKey(id))).dy;
+      expect(top('moi'), lessThan(top('giua')));
+      expect(top('giua'), lessThan(top('cu')));
+
+      await _tap(tester, find.text('Check-in 2'));
+      expect(find.byType(PostCard), findsNWidgets(2));
+      expect(find.byType(SharedTripTile), findsNothing);
+
+      await _tap(tester, find.bySemanticsLabel('Mở ảnh 1 của Nơi moi'));
+      expect(navigator.calls, ['post:moi']);
+    });
+
+    testWidgets('TASK-193: chạm tên người này trên thẻ bài không mở chồng trang của họ', (tester) async {
+      final navigator = await _open(tester, 'u-minh-anh', repo: _PostsRepo(checkins: [_checkin('c1')]));
+      final name = find.descendant(of: find.byType(PostCard), matching: find.text('Minh Anh'));
+      await tester.ensureVisible(name);
+      await tester.pumpAndSettle();
+      await tester.tap(name, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(navigator.calls, isEmpty);
+    });
+
+    testWidgets('A3: số trên thẻ là tổng của máy chủ, trừ bài đã ẩn trong phiên', (tester) async {
+      await _open(tester, 'u-minh-anh', repo: _PostsRepo(checkins: [_checkin('1'), _checkin('2')], total: 73));
+      expect(find.text('Check-in 73'), findsOneWidget);
+
+      await _container(tester).read(communityInteractionsProvider.notifier).setPostHidden('1', true);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Check-in 72'), findsOneWidget);
+    });
+
+    testWidgets('TC-T189-8, AC-T189-6: chưa có check-in thì ghi rõ', (tester) async {
+      await _open(tester, 'u-minh-anh', repo: _PostsRepo(trips: [_trip('1')]));
+
+      await _tap(tester, find.text('Check-in'));
+
+      expect(find.text('Minh Anh chưa chia sẻ check-in nào.'), findsOneWidget);
+      expect(find.byType(PostCard), findsNothing);
+      expect(find.byType(SharedTripTile), findsNothing);
+    });
+
+    testWidgets('TC-T189-9, AC-T189-4: check-in lỗi thì chuyến vẫn hiện, Thử lại chỉ đọc lại check-in', (tester) async {
+      final repo = _PostsRepo(checkins: [_checkin('1')], trips: [_trip('t')])..checkinsFailure = const ServerFailure();
+      await _open(tester, 'u-minh-anh', repo: repo);
+
+      expect(find.byType(SharedTripTile), findsOneWidget);
+      expect(find.text('Check-in'), findsOneWidget);
+      await _tap(tester, find.text('Chuyến đi 1'));
+      expect(find.text('Thử lại'), findsNothing);
+      await _tap(tester, find.text('Check-in'));
+      expect(find.text('Thử lại'), findsOneWidget);
+      expect(find.text('Minh Anh chưa chia sẻ check-in nào.'), findsNothing);
+      await _tap(tester, find.text('Tất cả'));
+
+      // Đang đọc lại: chuyến vẫn ở đó, câu lỗi cũ đã bỏ.
+      repo
+        ..checkinsFailure = null
+        ..checkinsGate = Completer<void>();
+      await tester.tap(find.text('Thử lại'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(SharedTripTile), findsOneWidget);
+      expect(find.text('Thử lại'), findsNothing);
+
+      repo.checkinsGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(PostCard), findsOneWidget);
+      expect((repo.checkinReads, repo.tripReads), (2, 1));
+    });
+
+    testWidgets('AC-T189-4: chuyến lỗi thì check-in vẫn hiện, Thử lại chỉ đọc lại chuyến', (tester) async {
+      final repo = _PostsRepo(checkins: [_checkin('1')], trips: [_trip('t')])..tripsFailure = const OfflineFailure();
+      await _open(tester, 'u-minh-anh', repo: repo);
+      expect(find.byType(PostCard), findsOneWidget);
+      expect(find.text('Chuyến đi'), findsOneWidget);
+
+      repo.tripsFailure = null;
+      await _tap(tester, find.text('Thử lại'));
+
+      expect(find.byType(SharedTripTile), findsOneWidget);
+      expect((repo.checkinReads, repo.tripReads), (1, 2));
+    });
+
+    testWidgets('§4: một phần còn đang tải thì chưa hiện thẻ, chưa báo rỗng', (tester) async {
+      final repo = _PostsRepo(checkins: [_checkin('1')])..checkinsGate = Completer<void>();
+      await _open(tester, 'u-minh-anh', repo: repo);
+
+      expect(find.text('Tất cả'), findsNothing);
+      expect(find.text('Chưa có bài công khai'), findsNothing);
+
+      repo.checkinsGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Check-in 1'), findsOneWidget);
+    });
+
+    for (final (name, checkins, trips) in [
+      ('cả hai phần', _private, _private),
+      ('chỉ phần check-in', _private, null),
+      ('phần chuyến riêng tư, check-in lỗi mạng', const OfflineFailure(), _private),
+    ]) {
+      testWidgets('TC-T189-10, AC-T189-5: $name báo riêng tư thì một câu, không Thử lại, không bản đồ', (tester) async {
+        final repo = _PostsRepo(checkins: [_checkin('1')], trips: [_trip('t')])
+          ..checkinsFailure = checkins
+          ..tripsFailure = trips;
+        await _open(tester, 'u-minh-anh', repo: repo);
+
+        expect(find.text('Tài khoản này đang riêng tư.'), findsOneWidget);
+        expect(find.text('Thử lại'), findsNothing);
+        expect(find.text('Tất cả'), findsNothing);
+        expect(find.byType(VisitedMap), findsNothing);
+      });
+    }
+
+    testWidgets('TC-T189-17: thành phố chỉ có check-in, chạm check-in trong tấm thì mở bài', (tester) async {
+      final navigator = await _open(tester, 'u-minh-anh',
+          repo: _PostsRepo(checkins: [_checkin('h1')], trips: [_trip('t', places: ['Hà Nội'])]));
+
+      expect(find.text('Đã tới 2 thành phố'), findsOneWidget);
+      await _tap(tester, _onMap(_pin('Huế')));
+      expect(_inSheet(find.text('Nơi h1')), findsOneWidget);
+      expect(_inSheet(find.text('1 check-in')), findsOneWidget);
+      expect(_inSheet(find.textContaining('chuyến đi')), findsNothing);
+
+      await _tap(tester, _inSheet(find.text('Nơi h1')));
+      expect(navigator.calls, ['post:h1']);
+      expect(find.byType(PersonCitySheet), findsNothing);
+    });
+
+    testWidgets('FR-T189-4: tấm thành phố có cả hai loại, bỏ bài đã ẩn', (tester) async {
+      await _open(tester, 'u-minh-anh',
+          repo: _PostsRepo(checkins: [_checkin('h1'), _checkin('h2')], trips: [_trip('t', places: ['Huế'])]));
+
+      await _tap(tester, _onMap(_pin('Huế')));
+      expect(_inSheet(find.text('1 chuyến đi · 2 check-in')), findsOneWidget);
+      await _tap(tester, _inSheet(find.byIcon(Icons.close)));
+
+      await _container(tester).read(communityInteractionsProvider.notifier).setPostHidden('h1', true);
+      await tester.pumpAndSettle();
+      await _tap(tester, _onMap(_pin('Huế')));
+      expect(_inSheet(find.text('1 chuyến đi · 1 check-in')), findsOneWidget);
+      expect(_inSheet(find.text('Nơi h1')), findsNothing);
+    });
+
+    testWidgets('§6.5: thích một bài check-in thì tổng lượt thích tăng theo', (tester) async {
+      await _open(tester, 'u-minh-anh');
+      int likes() => tester
+          .widgetList<ProfileCount>(find.byType(ProfileCount))
+          .singleWhere((count) => count.unit == 'lượt thích')
+          .value;
+      final before = likes();
+      final post = tester.widgetList<PostCard>(find.byType(PostCard)).first.post;
+
+      await _container(tester).read(communityInteractionsProvider.notifier).toggleLike(post);
+      await tester.pumpAndSettle();
+
+      expect(likes(), before + 1);
+    });
+
+    // `Profile.likeCount` chỉ tính bài công khai (community-api §3.1).
+    test('§6.5: thích bài check-in mức Bạn bè không đổi tổng lượt thích của trang', () {
+      const profile = PersonProfile(accountId: 'u-minh-anh', displayName: 'Minh Anh', likeCount: 10);
+      int? after(PostVisibility visibility) => likeCountNow(
+            profile,
+            [_checkin('1', visibility: visibility)],
+            const CommunityInteractions(likes: {'1': (isLiked: true, likeCount: 4)}),
+          );
+      expect(after(PostVisibility.public), 11);
+      expect(after(PostVisibility.followers), 10);
+    });
+
+    testWidgets('§6.6: bỏ chặn xong thì đọc lại cả check-in', (tester) async {
+      final repo = _PostsRepo(checkins: [_checkin('1')]);
+      await _open(tester, 'u-minh-anh', repo: repo);
+      await _container(tester).read(communityInteractionsProvider.notifier).setBlocked('u-minh-anh', true);
+      await tester.pumpAndSettle();
+      final reads = repo.checkinReads;
+
+      await _tap(tester, find.text('Bỏ chặn'));
+
+      expect(repo.checkinReads, reads + 1);
+      expect(find.byType(PostCard), findsOneWidget);
+    });
+
+    testWidgets('TC-T189-4, FR-T189-1: bài của mình đổi ở nơi khác thì đọc lại đúng một lần, giữ bài đang hiện', (tester) async {
+      final repo = _PostsRepo(checkins: [_checkin('1')]);
+      await _open(tester, 'u-minh-anh', repo: repo);
+      expect(repo.checkinReads, 1);
+
+      repo
+        ..checkins = [_checkin('2', day: 15), _checkin('1')]
+        ..checkinsGate = Completer<void>();
+      _container(tester).read(sharedPostRevisionProvider.notifier).bump();
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(PostCard), findsOneWidget);
+
+      repo.checkinsGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(PostCard), findsNWidgets(2));
+      expect(repo.checkinReads, 2);
+    });
+
+    testWidgets('TC-T189-15: 360×640, cỡ chữ 130% không tràn ở ba thẻ và tấm thành phố', (tester) async {
+      await _open(tester, 'u-minh-anh',
+          repo: _PostsRepo(checkins: [_checkin('h1')], trips: [_trip('t', places: ['Huế'])], total: 1234),
+          size: const Size(360, 640),
+          textScale: 1.3);
+
+      await _tap(tester, _onMap(_pin('Huế')));
+      expect(tester.takeException(), isNull);
+      await _tap(tester, _inSheet(find.byIcon(Icons.close)));
+      await _tap(tester, find.text('Check-in 1234'));
+      await _tap(tester, find.text('Chuyến đi 1'));
+
+      expect(tester.takeException(), isNull);
+    });
   });
 }

@@ -94,16 +94,8 @@ Future<void> _tapLink(WidgetTester tester, String label) async {
   await tester.pump();
 }
 
-const _goneFromSettings = [
-  'Hoạt động của bạn',
-  'Đóng góp địa điểm',
-  'Đóng góp của tôi',
-  'Lời mời',
-  'Yêu cầu',
-  'Nhập mã giới thiệu',
-  'Đã nhập mã giới thiệu',
-  'Góp ý và báo lỗi',
-];
+/// Won't (F-14). Dòng chờ máy chủ thì hiện mờ từ 31/12, kiểm ở `test/settings_screen_test.dart`.
+const _goneFromSettings = ['Nhập mã giới thiệu', 'Đã nhập mã giới thiệu'];
 
 const _goneFromPrivacy = ['La Cà nhớ sở thích', 'La Cà đang nhớ', 'Hiện trang cá nhân trên Google'];
 
@@ -348,23 +340,19 @@ void main() {
     }
   });
 
-  testWidgets('TC-09 · Cài đặt không còn dòng chưa có máy chủ, các dòng khác đủ', (tester) async {
+  testWidgets('TC-09 · Cài đặt không có mã giới thiệu, các dòng khác đủ', (tester) async {
     await _pump(tester, const SettingsScreen());
 
     for (final text in _goneFromSettings) {
       expect(find.text(text), findsNothing, reason: text);
     }
     for (final text in [
-      L10n.settingsPreferences,
       L10n.settingsNotifications,
       L10n.settingsOffline,
-      L10n.settingsSupport,
       L10n.settingsReplayGuide,
       L10n.settingsPrivacy,
       L10n.settingsBlockedPeople,
-      L10n.settingsAccount,
       L10n.settingsSignOut,
-      L10n.settingsDeleteAccount,
       L10n.settingsPrivacyPolicy,
       L10n.settingsTerms,
     ]) {

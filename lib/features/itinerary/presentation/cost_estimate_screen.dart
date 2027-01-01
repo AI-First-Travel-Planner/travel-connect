@@ -19,9 +19,12 @@ import '../state/saved_itinerary_controller.dart';
 /// RD-64: chi phí ước tính của lịch đã lưu trên máy chủ. Dùng chung [savedItineraryProvider] với RD-63 nên mở
 /// từ RD-63 không đọc thêm.
 class CostEstimateScreen extends ConsumerStatefulWidget {
-  const CostEstimateScreen({super.key, required this.tripId});
+  const CostEstimateScreen({super.key, required this.tripId, this.canEditTrip = true});
 
   final String tripId;
+
+  /// Ngân sách, số người thuộc thông tin chuyến: chỉ Trưởng nhóm có lối sửa (`collab-api.md` §1.2).
+  final bool canEditTrip;
 
   @override
   ConsumerState<CostEstimateScreen> createState() => _CostEstimateScreenState();
@@ -93,7 +96,7 @@ class _CostEstimateScreenState extends ConsumerState<CostEstimateScreen> {
     return CostEstimateView(
       estimate: cost,
       dayCount: itinerary.days.length,
-      onEditTrip: _editTrip,
+      onEditTrip: widget.canEditTrip ? _editTrip : null,
       banner: error == null && refresh.failure == null
           ? null
           : Semantics(

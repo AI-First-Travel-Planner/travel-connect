@@ -41,6 +41,13 @@ class FirebaseIdentityClient implements IdentityClient {
     messageVi: 'Không đăng nhập được. Vui lòng thử lại sau.',
   );
 
+  /// Token của máy chủ sai hoặc hết hạn: mở lại bằng chính nó cũng không được. Câu báo như [_unknown] vì Đăng nhập bằng
+  /// số cũng dùng; nơi khác phân biệt bằng mã.
+  static const _customTokenRejected = ApiFailure(
+    code: 'AUTH_IDENTITY_CUSTOM_TOKEN_REJECTED',
+    messageVi: 'Không đăng nhập được. Vui lòng thử lại sau.',
+  );
+
   static const _phoneTooMany = ApiFailure(
     code: 'AUTH_PHONE_TOO_MANY_REQUESTS',
     messageVi: 'Bạn đã yêu cầu quá nhiều mã. Vui lòng thử lại sau.',
@@ -176,7 +183,10 @@ class FirebaseIdentityClient implements IdentityClient {
       await _auth.signInWithCustomToken(customToken);
       return const Ok(null);
     } on FirebaseAuthException catch (error) {
-      return Err(_failureFor(error));
+      return Err(switch (error.code) {
+        'invalid-custom-token' || 'custom-token-mismatch' => _customTokenRejected,
+        _ => _failureFor(error),
+      });
     } catch (_) {
       return const Err(_unknown);
     }

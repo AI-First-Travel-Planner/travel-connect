@@ -28,7 +28,10 @@ import 'package:travel_connect/features/itinerary/domain/itinerary_save.dart';
 import 'package:travel_connect/features/itinerary/presentation/detail_screen.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
 import 'package:travel_connect/features/itinerary/state/saved_itinerary_controller.dart';
+import 'package:travel_connect/features/tour/presentation/tour_detail_screen.dart';
+import 'package:travel_connect/features/tour/state/tour_controllers.dart';
 
+import '../../support/fake_tour_repository.dart';
 import '../../support/sample_plan.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
@@ -246,13 +249,14 @@ class _Home extends StatelessWidget {
   );
 }
 
-Widget _app(_Server server, Widget home, {AppState? state}) => ProviderScope(
+Widget _app(_Server server, Widget home, {AppState? state, FakeTourRepository? tours}) => ProviderScope(
   retry: (_, _) => null,
   overrides: [
     itineraryRepositoryProvider.overrideWithValue(server),
     itinerarySaveRepositoryProvider.overrideWithValue(server),
     placeSearchRepositoryProvider.overrideWithValue(server),
     destinationCatalogRepositoryProvider.overrideWithValue(_Catalog()),
+    tourRepositoryProvider.overrideWithValue(tours ?? FakeTourRepository()),
   ],
   child: AppScope(
     state: state ?? AppState(),
@@ -276,9 +280,9 @@ void _test(String description, Future<void> Function(WidgetTester) body, {Size s
   });
 }
 
-Future<_Server> _openTrip(WidgetTester tester, {_Server? server}) async {
+Future<_Server> _openTrip(WidgetTester tester, {_Server? server, FakeTourRepository? tours}) async {
   final repo = server ?? _Server();
-  await tester.pumpWidget(_app(repo, const _Home()));
+  await tester.pumpWidget(_app(repo, const _Home(), tours: tours));
   await _tap(tester, find.text('Mở A'));
   return repo;
 }
@@ -673,6 +677,91 @@ void main() {
     expect(server.calls.length, before);
   });
 
+  group('TASK-034 · tour ở RD-18', () {
+    final row = find.byKey(const ValueKey('rd18-tour-t1'));
+    Finder inRow(String text) => find.descendant(of: row, matching: find.text(text));
+
+    _test('chip Tour: dòng tour có tên, giá, thời lượng, nhãn mẫu; chạm mở RD-19b, về còn chip Tour', (tester) async {
+      final tours = FakeTourRepository(
+        tours: [
+          tourSummary('t1', destinationId: _destId, name: 'Cù Lao Chàm một ngày', priceVnd: 390000),
+          tourSummary('t2', destinationId: _destId, priceVnd: null, durationMinutes: null, isSample: false),
+        ],
+        details: {'t1': tourDetail('t1', destinationId: _destId, name: 'Cù Lao Chàm một ngày')},
+      );
+      final server = await _openTrip(tester, tours: tours);
+      await _openSheet(tester, menu: _vi.addMenuTour);
+      final before = server.calls.length;
+
+      expect(tours.calls, contains((destinationId: _destId, q: null, limit: 20, offset: 0)));
+      expect(inRow('Cù Lao Chàm một ngày'), findsOneWidget);
+      expect(inRow('390.000 đ · 4 giờ'), findsOneWidget);
+      expect(inRow('Dữ liệu mẫu'), findsOneWidget);
+      final second = find.byKey(const ValueKey('rd18-tour-t2'));
+      Finder inSecond(String text) => find.descendant(of: second, matching: find.text(text));
+      expect(inSecond('Giá: chưa xác định · Thời lượng: chưa xác định'), findsOneWidget);
+      expect(inSecond('Dữ liệu mẫu'), findsNothing);
+      expect(find.text(_vi.placeNoData('Đà Nẵng')), findsNothing);
+
+      await _tap(tester, row);
+      expect(tester.widget<TourDetailScreen>(find.byType(TourDetailScreen)).tourId, 't1');
+      expect(find.text('Đà Nẵng'), findsOneWidget);
+      await _tap(tester, find.bySemanticsLabel(L10n.back));
+      expect(row, findsOneWidget);
+      expect(tester.widget<AppChip>(find.widgetWithText(AppChip, _vi.placeChipTour)).selected, isTrue);
+      expect(server.calls.length, before, reason: 'chạm tour không ghi vào lịch');
+    });
+
+    _test('chip Tour: đọc lỗi thì có Thử lại', (tester) async {
+      final tours = FakeTourRepository(tours: [tourSummary('t1', destinationId: _destId)])
+        ..failure = const OfflineFailure();
+      await _openTrip(tester, tours: tours);
+      await _openSheet(tester, menu: _vi.addMenuTour);
+      expect(find.text(_vi.stateOfflineMessage), findsOneWidget);
+
+      tours.failure = null;
+      await _tap(tester, find.text('Thử lại'));
+      expect(row, findsOneWidget);
+    });
+
+    _test('gõ để tìm: tour khớp tên nằm sau các nơi, mở tour rồi về vẫn còn chữ', (tester) async {
+      final tours = FakeTourRepository(
+        tours: [tourSummary('t1', destinationId: _destId, name: 'Lặn biển Cù Lao Chàm')],
+        details: {'t1': tourDetail('t1', destinationId: _destId)},
+      );
+      await _openTrip(tester, tours: tours);
+      await _openSheet(tester);
+      await _type(tester, 'biển');
+
+      expect(tours.calls.last, (destinationId: _destId, q: 'biển', limit: 20, offset: 0));
+      expect(tester.getTopLeft(row).dy, greaterThan(tester.getTopLeft(find.text('Biển An Bàng')).dy));
+
+      await _tap(tester, row);
+      expect(find.byType(TourDetailScreen), findsOneWidget);
+      await _tap(tester, find.bySemanticsLabel(L10n.back));
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'biển');
+      expect(row, findsOneWidget);
+    });
+
+    _test('gõ để tìm: chỉ tour khớp thì hiện tour, không báo "không tìm thấy"; tour đọc lỗi thì danh sách nơi còn nguyên', (
+      tester,
+    ) async {
+      final tours = FakeTourRepository(tours: [tourSummary('t1', destinationId: _destId, name: 'Thác Datanla')]);
+      await _openTrip(tester, tours: tours);
+      await _openSheet(tester);
+      await _type(tester, 'thác');
+      expect(row, findsOneWidget);
+      expect(find.text(_vi.placeNotFound('Đà Nẵng')), findsNothing);
+
+      tours.failure = const ServerFailure();
+      await _type(tester, 'biển');
+      expect(find.text('Biển An Bàng'), findsOneWidget);
+      expect(find.text('Thử lại'), findsNothing);
+      await _type(tester, 'zzz');
+      expect(find.text(_vi.placeNotFound('Đà Nẵng')), findsOneWidget);
+    });
+  });
+
   group('TC-27 · chuyến cục bộ và phương án đang xem giữ tấm cũ', () {
     PlanningJob job(AppState state) {
       final draft = TripDraft(
@@ -699,17 +788,16 @@ void main() {
       expect(server.calls, isEmpty);
     });
 
-    _test('phương án của máy chủ (RD-63e) vẫn khoá sửa (BUG-024)', (tester) async {
+    _test('phương án của máy chủ (RD-63e) không có nút cộng (BUG-051)', (tester) async {
       final server = _Server();
       final state = AppState();
       await tester.pumpWidget(
         _app(server, DetailScreen(job: job(state), optionIndex: 0, onChoose: () {}), state: state),
       );
 
-      await _tap(tester, find.byTooltip(_vi.itineraryAddToDay(1)));
+      await tester.pumpAndSettle();
 
-      expect(find.text(_vi.itineraryEditUnsupported), findsOneWidget);
-      expect(find.text(_vi.addMenuAttraction), findsNothing);
+      expect(find.byTooltip(_vi.itineraryAddToDay(1)), findsNothing);
       expect(server.calls, isEmpty);
     });
   });
@@ -1429,7 +1517,7 @@ void main() {
           ],
         );
         expect(find.text('Khách sạn Sông Hàn'), findsOneWidget);
-      });
+      }, size: const Size(2400, 3000));
     }
 
     _test('TC-T166-10: mở từ ngày cuối: đổi chỗ ở của điểm đến ngày đó, không đụng điểm đến kia', (tester) async {

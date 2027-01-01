@@ -1,5 +1,6 @@
 // TASK-120 · TC-13: một đường ghi lịch thật, lần đọc về muộn không đè lịch mới; bản hoàn tác (FR-T120-5).
 // TASK-122 · TC-T122-5 → 8, 19 → 21: áp đề xuất của La Cà qua `ItineraryProposalApplier` (FR-T122-4).
+// TASK-208 · TC-T208-19: `currentVersion` của cổng áp đề xuất.
 // TASK-124 · TC-T124-8 → 14, 21, 23 → 25: Hoàn tác đề xuất (FR-T124-2, FR-T124-4).
 
 import 'dart:async';
@@ -11,6 +12,7 @@ import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/assistant_proposal/domain/change_proposal.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
+import 'package:travel_connect/features/itinerary/domain/itinerary_repository.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_save.dart';
 import 'package:travel_connect/features/itinerary/state/activity_detail_controller.dart';
 import 'package:travel_connect/features/itinerary/state/saved_itinerary_controller.dart';
@@ -74,25 +76,27 @@ void main() {
     expect(container.read(savedItineraryProvider(_trip)).requireValue.version, 1);
   });
 
-  test('TC-13 (b), (c): đang lưu dở thì save() và setPinned() trả null, không gửi thêm', () async {
+  test('TC-13 (b), (c): đang lưu dở thì save(), patchActivity(), swapBackup() trả null, không gửi thêm', () async {
     final server = FakeServerItinerary(serverItinerary())..gate = Completer<void>();
     final (_, saved) = await _open(server);
 
     final first = saved.save(_late(server.current));
     expect(await saved.save(_late(server.current)), isNull);
-    expect(await saved.setPinned('b', true, 5), isNull);
+    expect(await saved.patchActivity('b', const ActivityPatch(version: 5, isPinned: true)), isNull);
+    expect(await saved.swapBackup('b', 5), isNull);
     server.gate!.complete();
 
     expect(await first, isA<Ok<Itinerary>>());
     expect(server.puts, hasLength(1));
     expect(server.pins, isEmpty);
+    expect(server.swaps, isEmpty);
   });
 
-  test('setPinned: PATCH đúng version, state là lịch phản hồi', () async {
+  test('patchActivity: PATCH đúng version, state là lịch phản hồi', () async {
     final server = FakeServerItinerary(serverItinerary());
     final (container, saved) = await _open(server);
 
-    await saved.setPinned('b', true, 5);
+    await saved.patchActivity('b', const ActivityPatch(version: 5, isPinned: true));
 
     expect(server.pins, [(activityId: 'b', isPinned: true, version: 5)]);
     expect(container.read(savedItineraryProvider(_trip)).requireValue.find('b')!.activity.isPinned, isTrue);
@@ -135,7 +139,7 @@ void main() {
       server
         ..gate = Completer<void>()
         ..failures.add(const ServerFailure());
-      final other = saved.setPinned('a', true, 6);
+      final other = saved.patchActivity('a', const ActivityPatch(version: 6, isPinned: true));
 
       expect(await editor.undo(token, serverBacked: true), isNull);
       expect(container.read(itineraryEditorProvider(_trip)), isNotNull);
@@ -178,6 +182,22 @@ void main() {
   group('ItineraryProposalApplier (TASK-122)', () {
     ItineraryProposalApplier applierOf(ProviderContainer container) =>
         ItineraryProposalApplier(() => container.read(savedItineraryProvider(_trip).notifier));
+
+    test('TC-T208-19: currentVersion là version của lịch; đang tải thì null; vừa lưu xong thì version mới', () async {
+      final server = FakeServerItinerary(serverItinerary());
+      final loading = Completer<Result<Itinerary>>();
+      server.loadReplies.add(() => loading.future);
+      final container = _container(server, null);
+      final applier = applierOf(container);
+      expect(applier.currentVersion, isNull);
+
+      loading.complete(Ok(server.current));
+      await container.read(savedItineraryProvider(_trip).future);
+      expect(applier.currentVersion, 5);
+
+      await container.read(savedItineraryProvider(_trip).notifier).save(_late(server.current));
+      expect(applier.currentVersion, 6);
+    });
 
     test('TC-T122-5: 200 → một lần PUT, state là lịch mới, ProposalApplied ở ngày đổi đầu tiên', () async {
       final server = FakeServerItinerary(serverItinerary());
@@ -408,7 +428,7 @@ void main() {
       final (container, server, applier, handle, _) = await applied();
       server.gate = Completer<void>();
       final saved = container.read(savedItineraryProvider(_trip).notifier);
-      final other = saved.setPinned('a', true, 999);
+      final other = saved.patchActivity('a', const ActivityPatch(version: 999, isPinned: true));
 
       expect(await applier.undo(handle), isA<ProposalUndoBusy>());
       server.gate!.complete();

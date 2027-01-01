@@ -9,12 +9,18 @@ import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/result/failure.dart';
+import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
 import 'package:travel_connect/core/shared/saved/state/saved_controller.dart';
 import 'package:travel_connect/features/place/domain/place_detail.dart';
 import 'package:travel_connect/features/place/presentation/place_detail_screen.dart';
 import 'package:travel_connect/features/place/state/place_detail_controller.dart';
+import 'package:travel_connect/features/place/state/place_review_controller.dart';
+import 'package:travel_connect/features/place/state/place_shared_trips_controller.dart';
 
+import '../../../support/fake_community_navigator.dart';
 import '../../../support/fake_place_repository.dart';
+import '../../../support/fake_place_review_repository.dart';
+import '../../../support/fake_place_shared_trip_repository.dart';
 import '../../../support/fake_saved_repository.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
@@ -34,6 +40,9 @@ Future<void> _pump(
   await tester.pumpWidget(ProviderScope(
     overrides: [
       placeRepositoryProvider.overrideWithValue(places ?? FakePlaceRepository()),
+      placeReviewRepositoryProvider.overrideWithValue(FakePlaceReviewRepository()),
+      placeSharedTripRepositoryProvider.overrideWithValue(FakePlaceSharedTripRepository()),
+      ...communityOverrides(MockCommunityRepository(latency: Duration.zero), FakeCommunityNavigator()),
       placeUtcNowProvider.overrideWithValue(() => DateTime.utc(2027, 1, 4, 3)),
       savedRepositoryProvider.overrideWithValue(saved),
     ],

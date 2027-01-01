@@ -5,10 +5,11 @@
     <uses-permission android:name="android.permission.USE_BIOMETRIC" tools:node="remove" />
     <uses-permission android:name="android.permission.USE_FINGERPRINT" tools:node="remove" />
     <uses-permission android:name="com.google.android.providers.gsf.permission.READ_GSERVICES" tools:node="remove" />
-    <!-- Vị trí chỉ lúc dùng app, mức gần đúng, qua geolocator (TASK-160, ADR-AP-04). SDK Vietmap tự khai thêm vị trí chính xác
-         và trạng thái Wi-Fi: vị trí chính xác mở ở TASK-035, Wi-Fi state không dùng (ADR-E05 S21). Không bao giờ xin quyền nền (AC-TK-10.3). -->
+    <!-- Vị trí chỉ lúc dùng app, qua geolocator (TASK-160, ADR-AP-04). Mức chính xác cho check-in (TASK-191); người dùng vẫn
+         chọn được mức gần đúng. SDK Vietmap tự khai thêm trạng thái Wi-Fi: không dùng (ADR-E05 S21). Không bao giờ xin quyền
+         nền (AC-TK-10.3). -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" tools:node="remove" />
     <!-- Thông báo đẩy FCM (TASK-153, ADR-E12). Chỉ xin khi người dùng bấm "Bật thông báo" (AC-KP-77.1). -->
@@ -23,6 +24,9 @@
          trên Play Console trước khi lên bất kỳ track nào (B-40). -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <!-- Lưu video phim nhìn lại vào Thư viện ảnh (TASK-044, ADR-AP-05). Chỉ Android 8, 9 cần, xin khi bấm "Tạo video";
+         từ Android 10 app ghi tệp của mình qua MediaStore mà không cần quyền. -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
     <application
         android:label="Travel Connect"
         android:name="${applicationName}"
@@ -50,6 +54,17 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Nút "Mở app" trên trang chờ của link chia sẻ chuyến: travelconnect://s/{linkToken} (TASK-195). Không phải
+                 App Links nên không có autoVerify. BROWSABLE để trình duyệt mở được app. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="travelconnect" android:host="s"/>
+            </intent-filter>
+            <!-- MainActivity tự đưa đường dẫn sang Dart. Để Flutter tự điều hướng thì token bị coi là tên route và vào
+                 nhật ký lỗi. -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
         </activity>
         <!-- Service chạy nền của geolocator: app chỉ đọc vị trí một lần khi đang mở nên gỡ (ADR-AP-04). -->
         <service android:name="com.baseflow.geolocator.GeolocatorLocationService" tools:node="remove" />

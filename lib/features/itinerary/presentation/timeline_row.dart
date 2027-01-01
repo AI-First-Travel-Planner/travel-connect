@@ -157,6 +157,7 @@ class TimelineCard extends StatelessWidget {
     required this.name,
     required this.address,
     required this.onTap,
+    this.addressMaxLines = 2,
     this.pinned = false,
     this.price,
     this.more,
@@ -169,7 +170,12 @@ class TimelineCard extends StatelessWidget {
 
   /// Đã qua [cardAddress].
   final String address;
-  final VoidCallback onTap;
+
+  /// `null` thì hiện đủ, không cắt.
+  final int? addressMaxLines;
+
+  /// `null` thì thẻ chỉ để xem.
+  final VoidCallback? onTap;
   final bool pinned;
 
   /// `null` thì không có nhãn giá.
@@ -223,8 +229,8 @@ class TimelineCard extends StatelessWidget {
                     ),
                     Text(
                       address,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                      maxLines: addressMaxLines,
+                      overflow: addressMaxLines == null ? null : TextOverflow.ellipsis,
                       style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
                     ),
                     if (price case final text?)

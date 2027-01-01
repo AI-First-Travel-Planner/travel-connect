@@ -10,15 +10,22 @@ import '../../../../core/data/destination_catalog.dart';
 import '../../../../core/design_system/tokens/app_colors.dart';
 import '../../../../core/design_system/tokens/app_dimens.dart';
 import '../../../../core/design_system/tokens/app_typography.dart';
-import '../../../../core/di/account_display_name.dart';
 import '../../../../core/l10n/l10n_context.dart';
 import '../../../../core/l10n/strings.dart';
-import '../../../../core/models/me_content.dart';
+import '../../../../core/shared/community/domain/community_models.dart';
 import '../../../../core/shared/community/domain/community_repository.dart' show FollowListKind;
+import '../../../../core/shared/community/presentation/post_card.dart';
+import '../../../../core/shared/community/presentation/profile_header.dart';
+import '../../../../core/shared/community/presentation/profile_tabs.dart';
+import '../../../../core/shared/community/presentation/shared_trip_ticket.dart';
 import '../../../../core/shared/community/state/community_interactions.dart';
 import '../../../../core/shared/community/state/community_providers.dart';
+import '../../../../core/shared/community/state/person_checkins.dart';
+import '../../../../core/shared/community/state/profile_grid.dart';
 import '../../../../core/shared/trip_list/domain/trip_manage.dart';
+import '../../../../core/shared/trip_list/presentation/trip_ticket.dart';
 import '../../../../core/shared/trip_list/state/trip_list_controller.dart';
+import '../../../../core/shared/trip_members/domain/trip_access.dart';
 import '../../../../core/shared/visited_map/domain/visited_city.dart';
 import '../../../../core/shared/visited_map/presentation/big_map_screen.dart';
 import '../../../../core/shared/visited_map/presentation/visited_map.dart';
@@ -26,6 +33,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_mascot.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../../core/widgets/state_view.dart';
+import '../../../../core/widgets/ticket.dart';
 import '../../share/domain/trip_share.dart';
 import '../../share/presentation/share_trip_sheet.dart';
 import '../../share/state/my_trip_shares_provider.dart';
@@ -38,7 +46,6 @@ import 'sheets/city_sheet.dart';
 import 'sheets/edit_sheet.dart';
 import 'sheets/followers_sheet.dart';
 import 'sheets/photo_sheet.dart';
-import 'widgets/checkin_card.dart';
 import 'widgets/me_avatar.dart';
 import 'widgets/trip_card.dart';
 
@@ -49,7 +56,7 @@ import 'widgets/trip_card.dart';
 /// sơ, chọn ảnh đại diện và thành phố mở ngay trên màn này.
 ///
 /// Tên, tên người dùng, giới thiệu, số theo dõi, ảnh đại diện đọc từ máy chủ (`community-api.md`
-/// v0.2, TASK-016, 169); chuyến đi và mức ai xem được cũng vậy (TASK-172). Check-in chờ F-62, vẫn từ [AppState].
+/// v0.2, TASK-016, 169); chuyến đi, mức ai xem được (TASK-172) và bài check-in (TASK-189) cũng vậy.
 /// Prototype: `spikes/design/man-36.js` (`SCREEN.me`).
 class MeScreen extends ConsumerStatefulWidget {
   const MeScreen({super.key, this.showNav = true});
@@ -93,14 +100,8 @@ class _MeScreenState extends ConsumerState<MeScreen> {
     super.dispose();
   }
 
-  /// Bài đã thích / đã lưu trong phiên xem; chưa có backend cho hai hành động này.
-  final Set<String> _liked = {};
-  final Set<String> _savedPosts = {};
-
   @override
   Widget build(BuildContext context) {
-    final state = AppScope.of(context);
-    final checkins = state.checkins;
     final tripList = ref.watch(_tripsProvider);
     // Lần đọc gần nhất lỗi thì không dùng danh sách cũ; đổi phiên (`isReloading`) thì không giữ chuyến của người trước.
     final tripsFailure = tripList.isLoading ? null : tripList.error;
@@ -111,8 +112,15 @@ class _MeScreenState extends ConsumerState<MeScreen> {
       for (final t in trips ?? const <TripSummary>[])
         if (t.phase == TripPhase.ongoing || t.phase == TripPhase.past) t,
     ];
-    final cities = visitedCities(checkins, visited);
     final profile = ref.watch(myProfileControllerProvider);
+    // Bài check-in đọc theo mã tài khoản nên chờ hồ sơ. Hồ sơ đọc lại (cùng tài khoản) thì giữ mã, không đọc lại bài.
+    final accountId = profile.hasError || profile.isReloading ? null : profile.value?.accountId;
+    final checkinPage = accountId == null ? null : ref.watch(personCheckinsProvider(accountId));
+    final checkinPart = checkinPage ?? profile;
+    final checkinsFailure = checkinPart.isLoading ? null : checkinPart.error;
+    // Như phần chuyến: lỗi thì không dùng danh sách cũ. Đổi tài khoản thì đổi mã nên không giữ bài của người trước.
+    final checkins = checkinPage == null || checkinPage.hasError ? null : checkinPage.value;
+    final cities = visitedCities(checkins?.items ?? const [], visited);
     final avatar = ref.watch(avatarControllerProvider);
     ref.listen(avatarControllerProvider, _onAvatar);
     final loaded = profile.value;
@@ -128,6 +136,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
         _Header(
           name: name,
           username: loaded?.username,
+          onEdit: loaded == null || profile.hasError ? null : () => _openEdit(context, loaded),
           onSaved: () => _openSaved(context),
           onWallet: () => _notBuilt(context),
           onSettings: () => _openSettings(context),
@@ -154,35 +163,36 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                 ),
                 child: VisitedMap(
                   cities: cities,
-                  onOpenBig: () => _openBigMap(context, cities, visited),
-                  onCity: (group) => _openCity(context, group, visited),
+                  onOpenBig: () => _openBigMap(context, cities, visited, checkins?.items ?? const []),
+                  onCity: (group) => _openCity(context, group, visited, checkins?.items ?? const []),
                 ),
               ),
             ),
           ),
         ],
-        _Tabs(
-          index: _tab,
-          checkins: checkins.length,
-          trips: trips?.length ?? 0,
-          onSelect: (i) => setState(() => _tab = i),
+        ProfileTabs(
+          labels: [
+            L10n.meTabAll,
+            _countLabel(L10n.meTabCheckin, checkins?.total),
+            _countLabel(L10n.meTabTrips, trips?.length),
+          ],
+          selected: _tab,
+          onSelected: (i) => setState(() => _tab = i),
         ),
-        _Body(
-          tab: _tab,
-          checkins: checkins,
+        // Con trực tiếp của ListView để thẻ ảnh (tới 50 bài) chỉ dựng khi cuộn tới.
+        ..._posts(
+          grid: ref.watch(profileGridProvider),
+          author: AuthorRef(
+            accountId: accountId ?? '',
+            displayName: name ?? L10n.meYou,
+            avatar: switch (loaded?.avatar?.url) { final url? => CommunityPhoto.network(url), null => null },
+          ),
+          accountId: accountId,
+          checkins: checkins?.items,
+          checkinsFailure: checkinsFailure,
           trips: trips,
           tripsFailure: tripsFailure,
-          onRetryTrips: () => ref.invalidate(_tripsProvider),
           levels: levels,
-          avatarUrl: ref.watch(accountAvatarProvider)?.url,
-          name: name ?? L10n.meUnnamed,
-          liked: _liked,
-          saved: _savedPosts,
-          onLike: (c) => setState(() => _liked.contains(c.id) ? _liked.remove(c.id) : _liked.add(c.id)),
-          onSave: (c) => setState(() => _savedPosts.contains(c.id) ? _savedPosts.remove(c.id) : _savedPosts.add(c.id)),
-          onOpenTrip: _openTrip,
-          onPrivacy: _openShare,
-          onCreateTrip: () => _leaveThenReload(ref.read(communityNavigatorProvider).openCreateTrip(context)),
         ),
       ],
     );
@@ -206,11 +216,117 @@ class _MeScreenState extends ConsumerState<MeScreen> {
     );
   }
 
+  /// Danh sách của thẻ đang chọn. [accountId], [checkins], [trips] là `null` khi chưa đọc được: đang tải, hoặc lỗi thì có
+  /// câu lỗi đi kèm. [levels] là mức xem theo mã chuyến.
+  List<Widget> _posts({
+    required bool grid,
+    required AuthorRef author,
+    required String? accountId,
+    required List<CheckinPost>? checkins,
+    required Object? checkinsFailure,
+    required List<TripSummary>? trips,
+    required Object? tripsFailure,
+    required Map<String, ShareLevel?>? levels,
+  }) {
+    final checkinStatus = [
+      if (checkinsFailure != null)
+        StateView.failure(
+          checkinsFailure,
+          onRetry: () => accountId == null
+              ? ref.read(myProfileControllerProvider.notifier).retry()
+              : ref.invalidate(personCheckinsProvider(accountId)),
+        )
+      else if (checkins == null)
+        const StateView.loading(),
+    ];
+    final checkinCards = [
+      if (checkinsFailure == null)
+        for (final post in checkins ?? const <CheckinPost>[])
+          grid
+              ? CheckinPhotoTile(
+                  key: ValueKey(post.id),
+                  post: post,
+                  onTap: () => ref.read(communityNavigatorProvider).openPost(context, post),
+                )
+              : PostCard(key: ValueKey(post.id), post: post, opensAuthor: false),
+    ];
+    final tripStatus = [
+      if (tripsFailure != null)
+        StateView.failure(tripsFailure, onRetry: () => ref.invalidate(_tripsProvider))
+      else if (trips == null)
+        const StateView.loading(),
+    ];
+    final tripCards = [
+      if (tripsFailure == null)
+        for (final t in trips ?? const <TripSummary>[])
+          // Chỉ Trưởng nhóm đổi được ai xem chuyến: vai trò khác không có nhãn, không có nút (TASK-037).
+          switch (t.myRole.canManageTrip ? _levelOf(t.id, levels) : null) {
+            final level when grid => TripTicketTile(
+                key: ValueKey(t.id),
+                trip: t,
+                badge: level == null ? null : TripLevelBadge(level: level),
+                onTap: () => _openTrip(t),
+              ),
+            final level => TripCard(
+                key: ValueKey(t.id),
+                trip: t,
+                author: author,
+                level: level,
+                onOpen: () => _openTrip(t),
+                onPrivacy: () => _openShare(t),
+              ),
+          },
+    ];
+    List<Widget> laid(List<Widget> cards) => grid ? ticketGridRows(context, cards) : cards;
+    final checkinRows = [...checkinStatus, ...laid(checkinCards)];
+    final tripRows = [...tripStatus, ...laid(tripCards)];
+    Widget invite(String title) => _Empty(
+          title: title,
+          body: L10n.meEmptyTripsBody,
+          action: L10n.homePlan,
+          icon: Icons.auto_awesome,
+          onTap: () => _leaveThenReload(ref.read(communityNavigatorProvider).openCreateTrip(context)),
+        );
+    const gap = SizedBox(height: AppSpace.s2);
+    if (_tab == 1) {
+      if (checkinRows.isNotEmpty) return [gap, ...checkinRows];
+      return [
+        _Empty(
+          title: L10n.meEmptyCheckinTitle,
+          body: L10n.meEmptyCheckinBody,
+          action: L10n.meCheckin,
+          icon: Icons.photo_camera_outlined,
+          onTap: () => _leaveThenReload(openCheckinFlow(context)),
+        ),
+      ];
+    }
+    if (_tab == 2) return tripRows.isEmpty ? [invite(L10n.meEmptyTripsTitle)] : [gap, ...tripRows];
+    if (checkinRows.isEmpty && tripRows.isEmpty) return [invite(L10n.meEmptyAllTitle)];
+    return [
+      gap,
+      // Hồ sơ còn chờ hoặc lỗi thì đầu trang đã báo, không lặp ở đây.
+      if (accountId != null) ...checkinStatus,
+      // Phần nào đang tải hoặc lỗi thì chưa có thẻ, nên gộp hai loại không đổi thứ tự.
+      ...laid([...checkinCards, ...tripCards]),
+      ...tripStatus,
+      // Chưa biết có check-in hay không nên chỉ nói về chuyến.
+      if (checkinsFailure != null && tripRows.isEmpty) invite(L10n.meEmptyTripsTitle),
+    ];
+  }
+
+  static String _countLabel(String label, int? count) => (count ?? 0) > 0 ? '$label $count' : label;
+
+  /// Chuyến không có trong danh sách chia sẻ là Riêng tư; `null` là chưa biết.
+  static ShareLevel? _levelOf(String tripId, Map<String, ShareLevel?>? levels) => switch (levels) {
+    null => null,
+    final known => known.containsKey(tripId) ? known[tripId] : ShareLevel.private,
+  };
+
   /// Thành phố đã tới: nơi của bài check-in, rồi điểm đến của [visited] (chuyến đang đi, đã đi). Nơi không có toạ độ thì
   /// bỏ qua (AC-KP-68.3); "TP.HCM" và "Hồ Chí Minh" là một, ghi theo tên gặp trước.
-  static List<VisitedCity> visitedCities(List<Checkin> checkins, List<TripSummary> visited) {
+  static List<VisitedCity> visitedCities(List<CheckinPost> checkins, List<TripSummary> visited) {
     final map = <String, VisitedCity>{};
-    void add(String name, String? photo) {
+    void add(String name) {
       final spot = DestinationCatalog.find(name);
       if (spot == null || !spot.hasCoords) return;
       map.putIfAbsent(
@@ -219,17 +335,17 @@ class _MeScreenState extends ConsumerState<MeScreen> {
           name: name,
           lat: spot.lat!,
           lng: spot.lng!,
-          photo: photo ?? DestinationCatalog.coverFor(name),
+          photo: DestinationCatalog.coverFor(name),
         ),
       );
     }
 
     for (final checkin in checkins) {
-      if (checkin.city != null) add(checkin.city!, checkin.photo);
+      if (checkin.place.destinationName case final city?) add(city);
     }
     for (final trip in visited) {
       for (final d in trip.destinations ?? const <TripDestinationRef>[]) {
-        add(d.name, null);
+        add(d.name);
       }
     }
     return map.values.toList();
@@ -246,68 +362,44 @@ class _MeScreenState extends ConsumerState<MeScreen> {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
   }
 
-  /// Phần hồ sơ khi đã đọc xong: ảnh và giới thiệu, hai số theo dõi (ẩn khi máy chủ không trả số), nút Sửa hồ sơ.
+  /// Phần hồ sơ khi đã đọc xong: ảnh, tên, hai số theo dõi (ẩn khi máy chủ không trả số), rồi giới thiệu.
   List<Widget> _profileSection(BuildContext context, MyProfile p, AvatarState avatar) {
     final bio = p.bio ?? '';
     final followers = p.followerCount;
     final following = p.followingCount;
     return [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            MeAvatar(
-              imageUrl: p.avatar?.url,
-              working: avatar is AvatarWorking ? avatar : null,
-              onTap: avatarTap(ref, avatar, _openPhoto),
+      ProfileIdentity(
+        avatar: MeAvatar(
+          imageUrl: p.avatar?.url,
+          size: ProfileIdentity.avatarSize,
+          working: avatar is AvatarWorking ? avatar : null,
+          onTap: avatarTap(ref, avatar, _openPhoto),
+        ),
+        // Chưa đặt tên người dùng thì tên hiển thị đã ở dòng trên cùng.
+        name: p.username == null ? null : p.displayName ?? L10n.meUnnamed,
+        details: [
+          // Hai số chỉ hiện khi có cả hai.
+          if (followers != null && following != null) ...[
+            ProfileCount(
+              value: followers,
+              unit: L10n.meFollowersUnit,
+              onTap: () => _openFollowList(p.accountId, FollowListKind.followers),
             ),
-            const SizedBox(width: 18),
-            Expanded(
-              child: bio.isNotEmpty ? _Bio(bio: bio) : _AddBio(onTap: () => _openEdit(context, p)),
+            ProfileCount(
+              value: following,
+              unit: L10n.meFollowingUnit,
+              onTap: () => _openFollowList(p.accountId, FollowListKind.following),
             ),
           ],
-        ),
+        ],
       ),
       Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s5),
         child: AvatarStatusLine(onPickOther: _openPhoto),
       ),
-      // Hai số chỉ hiện khi có cả hai.
-      if (followers != null && following != null)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-          child: Row(
-            children: [
-              Flexible(
-                child: _FollowerCount(
-                  count: followers,
-                  label: L10n.meFollowersUnit,
-                  onTap: () => _openFollowList(p.accountId, FollowListKind.followers),
-                ),
-              ),
-              const SizedBox(width: 20),
-              Flexible(
-                child: _FollowerCount(
-                  count: following,
-                  label: L10n.meFollowingUnit,
-                  onTap: () => _openFollowList(p.accountId, FollowListKind.following),
-                ),
-              ),
-            ],
-          ),
-        ),
       Padding(
-        padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
-        child: SizedBox(
-          width: double.infinity,
-          child: AppButton(
-            label: L10n.meEdit,
-            icon: Icons.edit_outlined,
-            variant: AppButtonVariant.tonal,
-            onPressed: () => _openEdit(context, p),
-          ),
-        ),
+        padding: const EdgeInsets.fromLTRB(AppSpace.s5, AppSpace.s3, AppSpace.s5, 0),
+        child: bio.isNotEmpty ? _Bio(bio: bio) : _AddBio(onTap: () => _openEdit(context, p)),
       ),
     ];
   }
@@ -369,7 +461,12 @@ class _MeScreenState extends ConsumerState<MeScreen> {
     _avatarSnack = null;
   }
 
-  Future<void> _openCity(BuildContext context, List<VisitedCity> group, List<TripSummary> visited) async {
+  Future<void> _openCity(
+    BuildContext context,
+    List<VisitedCity> group,
+    List<TripSummary> visited,
+    List<CheckinPost> checkins,
+  ) async {
     final keys = {for (final c in group) _cityKey(c.name)};
     await showAppSheet<void>(
       context: context,
@@ -380,12 +477,16 @@ class _MeScreenState extends ConsumerState<MeScreen> {
             if (t.destinations?.any((d) => keys.contains(_cityKey(d.name))) ?? false) t,
         ],
         checkins: [
-          for (final c in AppScope.read(context).checkins)
-            if (c.city != null && keys.contains(_cityKey(c.city!))) c,
+          for (final c in checkins)
+            if (c.place.destinationName case final city? when keys.contains(_cityKey(city))) c,
         ],
         onOpenTrip: (trip) {
           Navigator.of(context).pop();
           _openTrip(trip);
+        },
+        onOpenCheckin: (post) {
+          Navigator.of(context).pop();
+          ref.read(communityNavigatorProvider).openPost(context, post);
         },
       ),
     );
@@ -414,11 +515,16 @@ class _MeScreenState extends ConsumerState<MeScreen> {
     ref.invalidate(_tripsProvider);
   }
 
-  void _openBigMap(BuildContext context, List<VisitedCity> cities, List<TripSummary> visited) {
+  void _openBigMap(
+    BuildContext context,
+    List<VisitedCity> cities,
+    List<TripSummary> visited,
+    List<CheckinPost> checkins,
+  ) {
     Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => BigMapScreen(
         cities: cities,
-        onCity: (group) => _openCity(context, group, visited),
+        onCity: (group) => _openCity(context, group, visited, checkins),
       ),
     ));
   }
@@ -432,6 +538,7 @@ class _Header extends StatelessWidget {
   const _Header({
     required this.name,
     required this.username,
+    required this.onEdit,
     required this.onSaved,
     required this.onWallet,
     required this.onSettings,
@@ -440,8 +547,11 @@ class _Header extends StatelessWidget {
   /// `null` khi hồ sơ chưa đọc xong hoặc đọc lỗi: chưa hiện tên nào, không hiện tên mẫu.
   final String? name;
 
-  /// `null` khi chưa đặt tên người dùng: ẩn dòng "@…".
+  /// `null` khi chưa đặt tên người dùng: dòng trên cùng là [name].
   final String? username;
+
+  /// `null` khi hồ sơ chưa đọc được: chưa có gì để sửa.
+  final VoidCallback? onEdit;
   final VoidCallback onSaved;
   final VoidCallback onWallet;
   final VoidCallback onSettings;
@@ -449,23 +559,16 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 38, 8, 0),
+      padding: const EdgeInsets.fromLTRB(AppSpace.s5, AppSpace.s2, AppSpace.s2, 0),
       child: Row(
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  name ?? '',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.headlineXs.copyWith(letterSpacing: -0.5),
-                ),
-                if (username != null)
-                  Text('@$username', style: AppTypography.bodyMd.copyWith(color: AppColors.textSecondary)),
-              ],
+            child: ProfileTitle(
+              key: const Key('me-edit'),
+              username: username,
+              name: name,
+              onEdit: onEdit,
+              editLabel: L10n.meEdit,
             ),
           ),
           AppIconButton(icon: Icons.bookmark_border, label: L10n.meSaved, onPressed: onSaved),
@@ -485,7 +588,7 @@ class _Bio extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(bio, style: AppTypography.body.copyWith(color: AppColors.textPrimary));
+    return Text(bio, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary));
   }
 }
 
@@ -503,236 +606,12 @@ class _AddBio extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.s1),
           child: Text(
             L10n.meAddBio,
             style: AppTypography.bodyMd.copyWith(color: AppColors.textSecondary),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _FollowerCount extends StatelessWidget {
-  const _FollowerCount({required this.count, required this.label, required this.onTap});
-
-  final int count;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return MergeSemantics(
-      child: Semantics(
-        button: true,
-        child: InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(
-                    '$count $label',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.bodyMd.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Tabs extends StatelessWidget {
-  const _Tabs({required this.index, required this.checkins, required this.trips, required this.onSelect});
-
-  final int index;
-  final int checkins;
-  final int trips;
-  final ValueChanged<int> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final labels = [
-      L10n.meTabAll,
-      checkins > 0 ? '${L10n.meTabCheckin} $checkins' : L10n.meTabCheckin,
-      trips > 0 ? '${L10n.meTabTrips} $trips' : L10n.meTabTrips,
-    ];
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 32, 20, 0),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (var i = 0; i < labels.length; i++)
-              Padding(
-                padding: EdgeInsets.only(right: i == labels.length - 1 ? 0 : 22),
-                child: Semantics(
-                  selected: i == index,
-                  button: true,
-                  child: InkWell(
-                    onTap: () => onSelect(i),
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 48),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        border: i == index
-                            ? Border(bottom: BorderSide(color: AppColors.textPrimary, width: 3))
-                            : null,
-                      ),
-                      child: Text(
-                        labels[i],
-                        style: AppTypography.bodyLg.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: i == index ? AppColors.textPrimary : AppColors.textMuted,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Body extends StatelessWidget {
-  const _Body({
-    required this.tab,
-    required this.checkins,
-    required this.trips,
-    required this.tripsFailure,
-    required this.onRetryTrips,
-    required this.levels,
-    required this.avatarUrl,
-    required this.name,
-    required this.liked,
-    required this.saved,
-    required this.onLike,
-    required this.onSave,
-    required this.onOpenTrip,
-    required this.onPrivacy,
-    required this.onCreateTrip,
-  });
-
-  final int tab;
-  final List<Checkin> checkins;
-
-  /// `null` khi chưa đọc được: đang tải, hoặc lỗi thì có [tripsFailure].
-  final List<TripSummary>? trips;
-  final Object? tripsFailure;
-  final VoidCallback onRetryTrips;
-
-  /// Mức xem theo mã chuyến; `null` khi chưa đọc được.
-  final Map<String, ShareLevel?>? levels;
-
-  /// Ảnh đại diện nhỏ của mình trên thẻ check-in.
-  final String? avatarUrl;
-
-  /// Tên hiển thị trên thẻ check-in của mình, lấy từ hồ sơ máy chủ.
-  final String name;
-  final Set<String> liked;
-  final Set<String> saved;
-  final ValueChanged<Checkin> onLike;
-  final ValueChanged<Checkin> onSave;
-  final ValueChanged<TripSummary> onOpenTrip;
-  final ValueChanged<TripSummary> onPrivacy;
-  final VoidCallback onCreateTrip;
-
-  /// Chuyến không có trong danh sách chia sẻ là Riêng tư; `null` là chưa biết.
-  ShareLevel? _levelOf(String tripId) => switch (levels) {
-    null => null,
-    final known => known.containsKey(tripId) ? known[tripId] : ShareLevel.private,
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final checkinCards = [
-      for (final c in checkins)
-        CheckinCard(
-          key: ValueKey(c.id),
-          checkin: c,
-          avatarUrl: avatarUrl,
-          avatarName: name,
-          liked: liked.contains(c.id),
-          saved: saved.contains(c.id),
-          onLike: () => onLike(c),
-          onSave: () => onSave(c),
-        ),
-    ];
-    if (tab == 1 && checkinCards.isEmpty) return const _CheckinSoon();
-    final failure = tripsFailure;
-    final tripRows = [
-      if (failure != null)
-        StateView.failure(failure, onRetry: onRetryTrips)
-      else if (trips == null)
-        const StateView.loading()
-      else
-        for (final t in trips!)
-          TripCard(
-            key: ValueKey(t.id),
-            trip: t,
-            level: _levelOf(t.id),
-            onOpen: () => onOpenTrip(t),
-            onPrivacy: () => onPrivacy(t),
-          ),
-    ];
-    final list = switch (tab) {
-      1 => checkinCards,
-      2 => tripRows,
-      _ => [...checkinCards, ...tripRows],
-    };
-    if (list.isEmpty) {
-      return _Empty(
-        title: tab == 2 ? L10n.meEmptyTripsTitle : L10n.meEmptyAllTitle,
-        body: L10n.meEmptyTripsBody,
-        action: L10n.homePlan,
-        icon: Icons.auto_awesome,
-        onTap: onCreateTrip,
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpace.s2),
-      child: Column(children: list),
-    );
-  }
-}
-
-/// Thẻ Check-in khi chưa có bài: chức năng làm ở F-62 nên ghi "Sắp có", không có nút (cùng kiểu thẻ chưa có ở RD-63).
-class _CheckinSoon extends StatelessWidget {
-  const _CheckinSoon();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(32, 36, 32, 0),
-      child: Column(
-        children: [
-          Icon(Icons.photo_camera_outlined, size: 48, color: AppColors.textMuted),
-          const SizedBox(height: AppSpace.s3),
-          Text(L10n.meEmptyCheckinTitle, textAlign: TextAlign.center, style: AppTypography.titleMd),
-          const SizedBox(height: AppSpace.s3),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s3, vertical: AppSpace.s1),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceVariant,
-              borderRadius: BorderRadius.circular(AppMetrics.pill),
-            ),
-            child: Text(context.l10n.quickSoon, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-          ),
-        ],
       ),
     );
   }

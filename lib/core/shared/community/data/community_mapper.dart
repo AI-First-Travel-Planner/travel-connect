@@ -19,7 +19,7 @@ AuthorRef toAuthor(ProfileSummaryDto dto) {
 /// Ảnh theo cỡ chỗ hiện: nhỏ (≤ 56dp) dùng `thumbUrl`, [large] dùng `url`; thiếu một URL thì lấy URL còn lại (TASK-170).
 CommunityPhoto? toPhoto(MediaRefDto? dto, {bool large = false}) {
   final url = large ? dto?.url ?? dto?.thumbUrl : dto?.thumbUrl ?? dto?.url;
-  return url == null ? null : CommunityPhoto.network(url);
+  return url == null ? null : CommunityPhoto.network(url, mediaId: dto?.mediaId);
 }
 
 /// Contract chỉ có ba loại; loại khác tính vào `other`.
@@ -35,6 +35,7 @@ SharedTripSummary toSummary(SharedTripSummaryDto dto) => SharedTripSummary(
       id: dto.id,
       author: toAuthor(dto.author),
       destinationNames: [for (final d in dto.destinations) d.name],
+      destinationIds: [for (final d in dto.destinations) d.id],
       dayCount: dto.dayCount,
       activityCount: dto.activityCount,
       isMine: dto.isMine,
@@ -54,6 +55,48 @@ SharedTripSummary toSummary(SharedTripSummaryDto dto) => SharedTripSummary(
     );
 
 FeedPost toFeedPost(SharedTripSummaryDto dto) => SharedTripPost(toSummary(dto));
+
+FeedPost toFeedItem(FeedItemDto dto) => switch (dto) {
+      SharedTripItemDto(:final trip) => toFeedPost(trip),
+      CheckInItemDto(:final checkIn) => toCheckin(checkIn),
+    };
+
+/// Điểm sao và khoảng cách của nơi chưa có trong contract §3.14 nên để `null`.
+CheckinPost toCheckin(CheckInDto dto) => CheckinPost(
+      id: dto.id,
+      author: toAuthor(dto.author),
+      place: PostPlace(
+        placeId: dto.place.placeId,
+        name: dto.place.name,
+        type: toStopType(dto.place.type),
+        address: dto.place.address,
+        destinationName: dto.place.destinationName,
+      ),
+      publishedAt: dto.createdAt,
+      isMine: dto.isMine,
+      caption: dto.story,
+      photos: [for (final photo in dto.photos) ?toPhoto(photo, large: true)],
+      ratings: switch (dto.ratings) {
+        null => null,
+        final r => FourRatings(food: r.food, price: r.price, space: r.space, service: r.service),
+      },
+      costVnd: dto.costVnd,
+      visibility: toPostVisibility(dto.visibility),
+      visitedOn: dto.visitedOn,
+      version: dto.version,
+      isVerified: dto.isVerified,
+      likeCount: dto.likeCount,
+      commentCount: dto.commentCount,
+      isLiked: dto.isLiked,
+      isSaved: dto.isSaved,
+    );
+
+/// Giá trị lạ thì chọn mức kín nhất (TASK-188 §6.2).
+PostVisibility toPostVisibility(String value) => switch (value) {
+      'public' => PostVisibility.public,
+      'followers' => PostVisibility.followers,
+      _ => PostVisibility.private,
+    };
 
 /// Gộp các loại cùng về một [StopType], cộng dồn số, giữ thứ tự gặp lần đầu.
 List<StopCount> _stopCounts(List<StopCountDto> rows) {

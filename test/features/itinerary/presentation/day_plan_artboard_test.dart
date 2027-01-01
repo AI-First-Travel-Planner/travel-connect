@@ -16,7 +16,9 @@ import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/trip_list/data/fake_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
+import 'package:travel_connect/features/assistant/domain/assistant.dart';
 import 'package:travel_connect/features/assistant/presentation/assistant_screen.dart';
+import 'package:travel_connect/features/assistant/state/assistant_chat_controller.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_repository.dart';
@@ -62,6 +64,21 @@ class _Repo implements ItineraryRepository {
   Future<Result<List<PlaceCandidate>>> searchPlaces(String tripId, {ActivityKind? kind, String? destinationId}) => _edit();
   @override
   Future<Result<ItineraryEdit>> swapBackup(String tripId, String activityId, int version) => _edit();
+}
+
+/// La Cà chưa có tin nào: các ca ở đây chỉ kiểm đường mở RD-28 (TASK-208).
+class _EmptyAssistant implements AssistantRepository {
+  @override
+  Future<Result<AssistantHistory>> fetchHistory(String tripId, {String? before}) async => const Ok(AssistantHistory());
+  @override
+  Future<Result<AssistantReply>> fetchReply(String messageId) => throw UnimplementedError();
+  @override
+  Future<Result<AssistantSendReceipt>> send({
+    String? conversationId,
+    String? tripId,
+    required String text,
+    required String idempotencyKey,
+  }) => throw UnimplementedError();
 }
 
 ItineraryActivity _act(String id, String name, int start, {ActivityKind kind = ActivityKind.attraction, bool pinned = false}) =>
@@ -141,6 +158,7 @@ Itinerary _itinerary() => Itinerary(
 Widget _host(Widget home, {_Repo? repo, AppState? state}) => ProviderScope(
   retry: (_, _) => null,
   overrides: [
+    assistantRepositoryProvider.overrideWithValue(_EmptyAssistant()),
     itineraryRepositoryProvider.overrideWithValue(repo ?? _Repo(() => Ok(_itinerary()))),
     tripManageRepositoryProvider.overrideWith((ref, source) => FakeTripManageRepository(source: source)),
   ],
@@ -406,7 +424,7 @@ void main() {
     expect(find.text(_vi.itineraryEditUnsupported), findsNothing);
   });
 
-  _test('TC-09: phương án đang xem: không tab, không La Cà, không ba chấm chuyến; giữ chân màn, nút cộng không che', (
+  _test('TC-09: phương án đang xem: không tab, không La Cà, không ba chấm chuyến; giữ chân màn, không nút cộng', (
     tester,
   ) async {
     final state = AppState();
@@ -428,11 +446,9 @@ void main() {
     expect(find.byTooltip(_vi.itineraryAskLaCa), findsNothing);
     expect(find.byTooltip(_vi.itineraryTripOptions), findsNothing);
     expect(find.text(L10n.chooseThisPlan), findsOneWidget);
-    expect(find.text(L10n.redo), findsWidgets);
+    expect(find.text(L10n.redo), findsNothing, reason: 'BUG-051');
 
-    final fab = tester.getRect(find.byTooltip(_vi.itineraryAddToDay(1)));
-    final choose = tester.getRect(find.text(L10n.chooseThisPlan));
-    expect(fab.bottom, lessThanOrEqualTo(choose.top), reason: 'nút cộng nằm trên chân màn');
+    expect(find.byTooltip(_vi.itineraryAddToDay(1)), findsNothing, reason: 'phương án đang xem chỉ để xem (BUG-051)');
   });
 
   _test('TC-11: cỡ chữ 1.3 trên màn 360×640 không tràn ở dòng "chưa xác định"', size: const Size(1080, 1920), (tester) async {

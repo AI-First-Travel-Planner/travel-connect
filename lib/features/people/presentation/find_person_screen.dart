@@ -7,9 +7,7 @@ import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_icons.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/l10n_context.dart';
-import '../../../core/l10n/strings.dart';
 import '../../../core/shared/community/domain/community_models.dart';
-import '../../../core/shared/community/domain/username_rule.dart';
 import '../../../core/shared/community/presentation/community_widgets.dart';
 import '../../../core/shared/community/state/community_interactions.dart';
 import '../../../core/shared/community/state/community_providers.dart';
@@ -22,7 +20,7 @@ import '../state/find_person_controller.dart';
 const double _gutter = 20;
 const double _avatarSize = 56;
 
-/// Tìm bạn bè theo tên người dùng (RD-03o). Mockup: `spikes/design/rd-03-tim-ban-be.html`.
+/// Tìm bạn bè theo tên hoặc tên người dùng (RD-03o). Mockup: `spikes/design/rd-03-tim-ban-be.html`.
 class FindPersonScreen extends ConsumerStatefulWidget {
   const FindPersonScreen({super.key});
 
@@ -44,10 +42,10 @@ class _FindPersonScreenState extends ConsumerState<FindPersonScreen> {
     ref.read(findPersonControllerProvider.notifier).setText('');
   }
 
-  void _open(PersonProfile person) {
+  void _open(AuthorRef person) {
     // Quay lại từ trang người đó thì không tự bật bàn phím.
     FocusManager.instance.primaryFocus?.unfocus();
-    ref.read(communityNavigatorProvider).openPerson(context, person.accountId, isMe: person.isMe);
+    ref.read(communityNavigatorProvider).openPerson(context, person.accountId);
   }
 
   @override
@@ -64,12 +62,12 @@ class _FindPersonScreenState extends ConsumerState<FindPersonScreen> {
           children: [
             _SearchBar(
               text: _text,
-              hasProblem: state.problem != null,
+              hasProblem: state.isTooShort,
               onChanged: controller.setText,
               onSubmitted: controller.submit,
               onClear: _clear,
             ),
-            if (state.problem case final problem?) _ProblemLine(problem),
+            if (state.isTooShort) const _ProblemLine(),
             Expanded(child: _content(state)),
           ],
         ),
@@ -79,26 +77,32 @@ class _FindPersonScreenState extends ConsumerState<FindPersonScreen> {
 
   Widget _content(FindPersonState state) {
     final l10n = context.l10n;
+    final controller = ref.read(findPersonControllerProvider.notifier);
     switch (state.result) {
       case null:
         return _Notice(mood: MascotMood.hi, title: l10n.findPersonTitle, body: l10n.findPersonGuide);
       case AsyncError(:final error):
-        return StateView.failure(error, onRetry: ref.read(findPersonControllerProvider.notifier).retry);
-      case AsyncData(value: final person):
+        return StateView.failure(error, onRetry: controller.retry);
+      case AsyncData(value: final found):
         final session = ref.watch(communityInteractionsProvider);
+        final people = [for (final p in found.people) if (!session.isBlocked(p.accountId)) p];
         // Mình đã chặn và người không có thật hiện như nhau (FR-T187-5).
-        if (person == null || session.isBlocked(person.accountId)) {
+        if (people.isEmpty && !found.hasMore) {
           return _Notice(mood: MascotMood.oops, title: l10n.personNotFound, body: l10n.findPersonNotFoundBody);
         }
-        return Align(
-          alignment: Alignment.topCenter,
-          child: SingleChildScrollView(
-            child: _PersonRow(
+        return ListView.builder(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+          itemCount: people.length + (found.hasMore ? 1 : 0),
+          itemBuilder: (context, i) {
+            if (i == people.length) return _MoreFooter(found: found, onLoadMore: controller.loadMore);
+            final person = people[i];
+            return _PersonRow(
               person: person,
               isFollowing: session.isFollowing(person.accountId, fallback: person.isFollowing),
               onTap: () => _open(person),
-            ),
-          ),
+            );
+          },
         );
       default:
         return const StateView.loading(skeleton: _RowSkeleton());
@@ -153,37 +157,37 @@ class _SearchBar extends StatelessWidget {
                 child: ListenableBuilder(
                   listenable: text,
                   builder: (context, _) => Semantics(
-                    label: L10n.meUsername,
+                    label: context.l10n.findPersonField,
                     child: TextField(
                       controller: text,
                       autofocus: true,
+                      // Không tắt gợi ý: vài bàn phím Android khi đó không gõ được Telex.
                       autocorrect: false,
-                      enableSuggestions: false,
                       onChanged: onChanged,
                       // Giữ bàn phím để sửa tên khi tìm không thấy.
                       onEditingComplete: onSubmitted,
                       inputFormatters: [
                         FilteringTextInputFormatter.deny(RegExp(r'^[@\s]+')),
-                        LengthLimitingTextInputFormatter(UsernameRule.maxLength),
+                        LengthLimitingTextInputFormatter(FindPersonController.maxQuery),
                       ],
                       textInputAction: TextInputAction.search,
                       style: style,
                       decoration: InputDecoration(
                         // Tên ô đọc từ [Semantics] ở trên, vì chữ mờ mất khi đã gõ.
                         hint: ExcludeSemantics(
-                          child: Text(L10n.meUsername, maxLines: 1, overflow: TextOverflow.ellipsis, style: muted),
+                          child: Text(
+                            context.l10n.findPersonField,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: muted,
+                          ),
                         ),
                         border: InputBorder.none,
                         isDense: true,
                         constraints: const BoxConstraints(minHeight: AppSize.touchMin),
                         contentPadding: const EdgeInsets.symmetric(vertical: AppSpace.s3),
-                        prefixIcon: ExcludeSemantics(
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: AppSpace.s4, right: AppSpace.s1),
-                            child: Text('@', style: muted),
-                          ),
-                        ),
-                        prefixIconConstraints: const BoxConstraints(),
+                        prefixIcon: Icon(AppIcons.magnifyingGlass, color: AppColors.textSecondary),
+                        prefixIconConstraints: iconBox,
                         suffixIcon: text.text.isEmpty
                             ? null
                             : IconButton(
@@ -206,9 +210,7 @@ class _SearchBar extends StatelessWidget {
 }
 
 class _ProblemLine extends StatelessWidget {
-  const _ProblemLine(this.problem);
-
-  final UsernameProblem problem;
+  const _ProblemLine();
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -223,10 +225,7 @@ class _ProblemLine extends StatelessWidget {
               child: Semantics(
                 liveRegion: true,
                 child: Text(
-                  switch (problem) {
-                    UsernameProblem.chars => L10n.meUsernameChars,
-                    UsernameProblem.tooShort => L10n.meUsernameShort,
-                  },
+                  context.l10n.findPersonTooShort,
                   style: AppTypography.caption.copyWith(color: AppColors.error),
                 ),
               ),
@@ -240,21 +239,14 @@ class _ProblemLine extends StatelessWidget {
 class _PersonRow extends StatelessWidget {
   const _PersonRow({required this.person, required this.isFollowing, required this.onTap});
 
-  final PersonProfile person;
+  final AuthorRef person;
   final bool isFollowing;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
     final handle = person.username == null ? null : '@${person.username}';
-    final relation = person.isMe
-        ? l10n.findPersonIsMe
-        : isFollowing
-            ? l10n.communityFollowing
-            : person.isFollowedBy
-                ? l10n.personFollowsYou
-                : null;
+    final relation = isFollowing ? context.l10n.communityFollowing : null;
     final caption = AppTypography.bodyMd.copyWith(color: AppColors.textSecondary);
     Widget line(String text, TextStyle style) => Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
     return Semantics(
@@ -289,6 +281,39 @@ class _PersonRow extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Cuối danh sách khi còn người: hiện ra là tải trang tiếp; lỗi thì chờ bấm Thử lại.
+class _MoreFooter extends StatelessWidget {
+  const _MoreFooter({required this.found, required this.onLoadMore});
+
+  final FoundPeople found;
+  final VoidCallback onLoadMore;
+
+  @override
+  Widget build(BuildContext context) {
+    final failure = found.moreFailure;
+    if (failure == null && !found.loadingMore) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) onLoadMore();
+      });
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: _gutter, vertical: AppSpace.s4),
+      child: failure == null
+          ? const Center(child: CircularProgressIndicator())
+          : Column(
+              children: [
+                Text(
+                  communityFailureText(context, failure),
+                  textAlign: TextAlign.center,
+                  style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+                ),
+                AppButton(label: context.l10n.stateRetry, variant: AppButtonVariant.text, onPressed: onLoadMore),
+              ],
+            ),
     );
   }
 }

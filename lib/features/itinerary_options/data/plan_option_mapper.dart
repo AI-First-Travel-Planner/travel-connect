@@ -27,6 +27,7 @@ extension PlanOptionDtoMapper on PlanOptionDto {
           // Rỗng thì thẻ ghi tên thành phố.
           address: placeAddress(activity.place.address) ?? '',
           position: placePosition(activity.place.coordinates),
+          placeId: activity.place.origin == 'catalog' ? activity.place.id : null,
           pinned: activity.isPinned,
           entryFee: activity.place.price?.amountVnd,
         ));

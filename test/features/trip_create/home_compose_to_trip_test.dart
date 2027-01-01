@@ -1,4 +1,5 @@
-// TASK-084: câu kể ở Trang chủ (RD-01) mở Thông tin chuyến (RD-31) điền sẵn; tạo chuyến xong thì RD-31 rời ngăn.
+// TASK-084: RD-31 mở với nháp điền sẵn; tạo chuyến xong thì RD-31 rời ngăn. Từ 31/12 nút "Lên lịch với AI" ở
+// Trang chủ mở RD-28 (home_ask_la_ca_test.dart), nên các ca ở đây mở RD-31 thẳng từ Trang chủ.
 // Repository danh mục, tạo chuyến, danh sách chuyến là bản thật trên adapter giả để đếm đúng request.
 
 import 'dart:async';
@@ -21,6 +22,7 @@ import 'package:travel_connect/core/network/api_client.dart';
 import 'package:travel_connect/core/network/api_interceptors.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
 import 'package:travel_connect/core/shared/destinations/data/destination_api.dart';
 import 'package:travel_connect/core/shared/destinations/data/remote_destination_catalog_repository.dart';
 import 'package:travel_connect/core/shared/destinations/state/destination_catalog_provider.dart';
@@ -43,14 +45,11 @@ import 'package:travel_connect/features/trip_create/state/destination_order_cont
 import 'package:travel_connect/features/trip_create/state/trip_submit_controller.dart';
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 
+import '../../support/fake_community_navigator.dart';
 import '../../support/fake_destination_order_repository.dart';
 import '../../support/trip_dates.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
-
-// Đúng nguyên văn FR-T084-3.
-const _filled = 'Mình đã điền nơi đến. Phần kể thêm chưa gửi được cho AI.';
-const _unknown = 'Mình chưa nhận ra nơi đến, bạn chọn giúp nhé. Phần kể thêm chưa gửi được cho AI.';
 
 const _tripId = '01900000-0000-7000-8000-0000000b0001';
 const _daNang = '01900000-0000-7000-8000-000000000002';
@@ -224,6 +223,7 @@ class _Rig {
       plannerRepositoryProvider.overrideWithValue(planner),
       planOptionsRepositoryProvider.overrideWithValue(_Options()),
       destinationOrderRepositoryProvider.overrideWithValue(FakeDestinationOrderRepository()),
+      ...communityOverrides(MockCommunityRepository(latency: Duration.zero), FakeCommunityNavigator()),
     ];
     await tester.pumpWidget(
       appRoot(
@@ -278,33 +278,23 @@ Finder _place(int index, String name) => find.byWidgetPredicate(
   (w) => w is Semantics && w.properties.label == 'Điểm đến $index: $name',
 );
 
-/// Dòng [title] của RD-31 (InkWell chứa tiêu đề dòng).
-Finder _row(String title) => find.ancestor(of: find.text(title), matching: find.byType(InkWell)).first;
-
-String _composerText(WidgetTester tester) => tester.widget<TextField>(find.byType(TextField)).controller!.text;
-
 Future<void> _tell(WidgetTester tester, String prompt) async {
   await tester.enterText(find.byType(TextField), prompt);
   await tester.pump();
 }
 
-/// Chọn một chip của "Mấy ngày", "Mấy người", "Ngân sách".
-Future<void> _chip(WidgetTester tester, String button, String value) async {
-  await _tap(tester, find.text(button));
-  await _tap(tester, find.widgetWithText(ChoiceChip, value));
-}
-
-/// Kể một câu rồi bấm "Lên lịch với AI" ở Trang chủ.
-Future<void> _compose(WidgetTester tester, String prompt) async {
-  await _tell(tester, prompt);
-  await _tap(tester, _homePlan);
+/// Mở RD-31 trên Trang chủ với nháp đọc từ [prompt].
+Future<void> _openInfo(WidgetTester tester, String prompt, {int? people}) async {
+  final draft = TripDraft.fromPrompt(prompt: prompt, people: people);
+  unawaited(
+    Navigator.of(tester.element(find.byType(HomeScreen)))
+        .push(MaterialPageRoute<void>(builder: (_) => TripInfoScreen(initialDraft: draft))),
+  );
+  await tester.pumpAndSettle();
 }
 
 /// Chọn ngày đi, ngày về và ngân sách ở RD-31.
 Future<void> _fillDatesAndBudget(WidgetTester tester) async {
-  // Snackbar của câu kể tự tắt, không che dòng cần chạm.
-  await tester.pump(const Duration(seconds: 5));
-  await tester.pumpAndSettle();
   await _tap(tester, find.text(L10n.chooseDates));
   final now = DateTime.now();
   await pickTripDates(tester, now.add(const Duration(days: 1)), now.add(const Duration(days: 3)));
@@ -319,27 +309,19 @@ Future<void> _planSkippingPeople(WidgetTester tester) async {
   await _tapFrames(tester, find.text(L10n.introSkip));
 }
 
-/// Đi từ câu kể tới RD-61 của chuyến mới.
+/// Đi từ RD-31 tới RD-61 của chuyến mới.
 Future<_Rig> _toPlanning(WidgetTester tester, {PlanJobStatus status = PlanJobStatus.running}) async {
   final rig = _Rig(tester)..planner.status = status;
   await rig.pump();
-  await _compose(tester, 'Đà Nẵng rồi Hội An, thích biển');
+  await _openInfo(tester, 'Đà Nẵng rồi Hội An, thích biển');
   await _fillDatesAndBudget(tester);
   await _planSkippingPeople(tester);
   expect(find.byType(PlanningScreen), findsOneWidget);
   return rig;
 }
 
-/// Ô kể và ba nút chọn nhanh đã về trống.
-void _expectComposerEmpty(WidgetTester tester) {
-  expect(_composerText(tester), isEmpty);
-  expect(find.text(L10n.homeDays), findsOneWidget);
-  expect(find.text(L10n.homePeople), findsOneWidget);
-  expect(find.text(L10n.homeBudget), findsOneWidget);
-}
-
 void main() {
-  group('RD-01 câu kể mở RD-31', () {
+  group('RD-01 ô kể', () {
     testWidgets('TC-01 · ô trống hoặc chỉ khoảng trắng thì nút mờ, có chữ thì bật', (tester) async {
       await _Rig(tester).pump();
       bool enabled() => tester.widget<FilledButton>(_homePlan).onPressed != null;
@@ -351,125 +333,7 @@ void main() {
       expect(enabled(), isTrue);
     });
 
-    testWidgets('TC-02, TC-04 · mở RD-31 điền nơi theo thứ tự và số người, báo phần chưa gửi được, không POST', (tester) async {
-      final rig = _Rig(tester);
-      await rig.pump();
-      await _chip(tester, L10n.homePeople, '2 người');
-
-      await _compose(tester, 'Huế rồi Đà Nẵng, thích biển');
-
-      expect(find.byType(TripInfoScreen), findsOneWidget);
-      expect(_place(1, 'Huế'), findsOneWidget);
-      expect(_place(2, 'Đà Nẵng'), findsOneWidget);
-      expect(find.descendant(of: _row(L10n.people), matching: find.text('2 người')), findsOneWidget);
-      expect(find.text(_filled), findsOneWidget);
-      expect(find.byType(PlanningScreen), findsNothing);
-      expect(rig.server.posts, isEmpty);
-      expect(rig.planner.starts, isEmpty);
-      expect(rig.state.trips, isEmpty);
-    });
-
-    testWidgets('"Một mình" điền 1 người', (tester) async {
-      await _Rig(tester).pump();
-      await _chip(tester, L10n.homePeople, 'Một mình');
-
-      await _compose(tester, 'Đà Lạt');
-
-      expect(find.descendant(of: _row(L10n.people), matching: find.text('1 người')), findsOneWidget);
-    });
-
-    testWidgets('TC-03 · không nhận ra nơi: RD-31 trống nơi đến, nói rõ, nút mờ', (tester) async {
-      await _Rig(tester).pump();
-
-      await _compose(tester, 'đi biển cho mát');
-
-      expect(find.byType(TripInfoScreen), findsOneWidget);
-      expect(
-        find.byWidgetPredicate((w) => w is Semantics && (w.properties.label ?? '').startsWith('Điểm đến ')),
-        findsNothing,
-      );
-      expect(find.text(_unknown), findsOneWidget);
-      expect(tester.widget<AppButton>(_planAi).onPressed, isNull);
-    });
-
-    testWidgets('TC-05 · "Mấy ngày", "Ngân sách", "Nhóm bạn", "Cả nhà" để trống ở RD-31', (tester) async {
-      for (final group in ['Nhóm bạn', 'Cả nhà']) {
-        await tester.pumpWidget(const SizedBox());
-        await _Rig(tester).pump();
-        await _chip(tester, L10n.homeDays, '3 ngày');
-        await _chip(tester, L10n.homeBudget, 'Tiết kiệm');
-        await _chip(tester, L10n.homePeople, group);
-
-        await _compose(tester, 'Đà Lạt');
-
-        expect(find.text(L10n.chooseDates), findsOneWidget, reason: group);
-        expect(find.text(L10n.enterAmount), findsOneWidget, reason: group);
-        expect(find.descendant(of: _row(L10n.people), matching: find.text(L10n.notChosen)), findsOneWidget, reason: group);
-      }
-    });
-
-    testWidgets('TC-06 · quay lại khi chưa tạo chuyến: câu kể và ba lựa chọn còn nguyên', (tester) async {
-      await _Rig(tester).pump();
-      await _chip(tester, L10n.homeDays, '3 ngày');
-      await _chip(tester, L10n.homePeople, '2 người');
-      await _chip(tester, L10n.homeBudget, 'Tiết kiệm');
-      await _compose(tester, 'Đà Lạt, thích cà phê');
-
-      await _tap(tester, find.byType(BackButton));
-
-      expect(find.byType(AlertDialog), findsNothing);
-      expect(_anyTripInfo, findsNothing);
-      expect(_composerText(tester), 'Đà Lạt, thích cà phê');
-      expect(find.text('3 ngày'), findsOneWidget);
-      expect(find.text('2 người'), findsOneWidget);
-      expect(find.text('Tiết kiệm'), findsOneWidget);
-
-      // RD-31 đã đóng thì bấm lần nữa mở lại được.
-      await _tap(tester, _homePlan);
-      expect(find.byType(TripInfoScreen), findsOneWidget);
-    });
-
-    testWidgets('TC-14 · bấm nhanh hai lần chỉ mở một RD-31', (tester) async {
-      await _Rig(tester).pump();
-      await _tell(tester, 'Đà Lạt');
-      Focus.of(tester.element(find.text(L10n.homePlan))).requestFocus();
-      await tester.pump();
-
-      // Chạm lần hai đã bị Navigator nuốt; phím Enter thì không, nên chốt ở Trang chủ mới chặn được.
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await tester.pumpAndSettle();
-
-      expect(_anyTripInfo, findsOneWidget);
-    });
-
-    testWidgets('đang có snackbar khác thì câu báo của câu kể vẫn hiện ngay', (tester) async {
-      await _Rig(tester).pump();
-      ScaffoldMessenger.of(tester.element(find.byType(HomeScreen))).showSnackBar(
-        const SnackBar(content: Text(L10n.planningMinimizedToast), duration: Duration(minutes: 1)),
-      );
-      await tester.pumpAndSettle();
-
-      await _compose(tester, 'Đà Lạt');
-
-      expect(find.text(_filled), findsOneWidget);
-      expect(find.text(L10n.planningMinimizedToast), findsNothing);
-    });
-
-    testWidgets('TC-21 · nơi ngoài danh sách nhận diện thì chỉ điền nơi nhận ra', (tester) async {
-      await _Rig(tester).pump();
-
-      await _compose(tester, 'Huế rồi Lô Lô Chải');
-
-      expect(_place(1, 'Huế'), findsOneWidget);
-      expect(
-        find.byWidgetPredicate((w) => w is Semantics && (w.properties.label ?? '').startsWith('Điểm đến ')),
-        findsOneWidget,
-      );
-      expect(find.text(_filled), findsOneWidget);
-    });
-
-    testWidgets('TC-09 · Trang chủ kết thúc ở "Thử một ý tưởng", không tràn ở 360dp cỡ chữ 100% và 130%', (tester) async {
+    testWidgets('TC-09 · Trang chủ kết thúc ở "Lịch trình mọi người đã đi", không tràn ở 360dp cỡ chữ 100% và 130%', (tester) async {
       for (final scale in [1.0, 1.3]) {
         tester.platformDispatcher.textScaleFactorTestValue = scale;
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -482,10 +346,10 @@ void main() {
           await tester.pumpAndSettle();
         }
 
-        expect(find.text('Lịch trình mọi người đã đi', skipOffstage: false), findsNothing, reason: '$scale');
-        expect(find.text('Dùng lịch này', skipOffstage: false), findsNothing, reason: '$scale');
-        // Thẻ ý tưởng là phần cuối, nằm trọn trên thanh đáy.
-        final card = find.ancestor(of: find.text('3 ngày, 2 người'), matching: find.byType(InkWell)).first;
+        // Type B, Sang chốt 31/12: mở lại mục này (thay chốt ẩn 24/12).
+        expect(find.text('Lịch trình mọi người đã đi', skipOffstage: false), findsOneWidget, reason: '$scale');
+        // Nút của thẻ là phần cuối, nằm trọn trên thanh đáy.
+        final card = find.widgetWithText(OutlinedButton, 'Dùng lịch này').first;
         expect(
           tester.getRect(card).bottom,
           lessThanOrEqualTo(tester.getRect(find.byType(AppBottomNav)).top),
@@ -496,14 +360,11 @@ void main() {
     });
   });
 
-  group('tạo chuyến từ câu kể', () {
-    testWidgets('TC-07 · đúng một POST chuyến, một POST lượt; thu nhỏ về Trang chủ, ô kể trống', (tester) async {
+  group('tạo chuyến từ nháp điền sẵn', () {
+    testWidgets('TC-07 · đúng một POST chuyến, một POST lượt; thu nhỏ về Trang chủ', (tester) async {
       final rig = _Rig(tester);
       await rig.pump();
-      await _chip(tester, L10n.homeDays, '3 ngày');
-      await _chip(tester, L10n.homePeople, '2 người');
-      await _chip(tester, L10n.homeBudget, 'Tiết kiệm');
-      await _compose(tester, 'Đà Nẵng rồi Hội An');
+      await _openInfo(tester, 'Đà Nẵng rồi Hội An', people: 2);
       await _fillDatesAndBudget(tester);
       await _tapFrames(tester, _planAi);
 
@@ -515,16 +376,15 @@ void main() {
 
       expect(find.byType(HomeScreen), findsOneWidget);
       expect(_anyTripInfo, findsNothing);
-      _expectComposerEmpty(tester);
       expect(find.text(L10n.tripWaitingAi), findsOneWidget);
       expect(rig.state.trips, isEmpty);
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('lượt AI gửi lỗi sau khi chuyến đã tạo: vẫn xoá trống câu kể', (tester) async {
+    testWidgets('lượt AI gửi lỗi sau khi chuyến đã tạo: về Trang chủ, không còn RD-31', (tester) async {
       final rig = _Rig(tester)..planner.startFailure = const NetworkFailure();
       await rig.pump();
-      await _compose(tester, 'Đà Nẵng');
+      await _openInfo(tester, 'Đà Nẵng');
       await _fillDatesAndBudget(tester);
       await _planSkippingPeople(tester);
 
@@ -532,14 +392,13 @@ void main() {
 
       expect(rig.server.posts, hasLength(1));
       expect(_anyTripInfo, findsNothing);
-      _expectComposerEmpty(tester);
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('TC-08 · "Lưu, lên lịch sau": quay về Trang chủ thì ô kể trống', (tester) async {
+    testWidgets('TC-08 · "Lưu, lên lịch sau": mở Chuyến đi của tôi, quay về được Trang chủ', (tester) async {
       final rig = _Rig(tester);
       await rig.pump();
-      await _compose(tester, 'Đà Nẵng');
+      await _openInfo(tester, 'Đà Nẵng');
       await _fillDatesAndBudget(tester);
 
       await _tap(tester, _saveForLater);
@@ -547,13 +406,12 @@ void main() {
       await _tap(tester, find.byType(BackButton));
 
       expect(rig.server.posts, hasLength(1));
-      _expectComposerEmpty(tester);
     });
 
-    testWidgets('TC-08 · POST lỗi 500 rồi quay lại: giữ câu kể', (tester) async {
+    testWidgets('TC-08 · POST lỗi 500 rồi quay lại: hỏi bỏ nháp, về Trang chủ', (tester) async {
       final rig = _Rig(tester)..server.postReplies.add(_PostReply.serverError);
       await rig.pump();
-      await _compose(tester, 'Đà Nẵng');
+      await _openInfo(tester, 'Đà Nẵng');
       await _fillDatesAndBudget(tester);
       await _tap(tester, _saveForLater);
       expect(find.text(_vi.stateErrorMessage), findsOneWidget);
@@ -562,13 +420,13 @@ void main() {
       await _tap(tester, find.widgetWithText(AppButton, L10n.discardDraftConfirm));
 
       expect(_anyTripInfo, findsNothing);
-      expect(_composerText(tester), 'Đà Nẵng');
+      expect(find.byType(HomeScreen), findsOneWidget);
     });
 
     testWidgets('TC-19 · POST mất mạng ở lại RD-31 đủ dữ liệu; Thử lại cùng key rồi mở RD-61', (tester) async {
       final rig = _Rig(tester)..server.postReplies.add(_PostReply.offline);
       await rig.pump();
-      await _compose(tester, 'Đà Nẵng');
+      await _openInfo(tester, 'Đà Nẵng');
       await _fillDatesAndBudget(tester);
 
       await _tap(tester, _planAi);
@@ -593,7 +451,7 @@ void main() {
     testWidgets('TC-16 · danh mục lỗi lúc vào RD-31, có mạng lại: lên lịch ở lần bấm đầu', (tester) async {
       final rig = _Rig(tester)..server.catalogOffline = true;
       await rig.pump();
-      await _compose(tester, 'Đà Nẵng rồi Hội An');
+      await _openInfo(tester, 'Đà Nẵng rồi Hội An');
       expect(rig.server.catalogGets, 1);
       rig.server.catalogOffline = false;
       await _fillDatesAndBudget(tester);
@@ -610,7 +468,7 @@ void main() {
     testWidgets('TC-16 · danh mục lỗi lúc vào RD-31, có mạng lại: lưu ở lần bấm đầu', (tester) async {
       final rig = _Rig(tester)..server.catalogOffline = true;
       await rig.pump();
-      await _compose(tester, 'Đà Nẵng rồi Hội An');
+      await _openInfo(tester, 'Đà Nẵng rồi Hội An');
       rig.server.catalogOffline = false;
       await _fillDatesAndBudget(tester);
 
@@ -621,14 +479,14 @@ void main() {
       expect(find.text(_vi.stateOfflineMessage), findsNothing);
     });
 
-    testWidgets('TC-20 · AI đang bận chuyến khác: vẫn mở RD-31, lên lịch thì báo đợi, lưu được', (tester) async {
+    testWidgets('TC-20 · AI đang bận chuyến khác: ở RD-31 lên lịch thì báo đợi, lưu được', (tester) async {
       final rig = _Rig(tester);
       final other = TripDraft(destinations: const [Destination(name: 'Huế', province: 'Huế')]);
       final job = PlanningJob(draft: other, trip: rig.state.previewTrip(other), serverTripId: 'trip-b', jobId: 'job-b');
       rig.state.running = job;
       await rig.pump();
 
-      await _compose(tester, 'Đà Nẵng');
+      await _openInfo(tester, 'Đà Nẵng');
       expect(find.byType(TripInfoScreen), findsOneWidget);
       await _fillDatesAndBudget(tester);
       expect(tester.widget<AppButton>(_planAi).onPressed, isNotNull);
@@ -663,11 +521,11 @@ void main() {
       find.byType(WhereScreen, skipOffstage: false),
     ].any((f) => f.evaluate().isNotEmpty);
 
-    /// RD-31 điền đủ, mở từ câu kể.
+    /// RD-31 điền đủ.
     Future<_Rig> filled(WidgetTester tester) async {
       final rig = _Rig(tester);
       await rig.pump();
-      await _compose(tester, 'Đà Nẵng');
+      await _openInfo(tester, 'Đà Nẵng');
       await _fillDatesAndBudget(tester);
       return rig;
     }

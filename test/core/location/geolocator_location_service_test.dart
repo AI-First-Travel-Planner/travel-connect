@@ -20,6 +20,7 @@ class _Plugin {
 
   /// Chạy lúc đang đọc vị trí.
   void Function()? onRead;
+  LocationAccuracyStatus accuracy = LocationAccuracyStatus.precise;
 
   var permissionRequests = 0;
   final reads = <LocationSettings?>[];
@@ -53,6 +54,8 @@ class _Plugin {
   }
 
   Future<bool> openSettings() async => _answer(true);
+
+  Future<LocationAccuracyStatus> readAccuracy() async => _answer(accuracy);
 }
 
 (LocationService, ProviderContainer) _seam(_Plugin plugin, {bool consent = true}) {
@@ -64,6 +67,7 @@ class _Plugin {
           isServiceEnabled: plugin.service,
           getCurrentPosition: plugin.position,
           openSettings: plugin.openSettings,
+          getAccuracy: plugin.readAccuracy,
         )),
   ]);
   addTearDown(container.dispose);
@@ -176,6 +180,20 @@ void main() {
       expect(text, isNot(contains('16.05')));
       expect(text, isNot(contains('108.2')));
     });
+  });
+
+  test('TC-T191-9: mức đang được cấp; plugin ném lỗi thì coi như không chính xác', () async {
+    Future<bool> precise(_Plugin plugin) => _seam(plugin).$1.isPrecise();
+    expect(await precise(_Plugin()..accuracy = LocationAccuracyStatus.reduced), isFalse);
+    expect(await precise(_Plugin()..accuracy = LocationAccuracyStatus.unknown), isFalse);
+    expect(await precise(_Plugin()), isTrue);
+    expect(await precise(_Plugin(error: Exception('hỏng'))), isFalse);
+  });
+
+  test('AC-T191-3: đọc mức chính xác không qua dịch vụ của Google, kẻo plugin tự bật hộp hệ thống', () async {
+    final plugin = _Plugin();
+    await _seam(plugin).$1.current(precision: LocationPrecision.high);
+    expect((plugin.reads.single! as AndroidSettings).forceLocationManager, isTrue);
   });
 
   test('TC-T160-10 chỉ geolocator_location_service.dart import package:geolocator', () {

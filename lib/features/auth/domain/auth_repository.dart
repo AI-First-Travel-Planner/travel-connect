@@ -60,6 +60,9 @@ abstract interface class AuthRepository {
   /// Mã nội bộ của app, không phải mã lỗi của contract.
   static const phoneSessionNotOpened = 'AUTH_PHONE_SESSION_NOT_OPENED';
 
+  /// Mã nội bộ của app, không phải mã lỗi của contract.
+  static const contactSessionTokenMissing = 'AUTH_CONTACT_SESSION_TOKEN_MISSING';
+
   /// Đọc tài khoản (`GET /api/app/v1/account/me`). [forceRefresh] làm mới ID token trước,
   /// vì claim `email_verified` chỉ đổi sau khi làm mới (`account-api.md` §2.10).
   Future<Result<AuthAccount>> fetchAccount({bool forceRefresh = false});
@@ -67,6 +70,22 @@ abstract interface class AuthRepository {
   Future<Result<AuthAccount>> updateDisplayName(String displayName);
 
   Future<Result<DateTime>> resendVerificationEmail({String? idempotencyKey});
+
+  /// Lưu email liên hệ của tài khoản số (`PUT /api/app/v1/account/me/contact-email`, §2.14). `Ok` nghĩa là phiên cũ đã
+  /// bị huỷ: phải gọi [openContactEmailSession] trước khi làm mới ID token.
+  /// Lỗi mạng, `5xx` là chưa rõ: máy chủ có thể đã đổi email và huỷ phiên.
+  Future<Result<ContactEmailChange>> saveContactEmail(String email);
+
+  /// Gỡ email liên hệ (`DELETE`, §2.14). Quy tắc như [saveContactEmail].
+  Future<Result<ContactEmailChange>> removeContactEmail();
+
+  /// Mở lại phiên bằng token của lần [saveContactEmail] hoặc [removeContactEmail] gần nhất. Token không ra khỏi tầng data.
+  /// `Err(UnauthenticatedFailure)`: token bị từ chối, phải đăng nhập lại. Lỗi khác là tạm thời, gọi lại được.
+  /// Không còn token thì trả mã [contactSessionTokenMissing]. Không có giới hạn chờ: nơi gọi tự đặt.
+  Future<Result<void>> openContactEmailSession();
+
+  /// Gửi lại thư xác minh email liên hệ (`POST …/contact-email/verification`, §2.15). Phải gọi bằng phiên mới.
+  Future<Result<DateTime>> resendContactEmailVerification({required String idempotencyKey});
 
   /// Gửi yêu cầu đặt lại mật khẩu (`POST /api/app/v1/account/password-reset-requests`).
   /// Khi không đủ điều kiện, `Err(ApiFailure)` mang mã `ACCOUNT_PASSWORD_RESET_NOT_AVAILABLE`.

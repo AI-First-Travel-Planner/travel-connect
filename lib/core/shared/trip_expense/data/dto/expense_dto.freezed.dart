@@ -634,7 +634,7 @@ $BudgetAlertDtoCopyWith<$Res> get budgetAlert {
 /// @nodoc
 mixin _$ExpenseSummaryDto {
 
- ExpenseBudgetDto? get budget;
+ int get totalSpentVnd; int get expenseCount; ExpenseBudgetDto? get budget;
 /// Create a copy of ExpenseSummaryDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -648,20 +648,20 @@ $ExpenseSummaryDtoCopyWith<ExpenseSummaryDto> get copyWith => _$ExpenseSummaryDt
 @override
 bool operator ==(Object other) {
   final _this = this as ExpenseSummaryDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ExpenseSummaryDto&&(identical(other.budget, _this.budget) || other.budget == _this.budget));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ExpenseSummaryDto&&(identical(other.totalSpentVnd, _this.totalSpentVnd) || other.totalSpentVnd == _this.totalSpentVnd)&&(identical(other.expenseCount, _this.expenseCount) || other.expenseCount == _this.expenseCount)&&(identical(other.budget, _this.budget) || other.budget == _this.budget));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ExpenseSummaryDto;
-  return Object.hash(runtimeType,_this.budget);
+  return Object.hash(runtimeType,_this.totalSpentVnd,_this.expenseCount,_this.budget);
 }
 
 @override
 String toString() {
   final _this = this as ExpenseSummaryDto;
-  return 'ExpenseSummaryDto(budget: ${_this.budget})';
+  return 'ExpenseSummaryDto(totalSpentVnd: ${_this.totalSpentVnd}, expenseCount: ${_this.expenseCount}, budget: ${_this.budget})';
 }
 
 
@@ -672,7 +672,7 @@ abstract mixin class $ExpenseSummaryDtoCopyWith<$Res>  {
   factory $ExpenseSummaryDtoCopyWith(ExpenseSummaryDto value, $Res Function(ExpenseSummaryDto) _then) = _$ExpenseSummaryDtoCopyWithImpl;
 @useResult
 $Res call({
- ExpenseBudgetDto? budget
+ int totalSpentVnd, int expenseCount, ExpenseBudgetDto? budget
 });
 
 
@@ -689,9 +689,11 @@ class _$ExpenseSummaryDtoCopyWithImpl<$Res>
 
 /// Create a copy of ExpenseSummaryDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? budget = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? totalSpentVnd = null,Object? expenseCount = null,Object? budget = freezed,}) {
   return _then(ExpenseSummaryDto(
-budget: freezed == budget ? _self.budget : budget // ignore: cast_nullable_to_non_nullable
+totalSpentVnd: null == totalSpentVnd ? _self.totalSpentVnd : totalSpentVnd // ignore: cast_nullable_to_non_nullable
+as int,expenseCount: null == expenseCount ? _self.expenseCount : expenseCount // ignore: cast_nullable_to_non_nullable
+as int,budget: freezed == budget ? _self.budget : budget // ignore: cast_nullable_to_non_nullable
 as ExpenseBudgetDto?,
   ));
 }
@@ -789,10 +791,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ExpenseBudgetDto? budget)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int totalSpentVnd,  int expenseCount,  ExpenseBudgetDto? budget)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ExpenseSummaryDto() when $default != null:
-return $default(_that.budget);case _:
+return $default(_that.totalSpentVnd,_that.expenseCount,_that.budget);case _:
   return orElse();
 
 }
@@ -810,10 +812,10 @@ return $default(_that.budget);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ExpenseBudgetDto? budget)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int totalSpentVnd,  int expenseCount,  ExpenseBudgetDto? budget)  $default,) {final _that = this;
 switch (_that) {
 case _ExpenseSummaryDto():
-return $default(_that.budget);case _:
+return $default(_that.totalSpentVnd,_that.expenseCount,_that.budget);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -830,10 +832,10 @@ return $default(_that.budget);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ExpenseBudgetDto? budget)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int totalSpentVnd,  int expenseCount,  ExpenseBudgetDto? budget)?  $default,) {final _that = this;
 switch (_that) {
 case _ExpenseSummaryDto() when $default != null:
-return $default(_that.budget);case _:
+return $default(_that.totalSpentVnd,_that.expenseCount,_that.budget);case _:
   return null;
 
 }
@@ -845,9 +847,11 @@ return $default(_that.budget);case _:
 
 @JsonSerializable(explicitToJson: true)
 class _ExpenseSummaryDto implements ExpenseSummaryDto {
-  const _ExpenseSummaryDto({this.budget});
+  const _ExpenseSummaryDto({required this.totalSpentVnd, required this.expenseCount, this.budget});
   factory _ExpenseSummaryDto.fromJson(Map<String, dynamic> json) => _$ExpenseSummaryDtoFromJson(json);
 
+@override final  int totalSpentVnd;
+@override final  int expenseCount;
 @override final  ExpenseBudgetDto? budget;
 
 /// Create a copy of ExpenseSummaryDto
@@ -863,18 +867,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ExpenseSummaryDto&&(identical(other.budget, budget) || other.budget == budget));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ExpenseSummaryDto&&(identical(other.totalSpentVnd, totalSpentVnd) || other.totalSpentVnd == totalSpentVnd)&&(identical(other.expenseCount, expenseCount) || other.expenseCount == expenseCount)&&(identical(other.budget, budget) || other.budget == budget));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,budget);
+    return Object.hash(runtimeType,totalSpentVnd,expenseCount,budget);
 }
 
 @override
 String toString() {
-    return 'ExpenseSummaryDto(budget: $budget)';
+    return 'ExpenseSummaryDto(totalSpentVnd: $totalSpentVnd, expenseCount: $expenseCount, budget: $budget)';
 }
 
 
@@ -885,7 +889,7 @@ abstract mixin class _$ExpenseSummaryDtoCopyWith<$Res> implements $ExpenseSummar
   factory _$ExpenseSummaryDtoCopyWith(_ExpenseSummaryDto value, $Res Function(_ExpenseSummaryDto) _then) = __$ExpenseSummaryDtoCopyWithImpl;
 @override @useResult
 $Res call({
- ExpenseBudgetDto? budget
+ int totalSpentVnd, int expenseCount, ExpenseBudgetDto? budget
 });
 
 
@@ -902,9 +906,11 @@ class __$ExpenseSummaryDtoCopyWithImpl<$Res>
 
 /// Create a copy of ExpenseSummaryDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? budget = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? totalSpentVnd = null,Object? expenseCount = null,Object? budget = freezed,}) {
   return _then(_ExpenseSummaryDto(
-budget: freezed == budget ? _self.budget : budget // ignore: cast_nullable_to_non_nullable
+totalSpentVnd: null == totalSpentVnd ? _self.totalSpentVnd : totalSpentVnd // ignore: cast_nullable_to_non_nullable
+as int,expenseCount: null == expenseCount ? _self.expenseCount : expenseCount // ignore: cast_nullable_to_non_nullable
+as int,budget: freezed == budget ? _self.budget : budget // ignore: cast_nullable_to_non_nullable
 as ExpenseBudgetDto?,
   ));
 }
@@ -928,7 +934,7 @@ $ExpenseBudgetDtoCopyWith<$Res>? get budget {
 /// @nodoc
 mixin _$ExpenseBudgetDto {
 
- int get usedPercent; int get remainingVnd;
+ int get spendingBudgetVnd; int get usedPercent; int get remainingVnd; String get threshold;
 /// Create a copy of ExpenseBudgetDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -942,20 +948,20 @@ $ExpenseBudgetDtoCopyWith<ExpenseBudgetDto> get copyWith => _$ExpenseBudgetDtoCo
 @override
 bool operator ==(Object other) {
   final _this = this as ExpenseBudgetDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ExpenseBudgetDto&&(identical(other.usedPercent, _this.usedPercent) || other.usedPercent == _this.usedPercent)&&(identical(other.remainingVnd, _this.remainingVnd) || other.remainingVnd == _this.remainingVnd));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ExpenseBudgetDto&&(identical(other.spendingBudgetVnd, _this.spendingBudgetVnd) || other.spendingBudgetVnd == _this.spendingBudgetVnd)&&(identical(other.usedPercent, _this.usedPercent) || other.usedPercent == _this.usedPercent)&&(identical(other.remainingVnd, _this.remainingVnd) || other.remainingVnd == _this.remainingVnd)&&(identical(other.threshold, _this.threshold) || other.threshold == _this.threshold));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ExpenseBudgetDto;
-  return Object.hash(runtimeType,_this.usedPercent,_this.remainingVnd);
+  return Object.hash(runtimeType,_this.spendingBudgetVnd,_this.usedPercent,_this.remainingVnd,_this.threshold);
 }
 
 @override
 String toString() {
   final _this = this as ExpenseBudgetDto;
-  return 'ExpenseBudgetDto(usedPercent: ${_this.usedPercent}, remainingVnd: ${_this.remainingVnd})';
+  return 'ExpenseBudgetDto(spendingBudgetVnd: ${_this.spendingBudgetVnd}, usedPercent: ${_this.usedPercent}, remainingVnd: ${_this.remainingVnd}, threshold: ${_this.threshold})';
 }
 
 
@@ -966,7 +972,7 @@ abstract mixin class $ExpenseBudgetDtoCopyWith<$Res>  {
   factory $ExpenseBudgetDtoCopyWith(ExpenseBudgetDto value, $Res Function(ExpenseBudgetDto) _then) = _$ExpenseBudgetDtoCopyWithImpl;
 @useResult
 $Res call({
- int usedPercent, int remainingVnd
+ int spendingBudgetVnd, int usedPercent, int remainingVnd, String threshold
 });
 
 
@@ -983,11 +989,13 @@ class _$ExpenseBudgetDtoCopyWithImpl<$Res>
 
 /// Create a copy of ExpenseBudgetDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? usedPercent = null,Object? remainingVnd = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? spendingBudgetVnd = null,Object? usedPercent = null,Object? remainingVnd = null,Object? threshold = null,}) {
   return _then(ExpenseBudgetDto(
-usedPercent: null == usedPercent ? _self.usedPercent : usedPercent // ignore: cast_nullable_to_non_nullable
+spendingBudgetVnd: null == spendingBudgetVnd ? _self.spendingBudgetVnd : spendingBudgetVnd // ignore: cast_nullable_to_non_nullable
+as int,usedPercent: null == usedPercent ? _self.usedPercent : usedPercent // ignore: cast_nullable_to_non_nullable
 as int,remainingVnd: null == remainingVnd ? _self.remainingVnd : remainingVnd // ignore: cast_nullable_to_non_nullable
-as int,
+as int,threshold: null == threshold ? _self.threshold : threshold // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 
@@ -1072,10 +1080,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int usedPercent,  int remainingVnd)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int spendingBudgetVnd,  int usedPercent,  int remainingVnd,  String threshold)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ExpenseBudgetDto() when $default != null:
-return $default(_that.usedPercent,_that.remainingVnd);case _:
+return $default(_that.spendingBudgetVnd,_that.usedPercent,_that.remainingVnd,_that.threshold);case _:
   return orElse();
 
 }
@@ -1093,10 +1101,10 @@ return $default(_that.usedPercent,_that.remainingVnd);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int usedPercent,  int remainingVnd)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int spendingBudgetVnd,  int usedPercent,  int remainingVnd,  String threshold)  $default,) {final _that = this;
 switch (_that) {
 case _ExpenseBudgetDto():
-return $default(_that.usedPercent,_that.remainingVnd);case _:
+return $default(_that.spendingBudgetVnd,_that.usedPercent,_that.remainingVnd,_that.threshold);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1113,10 +1121,10 @@ return $default(_that.usedPercent,_that.remainingVnd);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int usedPercent,  int remainingVnd)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int spendingBudgetVnd,  int usedPercent,  int remainingVnd,  String threshold)?  $default,) {final _that = this;
 switch (_that) {
 case _ExpenseBudgetDto() when $default != null:
-return $default(_that.usedPercent,_that.remainingVnd);case _:
+return $default(_that.spendingBudgetVnd,_that.usedPercent,_that.remainingVnd,_that.threshold);case _:
   return null;
 
 }
@@ -1128,11 +1136,13 @@ return $default(_that.usedPercent,_that.remainingVnd);case _:
 @JsonSerializable()
 
 class _ExpenseBudgetDto implements ExpenseBudgetDto {
-  const _ExpenseBudgetDto({required this.usedPercent, required this.remainingVnd});
+  const _ExpenseBudgetDto({required this.spendingBudgetVnd, required this.usedPercent, required this.remainingVnd, required this.threshold});
   factory _ExpenseBudgetDto.fromJson(Map<String, dynamic> json) => _$ExpenseBudgetDtoFromJson(json);
 
+@override final  int spendingBudgetVnd;
 @override final  int usedPercent;
 @override final  int remainingVnd;
+@override final  String threshold;
 
 /// Create a copy of ExpenseBudgetDto
 /// with the given fields replaced by the non-null parameter values.
@@ -1147,18 +1157,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ExpenseBudgetDto&&(identical(other.usedPercent, usedPercent) || other.usedPercent == usedPercent)&&(identical(other.remainingVnd, remainingVnd) || other.remainingVnd == remainingVnd));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ExpenseBudgetDto&&(identical(other.spendingBudgetVnd, spendingBudgetVnd) || other.spendingBudgetVnd == spendingBudgetVnd)&&(identical(other.usedPercent, usedPercent) || other.usedPercent == usedPercent)&&(identical(other.remainingVnd, remainingVnd) || other.remainingVnd == remainingVnd)&&(identical(other.threshold, threshold) || other.threshold == threshold));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,usedPercent,remainingVnd);
+    return Object.hash(runtimeType,spendingBudgetVnd,usedPercent,remainingVnd,threshold);
 }
 
 @override
 String toString() {
-    return 'ExpenseBudgetDto(usedPercent: $usedPercent, remainingVnd: $remainingVnd)';
+    return 'ExpenseBudgetDto(spendingBudgetVnd: $spendingBudgetVnd, usedPercent: $usedPercent, remainingVnd: $remainingVnd, threshold: $threshold)';
 }
 
 
@@ -1169,7 +1179,7 @@ abstract mixin class _$ExpenseBudgetDtoCopyWith<$Res> implements $ExpenseBudgetD
   factory _$ExpenseBudgetDtoCopyWith(_ExpenseBudgetDto value, $Res Function(_ExpenseBudgetDto) _then) = __$ExpenseBudgetDtoCopyWithImpl;
 @override @useResult
 $Res call({
- int usedPercent, int remainingVnd
+ int spendingBudgetVnd, int usedPercent, int remainingVnd, String threshold
 });
 
 
@@ -1186,11 +1196,13 @@ class __$ExpenseBudgetDtoCopyWithImpl<$Res>
 
 /// Create a copy of ExpenseBudgetDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? usedPercent = null,Object? remainingVnd = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? spendingBudgetVnd = null,Object? usedPercent = null,Object? remainingVnd = null,Object? threshold = null,}) {
   return _then(_ExpenseBudgetDto(
-usedPercent: null == usedPercent ? _self.usedPercent : usedPercent // ignore: cast_nullable_to_non_nullable
+spendingBudgetVnd: null == spendingBudgetVnd ? _self.spendingBudgetVnd : spendingBudgetVnd // ignore: cast_nullable_to_non_nullable
+as int,usedPercent: null == usedPercent ? _self.usedPercent : usedPercent // ignore: cast_nullable_to_non_nullable
 as int,remainingVnd: null == remainingVnd ? _self.remainingVnd : remainingVnd // ignore: cast_nullable_to_non_nullable
-as int,
+as int,threshold: null == threshold ? _self.threshold : threshold // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 

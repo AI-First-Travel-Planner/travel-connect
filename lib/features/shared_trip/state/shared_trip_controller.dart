@@ -22,6 +22,47 @@ final sharedTripProvider = FutureProvider.autoDispose.family<SharedTripDetail, S
   retry: (_, _) => null,
 );
 
+/// Chuyến không còn mở được: đã gỡ, đổi link, về Riêng tư hoặc hai người chặn nhau.
+bool isSharedTripGone(Object? error) =>
+    error is ApiFailure && error.code == 'COMMUNITY_SHARED_TRIP_NOT_FOUND';
+
+/// Một lần mở link chia sẻ. So theo đối tượng: mỗi màn một lượt gọi riêng, không dùng lại kết quả của phiên trước.
+class SharedTripLink {
+  SharedTripLink(this.token, {required this.recheckSession});
+
+  /// Mang quyền xem chuyến: không ghi nhật ký (NFR-02).
+  final String token;
+
+  /// Khung app đọc lại tài khoản; trả lỗi của lượt đọc, `null` là đọc được. Màn này đã đóng, hoặc đóng theo phiên, thì
+  /// không trả lời.
+  final Future<Failure?> Function() recheckSession;
+
+  /// Đã ra chuyến, hoặc biết chắc link hỏng: hết phiên thì không mở lại sau khi đăng nhập (§6 mục 4).
+  bool settled = false;
+}
+
+/// Đổi link thành mã chuyến (TASK-195).
+final sharedTripLinkProvider = FutureProvider.autoDispose.family<String, SharedTripLink>(
+  (ref, link) async {
+    // `read`, không `watch`: phiên đóng làm cổng dữ liệu dựng lại, nghe theo thì gọi lại máy chủ khi đã hết phiên.
+    final result = await ref.read(sharedTripRepositoryProvider).resolveLink(link.token);
+    switch (result) {
+      case Ok(:final value):
+        link.settled = true;
+        return value;
+      case Err(:final failure):
+        link.settled = isSharedTripGone(failure);
+        final sessionLost =
+            failure is UnauthenticatedFailure || failure is ApiFailure && failure.code == 'ACCOUNT_NOT_REGISTERED';
+        if (!sessionLost) throw failure;
+        final read = await link.recheckSession();
+        throw read is OfflineFailure ? read : failure;
+    }
+  },
+  // Màn có nút Thử lại, không tự thử ngầm.
+  retry: (_, _) => null,
+);
+
 /// Lời kể đã dịch và đang xem bản nào.
 typedef TripTranslation = ({String? text, bool shown});
 

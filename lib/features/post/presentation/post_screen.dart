@@ -9,19 +9,24 @@ import '../../../core/design_system/tokens/app_icons.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/l10n_context.dart';
+import '../../../core/l10n/strings.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/shared/community/domain/community_models.dart';
+import '../../../core/shared/community/domain/community_navigator.dart';
 import '../../../core/shared/community/presentation/comment_thread.dart';
 import '../../../core/shared/community/presentation/community_widgets.dart';
+import '../../../core/shared/community/presentation/story_text.dart';
 import '../../../core/shared/community/state/community_interactions.dart';
 import '../../../core/shared/community/state/community_providers.dart';
+import '../../../core/shared/community/state/shared_post_revision.dart';
+import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/state_view.dart';
 import '../state/post_controller.dart';
 import 'add_place_sheet.dart';
 import 'post_sheets.dart';
 
-enum PostOption { hidePost, hideAuthor, report }
+enum PostOption { hidePost, hideAuthor, report, edit, audience, delete }
 
 const double _photoMaxHeight = 420;
 const double _cardOverlap = 112;
@@ -32,9 +37,12 @@ const double _stubHeight = 76;
 
 /// Bài check-in đầy đủ (RD-09d).
 class PostScreen extends ConsumerStatefulWidget {
-  const PostScreen({super.key, required this.postId});
+  const PostScreen({super.key, required this.postId, this.notice});
 
   final String postId;
+
+  /// Câu báo của nơi mở màn, hiện thành snackbar một lần khi vào (vd "Đã đăng check-in").
+  final String? notice;
 
   @override
   ConsumerState<PostScreen> createState() => _PostScreenState();
@@ -44,9 +52,23 @@ class _PostScreenState extends ConsumerState<PostScreen> {
   final _scroll = ScrollController();
   final _composerFocus = FocusNode();
   final _commentsKey = GlobalKey();
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
 
   /// Đã cuộn qua ảnh: thanh trên có nền và tên nơi.
   bool _past = false;
+
+  /// Đang sửa, đổi người xem hoặc xoá bài của mình.
+  PostOption? _managing;
+
+  @override
+  void initState() {
+    super.initState();
+    final notice = widget.notice;
+    if (notice == null) return;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _messenger.currentState?.showSnackBar(SnackBar(content: Text(notice))),
+    );
+  }
 
   @override
   void dispose() {
@@ -70,9 +92,16 @@ class _PostScreenState extends ConsumerState<PostScreen> {
   Widget build(BuildContext context) {
     final provider = postProvider(widget.postId);
     final value = ref.watch(provider);
-    final post = switch (value.value) { final CheckinPost p => p, _ => null };
+    // Đọc lại mà bài đã mất thì bỏ cả bản đang hiện.
+    final isGone = switch (value.error) { ApiFailure(code: 'COMMUNITY_POST_NOT_FOUND') => true, _ => false };
+    final post = switch (value.value) { final CheckinPost p when !isGone => p, _ => null };
+    ref.listen(sharedPostRevisionProvider, (_, _) {
+      // Đang tải lần đầu thì bản sắp về có thể đã cũ. Đang xoá thì màn sắp đóng, không đọc lại bài vừa mất.
+      if ((post?.isMine ?? value.isLoading) && _managing != PostOption.delete) ref.invalidate(provider);
+    });
     // Messenger riêng: snackbar của màn này đi theo màn, không sót lại màn trước.
     return ScaffoldMessenger(
+      key: _messenger,
       child: Scaffold(
         backgroundColor: AppColors.background,
         bottomNavigationBar: post == null ? null : CommentComposer(post: post, focusNode: _composerFocus),
@@ -81,8 +110,7 @@ class _PostScreenState extends ConsumerState<PostScreen> {
             if (post != null) return _content(context, post);
             final error = value.error;
             // Màn này chỉ dựng bài check-in; id của chuyến chia sẻ cũng coi là không còn bài.
-            final gone = value.hasValue ||
-                (error is ApiFailure && error.code == 'COMMUNITY_POST_NOT_FOUND');
+            final gone = value.hasValue || isGone;
             return SafeArea(
               child: Column(
                 children: [
@@ -148,11 +176,12 @@ class _PostScreenState extends ConsumerState<PostScreen> {
                         child: _PlaceCard(post: post),
                       ),
                       _Actions(post: post, onComments: _showComments),
+                      _Facts(post: post),
                       if (post.caption?.trim().isNotEmpty ?? false)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(
                               AppSpace.s4 + AppSpace.s1, AppSpace.s1, AppSpace.s4 + AppSpace.s1, 0),
-                          child: Text(post.caption!,
+                          child: StoryText(post.caption!,
                               style: AppTypography.body.copyWith(color: AppColors.textPrimary)),
                         ),
                       if (!post.isMine)
@@ -213,19 +242,17 @@ class _PostScreenState extends ConsumerState<PostScreen> {
                       )
                     : const SizedBox.shrink(),
               ),
-              // Sửa, xoá bài của mình thuộc RD-50.
-              if (!post.isMine)
-                Padding(
-                  padding: const EdgeInsets.all(AppSpace.s2),
-                  child: Builder(
-                    builder: (button) => AppIconButton(
-                      icon: AppIcons.dotsThree,
-                      label: context.l10n.communityOptions,
-                      filled: true,
-                      onPressed: () => _openMenu(context, button, post),
-                    ),
+              Padding(
+                padding: const EdgeInsets.all(AppSpace.s2),
+                child: Builder(
+                  builder: (button) => AppIconButton(
+                    icon: AppIcons.dotsThree,
+                    label: context.l10n.communityOptions,
+                    filled: true,
+                    onPressed: _managing != null ? null : () => _openMenu(context, button, post),
                   ),
                 ),
+              ),
             ],
           ),
         ),
@@ -236,24 +263,30 @@ class _PostScreenState extends ConsumerState<PostScreen> {
     final box = button.findRenderObject()! as RenderBox;
     final overlay = Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
     final corner = box.localToGlobal(box.size.bottomRight(Offset.zero), ancestor: overlay);
-    PopupMenuItem<PostOption> item(PostOption value, IconData icon, String label) => PopupMenuItem(
+    PopupMenuItem<PostOption> item(PostOption value, IconData icon, String label, [Color? color]) => PopupMenuItem(
           value: value,
           child: Row(
             children: [
-              Icon(icon, size: 20, color: AppColors.textSecondary),
+              Icon(icon, size: 20, color: color ?? AppColors.textSecondary),
               const SizedBox(width: AppSpace.s3),
-              Flexible(child: Text(label)),
+              Flexible(child: Text(label, style: color == null ? null : TextStyle(color: color))),
             ],
           ),
         );
     final picked = await showMenu<PostOption>(
       context: context,
       position: RelativeRect.fromLTRB(corner.dx, corner.dy, overlay.size.width - corner.dx, 0),
-      items: [
-        item(PostOption.hidePost, AppIcons.eyeSlash, l10n.communityHidePost),
-        item(PostOption.hideAuthor, AppIcons.userMinus, l10n.communityHideAuthor(post.author.displayName)),
-        item(PostOption.report, AppIcons.flag, l10n.communityReport),
-      ],
+      items: post.isMine
+          ? [
+              item(PostOption.edit, AppIcons.notePencil, l10n.checkinEditTitle),
+              item(PostOption.audience, AppIcons.eye, L10n.shareAudience),
+              item(PostOption.delete, AppIcons.trash, l10n.checkinDelete, AppColors.error),
+            ]
+          : [
+              item(PostOption.hidePost, AppIcons.eyeSlash, l10n.communityHidePost),
+              item(PostOption.hideAuthor, AppIcons.userMinus, l10n.communityHideAuthor(post.author.displayName)),
+              item(PostOption.report, AppIcons.flag, l10n.communityReport),
+            ],
     );
     if (picked == null || !context.mounted) return;
     switch (picked) {
@@ -261,7 +294,38 @@ class _PostScreenState extends ConsumerState<PostScreen> {
         await reportPost(context, ref, post);
       case PostOption.hidePost || PostOption.hideAuthor:
         await _hide(context, post, author: picked == PostOption.hideAuthor);
+      case PostOption.edit || PostOption.audience || PostOption.delete:
+        await _manage(context, post, picked);
     }
+  }
+
+  Future<void> _manage(BuildContext context, CheckinPost post, PostOption option) async {
+    final actions = ref.read(communityNavigatorProvider);
+    setState(() => _managing = option);
+    switch (option) {
+      case PostOption.edit:
+        await actions.openCheckinEditor(context, post);
+      case PostOption.audience:
+        await actions.changeCheckinAudience(context, post);
+      case _:
+        await _delete(context, post, actions);
+    }
+    if (mounted) setState(() => _managing = null);
+  }
+
+  /// Xoá xong thì về màn trước và báo ở đó.
+  Future<void> _delete(BuildContext context, CheckinPost post, CommunityNavigator actions) async {
+    // `this.context` đứng trên messenger của màn, nên đây là messenger của màn trước.
+    final outer = ScaffoldMessenger.of(this.context);
+    final route = ModalRoute.of(this.context);
+    final navigator = Navigator.of(context);
+    final text = context.l10n.checkinDeleted;
+    if (!await actions.deleteCheckin(context, post)) return;
+    if (route?.isCurrent ?? false) navigator.pop();
+    if (!outer.mounted) return;
+    outer
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
   }
 
   /// Ẩn xong thì về màn trước; Hoàn tác nằm ở màn đó.
@@ -317,6 +381,13 @@ class _Photos extends StatefulWidget {
 
 class _PhotosState extends State<_Photos> {
   int _page = 0;
+
+  /// Bài vừa sửa có thể bớt ảnh.
+  @override
+  void didUpdateWidget(_Photos oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _page = math.min(_page, widget.photos.length - 1);
+  }
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -650,6 +721,59 @@ class _Action extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// Vị trí đã xác thực hay chưa, ngày đi, chi phí, ai xem được (FR-T188-4). Thiếu thì bỏ dòng.
+class _Facts extends StatelessWidget {
+  const _Facts({required this.post});
+
+  final CheckinPost post;
+
+  /// Ngày đi, chỉ khi khác ngày đăng theo giờ Việt Nam.
+  DateTime? get _visitedOn {
+    final visited = post.visitedOn;
+    final posted = post.publishedAt.toUtc().add(const Duration(hours: 7));
+    return visited == null || DateUtils.isSameDay(visited, posted) ? null : visited;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final visited = _visitedOn;
+    final cost = post.costVnd;
+    final facts = [
+      post.isVerified ? (AppIcons.checkCircle, l10n.postCardVerified) : (AppIcons.info, l10n.postCardUnverified),
+      if (visited != null) (AppIcons.calendar, l10n.postVisitedOn(dayMonth(visited))),
+      if (cost != null) (AppIcons.coins, l10n.postSpent(money(cost))),
+      if (post.isMine)
+        ...switch (post.visibility) {
+          PostVisibility.public => [(AppIcons.eye, l10n.postAudiencePublic)],
+          PostVisibility.followers => [(AppIcons.eye, l10n.postAudienceFollowers)],
+          PostVisibility.private => [(AppIcons.eye, l10n.postAudiencePrivate)],
+          null => const <(IconData, String)>[],
+        },
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpace.s4 + AppSpace.s1, AppSpace.s1, AppSpace.s4 + AppSpace.s1, AppSpace.s2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpace.s1,
+        children: [
+          for (final (icon, text) in facts)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(icon, size: 20, color: AppColors.textSecondary),
+                const SizedBox(width: AppSpace.s2),
+                Expanded(
+                  child: Text(text, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 class _DashedLine extends StatelessWidget {

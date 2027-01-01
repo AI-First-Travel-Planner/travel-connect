@@ -71,6 +71,22 @@ Map<String, dynamic> _$PhoneSignInDtoToJson(_PhoneSignInDto instance) =>
       'account': instance.account,
     };
 
+_ContactEmailChangeDto _$ContactEmailChangeDtoFromJson(
+  Map<String, dynamic> json,
+) => _ContactEmailChangeDto(
+  customToken: json['customToken'] as String,
+  verificationEmailSent: json['verificationEmailSent'] as bool?,
+  account: AccountDto.fromJson(json['account'] as Map<String, dynamic>),
+);
+
+Map<String, dynamic> _$ContactEmailChangeDtoToJson(
+  _ContactEmailChangeDto instance,
+) => <String, dynamic>{
+  'customToken': instance.customToken,
+  'verificationEmailSent': instance.verificationEmailSent,
+  'account': instance.account,
+};
+
 _EmailVerificationSentDto _$EmailVerificationSentDtoFromJson(
   Map<String, dynamic> json,
 ) => _EmailVerificationSentDto(sentAt: json['sentAt'] as String);

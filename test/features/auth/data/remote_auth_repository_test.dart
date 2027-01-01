@@ -12,9 +12,12 @@ import 'package:travel_connect/features/auth/data/auth_api.dart';
 import 'package:travel_connect/features/auth/data/dto/auth_dto.dart';
 import 'package:travel_connect/features/auth/data/remote_auth_repository.dart';
 import 'package:travel_connect/features/auth/domain/auth_models.dart';
+import 'package:travel_connect/features/auth/domain/auth_repository.dart';
 import 'package:travel_connect/features/auth/domain/identity_client.dart';
 
 class _MockIdentityClient extends Mock implements IdentityClient {}
+
+class _MockApi extends Mock implements AuthApi {}
 
 /// Máy chủ không bao giờ trả lời yêu cầu đăng xuất.
 class _HangingAuthApi extends Mock implements AuthApi {
@@ -769,6 +772,194 @@ void main() {
         final adapter = _RecordingAdapter((_, _) => signedInBody(200));
         await reset(repo(adapter));
         expect(const DebugLogRedactor().body(adapter.requests.single.data, isRequest: true), isNot(contains('MatKhau#2027')));
+      });
+    });
+
+    group('TASK-175 · email liên hệ (account-api §2.14, §2.15)', () {
+      const contactToken = 'contact-token-1';
+      ResponseBody changed({Object? sent, String? email = 'an@example.com', String token = contactToken}) => _json({
+            'success': true,
+            'data': {
+              'customToken': token,
+              'verificationEmailSent': sent,
+              'account': {
+                ...account,
+                'contactEmail': email,
+                'contactEmailVerification': email == null ? null : 'unverified',
+              },
+            },
+          });
+      void neverOpened() => verifyNever(() => identity.signInWithCustomToken(any()));
+
+      for (final sent in [true, false, null]) {
+        test('TC-T175-1 · lưu, verificationEmailSent = $sent', () async {
+          final adapter = _RecordingAdapter((_, _) => changed(sent: sent));
+
+          final change = (await repo(adapter).saveContactEmail(' an@example.com ') as Ok<ContactEmailChange>).value;
+
+          final req = adapter.requests.single;
+          expect(req.method, 'PUT');
+          expect(req.path, '/api/app/v1/account/me/contact-email');
+          expect(req.headers['Authorization'], 'Bearer id-token-1');
+          expect(req.headers.containsKey('Idempotency-Key'), isFalse);
+          expect(req.data, {'email': 'an@example.com'});
+          expect(change.verificationEmailSent, sent);
+          expect(change.account.contactEmail, 'an@example.com');
+          expect(change.account.contactEmailVerification, EmailVerificationStatus.unverified);
+          neverOpened();
+        });
+      }
+
+      test('TC-T175-2 · gỡ: DELETE không body, mở phiên bằng đúng token', () async {
+        final adapter = _RecordingAdapter((_, _) => changed(email: null));
+        final repository = repo(adapter);
+
+        final change = (await repository.removeContactEmail() as Ok<ContactEmailChange>).value;
+        expect(await repository.openContactEmailSession(), isA<Ok<void>>());
+
+        expect(adapter.requests.single.method, 'DELETE');
+        expect(adapter.requests.single.data, isNull);
+        expect(change.account.contactEmail, isNull);
+        verify(() => identity.signInWithCustomToken(contactToken)).called(1);
+      });
+
+      test('TC-T175-3 · lỗi giữ đúng loại, không mở phiên', () async {
+        Future<Failure> failure(ResponseBody body) async =>
+            (await repo(_RecordingAdapter((_, _) => body)).saveContactEmail('an@example.com') as Err).failure;
+
+        expect(
+          await failure(errorBody('ACCOUNT_CONTACT_EMAIL_IN_USE', 409)),
+          isA<ApiFailure>().having((f) => f.code, 'code', 'ACCOUNT_CONTACT_EMAIL_IN_USE'),
+        );
+        expect(
+          await failure(errorBody('ACCOUNT_EMAIL_INVALID', 422)),
+          isA<ApiFailure>().having((f) => f.code, 'code', 'ACCOUNT_EMAIL_INVALID'),
+        );
+        expect(await failure(errorBody('COMMON_SERVICE_UNAVAILABLE', 503)), isA<ServerFailure>());
+        expect(await failure(errorBody('AUTH_SESSION_REVOKED', 401)), isA<UnauthenticatedFailure>());
+        expect(
+          await failure(_json({
+            'success': true,
+            'data': {'verificationEmailSent': true, 'account': account},
+          })),
+          isA<ServerFailure>(),
+        );
+        neverOpened();
+      });
+
+      group('TC-T175-4 · đăng xuất và phiên mở dở', () {
+        test('lưu xong chưa mở phiên rồi đăng xuất: bỏ token', () async {
+          final repository = repo(_RecordingAdapter(
+            (options, _) => options.method == 'PUT' ? changed(sent: true) : _json({'success': true, 'data': {'signedOutAt': '2027-01-01T00:00:00Z'}}),
+          ));
+          await repository.saveContactEmail('an@example.com');
+          await repository.signOut();
+          expect(await repository.openContactEmailSession(), isA<Err<void>>());
+          neverOpened();
+        });
+
+        test('200 về sau khi đã đóng phiên: không giữ token', () async {
+          final api = _MockApi();
+          final reply = Completer<Result<ContactEmailChangeDto>>();
+          when(() => api.putContactEmail(any())).thenAnswer((_) => reply.future);
+          final repository = RemoteAuthRepository(api: api, identity: identity);
+          final saving = repository.saveContactEmail('an@example.com');
+          await repository.closeLocalSession();
+          reply.complete(Ok(ContactEmailChangeDto(
+            customToken: contactToken,
+            verificationEmailSent: true,
+            account: AccountDto.fromJson(account),
+          )));
+          await saving;
+          expect(await repository.openContactEmailSession(), isA<Err<void>>());
+          neverOpened();
+        });
+
+        test('đóng phiên lỗi SDK: vẫn mở được bằng token đang giữ', () async {
+          final repository = repo(_RecordingAdapter((_, _) => changed(sent: true)));
+          await repository.saveContactEmail('an@example.com');
+          when(() => identity.signOut()).thenThrow(Exception('sdk'));
+          expect(await repository.closeLocalSession(), isA<Err<void>>());
+          expect(await repository.openContactEmailSession(), isA<Ok<void>>());
+          verify(() => identity.signInWithCustomToken(contactToken)).called(1);
+        });
+
+        test('mở phiên xong muộn sau khi đã đăng xuất: phiên cũ bị đóng trước, phiên của số mới còn nguyên', () async {
+          final events = <String>[];
+          final opening = Completer<Result<void>>();
+          when(() => identity.signOut()).thenAnswer((_) async => events.add('đóng'));
+          when(() => identity.signInWithCustomToken(any())).thenAnswer((call) {
+            final token = call.positionalArguments.single as String;
+            if (token == contactToken) return opening.future.whenComplete(() => events.add('phiên cũ mở'));
+            events.add('phiên mới mở');
+            return Future.value(const Ok(null));
+          });
+          final repository = repo(_RecordingAdapter((options, _) => options.method == 'PUT' ? changed(sent: true) : signedInBody(200)));
+          await repository.saveContactEmail('an@example.com');
+          final late = repository.openContactEmailSession();
+          await repository.closeLocalSession();
+          final signedInAgain = repository.signInWithPhone(phoneNumber: '+84912345678', password: 'MatKhau#2026');
+          await pumpEventQueue();
+          expect(events, ['đóng'], reason: 'đăng nhập mới chờ phiên cũ');
+
+          opening.complete(const Ok(null));
+          expect(await late, isA<Err<void>>());
+          expect(await signedInAgain, isA<Ok<AuthAccount>>());
+          expect(events, ['đóng', 'phiên cũ mở', 'đóng', 'phiên mới mở']);
+        });
+      });
+
+      test('TC-T175-19 · lời gọi mới bỏ ngay token cũ, kể cả khi bị từ chối', () async {
+        final repository = repo(_RecordingAdapter(
+          (_, call) => call == 0 ? changed(sent: true) : errorBody('ACCOUNT_CONTACT_EMAIL_IN_USE', 409),
+        ));
+        await repository.saveContactEmail('an@example.com');
+        await repository.saveContactEmail('binh@example.com');
+        expect(
+          (await repository.openContactEmailSession() as Err).failure,
+          isA<ApiFailure>().having((f) => f.code, 'code', AuthRepository.contactSessionTokenMissing),
+        );
+        neverOpened();
+      });
+
+      test('TC-T175-42 · còn lần mở phiên cũ đang chạy thì giữ token mới nhất để mở lại được', () async {
+        final old = Completer<Result<void>>();
+        when(() => identity.signInWithCustomToken('token-a')).thenAnswer((_) => old.future);
+        final repository = repo(_RecordingAdapter((_, call) => changed(sent: true, token: call == 0 ? 'token-a' : 'token-b')));
+        await repository.saveContactEmail('an@example.com');
+        final late = repository.openContactEmailSession();
+        await repository.saveContactEmail('binh@example.com');
+        await repository.openContactEmailSession();
+        old.complete(const Ok(null));
+        await late;
+        expect(await repository.openContactEmailSession(), isA<Ok<void>>());
+        verify(() => identity.signInWithCustomToken('token-b')).called(2);
+        // Hết lần mở dở thì bỏ token.
+        expect(await repository.openContactEmailSession(), isA<Err<void>>());
+      });
+
+      for (final code in ['AUTH_IDENTITY_CUSTOM_TOKEN_REJECTED', 'AUTH_IDENTITY_USER_DISABLED']) {
+        test('$code khi mở phiên là hết phiên; lỗi khác là tạm thời', () async {
+          final repository = repo(_RecordingAdapter((_, _) => changed(sent: true)));
+          await repository.saveContactEmail('an@example.com');
+          when(() => identity.signInWithCustomToken(any())).thenAnswer((_) async => const Err(OfflineFailure()));
+          expect((await repository.openContactEmailSession() as Err).failure, isA<OfflineFailure>());
+          when(() => identity.signInWithCustomToken(any())).thenAnswer((_) async => Err(ApiFailure(code: code)));
+          expect((await repository.openContactEmailSession() as Err).failure, isA<UnauthenticatedFailure>());
+        });
+      }
+
+      test('gửi lại thư: POST có khoá, body rỗng', () async {
+        final adapter = _RecordingAdapter(
+          (_, _) => _json({'success': true, 'data': {'sentAt': '2027-01-01T03:00:00Z'}}, status: 202),
+        );
+        final sent = await repo(adapter).resendContactEmailVerification(idempotencyKey: 'khoa-1');
+        expect((sent as Ok<DateTime>).value, DateTime.utc(2027, 1, 1, 3));
+        final req = adapter.requests.single;
+        expect(req.method, 'POST');
+        expect(req.path, '/api/app/v1/account/me/contact-email/verification');
+        expect(req.headers['Idempotency-Key'], 'khoa-1');
+        expect(req.data, isEmpty);
       });
     });
   });

@@ -11,7 +11,7 @@ import 'chat_list_controller.dart';
 class ChatSearchState {
   const ChatSearchState({this.query, this.result = const AsyncLoading()});
 
-  /// Chữ của kết quả đang hiện; `null` là chưa gõ.
+  /// Chữ của kết quả đang hiện; `null` là chưa gõ đủ [chatSearchMin] ký tự.
   final String? query;
   final AsyncValue<ChatSearchResult> result;
 }
@@ -42,7 +42,7 @@ class ChatSearchController extends Notifier<ChatSearchState> {
   void setText(String text) {
     _debounce?.cancel();
     final q = text.trim();
-    if (q.isEmpty) {
+    if (q.length < chatSearchMin) {
       _search++;
       state = const ChatSearchState();
     } else if (q != state.query) {
@@ -55,11 +55,17 @@ class ChatSearchController extends Notifier<ChatSearchState> {
     if (state.query case final q?) unawaited(_run(q));
   }
 
-  Future<void> _run(String q) async {
+  /// Lấy lại kết quả đang hiện mà không nháy; hỏng thì giữ kết quả cũ.
+  void refresh() {
+    if (state.query case final q?) unawaited(_run(q, keep: true));
+  }
+
+  Future<void> _run(String q, {bool keep = false}) async {
     final search = ++_search;
-    state = ChatSearchState(query: q);
+    if (!keep) state = ChatSearchState(query: q);
     final result = await ref.read(chatRepositoryProvider)!.search(q);
     if (!ref.mounted || search != _search) return;
+    if (keep && result is Err && state.result.hasValue) return;
     state = ChatSearchState(
       query: q,
       result: switch (result) {

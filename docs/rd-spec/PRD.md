@@ -9,7 +9,7 @@
 > 5. Rule dự án `.claude/rules/00`, `02`, `04` (stack, quy ước, quyền riêng tư, Google Play)
 >
 > Terminology lock: đã áp, theo FL mục "Khoá thuật ngữ"
-> Change log: v0.1 — khung chung (Mục 0–2, 4, 6, 8, 10, 11) và nhóm A (FR-TK, 14 FR). · v0.2 — Sang duyệt cách viết nhóm A; chốt OQ-02 (đăng ký dùng câu chung, AC-TK-01.3 viết lại, BR-03 mở rộng), OQ-07 (bỏ vị trí nền, AC-TK-10.3 viết lại), OQ-08 (chỉ tiếng Việt, FR-TK-11 bỏ chọn ngôn ngữ) (journal mục 34–36) · v0.3 — nhóm B (FR-AI, 8 FR, 57 AC), thực thể và vòng đời Chuyến đi, Lượt lên lịch, Phương án; OQ-16 tới OQ-20; Sang duyệt nhóm B, chốt OQ-16, OQ-19, OQ-20 (journal mục 37–39) · v0.4 — nhóm C (FR-LT, 16 FR), thực thể Lịch trình, Hoạt động, Chặng, Cuộc trò chuyện, Ghi nhớ; OQ-21, OQ-22; Sang duyệt nhóm C, chốt OQ-21, OQ-22 (journal mục 40–41) · v0.5 — nhóm D (FR-CD, 18 FR), thực thể Thành viên, Lời mời, Bình chọn, Nhật ký thay đổi, Chia sẻ, Khoản chi, Kỷ niệm, Ghi chú; OQ-23; Sang duyệt nhóm D, chốt OQ-23 (journal mục 42) · v0.6 — nhóm E (FR-KP, 22 FR), thực thể Địa điểm, Bài check-in, Bình luận, Theo dõi, Chặn, Báo cáo, Tin nhắn, Đóng góp, Sự kiện, Thông báo; E-11; OQ-24, OQ-25; Sang duyệt nhóm E, chốt OQ-24 (F-79 sang Won't), OQ-25 (dịch máy riêng) (journal mục 43–44) · v0.7 — nhóm F (FR-QT, 7 FR) và G (FR-NN, 4 FR), thực thể quản trị; OQ-26, OQ-27; Sang duyệt F và G, chốt OQ-26, OQ-27 (journal mục 45–46) · v0.8 — thêm tên hiển thị ở đăng ký bằng email: FR-TK-01 (sửa AC-TK-01.1, 01.3; thêm AC-TK-01.6, 01.7), FR-TK-02 (thêm AC-TK-02.5), thực thể Tài khoản, Mục 11; OQ-28, OQ-29. Chủ dự án chốt ngày 17/12, chờ duyệt (journal 2026-12-17-ten-hien-thi-dang-ky.md); cùng v0.8: FR-AI-16 và thực thể Chuyến đi đổi ngân sách ở Trang chủ từ ba mức chữ sang số tiền VND, bỏ trống được (journal 2026-12-17-contract-nhom-b-quyet-dinh.md) · v0.9 — bỏ hạn mức AI theo ngày cho cả ba loại (lên lịch, trợ lý, quét hoá đơn): FR-LT-39, FR-QT-84 sang Won't, bỏ AC-AI-16.5, 16.6, 22.5, AC-CD-57.4, AC-KP-64.4, mọi chỗ trừ và trả lượt; NFR-17 chỉ còn chặn lạm dụng đăng nhập; một lượt chạy mỗi lúc tính theo chuyến (R-03.1). Sang chốt 23/12 (journal 2026-12-23-plan-noi-backend-luong-chuyen.md) · 24/12 (Sang chốt): bỏ nút Huỷ lượt lên lịch, giữ DX-03: sửa FR-AI-19, bỏ AC-AI-19.6 và R-03.5 (journal 2026-12-24-prd-bo-nut-huy.md) · 25/12 (Sang chốt): đổi chữ màn chờ AI ở AC-AI-19.2, 19.4 theo thiết kế RD-61 mới (journal 2026-12-25-prd-chu-man-cho-ai.md)
+> Change log: v0.1 — khung chung (Mục 0–2, 4, 6, 8, 10, 11) và nhóm A (FR-TK, 14 FR). · v0.2 — Sang duyệt cách viết nhóm A; chốt OQ-02 (đăng ký dùng câu chung, AC-TK-01.3 viết lại, BR-03 mở rộng), OQ-07 (bỏ vị trí nền, AC-TK-10.3 viết lại), OQ-08 (chỉ tiếng Việt, FR-TK-11 bỏ chọn ngôn ngữ) (journal mục 34–36) · v0.3 — nhóm B (FR-AI, 8 FR, 57 AC), thực thể và vòng đời Chuyến đi, Lượt lên lịch, Phương án; OQ-16 tới OQ-20; Sang duyệt nhóm B, chốt OQ-16, OQ-19, OQ-20 (journal mục 37–39) · v0.4 — nhóm C (FR-LT, 16 FR), thực thể Lịch trình, Hoạt động, Chặng, Cuộc trò chuyện, Ghi nhớ; OQ-21, OQ-22; Sang duyệt nhóm C, chốt OQ-21, OQ-22 (journal mục 40–41) · v0.5 — nhóm D (FR-CD, 18 FR), thực thể Thành viên, Lời mời, Bình chọn, Nhật ký thay đổi, Chia sẻ, Khoản chi, Kỷ niệm, Ghi chú; OQ-23; Sang duyệt nhóm D, chốt OQ-23 (journal mục 42) · v0.6 — nhóm E (FR-KP, 22 FR), thực thể Địa điểm, Bài check-in, Bình luận, Theo dõi, Chặn, Báo cáo, Tin nhắn, Đóng góp, Sự kiện, Thông báo; E-11; OQ-24, OQ-25; Sang duyệt nhóm E, chốt OQ-24 (F-79 sang Won't), OQ-25 (dịch máy riêng) (journal mục 43–44) · v0.7 — nhóm F (FR-QT, 7 FR) và G (FR-NN, 4 FR), thực thể quản trị; OQ-26, OQ-27; Sang duyệt F và G, chốt OQ-26, OQ-27 (journal mục 45–46) · v0.8 — thêm tên hiển thị ở đăng ký bằng email: FR-TK-01 (sửa AC-TK-01.1, 01.3; thêm AC-TK-01.6, 01.7), FR-TK-02 (thêm AC-TK-02.5), thực thể Tài khoản, Mục 11; OQ-28, OQ-29. Chủ dự án chốt ngày 17/12, chờ duyệt (journal 2026-12-17-ten-hien-thi-dang-ky.md); cùng v0.8: FR-AI-16 và thực thể Chuyến đi đổi ngân sách ở Trang chủ từ ba mức chữ sang số tiền VND, bỏ trống được (journal 2026-12-17-contract-nhom-b-quyet-dinh.md) · v0.9 — bỏ hạn mức AI theo ngày cho cả ba loại (lên lịch, trợ lý, quét hoá đơn): FR-LT-39, FR-QT-84 sang Won't, bỏ AC-AI-16.5, 16.6, 22.5, AC-CD-57.4, AC-KP-64.4, mọi chỗ trừ và trả lượt; NFR-17 chỉ còn chặn lạm dụng đăng nhập; một lượt chạy mỗi lúc tính theo chuyến (R-03.1). Sang chốt 23/12 (journal 2026-12-23-plan-noi-backend-luong-chuyen.md) · 24/12 (Sang chốt): bỏ nút Huỷ lượt lên lịch, giữ DX-03: sửa FR-AI-19, bỏ AC-AI-19.6 và R-03.5 (journal 2026-12-24-prd-bo-nut-huy.md) · 25/12 (Sang chốt): đổi chữ màn chờ AI ở AC-AI-19.2, 19.4 theo thiết kế RD-61 mới (journal 2026-12-25-prd-chu-man-cho-ai.md) · 31/12 (Sang chốt): thêm AC-LT-37.8 lên lịch qua chat (journal 2026-12-31-prd-len-lich-qua-chat.md) · 31/12 (Sang chốt): BR-04 thêm ngoại lệ giữ tin nhắn riêng, ghi chú, việc cần làm, khoản chi của chuyến khi người viết xoá tài khoản (journal 2026-12-31-prd-br-04-ghi-chu.md)
 
 ## Cách đọc cho agent
 
@@ -312,7 +312,7 @@ Success metrics: nguồn chưa có chỉ tiêu nghiệm thu đo được, nên k
   - AC-TK-92.2 — Given email đúng định dạng When lưu Then hiện email với nhãn chưa xác minh và gửi thư xác minh.
   - AC-TK-92.3 — Given email đã dùng cho tài khoản khác When lưu Then báo "Email này đã được dùng cho tài khoản khác.", giữ email cũ.
   - AC-TK-92.4 — Given đã có email liên hệ When gỡ Then Cài đặt trở về trạng thái chưa có email liên hệ.
-  - AC-TK-92.5 — Given thêm, đổi hoặc gỡ email liên hệ When xong Then người dùng vẫn đang đăng nhập `[chờ xác nhận — BLOCKERS B-39]`.
+  - AC-TK-92.5 — Given thêm, đổi hoặc gỡ email liên hệ When xong Then người dùng vẫn đang đăng nhập.
 - **Phụ thuộc:** FR-TK-91; E-02.
 - **Priority:** Should · Cần CR.
 - **Nguồn:** F-92; `account-api.md` v1.2 §2.14, §2.15; Sang chốt 30/12/2026 (cùng journal).
@@ -327,11 +327,11 @@ Success metrics: nguồn chưa có chỉ tiêu nghiệm thu đo được, nên k
   - AC-AI-16.1 — Given ô kể trống When ở Trang chủ Then nút "Lên lịch với AI" mờ, không bấm được.
   - AC-AI-16.2 — Given chạm một thẻ ý tưởng Then câu kể, số ngày, số người điền theo thẻ, trang cuộn lên ô kể; chưa gửi gì.
   - AC-AI-16.3 — Given đang chọn một mục trong bảng chọn When chạm lại đúng mục đó Then bỏ chọn, ô trở về nhãn mặc định ("Mấy ngày" · "Mấy người" · "Ngân sách").
-  - AC-AI-16.4 — Given còn lượt When bấm "Lên lịch với AI" Then trừ một lượt, tạo chuyến, mở RD-61; ô kể và ba lựa chọn về trống. Tạm thời (Sang chốt 24/12, theo staging chưa có `from-narrative`, B-14): mở RD-31 điền sẵn nơi đến và số người, báo phần kể thêm chưa gửi được cho AI; chuyến và lượt AI tạo khi gửi ở RD-31, lúc đó ô kể và ba lựa chọn mới về trống.
+  - AC-AI-16.4 — Given còn lượt When bấm "Lên lịch với AI" Then trừ một lượt, tạo chuyến, mở RD-61; ô kể và ba lựa chọn về trống. Tạm thời (Sang chốt 31/12, thay câu chốt 24/12; staging chưa có `from-narrative`, B-14): mở RD-28 hỏi chung và gửi ngay "Lên lịch" cộng câu kể, số ngày, số người, ngân sách đã chọn; chưa tạo chuyến, chưa tạo lượt lên lịch. La Cà gom đủ nơi đến, ngày, ngân sách thì mở RD-31 điền sẵn (TASK-210). Máy chủ nhận câu thì ô kể và ba lựa chọn về trống; gửi không được thì giữ nguyên.
   - AC-AI-16.5 — Given chuyến khác đang có lượt chạy When bấm Then vẫn tạo chuyến mới và chạy lượt mới như AC-AI-16.4: mỗi chuyến chỉ một lượt chạy một lúc, các chuyến khác nhau không chặn nhau (R-03.1; Sang chốt 23/12, theo staging; bản trước: một lượt mỗi người).
   - AC-AI-16.6 — Bỏ 23/12 (Sang chốt): không có hạn mức AI theo ngày, bỏ RD-01u.
-  - AC-AI-16.7 — Given chưa chọn số người When gửi Then hỏi số người một lần như RD-31m; bỏ qua thì chi phí ghi "tạm tính 1 người" (R-03.2). Tạm thời: số người để trống ở RD-31, không hỏi riêng (Sang chốt 24/12, theo staging).
-  - AC-AI-16.8 — Given câu kể không nhận ra điểm đến nào ở Việt Nam When gửi Then AI tự chọn điểm đến hợp với câu kể; mỗi phương án ghi rõ điểm đến đã chọn, chuyến lấy điểm đến của phương án được chọn. (Sang chốt OQ-16 ngày 15/12) Tạm thời: mở RD-31 với nơi đến trống để người dùng chọn (Sang chốt 24/12, theo staging).
+  - AC-AI-16.7 — Given chưa chọn số người When gửi Then hỏi số người một lần như RD-31m; bỏ qua thì chi phí ghi "tạm tính 1 người" (R-03.2). Tạm thời: không hỏi số người, câu gửi La Cà chỉ có phần đã chọn (Sang chốt 31/12).
+  - AC-AI-16.8 — Given câu kể không nhận ra điểm đến nào ở Việt Nam When gửi Then AI tự chọn điểm đến hợp với câu kể; mỗi phương án ghi rõ điểm đến đã chọn, chuyến lấy điểm đến của phương án được chọn. (Sang chốt OQ-16 ngày 15/12) Tạm thời: câu kể vẫn gửi cho La Cà ở RD-28 (Sang chốt 31/12).
 - **Business rules áp dụng:** R-03.1, R-03.2, R-03.3.
 - **Phụ thuộc:** E-04; FR-AI-19.
 - **Priority:** Must · SOW.
@@ -654,6 +654,7 @@ Quyền chung của nhóm C: Chủ chuyến và Người sửa sửa lịch; Ng�
   - AC-LT-37.5 — Given lịch đã bị sửa tay sau lúc đề xuất Then đồng ý không áp dụng đè lên phần đã sửa tay. (man-28)
   - AC-LT-37.6 — Given La Cà không hiểu hoặc không làm được (vd đặt vé) Then nói rõ, lịch giữ nguyên (R-06.2).
   - AC-LT-37.7 — Given cuộc chưa hỏi gì Then không lưu (R-06.4); xoá cuộc báo "Đã xoá cuộc trò chuyện" kèm Hoàn tác. Cuộc đã lưu giữ tới khi người dùng xoá cuộc hoặc xoá tài khoản, không giới hạn số cuộc. (Sang chốt OQ-22 ngày 15/12)
+  - AC-LT-37.8 — Given nhờ lên lịch ở cuộc hỏi chung Then La Cà hỏi dần tới khi đủ nơi đến, ngày đi, ngày về, ngân sách, rồi app mở RD-31 điền sẵn, mỗi câu trả lời chỉ tự mở một lần; quay lại cuộc trò chuyện thì có nút "Xem lại thông tin chuyến". Chuyến chỉ được tạo khi người dùng tự bấm tạo ở RD-31. (Sang chốt 31/12, CR-024 §4.1)
 - **Business rules áp dụng:** R-06.1, R-06.2, R-06.4.
 - **Phụ thuộc:** E-04.
 - **Priority:** Should · SOW (sửa lịch bằng câu nói) · Cần CR (hỏi đáp, gửi ảnh).
@@ -686,7 +687,7 @@ Quyền chung của nhóm C: Chủ chuyến và Người sửa sửa lịch; Ng�
   - AC-CD-40.2 — Given chuyến đang đi Then hiện ảnh lớn và việc kế tiếp trong hôm nay.
   - AC-CD-40.3 — Given dòng chuyến Then ghi đúng trạng thái: "AI đang lên lịch trình" · "Có 3 phương án, chọn một" · "Chưa lên được lịch trình" · "Chưa có lịch trình" · "Lịch trình chưa khớp" · chờ duyệt vào chuyến (R-03.4, R-04.4).
   - AC-CD-40.4 — Given chưa có chuyến nào Then ghi "Bạn chưa có chuyến đi nào" và "Kể nơi bạn muốn đến, AI sẽ lên lịch." (RD-11b).
-  - AC-CD-40.5 — Given Trang chủ Then chuyến vừa tạo nằm trên cùng, tối đa hai dòng, còn lại xem ở Chuyến đi của tôi.
+  - AC-CD-40.5 — Given Trang chủ Then chuyến đã có lịch trình và gần ngày đi nhất được ghim đầu mục tới hết ngày về, có nhãn đếm ngày (Sang chốt 31/12); bên dưới chuyến vừa tạo nằm trên cùng, tối đa hai dòng, còn lại xem ở Chuyến đi của tôi.
 - **Business rules áp dụng:** R-03.4, R-04.4.
 - **Priority:** Must · SOW.
 - **Nguồn:** F-40; UF-10; RD-11, 11b, 01; man-11, man-01.
@@ -970,7 +971,7 @@ Quy tắc chung của nhóm E: người đã chặn nhau không thấy bài, tra
   - AC-KP-64.2 — Given chép Then hỏi ngày đi (không trước hôm nay; điền sẵn ngày gốc nếu người đăng cho xem và chưa qua) và ngân sách (bắt buộc cả hai), số người (tuỳ chọn) theo RD-31 (`community-api.md` §2.9 đã ký), rồi báo "Đã chép vào Chuyến đi của tôi"; đã chép rồi thì mở lại bản đã chép, không hỏi lại, không tạo bản trùng (R-08.5; Sang chốt 23/12, theo staging; bản trước: chép ngay, ngày mai).
   - AC-KP-64.3 — Given nhờ AI chỉnh Then mở ra đã chọn sẵn theo chuyến gốc; chạy một lượt lên lịch; ba bản chỉnh dựng từ lịch gốc, không giữ được hết thì ghi rõ đã bỏ gì (R-08.6).
   - AC-KP-64.4 — Given chuyến khác đang có lượt AI chạy When nhờ AI chỉnh Then vẫn chạy: bản chỉnh là chuyến mới, có lượt riêng (R-03.1; Sang chốt 23/12, theo staging).
-  - AC-KP-64.5 — Given Trang chủ "Lịch trình mọi người đã đi" When bấm "Dùng lịch này" Then như AC-KP-64.3, RD-62 ghi "3 phương án từ lịch của <tên>". Tạm ẩn mục này ở Trang chủ (Sang chốt 24/12, theo staging chưa có danh sách).
+  - AC-KP-64.5 — Given Trang chủ "Lịch trình mọi người đã đi" When bấm "Dùng lịch này" Then như AC-KP-64.3, RD-62 ghi "3 phương án từ lịch của <tên>". Mở lại mục này 31/12 (Sang chốt, thay chốt ẩn 24/12), đọc `GET /community/feed?tab=for_you`; staging chưa có nhờ AI chỉnh nên nút mở RD-10 kèm tấm chọn chép nguyên hoặc nhờ AI chỉnh (journal `2026-12-31-trang-chu-lich-trinh-moi-nguoi.md`).
 - **Business rules áp dụng:** R-08.5 → R-08.7.
 - **Phụ thuộc:** FR-AI-19, FR-AI-20.
 - **Priority:** Should · SOW.
@@ -1389,7 +1390,7 @@ Quy tắc của userflow (`R-NN.n`) là quy tắc nghiệp vụ của PRD, giữ
 | BR-01 | Dữ liệu thiếu hiện đúng nhãn "chưa xác định" · "chưa gồm" · "ước tính chưa đủ" · "gợi ý chưa xếp giờ" · "tạm tính 1 người"; không hiện 0 thay cho không biết | cắt ngang | FL Config digest, rule 04 |
 | BR-02 | Thông báo lỗi của máy chủ: `messageEn` trống thì dùng `messageVi`; không hiện chuỗi trống | cắt ngang | rule 04 |
 | BR-03 | Đăng ký, quên mật khẩu, xoá trên web trả cùng một kết quả cho mọi email đúng định dạng, không lộ email nào có tài khoản. Với số điện thoại, app chỉ cho biết số đã có hay chưa có tài khoản sau khi đúng mã SMS. Thông tin riêng gửi qua email tới chính hộp thư đó | FR-TK-01, FR-TK-04, FR-TK-08, FR-TK-91 | journal mục 8, 34; RD-72g, RD-74 |
-| BR-04 | Xoá tài khoản xoá mọi dữ liệu do người dùng tạo; tin trong nhóm giữ lại với tên "Người dùng đã xoá" | FR-TK-08 | journal mục 9 |
+| BR-04 | Xoá tài khoản xoá mọi dữ liệu do người dùng tạo. Ngoại lệ, giữ lại với tên "Người dùng đã xoá": tin nhắn riêng và tin trong nhóm; ghi chú, việc cần làm và khoản chi ở chuyến vẫn còn sau khi xoá (Sang chốt 31/12) | FR-TK-08, FR-CD-43, FR-CD-54, FR-KP-72, FR-KP-73 | journal mục 9; journal 2026-12-31-prd-br-04-ghi-chu.md |
 
 ## Mục 8 — Scope & Phasing
 
@@ -1492,7 +1493,7 @@ Tầng ràng buộc: 92 mã F của FL v1.8. Đủ 7 nhóm:
 | F-89 | Đồng bộ tức thì | FR-NN-89 | Đã cover |
 | F-90 | Bộ lập lịch nhắc | FR-NN-90 | Đã cover |
 | F-91 | Tài khoản số điện thoại | FR-TK-91 | Đã cover |
-| F-92 | Email liên hệ | FR-TK-92 | Đã cover; AC-TK-92.5 chờ B-39 |
+| F-92 | Email liên hệ | FR-TK-92 | Đã cover |
 
 ## Mục 10 — Open Questions
 

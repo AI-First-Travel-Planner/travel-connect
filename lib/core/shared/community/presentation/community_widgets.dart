@@ -10,9 +10,12 @@ import '../domain/community_models.dart';
 
 /// Ảnh của cộng đồng, từ máy chủ hoặc từ bộ ảnh mẫu.
 class CommunityImage extends StatelessWidget {
-  const CommunityImage({super.key, required this.photo});
+  const CommunityImage({super.key, required this.photo, this.placeholder});
 
   final CommunityPhoto photo;
+
+  /// Hiện lúc đang tải và khi tải lỗi; bỏ trống thì chỉ có khung chung khi lỗi.
+  final Widget? placeholder;
 
   @override
   Widget build(BuildContext context) {
@@ -21,10 +24,16 @@ class CommunityImage extends StatelessWidget {
     return Image.network(
       url,
       fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => ColoredBox(
-        color: AppColors.surfaceVariant,
-        child: Center(child: Icon(Icons.landscape_outlined, color: AppColors.primary)),
-      ),
+      frameBuilder: switch (placeholder) {
+        final waiting? => (_, child, frame, _) => frame == null ? waiting : child,
+        null => null,
+      },
+      errorBuilder: (_, _, _) =>
+          placeholder ??
+          ColoredBox(
+            color: AppColors.surfaceVariant,
+            child: Center(child: Icon(Icons.landscape_outlined, color: AppColors.primary)),
+          ),
     );
   }
 }
@@ -91,14 +100,14 @@ ScaffoldMessengerState rootMessengerOf(BuildContext context) =>
 /// Báo lỗi ở màn đang xem, kể cả khi màn gọi đã đóng hoặc bị che. [root] lấy từ [rootMessengerOf].
 void showCommunityFailure(ScaffoldMessengerState root, Failure failure) {
   if (!root.mounted) return;
-  _visibleMessenger(root)
+  visibleMessengerOf(root)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(communityFailureText(root.context, failure))));
 }
 
 /// Messenger của `Scaffold` trên cùng. RD-09 và vài tấm có messenger riêng, báo ở [root] thì khuất sau chúng; menu, hộp
 /// thoại không có `Scaffold` nên vẫn báo ở màn bên dưới. Màn đang trượt ra thì bỏ qua.
-ScaffoldMessengerState _visibleMessenger(ScaffoldMessengerState root) {
+ScaffoldMessengerState visibleMessengerOf(ScaffoldMessengerState root) {
   var top = root;
   void visit(Element element) {
     if (element is StatefulElement && element.state is ScaffoldState && (ModalRoute.of(element)?.isActive ?? true)) {

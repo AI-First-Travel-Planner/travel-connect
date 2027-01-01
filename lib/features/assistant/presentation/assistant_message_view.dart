@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show PathMetric;
 
 import 'package:flutter/material.dart';
@@ -12,6 +13,8 @@ import '../../../core/l10n/l10n_context.dart';
 import '../../../core/shared/assistant_proposal/domain/change_proposal.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format.dart' show clock;
+import '../../../core/widgets/app_mascot.dart';
+import '../../../core/widgets/motion_clock.dart';
 import '../domain/assistant.dart';
 import '../state/assistant_chat_controller.dart';
 
@@ -24,6 +27,35 @@ const double _bubbleWidthFactor = 0.8;
 
 /// Một gợi ý bấm được của cuộc mới (MASTER `ChatMessage`, RD-28 "Cuộc mới").
 typedef AssistantSuggestion = ({IconData icon, String label});
+
+/// Ba chấm nhấp nhô lần lượt trong lúc chờ La Cà trả lời.
+class _ThinkingDots extends StatelessWidget {
+  const _ThinkingDots();
+
+  static const _period = 1.1;
+  static const _stagger = 0.14;
+  static const _hop = 5.0;
+
+  /// Mỗi chấm nhảy trong 60% đầu của nhịp rồi nghỉ.
+  static double _rise(double seconds, int index) {
+    final p = (seconds - index * _stagger) / _period % 1;
+    return p < 0.6 ? _hop * math.sin(p / 0.6 * math.pi) : 0;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dot = Text('•', style: AppTypography.label.copyWith(color: AppColors.textMuted));
+    return MotionClock(
+      builder: (_, seconds, _) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < 3; i++)
+            Transform.translate(offset: Offset(0, seconds == null ? 0 : -_rise(seconds, i)), child: dot),
+        ],
+      ),
+    );
+  }
+}
 
 /// Một dòng trong vùng tin (MASTER `ChatMessage`): người dùng bên phải, La Cà bên trái.
 class AssistantMessageView extends StatelessWidget {
@@ -40,6 +72,8 @@ class AssistantMessageView extends StatelessWidget {
     this.onApply,
     this.onKeep,
     this.onViewItinerary,
+    this.currentVersion,
+    this.onReviewTrip,
   });
 
   final AssistantChatEntry entry;
@@ -60,6 +94,12 @@ class AssistantMessageView extends StatelessWidget {
   final void Function(ChangeProposal proposal)? onKeep;
   final void Function(DateTime? firstChangedDate)? onViewItinerary;
 
+  /// `version` của lịch đang có, để biết đề xuất cũ còn dùng được không; `null` khi chưa đọc xong lịch.
+  final int? currentVersion;
+
+  /// "Xem lại thông tin chuyến" (TASK-210); `null` thì câu này không có nút.
+  final VoidCallback? onReviewTrip;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -72,11 +112,11 @@ class AssistantMessageView extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Image.asset('assets/mascot/la_ca_think.png', width: 32, height: 32),
+              const AppMascot(size: 44, mood: MascotMood.think, motion: MascotMotion.waiting),
               const SizedBox(width: AppSpace.s2),
               Flexible(child: Text(forTrip ? l10n.assistantThinkingTrip : l10n.assistantThinking, style: _theirStyle)),
               const SizedBox(width: AppSpace.s2),
-              Text('•••', style: AppTypography.label.copyWith(color: AppColors.textMuted)),
+              const _ThinkingDots(),
             ],
           ),
         ),
@@ -93,9 +133,21 @@ class AssistantMessageView extends StatelessWidget {
             const SizedBox(height: AppSpace.s2),
             _ProposalCard(
               card: card,
+              currentVersion: currentVersion,
               onApply: () => onApply!(card.proposal),
               onKeep: () => onKeep!(card.proposal),
               onView: () => onViewItinerary!(card.firstChangedDate),
+            ),
+          ],
+          if (onReviewTrip != null) ...[
+            const SizedBox(height: AppSpace.s2),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(minimumSize: const Size(AppSize.touchMin, AppSize.touchMin)),
+                onPressed: onReviewTrip,
+                child: Text(l10n.assistantReviewTrip),
+              ),
             ),
           ],
         ],
@@ -117,13 +169,13 @@ class AssistantMessageView extends StatelessWidget {
           ],
         ],
       ),
-      AssistantFailedEntry() => _Bubble(
+      AssistantFailedEntry(:final question) => _Bubble(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(l10n.assistantReplyFailed, style: _theirStyle),
-            if (isLast)
+            if (isLast && question.isNotEmpty)
               TextButton(
                 style: TextButton.styleFrom(minimumSize: const Size(AppSize.touchMin, AppSize.touchMin)),
                 onPressed: enabled ? onRetry : null,
@@ -231,7 +283,7 @@ class _PlaceStrip extends StatelessWidget {
   }
 }
 
-/// Thẻ nơi đi: khung theo loại nơi (ảnh để phiếu sau, §11 A7), tên, lý do. Không có "Lên lịch".
+/// Thẻ nơi đi: ảnh, tên, lý do; chưa có ảnh thì khung theo loại nơi (BUG-062). Không có "Lên lịch".
 class _PlaceCard extends StatelessWidget {
   const _PlaceCard({required this.place, required this.onTap});
 
@@ -244,6 +296,27 @@ class _PlaceCard extends StatelessWidget {
     SuggestedPlaceType.attraction => AppIcons.mapTrifold,
     SuggestedPlaceType.unknown => AppIcons.mapPin,
   };
+
+  /// Tác giả, giấy phép của ảnh hiện ở trang chi tiết (`place-api.md` §3.7).
+  Widget _photo() {
+    final frame = Container(
+      height: _placeFrameHeight,
+      color: AppColors.surfaceVariant,
+      alignment: Alignment.center,
+      child: Icon(_icon, size: 32, color: AppColors.textMuted),
+    );
+    final url = place.photoUrl;
+    if (url == null) return frame;
+    return Image.network(
+      url.toString(),
+      width: _placeCardWidth,
+      height: _placeFrameHeight,
+      fit: BoxFit.cover,
+      frameBuilder: (_, child, loaded, _) => loaded == null ? frame : child,
+      // Bắt buộc có: thiếu thì lỗi tải ảnh, có chứa URL ký, rơi vào nhật ký gỡ lỗi (TASK-138 §6.4).
+      errorBuilder: (_, _, _) => frame,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -263,12 +336,7 @@ class _PlaceCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  height: _placeFrameHeight,
-                  color: AppColors.surfaceVariant,
-                  alignment: Alignment.center,
-                  child: Icon(_icon, size: 32, color: AppColors.textMuted),
-                ),
+                _photo(),
                 Padding(
                   padding: const EdgeInsets.all(AppSpace.s3),
                   child: Column(
@@ -301,12 +369,29 @@ class _PlaceCard extends StatelessWidget {
   }
 }
 
-/// Thẻ đề xuất thay đổi (RD-28e, RD-28f; TASK-122 §4). Đang chờ quyết thì viền nét đứt (`AiMark`); đã quyết thì
-/// viền liền. Thẻ chưa có trong MASTER nên dựng tại đây, không thêm vào `core/widgets`.
+/// Bong bóng lời chào của máy chủ, trên cùng khi đã hết tin cũ (TASK-208 §6 quy tắc 10).
+class AssistantGreetingBubble extends StatelessWidget {
+  const AssistantGreetingBubble({super.key, required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => _Bubble(child: Text(text, style: _theirStyle));
+}
+
+/// Thẻ đề xuất thay đổi (RD-28e, RD-28f; TASK-122 §4). Đang chờ quyết thì viền nét đứt (`AiMark`); đã quyết, hoặc đề
+/// xuất cũ không dùng được nữa (TASK-208 §6 quy tắc 11), thì viền liền. Thẻ chưa có trong MASTER nên dựng tại đây, không thêm vào `core/widgets`.
 class _ProposalCard extends StatelessWidget {
-  const _ProposalCard({required this.card, required this.onApply, required this.onKeep, required this.onView});
+  const _ProposalCard({
+    required this.card,
+    required this.currentVersion,
+    required this.onApply,
+    required this.onKeep,
+    required this.onView,
+  });
 
   final AssistantProposalCard card;
+  final int? currentVersion;
   final VoidCallback onApply;
   final VoidCallback onKeep;
   final VoidCallback onView;
@@ -316,13 +401,18 @@ class _ProposalCard extends StatelessWidget {
     final l10n = context.l10n;
     final proposal = card.proposal;
     final status = card.status;
-    final deciding = status == ProposalCardStatus.open || status == ProposalCardStatus.applying;
     final open = status == ProposalCardStatus.open;
+    final old = open && card.fromHistory;
+    final version = currentVersion;
+    final past = old && (proposal.isExpired || (version != null && version != proposal.baseVersion));
+    final deciding = !past && (open || status == ProposalCardStatus.applying);
+    // Đề xuất cũ mà chưa đọc xong lịch: chưa biết còn dùng được không nên chưa có nút.
+    final showButtons = deciding && !(old && version == null);
     final applied = status == ProposalCardStatus.applied;
     final title = switch (status) {
       ProposalCardStatus.applied => l10n.assistantProposalApplied,
       ProposalCardStatus.kept => l10n.assistantProposalKept,
-      _ => l10n.assistantProposalTitle,
+      _ => past ? l10n.assistantProposalPast : l10n.assistantProposalTitle,
     };
     final cost = _costLine(proposal.cost.differenceVnd, l10n);
     final content = Padding(
@@ -352,17 +442,18 @@ class _ProposalCard extends StatelessWidget {
             const SizedBox(height: AppSpace.s3),
             Text(cost, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
           ],
-          for (final change in proposal.changes.where((c) => c.openingHoursUnknown)) ...[
-            const SizedBox(height: AppSpace.s2),
-            _Warning(
-              text: l10n.assistantProposalHoursUnknown(change.after?.placeName ?? l10n.notDetermined),
-            ),
-          ],
+          if (!past)
+            for (final change in proposal.changes.where((c) => c.openingHoursUnknown)) ...[
+              const SizedBox(height: AppSpace.s2),
+              _Warning(
+                text: l10n.assistantProposalHoursUnknown(change.after?.placeName ?? l10n.notDetermined),
+              ),
+            ],
           if (deciding && proposal.isExpired) ...[
             const SizedBox(height: AppSpace.s3),
             _Warning(text: l10n.assistantProposalExpired),
           ],
-          if (deciding) ...[
+          if (showButtons) ...[
             const SizedBox(height: AppSpace.s4),
             // MASTER `DecisionBar`: hai nút ngang cỡ, giữ lịch cũ là lựa chọn bình thường.
             Row(

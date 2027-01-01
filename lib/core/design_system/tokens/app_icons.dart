@@ -49,6 +49,7 @@ abstract final class AppIcons {
   static const IconData suitcase = IconData(0xe5ae, fontFamily: _regular);
   static const IconData check = IconData(0xe182, fontFamily: _regular);
   static const IconData copy = IconData(0xe1ca, fontFamily: _regular);
+  static const IconData quotes = IconData(0xe660, fontFamily: _regular);
   static const IconData shareNetwork = IconData(0xe408, fontFamily: _regular);
   static const IconData x = IconData(0xe4f6, fontFamily: _regular);
   static const IconData arrowLeft = IconData(0xe058, fontFamily: _regular);
@@ -113,6 +114,16 @@ abstract final class AppIcons {
   static const IconData trash = IconData(0xe4a6, fontFamily: _regular);
   static const IconData signOut = IconData(0xe42a, fontFamily: _regular);
 
+  /// Phim nhìn lại chuyến RD-15 (TASK-043).
+  static const IconData play = IconData(0xe3d0, fontFamily: _regular);
+  static const IconData pause = IconData(0xe39e, fontFamily: _regular);
+  static const IconData arrowCounterClockwise = IconData(0xe038, fontFamily: _regular);
+  static const IconData crosshair = IconData(0xe1d6, fontFamily: _regular);
+  static const IconData sunFill = IconData(0xe472, fontFamily: _fill);
+  static const IconData mapPinFill = IconData(0xe316, fontFamily: _fill);
+  static const IconData slidersHorizontal = IconData(0xe434, fontFamily: _regular);
+  static const IconData checkCircleFill = IconData(0xe184, fontFamily: _fill);
+
   /// Loại kết quả và nút ở RD-04.
   static const IconData arrowRight = IconData(0xe06c, fontFamily: _regular);
   static const IconData camera = IconData(0xe10e, fontFamily: _regular);
@@ -126,6 +137,10 @@ abstract final class AppIcons {
   /// Trò chuyện RD-03: tắt thông báo và nút nhắn tin mới.
   static const IconData moonFill = IconData(0xe330, fontFamily: _fill);
   static const IconData notePencil = IconData(0xe34c, fontFamily: _regular);
+
+  /// Bộ lọc ảnh check-in Biển, Đà Lạt (RD-50).
+  static const IconData waves = IconData(0xe6de, fontFamily: _regular);
+  static const IconData mountains = IconData(0xe7ae, fontFamily: _regular);
 
   static const _regular = 'PhosphorRegular';
   static const _fill = 'PhosphorFill';

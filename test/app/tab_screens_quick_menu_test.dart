@@ -59,12 +59,12 @@ void main() {
       await _pump(tester, screen);
       await tester.tap(find.byIcon(AppIcons.navCreate));
       await tester.pumpAndSettle();
-      expect(find.text('Sắp có'), findsNWidgets(3));
+      expect(find.text('Sắp có'), findsNothing);
       expect(find.text(_items.last), findsOneWidget);
 
       await tester.tapAt(const Offset(20, 60));
       await tester.pumpAndSettle();
-      expect(find.text('Sắp có'), findsNothing);
+      expect(find.text(_items.last), findsNothing);
       expect(find.byType(screen.runtimeType), findsOneWidget);
     });
 

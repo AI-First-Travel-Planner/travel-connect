@@ -106,7 +106,7 @@ const D=[
 ['Chuyến đi',[
 ['Danh sách, quản lý, xoá chuyến','y','y',''],
 ['Chia sẻ chuyến, đăng lên Khám phá','y','y',''],
-['Mở chuyến bằng link chia sẻ','x','y','Đã có phiếu TASK-195; chờ backend làm trang chờ của link.'],
+['Mở chuyến bằng link chia sẻ','y','h','App xong (TASK-195), đạt trên máy thật 31/12; chờ backend làm trang chờ của link.'],
 ['Chi tiêu, chia tiền, Ví','m','x','Chuyến trên máy chủ đang hiện “Sắp có”.'],
 ['Quét hoá đơn','x','x',''],
 ['Ghi chú, việc cần làm, kỷ niệm của chuyến','x','x','App đang hiện “Sắp có”.'],
@@ -180,7 +180,7 @@ const M={"Đăng ký, đăng nhập bằng email, Google":"71",
 "Lịch trình tiếng Anh để xin visa":"16 c",
 "Danh sách, quản lý, xoá chuyến":"11",
 "Chia sẻ chuyến, đăng lên Khám phá":"14",
-"Mở chuyến bằng link chia sẻ":"10 c",
+"Mở chuyến bằng link chia sẻ":"10 b",
 "Chi tiêu, chia tiền, Ví":"22 b",
 "Quét hoá đơn":"54 b",
 "Ghi chú, việc cần làm, kỷ niệm của chuyến":"63,11 b",
@@ -356,7 +356,7 @@ const KT={"T011":["Đăng ký, đăng nhập",1],
 "T182":["Ảnh ở màn chờ AI",0],
 "T183":["Người theo dõi, đang theo dõi",1],
 "T187":["Tìm bạn bè theo tên người dùng",1],
-"T195":["Mở chuyến từ nút Mở app của link chia sẻ",0]};
+"T195":["Mở chuyến từ nút Mở app của link chia sẻ",1]};
 const task=r=>(TK[r[0]]||'').split(' ').filter(Boolean).map(t=>{const[n,d]=KT['T'+t];return `<div class="tk${d?' ok':''}" title="${d?'Đã vào main':'Chưa code xong'}"><b>TASK-${t}${d?' ✓':''}</b> ${n}</div>`}).join('')||`<span class="no">${r[1]=='y'?'Làm từ trước, không có phiếu':'Chưa có phiếu'}</span>`;
 const ST={c:['a','Chờ code'],p:['a','Cần viết phiếu'],q:['q','Chờ quyết định'],b:['h','Chờ backend'],n:['o','Chưa xong'],d:['y','✓ Xong']};
 const A={y:['y','✓ Có'],h:['h','Một phần'],m:['h','Màn mẫu'],x:['x','✕ Chưa']},B={y:['y','✓ Đủ'],h:['h','Một phần'],x:['x','✕ Chưa'],o:['o','Không cần']};

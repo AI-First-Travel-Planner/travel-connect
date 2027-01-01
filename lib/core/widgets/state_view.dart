@@ -25,6 +25,7 @@ class StateView extends StatelessWidget {
   const StateView.loading({super.key, this.skeleton})
       : _kind = _Kind.loading,
         message = null,
+        detail = null,
         actionLabel = null,
         onAction = null,
         allDone = false,
@@ -32,7 +33,7 @@ class StateView extends StatelessWidget {
         onRetry = null;
 
   /// Chỉ nhận một cặp nhãn và hành động: trạng thái rỗng tối đa một nút chính (ST-EMPTY).
-  const StateView.empty({super.key, this.message, this.actionLabel, this.onAction, this.allDone = false})
+  const StateView.empty({super.key, this.message, this.detail, this.actionLabel, this.onAction, this.allDone = false})
       : _kind = _Kind.empty,
         skeleton = null,
         failure = null,
@@ -42,6 +43,7 @@ class StateView extends StatelessWidget {
       : _kind = _Kind.failure,
         skeleton = null,
         message = null,
+        detail = null,
         actionLabel = null,
         onAction = null,
         allDone = false;
@@ -49,6 +51,9 @@ class StateView extends StatelessWidget {
   final _Kind _kind;
   final Widget? skeleton;
   final String? message;
+
+  /// Câu phụ dưới câu chính của trạng thái rỗng.
+  final String? detail;
   final String? actionLabel;
   final VoidCallback? onAction;
   final bool allDone;
@@ -62,6 +67,7 @@ class StateView extends StatelessWidget {
       _Kind.empty => _MessageView(
           mood: allDone ? MascotMood.happy : MascotMood.hi,
           message: message ?? context.l10n.stateEmptyDefault,
+          detail: detail,
           actionLabel: onAction == null ? null : actionLabel,
           onAction: onAction,
         ),

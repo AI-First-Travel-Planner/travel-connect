@@ -12,3 +12,7 @@ final accountDisplayNameProvider = Provider.autoDispose<String?>((ref) => null);
 /// Ảnh đại diện nhỏ của người đang đăng nhập, nối như [accountDisplayNameProvider] (TASK-170).
 /// `null` khi chưa có ảnh, đang tải hoặc lỗi; nơi dùng giữ hình mặc định của mình.
 final accountAvatarProvider = Provider.autoDispose<CommunityPhoto?>((ref) => null);
+
+/// Tên người dùng (không kèm "@") của người đang đăng nhập, nối như [accountDisplayNameProvider] (TASK-224).
+/// `null` khi chưa đặt, chỉ có dấu cách, đang tải hoặc lỗi.
+final accountUsernameProvider = Provider.autoDispose<String?>((ref) => null);

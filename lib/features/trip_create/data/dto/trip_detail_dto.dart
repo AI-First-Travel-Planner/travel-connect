@@ -1,6 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../../../core/shared/trip_list/data/dto/staging_trip_dto.dart';
+import '../../../../core/shared/trip_members/domain/trip_access.dart';
 import '../../domain/trip_detail.dart';
 import '../../domain/trip_input.dart';
 
@@ -37,6 +38,7 @@ abstract class TripDetailDto with _$TripDetailDto {
     required bool hasItinerary,
     required bool itineraryMismatch,
     TripDetailPlanningDto? planning,
+    String? myRole,
   }) = _TripDetailDto;
   factory TripDetailDto.fromJson(Map<String, dynamic> json) => _$TripDetailDtoFromJson(json);
 }
@@ -69,6 +71,7 @@ extension TripDetailDtoMapper on TripDetailDto {
         null => null,
         final p => TripPlanning(jobId: p.jobId, jobStatus: p.jobStatus, optionsPending: p.optionsPending),
       },
+      myRole: tripRoleOf(myRole),
     );
   }
 }

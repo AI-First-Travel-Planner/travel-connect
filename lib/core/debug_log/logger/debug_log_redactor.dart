@@ -38,6 +38,8 @@ class DebugLogRedactor {
   /// của người dùng.
   static const Set<String> defaultExactKeys = {
     'email',
+    // Email liên hệ (account-api §3.1, TASK-175): che theo khoá, vì email có dấu nháy hoặc chữ có dấu còn lộ phần đầu.
+    'contactemail',
     'phone',
     'phonenumber',
     'address',
@@ -60,11 +62,61 @@ class DebugLogRedactor {
     'linkurl',
     // Lời kể của chủ chuyến trên bài Khám phá (community-api §3.3, TASK-049 AC-15).
     'caption',
+    // Bài check-in: lời kể, số tiền, khoảng cách tới từng nơi (đủ để tính ra chỗ đứng) (community-api §2.12, TASK-190).
+    'story',
+    'costvnd',
+    'distancemeters',
+    // Khoản chi của chuyến: mô tả và mọi số tiền (expense-api §3, TASK-226). Che luôn mô tả, số tiền của route khác.
+    'description',
+    'amountvnd',
+    'spentvnd',
+    'totalspentvnd',
+    'spendingbudgetvnd',
+    'remainingvnd',
+    // Chữ của tin nhắn và dòng xem trước (chat-api §1.4, TASK-136). Che luôn lời hỏi La Cà, giới thiệu địa điểm.
+    'text',
+    'preview',
+    // Lời chào của La Cà có tên điểm đến (assistant-api §2.5, TASK-208).
+    'greeting',
+    // Từ khoá tìm trong trò chuyện (chat-api §1.4, TASK-196). Che luôn từ khoá tìm địa điểm, điểm đến.
+    'q',
+    // Lời đánh giá, bình luận và tên người viết (community-api §3.2, §3.6, §3.10, BUG-046).
+    'content',
+    'displayname',
+    // Ghi chú của hoạt động có thể chứa thông tin cá nhân (itinerary-api §3.15, TASK-029).
+    'note',
+    // Tên người dùng là PII (community-api §3.1, BUG-058). Đi cùng nhau thêm tên Trưởng nhóm, tên chuyến, link có mã tham
+    // gia (collab-api §3, TASK-037).
+    'username',
+    'ownername',
+    'triptitle',
+    'joinurl',
+  };
+
+  /// Địa chỉ, tên, lời viết, tin nhắn (và mật khẩu) không có nháy thì có thể chứa dấu cách, dấu phẩy: che tới hết dòng.
+  static const Set<String> _wholeLineKeys = {
+    'address',
+    'location',
+    'caption',
+    'text',
+    'preview',
+    'story',
+    'description',
+    'greeting',
+    'content',
+    'displayname',
+    'ownername',
+    'triptitle',
+    'note',
   };
 
   /// Khoá có giá trị là URL: che tới khoảng trắng vì query có `&`, `;`.
-  static const Set<String> _urlKeys = {'url', 'thumburl', 'linkurl'};
+  static const Set<String> _urlKeys = {'url', 'thumburl', 'linkurl', 'joinurl'};
 
+  /// Token của link chia sẻ chuyến (mang quyền xem chuyến, TASK-195), mã tham gia ở `/j/` (TASK-037) và tên người dùng
+  /// (BUG-058) nằm ngay trong đường dẫn. `/s/` gồm cả `https://…/s/`, `travelconnect://s/`, `intent://s/` (TASK-235).
+  static final RegExp _secretSegment =
+      RegExp(r'''(/by-link/|/by-username/|/usernames/|/s/|/j/)[^\s/?#&"'<>,;)\]}]+''');
   static final RegExp _bearer = RegExp(r'''\bBearer\s+[^\s,"']+''', caseSensitive: false);
   static final RegExp _jwt = RegExp(r'\beyJ[\w-]+\.[\w-]+(?:\.[\w-]*)?');
   static final RegExp _email = RegExp(r'[\w.+-]+(?:@|%40)[\w-]+(?:\.[\w-]+)+');
@@ -110,8 +162,7 @@ class DebugLogRedactor {
     for (final key in _key.allMatches(raw)) {
       if (key.start < last || !isSensitiveKey(key[2]!)) continue;
       final name = _normalize(key[2]!);
-      // Địa chỉ, mật khẩu không có nháy thì có thể chứa dấu cách, dấu phẩy: che tới hết dòng.
-      final wholeLine = name == 'address' || name == 'location' || name == 'caption' || name.contains('password');
+      final wholeLine = _wholeLineKeys.contains(name) || name.contains('password');
       // URL ký có `&`, `;` trong phần query: che tới khoảng trắng, nếu không chữ ký còn sót lại.
       final free = wholeLine ? _restOfLine : (_urlKeys.contains(name) ? _untilSpace : null);
       // Giá trị `{…}`, `[…]` có thể lồng nhau: đếm ngoặc thay vì dừng ở ngoặc đóng đầu tiên (BUG-035).
@@ -216,7 +267,7 @@ class DebugLogRedactor {
   Object? _redact(Object? node, {required bool isRequest}) => switch (node) {
     final Map<Object?, Object?> map => <String, Object?>{
       for (final MapEntry(:key, :value) in map.entries)
-        '$key': isSensitiveKey('$key', isRequest: isRequest)
+        '$key': isSensitiveKey('$key', isRequest: isRequest) || _isPrivateIn(map, '$key', isRequest: isRequest)
             ? mask
             : _redact(value, isRequest: isRequest),
     },
@@ -225,6 +276,17 @@ class DebugLogRedactor {
     ],
     final String value => text(value),
     _ => node,
+  };
+
+  /// Khoá thường chỉ riêng tư ở vài đối tượng của `collab-api` (TASK-037): `name` của thành viên chuyến, và khi là trường
+  /// duy nhất gửi đi lúc thêm người chỉ có tên; `code` là mã tham gia khi đi cùng `joinUrl`, còn lại là mã lỗi.
+  /// `title`, `body` của thông báo (`notification-api` §3.1) và `title` của hội thoại (`chat-api`) có tên người.
+  static bool _isPrivateIn(Map<Object?, Object?> map, String key, {required bool isRequest}) => switch (key) {
+    'name' => map.containsKey('isMe') || (isRequest && map.length == 1),
+    'code' => map.containsKey('joinUrl'),
+    'title' => map.containsKey('target') || map.containsKey('participants'),
+    'body' => map.containsKey('target'),
+    _ => false,
   };
 
   String _stringBody(String raw, {required bool isRequest}) {
@@ -257,6 +319,7 @@ class DebugLogRedactor {
       headerKeys.contains(key.toLowerCase()) || isSensitiveKey(key);
 
   String _maskValue(String value) => value
+      .replaceAllMapped(_secretSegment, (m) => '${m[1]}$mask')
       .replaceAll(_jwt, mask)
       .replaceAll(_email, mask)
       .replaceAll(_latLng, mask)

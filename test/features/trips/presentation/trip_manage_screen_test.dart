@@ -1,6 +1,8 @@
 // TASK-163 · RD-11d Quản lý chuyến đi: các dòng của màn, xuất, xoá, lối vào từ RD-11 và RD-63.
 // Repository chuyến thật trên `ApiClient` với adapter giả; lịch và chia sẻ dùng bản thay trong test, không mạng.
 
+import '../../../support/fake_community_navigator.dart';
+import '../../../support/fake_trip_members_repository.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ui' show Tristate;
@@ -20,11 +22,13 @@ import 'package:travel_connect/core/network/api_client.dart';
 import 'package:travel_connect/core/network/api_interceptors.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/core/shared/trip_cost/domain/cost_estimate.dart';
 import 'package:travel_connect/core/shared/trip_list/data/remote_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/data/trip_manage_api.dart';
 import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
+import 'package:travel_connect/core/shared/trip_members/state/trip_members_providers.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/core/widgets/state_view.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
@@ -40,6 +44,9 @@ import 'package:travel_connect/features/trip_create/data/trip_edit_api.dart';
 import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
 import 'package:travel_connect/features/trip_create/state/trip_edit_controller.dart';
 import 'package:travel_connect/features/trip_export/presentation/itinerary_table_screen.dart';
+import 'package:travel_connect/features/trip_recap/domain/recap_film.dart';
+import 'package:travel_connect/features/trip_recap/presentation/recap_screen.dart';
+import 'package:travel_connect/features/trip_recap/state/recap_controller.dart';
 import 'package:travel_connect/features/trips/presentation/trip_manage_screen.dart';
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 
@@ -54,6 +61,7 @@ const _daNang = '01900000-0000-7000-8000-000000000002';
 const _share = 'Chia sẻ chuyến đi';
 const _info = 'Điểm đến và ngày đi';
 const _retell = 'Kể lại chuyến đi';
+const _recap = 'Nhìn lại chuyến đi';
 const _export = 'Xuất lịch trình';
 const _delete = 'Xoá chuyến đi';
 const _gone = 'Không tìm thấy chuyến đi.';
@@ -152,6 +160,15 @@ class _Plans extends Fake implements ItineraryRepository {
     loads.add(tripId);
     return replies.length > 1 ? replies.removeAt(0)() : replies.single();
   }
+}
+
+/// Phim rỗng: chỉ cần biết RD-15 đã mở, không dựng bản đồ.
+class _EmptyRecap implements RecapRepository {
+  @override
+  Future<Result<RecapFilm>> load(String tripId) async => const Ok(RecapFilm(days: []));
+
+  @override
+  Future<Result<RecapPhoto?>> placePhoto(String placeId) async => const Ok(null);
 }
 
 class _Shares extends Mock implements TripShareRepository {}
@@ -261,6 +278,9 @@ Future<_Rig> _pump(
         tripEditRepositoryProvider.overrideWithValue(RemoteTripEditRepository(api: TripEditApi(client))),
         itineraryRepositoryProvider.overrideWithValue(rig.plans),
         tripShareRepositoryProvider.overrideWithValue(rig.shares),
+        recapRepositoryProvider.overrideWithValue(_EmptyRecap()),
+        communityNavigatorProvider.overrideWithValue(FakeCommunityNavigator()),
+        tripMembersRepositoryProvider.overrideWithValue(FakeTripMembersRepository()),
       ],
       child: AppScope(
         state: state ?? AppState(),
@@ -369,15 +389,16 @@ void main() {
       await _pump(tester);
 
       final tops = [
-        for (final label in [_share, _info, _retell, _export, _delete]) tester.getTopLeft(find.text(label)).dy,
+        for (final label in [_share, 'Thành viên', _info, _retell, _recap, _export, _delete])
+          tester.getTopLeft(find.text(label)).dy,
       ];
       expect(tops, [...tops]..sort());
-      expect(find.descendant(of: _screen, matching: find.byType(AppRowLayout)), findsNWidgets(4));
+      expect(find.descendant(of: _screen, matching: find.byType(AppRowLayout)), findsNWidgets(6));
       // Tiêu đề khối nằm gần mép hộp, không lùi sâu hơn icon của dòng (khung RD-11d).
       final icon = find.descendant(of: _row(_export), matching: find.byType(Icon)).first;
       expect(tester.getTopLeft(find.text(_retell)).dx, lessThan(tester.getTopLeft(icon).dx));
       expect(find.widgetWithText(AppBar, 'Đà Nẵng'), findsOneWidget);
-      for (final hidden in ['Trò chuyện', 'Đổi ảnh bìa', 'Nhìn lại chuyến đi', 'Thành viên', 'Bình chọn', 'Hoạt động']) {
+      for (final hidden in ['Trò chuyện', 'Đổi ảnh bìa', 'Bình chọn', 'Hoạt động']) {
         expect(find.text(hidden), findsNothing, reason: hidden);
       }
     });
@@ -386,10 +407,19 @@ void main() {
       await _pump(tester, server: _Server(detail: [() => _ok(_trip(_first, hasItinerary: false))]));
 
       expect(find.text(_retell), findsNothing);
+      expect(find.text(_recap), findsNothing);
       expect(find.text(_export), findsNothing);
       for (final label in [_share, _info, _delete]) {
         expect(find.text(label), findsOneWidget);
       }
+    });
+
+    testWidgets('TASK-043 TC-14 · Nhìn lại chuyến đi mở RD-15 của đúng chuyến', (tester) async {
+      await _pump(tester);
+      await tester.tap(find.text(_recap));
+      await _pumpFor(tester);
+
+      expect(tester.widget<RecapScreen>(find.byType(RecapScreen)).trip.id, _first);
     });
 
     testWidgets('TC-05 · đã có lịch mà AI đang lên lịch lại: vẫn xuất được', (tester) async {
@@ -435,13 +465,16 @@ void main() {
       expect(find.text(_info), findsNothing);
     });
 
-    testWidgets('TC-15 · không phải Chủ chuyến: không có Chia sẻ, Xoá; có Rời chuyến đi', (tester) async {
+    testWidgets('TC-15 · không phải Trưởng nhóm: không có Chia sẻ, Điểm đến, Xoá; Rời chuyến đi hỏi trước (TASK-037)', (
+      tester,
+    ) async {
       await _pump(tester, trips: _RoleRepo());
 
       expect(find.text(_share), findsNothing);
+      expect(find.text(_info), findsNothing);
       expect(find.text(_delete), findsNothing);
       await _tap(tester, find.text('Rời chuyến đi'));
-      expect(find.text(_vi.tripsLeavePlaceholder), findsOneWidget);
+      expect(find.text('Rời chuyến Đà Nẵng?'), findsOneWidget);
     });
 
     testWidgets('TC-18 · chữ 130%, màn 360 × 640: không tràn, dòng cao ≥ 48dp, là nút có nhãn', (tester) async {

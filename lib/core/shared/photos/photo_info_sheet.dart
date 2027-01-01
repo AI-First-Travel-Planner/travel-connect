@@ -38,25 +38,31 @@ enum _InfoStyle { onPhoto, plain, thumb }
 /// máy chủ đang hiện.
 class PhotoInfoButton extends ConsumerWidget {
   /// Nút tròn trắng đặt trên ảnh.
-  const PhotoInfoButton({super.key, required this.photo, required this.placeName})
+  const PhotoInfoButton({super.key, required this.photo, required this.placeName, this.onOpen})
     : _style = _InfoStyle.onPhoto,
       child = null;
 
   /// Nút ở cuối dòng danh sách, không nền.
   const PhotoInfoButton.plain({super.key, required this.photo, required this.placeName})
     : _style = _InfoStyle.plain,
-      child = null;
+      child = null,
+      onOpen = null;
 
   /// Cả ảnh nhỏ [child] là nút, dấu ⓘ ở góc dưới phải. [child] phải cao, rộng từ 48dp.
   const PhotoInfoButton.thumb({super.key, required this.photo, required this.placeName, required Widget this.child})
-    : _style = _InfoStyle.thumb;
+    : _style = _InfoStyle.thumb,
+      onOpen = null;
 
   final DestinationPhoto photo;
   final String placeName;
   final Widget? child;
   final _InfoStyle _style;
 
+  /// Gọi trước khi tấm mở, vd để dừng phim đang chạy.
+  final VoidCallback? onOpen;
+
   Future<void> _open(BuildContext context, WidgetRef ref) async {
+    onOpen?.call();
     // Lấy trước khi chờ: ảnh có thể đã đổi và nút đã gỡ khi tấm đóng.
     final opener = ref.read(externalLinkOpenerProvider);
     final messenger = ScaffoldMessenger.of(context);

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,7 +10,7 @@ import '../../../app/shell/ask_la_ca_button.dart';
 import '../../../core/di/account_display_name.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/l10n/l10n_context.dart';
-import '../../../core/models/models.dart';
+import '../../../core/network/uuid_v7.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -21,6 +23,10 @@ import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/shared/trip_list/domain/trip_manage.dart';
 import '../../../core/shared/notifications/state/unread_count_controller.dart';
 import '../../../core/shared/trip_list/state/trip_list_controller.dart';
+import '../../../core/shared/trip_members/domain/trip_access.dart';
+import '../../assistant/presentation/assistant_screen.dart';
+import '../../assistant/state/assistant_chat_controller.dart'
+    show assistantClockProvider, assistantMaxLength, nextVietnamMidnight;
 import '../../explore/presentation/explore_screen.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
@@ -28,21 +34,27 @@ import '../../itinerary_options/presentation/planning_screen.dart';
 import '../../notifications/presentation/notifications_screen.dart';
 import '../../profile/presentation/me_screen.dart';
 import '../../trips/presentation/trips_screen.dart';
-import '../state/trip_submit_controller.dart';
+import '../state/home_shared_trips_controller.dart';
+import 'home_pinned_trip.dart';
+import 'home_shared_trips.dart';
 import 'trip_info_screen.dart';
 
 /// Màn của một chuyến trong danh sách máy chủ. Lượt AI mới đang chạy hoặc chờ chọn mà không có trong phiên: vẫn mở lịch
-/// đã lưu. Chưa có lịch thì mở thông tin chuyến theo mã máy chủ (BUG-028 AC 3, Sang chốt 28/12).
+/// đã lưu. Chưa có lịch thì mở thông tin chuyến theo mã máy chủ (BUG-028 AC 3, Sang chốt 28/12); chỉ Trưởng nhóm sửa
+/// được thông tin chuyến nên vai trò khác vẫn vào RD-63.
 Widget tripSummaryScreen(TripSummary trip) {
-  final hasItinerary = trip.hasItinerary ??
-      (trip.scheduleStatus == ScheduleStatus.saved || trip.scheduleStatus == ScheduleStatus.mismatch);
-  return hasItinerary ? ItineraryScreen.summary(summary: trip) : TripInfoScreen.server(tripId: trip.id);
+  return tripHasItinerary(trip) || !trip.myRole.canManageTrip
+      ? ItineraryScreen.summary(summary: trip)
+      : TripInfoScreen.server(tripId: trip.id);
 }
 
-/// Trang chủ (RD-01): kể một câu để AI lên lịch, chuyến của bạn, ý tưởng.
+/// Trang chủ (RD-01): kể một câu để AI lên lịch, chuyến của bạn, ý tưởng, lịch trình mọi người đã đi.
 /// Thanh dưới dẫn tới các mục khác.
 class HomeScreen extends ConsumerStatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.now = vietnamTime});
+
+  /// Giờ Việt Nam hiện tại, tiêm được để test không phụ thuộc đồng hồ máy.
+  final DateTime Function() now;
 
   @override
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
@@ -70,14 +82,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // Đang dựng cây nên không làm mới provider ngay; đợi hết khung hình.
     if (onTop && !_onTop) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _reloadTrips();
+        if (!mounted) return;
+        _reloadTrips();
+        ref.invalidate(homeSharedTripsProvider);
       });
     }
     _onTop = onTop;
   }
 
-  /// Khác `null` khi RD-31 mở từ câu kể còn trong ngăn: nghe tín hiệu tạo chuyến và chặn mở màn thứ hai.
-  ProviderSubscription<TripSubmitState>? _composing;
+  /// RD-28 mở từ câu kể còn trong ngăn: chặn mở màn thứ hai (phím Enter lặp).
+  bool _asking = false;
+
+  /// Câu gửi La Cà lần gần nhất và `Idempotency-Key` của nó, giữ tới khi máy chủ nhận hoặc từ chối. Quay lại sớm rồi
+  /// bấm lại cùng câu thì cùng key: không gửi trùng, không mất thêm lượt (BUG-049). [_askedLife] sau lần gửi, hoặc
+  /// sang ngày mới, thì bỏ: máy chủ sẽ trả lại cuộc đã hết phiên (2 giờ), hoặc lỗi hết lượt của hôm trước.
+  ({String text, String key, DateTime until})? _asked;
+  static const _askedLife = Duration(hours: 1);
 
   /// App trở lại màn hình thì hỏi lại số chưa đọc (TASK-150 FR-T150-5, contract §2.4). Trang chủ nằm dưới mọi màn
   /// trong phiên nên chỉ nghe ở đây, không thêm vào `app.dart` để khỏi gọi trùng.
@@ -86,7 +106,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: _refreshUnread);
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        _refreshUnread();
+        // Mở lại sang ngày mới thì thẻ ghim tính lại số ngày còn lại.
+        setState(() {});
+      },
+    );
   }
 
   void _refreshUnread() => ref.read(unreadCountControllerProvider.notifier).refresh();
@@ -112,7 +138,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   void dispose() {
     _lifecycle.dispose();
-    _composing?.close();
     _text.dispose();
     _textFocus.dispose();
     _scroll.dispose();
@@ -141,37 +166,52 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
   }
 
-  /// Chỉ số người là số thật mới điền; "Nhóm bạn", "Cả nhà" không đoán.
-  int? _peopleFromChip() => switch (_people) {
-    'Một mình' => 1,
-    '2 người' => 2,
-    _ => null,
-  };
+  /// Câu gửi La Cà: lời nhờ lên lịch, câu kể, rồi các lựa chọn đã bấm. La Cà chỉ gom thông tin chuyến khi được nhờ
+  /// lên lịch (assistant-api §3.8), nên câu kể chưa có lời nhờ thì thêm vào.
+  String _question(String prompt) {
+    final asked = prompt.toLowerCase().contains(L10n.homePlanRequest.toLowerCase());
+    final request = asked ? prompt : '${L10n.homePlanRequest} $prompt';
+    final picks = [
+      if (_days.isNotEmpty) _days,
+      if (_people.isNotEmpty) _people,
+      if (_budget.isNotEmpty) L10n.homeBudgetPicked(_budget),
+    ].map((pick) => pick.toLowerCase()).join(', ');
+    if (picks.isEmpty) return request;
+    return RegExp(r'[.,;:!?…]$').hasMatch(request) ? '$request $picks' : '$request, $picks';
+  }
 
-  /// Máy chủ chưa nhận câu kể (B-14): mở RD-31 điền sẵn, chưa tạo chuyến hay lượt AI (Sang chốt 24/12).
+  /// Máy chủ chưa nhận câu kể để tạo chuyến (B-14): mở RD-28 và gửi ngay câu đó cho La Cà (Sang chốt 31/12).
+  /// Ô kể chỉ xoá khi máy chủ nhận câu; gửi không được mà quay lại thì còn nguyên.
   Future<void> _plan() async {
     final prompt = _text.text.trim();
-    if (prompt.isEmpty || _composing != null) return;
-    final draft = TripDraft.fromPrompt(prompt: prompt, people: _peopleFromChip());
-    // Xoá ô kể theo tín hiệu tạo chuyến, không theo việc màn đóng: quay lại khi chưa tạo thì câu kể còn nguyên.
-    _composing = ProviderScope.containerOf(context, listen: false).listen<TripSubmitState>(
-      tripSubmitControllerProvider,
-      (_, next) {
-        if (next is TripSubmitCreated) _clearComposer();
-      },
+    if (prompt.isEmpty || _asking) return;
+    _asking = true;
+    final question = _question(prompt);
+    final now = ref.read(assistantClockProvider).now();
+    var asked = _asked;
+    if (asked == null || asked.text != question || !now.isBefore(asked.until)) {
+      final midnight = nextVietnamMidnight(now);
+      final expiry = now.add(_askedLife);
+      asked = (text: question, key: generateUuidV7(), until: expiry.isBefore(midnight) ? expiry : midnight);
+    }
+    _asked = asked;
+    final (:text, :key, until: _) = asked;
+    final route = MaterialPageRoute<void>(
+      builder: (_) => AssistantScreen(
+        firstMessage: text,
+        firstMessageKey: key,
+        onFirstMessageSent: _clearComposer,
+        onFirstMessageRejected: () => _asked = null,
+      ),
     );
-    final closed = Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => TripInfoScreen(initialDraft: draft)));
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(draft.destinations.isEmpty ? L10n.homePromptUnknown : L10n.homePromptFilled)),
-      );
-    await closed;
-    _composing?.close();
-    _composing = null;
+    unawaited(Navigator.of(context).push(route));
+    // Chờ màn đóng hẳn, không chỉ lúc bấm quay lại: màn thứ hai mở khi màn cũ còn đó thì dùng chung cuộc với nó.
+    await route.completed;
+    _asking = false;
   }
 
   void _clearComposer() {
+    _asked = null;
     if (!mounted) return;
     setState(() {
       _text.clear();
@@ -237,6 +277,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final trips = ref.watch(tripListControllerProvider(_tripSource));
+    // Đọc ở màn, không ở mục: mục nằm cuối danh sách, cuộn khỏi khung thì không tải lại.
+    final sharedTrips = ref.watch(homeSharedTripsProvider);
     ref.listen(homePromptProvider, (_, prompt) {
       if (prompt != null) _takePrompt();
     });
@@ -283,6 +325,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
           _TripSection(
             trips: trips,
+            today: widget.now(),
             pending: pending,
             onOpenTrip: _openDetail,
             onOpenJob: _openJob,
@@ -312,12 +355,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               },
             ),
           ),
+          HomeSharedTrips(value: sharedTrips),
         ],
       ),
     );
   }
 
 }
+
+/// Độ dài tối đa của câu kể: chừa 50 ký tự cho lời nhờ và ba lựa chọn được ghép thêm khi gửi.
+const int _promptMaxLength = assistantMaxLength - 50;
 
 /// Phần thẻ nhập đè lên nền xanh đầu trang (RD-01).
 const double _composerOverlap = 72;
@@ -515,6 +562,12 @@ class _Composer extends StatelessWidget {
             focusNode: focusNode,
             minLines: 2,
             maxLines: 3,
+            maxLength: _promptMaxLength,
+            // Chỉ hiện khi chạm giới hạn, để thấy là phần dán thêm đã bị cắt.
+            buildCounter: (_, {required currentLength, required isFocused, required maxLength}) =>
+                currentLength < _promptMaxLength
+                ? null
+                : Text('$currentLength/$maxLength', style: AppTypography.caption.copyWith(color: AppColors.textMuted)),
             onChanged: (_) => onChanged(),
             decoration: InputDecoration(
               hintText: L10n.homeComposerHint,
@@ -664,6 +717,7 @@ class _OptionSheet extends StatelessWidget {
 class _TripSection extends StatelessWidget {
   const _TripSection({
     required this.trips,
+    required this.today,
     required this.pending,
     required this.onOpenTrip,
     required this.onOpenJob,
@@ -672,6 +726,7 @@ class _TripSection extends StatelessWidget {
   });
 
   final AsyncValue<TripListResult> trips;
+  final DateTime today;
   final List<PlanningJob> pending;
   final ValueChanged<TripSummary> onOpenTrip;
   final ValueChanged<PlanningJob> onOpenJob;
@@ -681,11 +736,15 @@ class _TripSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pendingIds = {for (final job in pending) job.serverTripId};
+    // Hiện cùng lúc với các dòng bên dưới: [AsyncStateView] báo lỗi thì thẻ cũng ẩn.
+    final shown = trips.hasValue && (!trips.hasError || trips.isLoading);
+    final pinned = shown ? pickPinnedTrip(trips.requireValue.items, today) : null;
     final recent = trips.whenData((page) {
       final rows = page.items
           .where(
             (trip) =>
                 !trip.isPending &&
+                trip.id != pinned?.id &&
                 trip.phase != TripPhase.past &&
                 !pendingIds.contains(trip.id),
           )
@@ -732,6 +791,13 @@ class _TripSection extends StatelessWidget {
             ],
           ),
         ),
+        if (pinned != null)
+          PinnedTripCard(
+            trip: pinned,
+            today: today,
+            status: pinned.scheduleStatus == ScheduleStatus.saved ? null : _scheduleLabel(context, pinned),
+            onTap: () => onOpenTrip(pinned),
+          ),
         for (final job in pending)
           _JobRow(job: job, onTap: () => onOpenJob(job)),
         AsyncStateView<List<TripSummary>>(
@@ -812,6 +878,20 @@ class _JobRow extends StatelessWidget {
   }
 }
 
+/// Trạng thái lịch của một chuyến ở Trang chủ (RD-01).
+String _scheduleLabel(BuildContext context, TripSummary trip) {
+  final l = context.l10n;
+  return switch (trip.scheduleStatus) {
+    ScheduleStatus.saved => L10n.homeTripSaved,
+    ScheduleStatus.none => L10n.tripIdle,
+    ScheduleStatus.planning => l.tripsStatusPlanning,
+    ScheduleStatus.optionsReady => l.tripsStatusOptionsReady,
+    ScheduleStatus.failed => l.tripsStatusFailed,
+    ScheduleStatus.mismatch => l.tripsStatusMismatch,
+    _ => l.notDetermined,
+  };
+}
+
 class _TripRow extends StatelessWidget {
   const _TripRow({required this.trip, required this.onTap});
 
@@ -824,15 +904,6 @@ class _TripRow extends StatelessWidget {
     final cover = PlaceImage.keyFor(trip.destinations?.firstOrNull?.name ?? '');
     final title = trip.title ?? l.notDetermined;
     final days = trip.calendarDays;
-    final status = switch (trip.scheduleStatus) {
-      ScheduleStatus.saved => L10n.homeTripSaved,
-      ScheduleStatus.none => L10n.tripIdle,
-      ScheduleStatus.planning => l.tripsStatusPlanning,
-      ScheduleStatus.optionsReady => l.tripsStatusOptionsReady,
-      ScheduleStatus.failed => l.tripsStatusFailed,
-      ScheduleStatus.mismatch => l.tripsStatusMismatch,
-      _ => l.notDetermined,
-    };
     // RD-01: tên "{điểm đến}, {số ngày}" và dòng trạng thái thay cho khoảng ngày.
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -864,7 +935,7 @@ class _TripRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
-                        status,
+                        _scheduleLabel(context, trip),
                         style: AppTypography.bodySm.copyWith(
                           color: AppColors.textSecondary,
                         ),

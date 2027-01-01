@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import '../../assistant_proposal/domain/partial_trip.dart';
+import '../../assistant_proposal/domain/planned_trip.dart';
 import '../../trip_list/domain/trip_manage.dart';
 import 'community_models.dart';
 
@@ -17,7 +19,8 @@ abstract interface class CommunityNavigator {
 
   /// RD-08; của mình thì mở Trang cá nhân RD-36.
   Future<void> openPerson(BuildContext context, String accountId, {bool isMe = false});
-  Future<void> openSharedTrip(BuildContext context, String sharedTripId);
+  /// [use]: mở sẵn tấm "Dùng lịch này" của RD-10.
+  Future<void> openSharedTrip(BuildContext context, String sharedTripId, {bool use = false});
 
   /// Bản này có cho sửa bài chuyến đi của mình không (cờ mở mức Công khai).
   bool canEditSharedTrip(BuildContext context);
@@ -28,6 +31,9 @@ abstract interface class CommunityNavigator {
   /// Tấm Chia sẻ chuyến đi (RD-14) của bài chuyến đi của mình, tự tra ra chuyến.
   Future<void> openSharedTripAudience(BuildContext context, String sharedTripId);
 
+  /// Lịch trình của bài chuyến đi của mình, tự tra ra chuyến; chuyến không còn lịch thì mở thông tin chuyến.
+  Future<void> openSharedTripItinerary(BuildContext context, String sharedTripId);
+
   /// Về màn gốc rồi mở Khám phá (RD-60), như chạm tab ở Trang chủ.
   Future<void> openExplore(BuildContext context);
 
@@ -36,6 +42,18 @@ abstract interface class CommunityNavigator {
 
   /// Lịch trình một chuyến của mình.
   Future<void> openMyTrip(BuildContext context, String tripId);
+
+  /// Thành viên của một chuyến (RD-13). [title] là tên chuyến nơi gọi đã biết.
+  Future<void> openTripMembers(BuildContext context, String tripId, {String? title});
+
+  /// Màn nhập mã tham gia (RD-13k).
+  Future<void> openJoinTrip(BuildContext context);
+
+  /// Bản này có trò chuyện không. Chưa có thì nơi gọi ẩn lối vào [openTripChat].
+  bool canOpenTripChat(BuildContext context);
+
+  /// Nhóm trò chuyện của một chuyến (RD-03).
+  Future<void> openTripChat(BuildContext context, String tripId);
 
   /// Một chuyến lấy từ danh sách chuyến của máy chủ: có lịch thì mở lịch trình, chưa có thì mở thông tin chuyến.
   Future<void> openTripSummary(BuildContext context, TripSummary trip);
@@ -46,6 +64,16 @@ abstract interface class CommunityNavigator {
   /// Màn nhập thông tin chuyến mới (RD-31).
   Future<void> openCreateTrip(BuildContext context);
 
+  /// La Cà (RD-28) của một chuyến đã có lịch, mở từ RD-03 (TASK-209). [destinationName] là điểm đến đầu, [tripName] là
+  /// tên ghép các điểm đến; `null` khi máy chủ không trả tên.
+  Future<void> openTripAssistant(BuildContext context, String tripId, {String? destinationName, String? tripName});
+
+  /// RD-31 điền sẵn thông tin La Cà đã gom; người dùng tự bấm tạo (TASK-210).
+  Future<void> openPlannedTrip(BuildContext context, PlannedTrip plan);
+
+  /// RD-31 điền sẵn phần đã có ở cuộc hỏi chung, phần thiếu để trống (TASK-211).
+  Future<void> openPartialTrip(BuildContext context, PartialTrip trip);
+
   /// Màn chưa dựng thì mở màn chờ: RD-03, RD-15, RD-56, RD-19, RD-25, RD-42; RD-04 chỉ ở bản prod.
   Future<void> openPlace(BuildContext context, {required String placeId, required String name});
   Future<void> openExploreMap(BuildContext context);
@@ -55,7 +83,7 @@ abstract interface class CommunityNavigator {
   /// Danh sách trò chuyện (RD-03); bản prod mở màn chờ.
   Future<void> openChats(BuildContext context);
 
-  /// Tìm bạn bè theo tên người dùng (RD-03o).
+  /// Tìm bạn bè theo tên hoặc tên người dùng (RD-03o).
   Future<void> openFindPerson(BuildContext context);
 
   /// Trợ lý La Cà hỏi chung (RD-28).
@@ -65,6 +93,15 @@ abstract interface class CommunityNavigator {
 
   /// Bài check-in RD-09 khi chỉ có mã bài.
   Future<void> openCheckin(BuildContext context, String postId);
+
+  /// Màn sửa bài check-in của mình (RD-50p).
+  Future<void> openCheckinEditor(BuildContext context, CheckinPost post);
+
+  /// Tấm "Ai xem được bài này?" của bài check-in của mình; chọn mức khác thì lưu ngay. Xong khi đã lưu.
+  Future<void> changeCheckinAudience(BuildContext context, CheckinPost post);
+
+  /// Hỏi lại rồi xoá bài check-in của mình. `true` khi đã xoá.
+  Future<bool> deleteCheckin(BuildContext context, CheckinPost post);
   Future<void> openTour(BuildContext context, String tourId);
   Future<void> openEvent(BuildContext context, String eventId);
 

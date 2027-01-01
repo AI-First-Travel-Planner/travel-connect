@@ -15,13 +15,19 @@ import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/links/external_link_opener.dart';
 import 'package:travel_connect/core/result/failure.dart';
+import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
 import 'package:travel_connect/core/shared/saved/state/saved_controller.dart';
 import 'package:travel_connect/core/widgets/state_view.dart';
 import 'package:travel_connect/features/place/domain/place_detail.dart';
 import 'package:travel_connect/features/place/presentation/place_detail_screen.dart';
 import 'package:travel_connect/features/place/state/place_detail_controller.dart';
+import 'package:travel_connect/features/place/state/place_review_controller.dart';
+import 'package:travel_connect/features/place/state/place_shared_trips_controller.dart';
 
+import '../../../support/fake_community_navigator.dart';
 import '../../../support/fake_place_repository.dart';
+import '../../../support/fake_place_review_repository.dart';
+import '../../../support/fake_place_shared_trip_repository.dart';
 import '../../../support/fake_saved_repository.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
@@ -39,6 +45,7 @@ Future<void> _pump(
   double scale = 1,
   void Function(BuildContext context)? open,
   FakeLinkOpener? links,
+  FakePlaceReviewRepository? reviews,
 }) async {
   tester.view.devicePixelRatio = 3;
   tester.view.physicalSize = size * 3;
@@ -49,6 +56,10 @@ Future<void> _pump(
       key: UniqueKey(),
       overrides: [
         placeRepositoryProvider.overrideWithValue(repo),
+        // Điểm ở đầu trang là điểm của người dùng app (TASK-184 D1).
+        placeReviewRepositoryProvider.overrideWithValue(reviews ?? FakePlaceReviewRepository()),
+        placeSharedTripRepositoryProvider.overrideWithValue(FakePlaceSharedTripRepository()),
+        ...communityOverrides(MockCommunityRepository(latency: Duration.zero), FakeCommunityNavigator()),
         placeUtcNowProvider.overrideWithValue(() => now),
         // Nút lưu và dấu trang đọc danh sách đã lưu (TASK-148).
         savedRepositoryProvider.overrideWithValue(FakeSavedRepository()),
@@ -135,7 +146,11 @@ void main() {
   });
 
   testWidgets('nơi tham quan đủ dữ liệu: đầu trang, giờ, thời lượng, vé, nhãn loại', (tester) async {
-    await _pump(tester, FakePlaceRepository());
+    await _pump(
+      tester,
+      FakePlaceRepository(),
+      reviews: FakePlaceReviewRepository(count: 12850, averageStars: 4.6),
+    );
 
     expect(find.text('Chùa Cầu'), findsOneWidget);
     expect(find.text('Nguyễn Thị Minh Khai, Hội An'), findsOneWidget);
@@ -169,7 +184,7 @@ void main() {
     expect(find.text(_vi.placeDetailNoDuration), findsOneWidget);
     expect(find.text(_vi.notDetermined), findsOneWidget);
     expect(find.text(_vi.placeDetailAddressUnknown), findsOneWidget);
-    expect(find.text(_vi.placeDetailRatingUnknown), findsOneWidget);
+    expect(find.text('Đánh giá: Không có'), findsOneWidget);
     expect(find.textContaining('0 đ'), findsNothing);
     expect(find.textContaining('0 phút'), findsNothing);
     expect(find.textContaining('0.0'), findsNothing);
@@ -311,16 +326,10 @@ void main() {
     expect(find.text(_vi.placeDetailTypeEstimate), findsNothing);
   });
 
-  testWidgets('TC-T114-13b · điểm và số lượt đánh giá', (tester) async {
-    await _pump(tester, _one(placeInfo(rating: 4.7, ratingCount: 4699)));
+  testWidgets('TC-T184-11 · điểm và số lượt đánh giá', (tester) async {
+    await _pump(tester, FakePlaceRepository(), reviews: FakePlaceReviewRepository(count: 4699, averageStars: 4.7));
 
     expect(find.text('4.7 (4.699)'), findsOneWidget);
-  });
-
-  testWidgets('có điểm mà không có số lượt: chỉ hiện điểm', (tester) async {
-    await _pump(tester, _one(placeInfo(rating: 4.2, ratingCount: null)));
-
-    expect(find.text('4.2'), findsOneWidget);
   });
 
   testWidgets('TC-T114-14 · đang tải hiện StateView, rồi mất mạng có Thử lại', (tester) async {
