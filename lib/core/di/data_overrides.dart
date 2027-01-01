@@ -22,6 +22,7 @@ import '../../features/itinerary/data/itinerary_day_destination_lookup.dart';
 import '../../features/itinerary/data/itinerary_extras_lookup.dart';
 import '../../features/itinerary/data/itinerary_repository_provider.dart';
 import '../../features/itinerary/data/remote_itinerary_repository.dart';
+import '../../features/itinerary/data/remote_trip_memory_repository.dart';
 import '../../features/itinerary_options/data/planner_api.dart';
 import '../../features/itinerary_options/data/remote_plan_options_repository.dart';
 import '../../features/itinerary_options/data/remote_planner_repository.dart';
@@ -361,6 +362,11 @@ final _tripExpenseOverride = tripExpenseRepositoryProvider.overrideWith(
   (ref) => RemoteTripExpenseRepository(ref.watch(apiClientProvider)),
 );
 
+/// Ảnh ở tab Kỷ niệm của chuyến (RD-63, TASK-238, community-api v0.6 §2.13).
+final _tripMemoryOverride = tripMemoryRepositoryProvider.overrideWith(
+  (ref) => RemoteTripMemoryRepository(ref.watch(apiClientProvider)),
+);
+
 /// Bản đồ chuyến đi (RD-56) đọc `GET …/itinerary/map` và `GET …/itinerary` ở mọi bản (TASK-086).
 final _tripMapOverride = tripMapRepositoryProvider.overrideWith(
   (ref) => RemoteTripMapRepository(api: TripMapApi(ref.watch(apiClientProvider))),
@@ -471,6 +477,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _placeSuggestionOverride,
       _itineraryOptimizeOverride,
       _tripExpenseOverride,
+      _tripMemoryOverride,
       _tripMapOverride,
       _recapOverride,
       _tripMapPhotosOverride,
@@ -518,6 +525,7 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _placeSuggestionOverride,
       _itineraryOptimizeOverride,
       _tripExpenseOverride,
+      _tripMemoryOverride,
       _tripMapOverride,
       _recapOverride,
       _tripMapPhotosOverride,
