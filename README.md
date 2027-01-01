@@ -1,109 +1,123 @@
 <div align="center">
 
-# 🌍 AI Travel Planner — App
+# Travel Connect
 
-### Ứng dụng Android · Flutter
+**Ứng dụng Android lập kế hoạch du lịch trong nước bằng AI**
 
-Ứng dụng đồng hành giúp du khách lên kế hoạch cho chuyến đi trong nước.
+[![Flutter](https://img.shields.io/badge/Flutter-3.47.9-02569B?logo=flutter&logoColor=white)](.fvmrc)
+[![Android](https://img.shields.io/badge/Android-8.0_trở_lên-3DDC84?logo=android&logoColor=white)](android/app/build.gradle.kts)
+[![Riverpod](https://img.shields.io/badge/Trạng_thái-Riverpod-0B5FD3)](pubspec.yaml)
+[![Đặc tả](https://img.shields.io/badge/Đặc_tả-travel--spec-444444)](https://github.com/AI-First-Travel-Planner/travel-spec)
 
-[![Flutter](https://img.shields.io/badge/Flutter-SDK-blue?logo=flutter&style=flat-square)](https://flutter.dev)
-[![Dart](https://img.shields.io/badge/Dart-3.13.7%2B-0175C2?logo=dart&style=flat-square)](https://dart.dev)
-[![Cập nhật gần nhất](https://img.shields.io/github/last-commit/AI-First-Travel-Planner/travel-connect?style=flat-square&label=c%E1%BA%ADp%20nh%E1%BA%ADt)](https://github.com/AI-First-Travel-Planner/travel-connect/commits/main)
-[![Contributors](https://img.shields.io/github/contributors/AI-First-Travel-Planner/travel-connect?style=flat-square)](https://github.com/AI-First-Travel-Planner/travel-connect/graphs/contributors)
+[Tính năng](#tính-năng) · [Kiến trúc](#kiến-trúc) · [Chạy ứng dụng](#chạy-ứng-dụng) · [Kiểm tra mã](#kiểm-tra-mã) · [Quyền riêng tư](#quyền-riêng-tư) · [Đóng góp](#đóng-góp)
 
 </div>
 
-## 📔 Mục lục
+---
 
-- [🌟 Tổng quan](#star2-tổng-quan)
-- [👾 Công nghệ](#space_invader-công-nghệ)
-- [🧰 Bắt đầu](#toolbox-bắt-đầu)
-  - [Yêu cầu](#bangbang-yêu-cầu)
-  - [Cài đặt](#gear-cài-đặt)
-  - [Chạy ứng dụng](#running-chạy-ứng-dụng)
-- [🧪 Kiểm tra](#test_tube-kiểm-tra)
-- [👀 Hiện trạng và đặc tả](#eyes-hiện-trạng-và-đặc-tả)
-- [🧭 Lộ trình](#compass-lộ-trình)
-- [👋 Đóng góp](#wave-đóng-góp)
+Travel Connect là ứng dụng của dự án AI Travel Planner. Người dùng nhập điểm đến, ngày đi, ngân sách và sở thích, rồi nhận tối đa ba phương án lịch trình để so sánh, chọn và chỉnh sửa. AI chỉ đề xuất: lịch chỉ đổi khi người dùng đồng ý.
 
-## 🌟 Tổng quan
+<div align="center">
 
-`travel-connect` là ứng dụng Android thuộc dự án AI Travel Planner (ATP). Mục tiêu GĐ1 là hỗ trợ du khách tạo chuyến đi, chờ AI lập lịch trình, so sánh tối đa ba phương án, lưu và chỉnh sửa lựa chọn, rồi xem lịch trình trên bản đồ.
+<img src="docs/images/lap-lich.jpg" alt="Ba màn hình: nhập thông tin chuyến, so sánh ba phương án, lịch từng ngày" width="820">
 
-> **Trạng thái hiện tại:** mã nguồn ứng dụng vẫn là scaffold Flutter mặc định (màn hình đếm số). Các luồng sản phẩm nêu trên là mục tiêu theo đặc tả, chưa được triển khai trong scaffold.
+*Nhập thông tin chuyến, so sánh ba nhịp đi, xem lịch từng ngày*
 
-## 👾 Công nghệ
+<img src="docs/images/trong-chuyen.jpg" alt="Ba màn hình: bản đồ chuyến đi, trợ lý La Cà đề xuất đổi giờ, chi tiêu và cảnh báo ngân sách" width="820">
 
-- [Flutter](https://flutter.dev) và Dart (SDK constraint: `^3.13.7`)
-- Android — nền tảng mục tiêu của app
-- Material Design
-- `flutter_test` và `flutter_lints` cho kiểm thử và phân tích tĩnh
+*Bản đồ chuyến đi, trợ lý La Cà, theo dõi chi tiêu*
 
-## 🧰 Bắt đầu
+</div>
 
-### ‼️ Yêu cầu
+## Tính năng
 
-- Flutter SDK có Dart tương thích với constraint `^3.13.7` trong [`pubspec.yaml`](./pubspec.yaml).
-- Android Studio/Android SDK và một Android Emulator hoặc thiết bị Android.
-- Git.
+| Nhóm | Đã có |
+|---|---|
+| Lập kế hoạch | Tạo chuyến từ 1 đến 5 điểm đến, so sánh ba nhịp đi, lịch từng ngày, chi phí ước tính, tối ưu thứ tự di chuyển |
+| Trợ lý La Cà | Hỏi đáp về du lịch, đề xuất sửa lịch và cho xem trước, sau |
+| Trong chuyến đi | Bản đồ và tuyến đường, ghi chi tiêu, cảnh báo ở mốc 80% và 100% ngân sách |
+| Đi cùng nhau | Mời thành viên, mã tham gia, ba vai trò |
+| Cộng đồng | Bảng tin, check-in gợi ý nơi theo vị trí, bình luận, theo dõi, chép lịch của người khác |
+| Sau chuyến đi | Xuất lịch ra PDF, phim nhìn lại chuyến đi và xuất video ngay trên máy |
 
-### ⚙️ Cài đặt
+**Đang phát triển:** xem lịch khi mất mạng, màn Hôm nay trên đường, nhắc trước hoạt động, bình chọn và chia tiền trong nhóm, quét hoá đơn, tìm kiếm tổng hợp. Trò chuyện đã lập trình xong và đang được hoàn thiện trước khi mở cho người dùng.
 
-Clone repo cùng submodule đặc tả:
+Ứng dụng chưa phát hành trên Google Play. Tình trạng từng tính năng: [Checklist tính năng](docs/progress/CHECKLIST-TINH-NANG.md).
+
+## Kiến trúc
+
+Mã chia theo tính năng, mỗi tính năng có tối đa bốn lớp. Lớp `data` là nơi duy nhất gọi API.
+
+```mermaid
+flowchart LR
+    P["presentation<br/>màn hình"] --> S["state<br/>Riverpod"] --> D["domain<br/>kiểu dữ liệu, giao diện"]
+    R["data<br/>gọi API"] --> D
+    R --> B["travel-backend"]
+```
+
+```text
+lib/
+├── app/         Khung ứng dụng, thanh điều hướng, vòng đời phiên
+├── core/        Mạng, bản đồ, vị trí, ảnh, thông báo, hệ thống thiết kế
+└── features/    Các tính năng: trip_create, itinerary, assistant, checkin…
+test/            Kiểm thử đơn vị và giao diện
+docs/            Yêu cầu, tiến độ, danh sách thư viện
+specs/           Đặc tả (submodule, chỉ đọc)
+```
+
+Thư viện và lý do chọn: [`docs/tech-stack-deps.md`](docs/tech-stack-deps.md). Hệ thống thiết kế: [`DESIGN.md`](DESIGN.md).
+
+Kho liên quan: [travel-backend](https://github.com/AI-First-Travel-Planner/travel-backend) (máy chủ) và [travel-spec](https://github.com/AI-First-Travel-Planner/travel-spec) (đặc tả).
+
+## Chạy ứng dụng
+
+**Cần có:** Flutter đúng phiên bản trong [`.fvmrc`](.fvmrc), Android SDK, JDK 17 trở lên, một điện thoại hoặc máy ảo Android 8.0 trở lên.
+
+**1. Lấy mã nguồn kèm đặc tả**
 
 ```bash
 git clone --recurse-submodules https://github.com/AI-First-Travel-Planner/travel-connect.git
 cd travel-connect
-flutter pub get
+flutter pub get --enforce-lockfile
 ```
 
-Nếu đã clone mà chưa có nội dung trong `specs/`, khởi tạo submodule:
+**2. Thêm hai tệp cấu hình riêng** (không nằm trong git, hỏi nhóm để lấy)
+
+| Tệp | Dùng cho | Thiếu thì |
+|---|---|---|
+| `android/app/google-services.json` | Đăng nhập, thông báo đẩy | Vẫn dựng được nhưng không đăng nhập được |
+| `config/vietmap.local.json` | Khoá bản đồ `VIETMAP_TILE_KEY` | Bỏ tham số cuối của lệnh dưới; ứng dụng báo không tải được bản đồ |
+
+**3. Chạy**
 
 ```bash
-git submodule update --init --recursive
+flutter run --flavor dev -t lib/main_dev.dart \
+  --dart-define-from-file=config/staging.json \
+  --dart-define-from-file=config/vietmap.local.json
 ```
 
-### 🏃 Chạy ứng dụng
+Trong PowerShell, viết cả lệnh trên một dòng và bỏ các dấu `\`.
 
-Kết nối thiết bị Android hoặc khởi động emulator, sau đó chạy tại thư mục repo:
+## Kiểm tra mã
 
-```bash
-flutter run
-```
-
-## 🧪 Kiểm tra
-
-Tại máy, chạy phân tích tĩnh và test của phần vừa sửa. Bộ test đầy đủ chạy ở CI trên PR:
-
-```bash
-flutter analyze
-flutter test test/features/<feature>
-```
-
-## 👀 Hiện trạng và đặc tả
-
-Đặc tả sản phẩm được lưu trong submodule [`specs/`](./specs/), trỏ tới repo [`travel-spec`](https://github.com/AI-First-Travel-Planner/travel-spec). Đây là nguồn tham chiếu chỉ đọc trong repo app; mỗi thay đổi mã cần gắn với task và phiên bản spec tương ứng.
-
-Điểm bắt đầu:
-
-- [PRD hệ app](./specs/afp-app/docs/specs/PRD.md)
-- [Kiến trúc app](./specs/afp-app/docs/specs/architecture.md)
-- [Quy trình SpecFlow](./specs/docs/specflow/WORKFLOW.md)
-- [`CLAUDE.md`](./CLAUDE.md) — hướng dẫn làm việc trong repo
-
-## 🧭 Lộ trình
-
-| Giai đoạn | Phạm vi |
+| Việc | Lệnh |
 |---|---|
-| GĐ1 | Nền app, đăng nhập và tạo chuyến đi; hoàn thiện luồng lập lịch trình theo đặc tả; bản APK thử |
-| GĐ2 | Sáu tính năng GĐ2 |
-| GĐ3 | Sáu tính năng GĐ3, gồm phát hành Google Play (closed testing, nộp xin production) |
+| Phân tích tĩnh | `flutter analyze` |
+| Kiểm thử một tính năng | `flutter test test/features/<tên>` |
+| Toàn bộ kiểm thử kèm độ phủ | `flutter test --coverage` |
 
-Chi tiết và cổng nghiệm thu được quản lý trong đặc tả ecosystem tại submodule `specs/`.
+## Quyền riêng tư
 
-## 👋 Đóng góp
+- Vị trí chỉ được đọc khi người dùng mở tính năng cần đến. Ứng dụng không xin quyền vị trí nền.
+- Ảnh được gỡ EXIF và toạ độ trên máy trước khi tải lên.
+- Từ chối quyền vị trí, máy ảnh hoặc thông báo thì các tính năng khác vẫn dùng được.
+- Người dùng xoá được tài khoản ngay trong ứng dụng.
 
-- Không push trực tiếp lên `main`; mọi thay đổi đi qua PR.
-- Dùng tiền tố `(app)` trong tiêu đề PR.
-- Chỉ chỉnh sửa mã và tài liệu thuộc repo app. Submodule `specs/` là chỉ đọc; đề xuất sửa đặc tả qua quy trình của repo `travel-spec`.
-- Theo vòng đời task và quy tắc review trong [`CLAUDE.md`](./CLAUDE.md).
+## Đóng góp
+
+- Làm trên nhánh riêng và mở pull request có tiêu đề bắt đầu bằng `(app)`. Không push thẳng lên `main`.
+- Mỗi công việc gắn với một phiếu và một phiên bản đặc tả. `specs/` chỉ để đọc; muốn đổi đặc tả thì mở pull request ở travel-spec.
+- Chuỗi hiển thị đặt trong `lib/core/l10n`, không viết thẳng trong màn hình.
+- Không commit khoá, mật khẩu hay hai tệp cấu hình riêng ở trên.
+
+Quy tắc đầy đủ: [`CLAUDE.md`](CLAUDE.md).
